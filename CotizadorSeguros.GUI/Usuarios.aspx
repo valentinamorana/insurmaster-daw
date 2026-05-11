@@ -1,0 +1,49 @@
+<%@ Page Title="Usuarios" Language="C#" MasterPageFile="~/Site.Master" CodeBehind="Usuarios.aspx.cs" Inherits="CotizadorSeguros.GUI.Usuarios" %>
+
+<asp:Content ID="Content1" ContentPlaceHolderID="MainContent" runat="server">
+    <h2 class="mb-3">Usuarios</h2>
+    <asp:Panel ID="PanelMensaje" runat="server" Visible="false" CssClass="alert"></asp:Panel>
+    <form runat="server">
+    <div class="row g-3">
+        <div class="col-md-5">
+            <div class="card">
+                <div class="card-header"><h5 class="card-title mb-0">Nuevo usuario</h5></div>
+                <div class="card-body">
+                    <div class="mb-3"><label class="form-label">Nombre de usuario</label>
+                        <asp:TextBox ID="TxtUsuario" runat="server" CssClass="form-control" /></div>
+                    <div class="mb-3"><label class="form-label">Email</label>
+                        <asp:TextBox ID="TxtEmail" runat="server" CssClass="form-control" /></div>
+                    <div class="mb-3"><label class="form-label">Password (min 6)</label>
+                        <asp:TextBox ID="TxtPassword" runat="server" CssClass="form-control" TextMode="Password" /></div>
+                    <div class="mb-3"><label class="form-label">Familia / Rol inicial</label>
+                        <asp:DropDownList ID="DdlFamilia" runat="server" CssClass="form-select" /></div>
+                    <asp:Button ID="BtnAlta" runat="server" Text="Crear" CssClass="btn btn-primary" OnClick="BtnAlta_Click" />
+                </div>
+            </div>
+        </div>
+        <div class="col-md-7">
+            <div class="card">
+                <div class="card-header"><h5 class="card-title mb-0">Listado</h5></div>
+                <div class="card-body p-0">
+                    <asp:GridView ID="Grid" runat="server" AutoGenerateColumns="false" CssClass="table table-striped table-hover align-middle mb-0" DataKeyNames="Id" OnRowCommand="Grid_RowCommand">
+                        <Columns>
+                            <asp:BoundField DataField="NombreUsuario" HeaderText="Usuario" />
+                            <asp:BoundField DataField="Email" HeaderText="Email" />
+                            <asp:BoundField DataField="Bloqueado" HeaderText="Bloqueado" />
+                            <asp:BoundField DataField="UltimoAcceso" HeaderText="Ultimo acceso" DataFormatString="{0:dd/MM/yyyy HH:mm}" />
+                            <asp:TemplateField HeaderText="">
+                                <ItemTemplate>
+                                    <asp:LinkButton runat="server" CssClass="btn btn-sm btn-warning" CommandName="Desbloquear" CommandArgument='<%# Eval("Id") %>' Text="Desbloquear" />
+                                    <asp:LinkButton runat="server" CssClass="btn btn-sm btn-danger" CommandName="Baja" CommandArgument='<%# Eval("Id") %>' Text="Baja"
+                                        OnClientClick="return confirm('Dar de baja?');" />
+                                </ItemTemplate>
+                            </asp:TemplateField>
+                        </Columns>
+                        <EmptyDataTemplate><div class="p-3 text-muted">Sin usuarios registrados.</div></EmptyDataTemplate>
+                    </asp:GridView>
+                </div>
+            </div>
+        </div>
+    </div>
+    </form>
+</asp:Content>

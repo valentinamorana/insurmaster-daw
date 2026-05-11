@@ -1,0 +1,405 @@
+/*
+================================================================================
+  CotizadorSeguros - DDL completo
+================================================================================
+  Esquema:    SQL Server (probado en SQL Server 2019+)
+  Idempotente: NO (asume base de datos vacia / recien dropeada).
+  Uso:
+      1. CREATE DATABASE CotizadorSeguros (si no existe).
+      2. USE CotizadorSeguros.
+      3. Ejecutar este script de principio a fin.
+      4. Ejecutar seed_data.sql (catalogos: productos, coberturas, factores,
+         descuentos). Los usuarios/permisos los crea SeedData.Inicializar()
+         desde la aplicacion (necesita BCrypt).
+================================================================================
+*/
+
+SET NOCOUNT ON;
+SET XACT_ABORT ON;
+
+-- =============================================================================
+-- 1. SEGURIDAD - Usuario y Composite (Permiso/Familia)
+-- =============================================================================
+
+CREATE TABLE Usuario (
+    Id                 INT             IDENTITY(1,1) NOT NULL,
+    NombreUsuario      NVARCHAR(50)    NOT NULL,
+    Email              NVARCHAR(150)   NULL,
+    PasswordHash       NVARCHAR(200)   NOT NULL,
+    Bloqueado          BIT             NOT NULL CONSTRAINT DF_Usuario_Bloqueado DEFAULT 0,
+    IntentosFallidos   INT             NOT NULL CONSTRAINT DF_Usuario_IntentosFallidos DEFAULT 0,
+    UltimoAcceso       DATETIME        NULL,
+    FechaCreacion      DATETIME        NOT NULL CONSTRAINT DF_Usuario_FechaCreacion DEFAULT GETDATE(),
+    FechaModificacion  DATETIME        NULL,
+    CreadoPor          INT             NULL,
+    ModificadoPor      INT             NULL,
+    Activo             BIT             NOT NULL CONSTRAINT DF_Usuario_Activo DEFAULT 1,
+    CONSTRAINT PK_Usuario PRIMARY KEY (Id),
+    CONSTRAINT UQ_Usuario_NombreUsuario UNIQUE (NombreUsuario)
+);
+
+-- FK auto-referenciales (auditoria) las agregamos al final cuando ya esta la tabla.
+ALTER TABLE Usuario ADD CONSTRAINT FK_Usuario_CreadoPor       FOREIGN KEY (CreadoPor)     REFERENCES Usuario(Id);
+ALTER TABLE Usuario ADD CONSTRAINT FK_Usuario_ModificadoPor   FOREIGN KEY (ModificadoPor) REFERENCES Usuario(Id);
+
+CREATE TABLE Componente (
+    Id                 INT             IDENTITY(1,1) NOT NULL,
+    Nombre             NVARCHAR(100)   NOT NULL,
+    TipoComponente     NVARCHAR(20)    NOT NULL,  -- 'Permiso' | 'Familia'
+    Codigo             NVARCHAR(50)    NULL,      -- solo Permiso
+    FechaCreacion      DATETIME        NOT NULL CONSTRAINT DF_Componente_FechaCreacion DEFAULT GETDATE(),
+    FechaModificacion  DATETIME        NULL,
+    CreadoPor          INT             NULL,
+    ModificadoPor      INT             NULL,
+    Activo             BIT             NOT NULL CONSTRAINT DF_Componente_Activo DEFAULT 1,
+    CONSTRAINT PK_Componente PRIMARY KEY (Id),
+    CONSTRAINT FK_Componente_CreadoPor     FOREIGN KEY (CreadoPor)     REFERENCES Usuario(Id),
+    CONSTRAINT FK_Componente_ModificadoPor FOREIGN KEY (ModificadoPor) REFERENCES Usuario(Id),
+    CONSTRAINT CK_Componente_TipoComponente CHECK (TipoComponente IN ('Permiso', 'Familia'))
+);
+
+CREATE UNIQUE INDEX UX_Componente_Codigo ON Componente(Codigo) WHERE Codigo IS NOT NULL;
+
+CREATE TABLE FamiliaHijo (
+    FamiliaId          INT             NOT NULL,
+    HijoId             INT             NOT NULL,
+    CONSTRAINT PK_FamiliaHijo PRIMARY KEY (FamiliaId, HijoId),
+    CONSTRAINT FK_FamiliaHijo_Familia FOREIGN KEY (FamiliaId) REFERENCES Componente(Id),
+    CONSTRAINT FK_FamiliaHijo_Hijo    FOREIGN KEY (HijoId)    REFERENCES Componente(Id)
+);
+
+CREATE TABLE UsuarioComponente (
+    UsuarioId          INT             NOT NULL,
+    ComponenteId       INT             NOT NULL,
+    CONSTRAINT PK_UsuarioComponente PRIMARY KEY (UsuarioId, ComponenteId),
+    CONSTRAINT FK_UsuarioComponente_Usuario    FOREIGN KEY (UsuarioId)    REFERENCES Usuario(Id),
+    CONSTRAINT FK_UsuarioComponente_Componente FOREIGN KEY (ComponenteId) REFERENCES Componente(Id)
+);
+
+-- =============================================================================
+-- 2. CATALOGOS - Producto, TipoCobertura, FactorRiesgo, Descuento
+-- =============================================================================
+
+CREATE TABLE Producto (
+    Id                  INT             IDENTITY(1,1) NOT NULL,
+    Nombre              NVARCHAR(100)   NOT NULL,
+    TipoSeguro          NVARCHAR(30)    NOT NULL,  -- AUTO_PARTICULAR / AUTO_COMERCIAL / MOTO / etc.
+    PrimaBase           DECIMAL(18,2)   NOT NULL,
+    EdadMinima          INT             NOT NULL CONSTRAINT DF_Producto_EdadMinima       DEFAULT 18,
+    EdadMaxima          INT             NOT NULL CONSTRAINT DF_Producto_EdadMaxima       DEFAULT 75,
+    AnioMinimoVehiculo  INT             NOT NULL CONSTRAINT DF_Producto_AnioMinVehiculo DEFAULT 1990,
+    Descripcion         NVARCHAR(500)   NULL,
+    FechaCreacion       DATETIME        NOT NULL CONSTRAINT DF_Producto_FechaCreacion DEFAULT GETDATE(),
+    FechaModificacion   DATETIME        NULL,
+    CreadoPor           INT             NULL,
+    ModificadoPor       INT             NULL,
+    Activo              BIT             NOT NULL CONSTRAINT DF_Producto_Activo DEFAULT 1,
+    CONSTRAINT PK_Producto PRIMARY KEY (Id),
+    CONSTRAINT UQ_Producto_Nombre UNIQUE (Nombre),
+    CONSTRAINT FK_Producto_CreadoPor     FOREIGN KEY (CreadoPor)     REFERENCES Usuario(Id),
+    CONSTRAINT FK_Producto_ModificadoPor FOREIGN KEY (ModificadoPor) REFERENCES Usuario(Id),
+    CONSTRAINT CK_Producto_PrimaBase CHECK (PrimaBase > 0),
+    CONSTRAINT CK_Producto_Edad      CHECK (EdadMinima >= 0 AND EdadMaxima > EdadMinima)
+);
+
+CREATE TABLE TipoCobertura (
+    Id                  INT             IDENTITY(1,1) NOT NULL,
+    Nombre              NVARCHAR(100)   NOT NULL,
+    Tipo                INT             NOT NULL,                 -- enum: 1=ResponsabilidadCivil, 2=TercerosCompletos, 3=TodoRiesgo
+    PorcentajePrima     DECIMAL(5,2)    NOT NULL CONSTRAINT DF_TipoCob_Porcentaje DEFAULT 0,
+    MontoFijo           DECIMAL(18,2)   NULL,
+    Franquicia          DECIMAL(18,2)   NULL,
+    LimiteCobertura     DECIMAL(18,2)   NULL,
+    SumaAsegurada       DECIMAL(18,2)   NOT NULL CONSTRAINT DF_TipoCob_SumaAseg DEFAULT 0,
+    PrimaBase           DECIMAL(18,2)   NOT NULL CONSTRAINT DF_TipoCob_PrimaBase DEFAULT 0,
+    Descripcion         NVARCHAR(500)   NULL,
+    FechaCreacion       DATETIME        NOT NULL CONSTRAINT DF_TipoCob_FechaCreacion DEFAULT GETDATE(),
+    FechaModificacion   DATETIME        NULL,
+    CreadoPor           INT             NULL,
+    ModificadoPor       INT             NULL,
+    Activo              BIT             NOT NULL CONSTRAINT DF_TipoCob_Activo DEFAULT 1,
+    CONSTRAINT PK_TipoCobertura PRIMARY KEY (Id),
+    CONSTRAINT UQ_TipoCobertura_Nombre UNIQUE (Nombre),
+    CONSTRAINT FK_TipoCobertura_CreadoPor     FOREIGN KEY (CreadoPor)     REFERENCES Usuario(Id),
+    CONSTRAINT FK_TipoCobertura_ModificadoPor FOREIGN KEY (ModificadoPor) REFERENCES Usuario(Id)
+);
+
+CREATE TABLE FactorRiesgo (
+    Id                  INT             IDENTITY(1,1) NOT NULL,
+    Tipo                INT             NOT NULL,                 -- enum: 1=Edad, 2=Zona, 3=AntiguedadVehiculo, 4=TipoVehiculo, 5=Antecedentes, 6=Historial
+    Clave               NVARCHAR(50)    NOT NULL,                 -- "18-25" / "CABA" / "SUV" / "0-2"
+    Multiplicador       DECIMAL(10,4)   NOT NULL,
+    Descripcion         NVARCHAR(200)   NULL,
+    FechaCreacion       DATETIME        NOT NULL CONSTRAINT DF_FactorRiesgo_FechaCreacion DEFAULT GETDATE(),
+    FechaModificacion   DATETIME        NULL,
+    CreadoPor           INT             NULL,
+    ModificadoPor       INT             NULL,
+    Activo              BIT             NOT NULL CONSTRAINT DF_FactorRiesgo_Activo DEFAULT 1,
+    CONSTRAINT PK_FactorRiesgo PRIMARY KEY (Id),
+    CONSTRAINT UQ_FactorRiesgo_TipoClave UNIQUE (Tipo, Clave),
+    CONSTRAINT FK_FactorRiesgo_CreadoPor     FOREIGN KEY (CreadoPor)     REFERENCES Usuario(Id),
+    CONSTRAINT FK_FactorRiesgo_ModificadoPor FOREIGN KEY (ModificadoPor) REFERENCES Usuario(Id),
+    CONSTRAINT CK_FactorRiesgo_Multiplicador CHECK (Multiplicador > 0)
+);
+
+CREATE TABLE Descuento (
+    Id                    INT             IDENTITY(1,1) NOT NULL,
+    Codigo                NVARCHAR(50)    NOT NULL,
+    Nombre                NVARCHAR(100)   NOT NULL,
+    Tipo                  NVARCHAR(20)    NOT NULL,               -- 'PORCENTAJE' | 'MONTO_FIJO' | 'ESCALONADO'
+    Valor                 DECIMAL(18,2)   NOT NULL,
+    ValorExtra            DECIMAL(18,2)   NULL,                   -- para ESCALONADO (% adicional)
+    MontoMinimo           DECIMAL(18,2)   NULL,                   -- prima minima para ESCALONADO
+    FechaInicioVigencia   DATE            NULL,
+    FechaFinVigencia      DATE            NULL,
+    RequiereAprobacion    BIT             NOT NULL CONSTRAINT DF_Descuento_RequiereAprobacion DEFAULT 0,
+    Descripcion           NVARCHAR(500)   NULL,
+    FechaCreacion         DATETIME        NOT NULL CONSTRAINT DF_Descuento_FechaCreacion DEFAULT GETDATE(),
+    FechaModificacion     DATETIME        NULL,
+    CreadoPor             INT             NULL,
+    ModificadoPor         INT             NULL,
+    Activo                BIT             NOT NULL CONSTRAINT DF_Descuento_Activo DEFAULT 1,
+    CONSTRAINT PK_Descuento PRIMARY KEY (Id),
+    CONSTRAINT UQ_Descuento_Codigo UNIQUE (Codigo),
+    CONSTRAINT FK_Descuento_CreadoPor     FOREIGN KEY (CreadoPor)     REFERENCES Usuario(Id),
+    CONSTRAINT FK_Descuento_ModificadoPor FOREIGN KEY (ModificadoPor) REFERENCES Usuario(Id),
+    CONSTRAINT CK_Descuento_Tipo CHECK (Tipo IN ('PORCENTAJE', 'MONTO_FIJO', 'ESCALONADO'))
+);
+
+-- =============================================================================
+-- 3. CLIENTES Y VEHICULOS
+-- =============================================================================
+
+CREATE TABLE Cliente (
+    Id                          INT             IDENTITY(1,1) NOT NULL,
+    Dni                         NVARCHAR(20)    NOT NULL,
+    Nombre                      NVARCHAR(100)   NOT NULL,
+    Apellido                    NVARCHAR(100)   NOT NULL,
+    FechaNacimiento             DATE            NOT NULL,
+    Email                       NVARCHAR(150)   NULL,
+    Telefono                    NVARCHAR(50)    NULL,
+    Direccion                   NVARCHAR(200)   NULL,
+    CodigoPostal                NVARCHAR(10)    NULL,
+    AntecedentesNegativos       BIT             NOT NULL CONSTRAINT DF_Cliente_Antecedentes DEFAULT 0,
+    CantidadSiniestros          INT             NOT NULL CONSTRAINT DF_Cliente_Siniestros DEFAULT 0,
+    Validado                    BIT             NOT NULL CONSTRAINT DF_Cliente_Validado DEFAULT 1,
+    RequiereAprobacionEspecial  BIT             NOT NULL CONSTRAINT DF_Cliente_AprobacionEspecial DEFAULT 0,
+    FechaCreacion               DATETIME        NOT NULL CONSTRAINT DF_Cliente_FechaCreacion DEFAULT GETDATE(),
+    FechaModificacion           DATETIME        NULL,
+    CreadoPor                   INT             NULL,
+    ModificadoPor               INT             NULL,
+    Activo                      BIT             NOT NULL CONSTRAINT DF_Cliente_Activo DEFAULT 1,
+    CONSTRAINT PK_Cliente PRIMARY KEY (Id),
+    CONSTRAINT UQ_Cliente_Dni UNIQUE (Dni),
+    CONSTRAINT FK_Cliente_CreadoPor     FOREIGN KEY (CreadoPor)     REFERENCES Usuario(Id),
+    CONSTRAINT FK_Cliente_ModificadoPor FOREIGN KEY (ModificadoPor) REFERENCES Usuario(Id),
+    CONSTRAINT CK_Cliente_Siniestros CHECK (CantidadSiniestros >= 0)
+);
+
+CREATE INDEX IX_Cliente_Apellido_Nombre ON Cliente(Apellido, Nombre) WHERE Activo = 1;
+
+CREATE TABLE Vehiculo (
+    Id                  INT             IDENTITY(1,1) NOT NULL,
+    ClienteId           INT             NOT NULL,
+    Patente             NVARCHAR(10)    NOT NULL,
+    Marca               NVARCHAR(50)    NOT NULL,
+    Modelo              NVARCHAR(50)    NOT NULL,
+    AnioFabricacion     INT             NOT NULL,
+    NumeroMotor         NVARCHAR(50)    NULL,
+    NumeroChasis        NVARCHAR(50)    NULL,
+    TipoVehiculo        NVARCHAR(30)    NOT NULL CONSTRAINT DF_Vehiculo_Tipo DEFAULT 'SEDAN', -- SEDAN/FAMILIAR/SUV/CAMIONETA/COMERCIAL/DEPORTIVO/COUPE/PREMIUM/LUJO/MOTO
+    ValorMercado        DECIMAL(18,2)   NULL,
+    ValorAsegurado      DECIMAL(18,2)   NULL,
+    Validado            BIT             NOT NULL CONSTRAINT DF_Vehiculo_Validado DEFAULT 1,
+    FechaCreacion       DATETIME        NOT NULL CONSTRAINT DF_Vehiculo_FechaCreacion DEFAULT GETDATE(),
+    FechaModificacion   DATETIME        NULL,
+    CreadoPor           INT             NULL,
+    ModificadoPor       INT             NULL,
+    Activo              BIT             NOT NULL CONSTRAINT DF_Vehiculo_Activo DEFAULT 1,
+    CONSTRAINT PK_Vehiculo PRIMARY KEY (Id),
+    CONSTRAINT UQ_Vehiculo_Patente UNIQUE (Patente),
+    CONSTRAINT FK_Vehiculo_Cliente        FOREIGN KEY (ClienteId)     REFERENCES Cliente(Id),
+    CONSTRAINT FK_Vehiculo_CreadoPor      FOREIGN KEY (CreadoPor)     REFERENCES Usuario(Id),
+    CONSTRAINT FK_Vehiculo_ModificadoPor  FOREIGN KEY (ModificadoPor) REFERENCES Usuario(Id),
+    CONSTRAINT CK_Vehiculo_Anio CHECK (AnioFabricacion >= 1900 AND AnioFabricacion <= 2100)
+);
+
+CREATE INDEX IX_Vehiculo_Cliente ON Vehiculo(ClienteId) WHERE Activo = 1;
+
+-- =============================================================================
+-- 4. COTIZACIONES (con flota N:M y descuentos N:M)
+-- =============================================================================
+
+CREATE TABLE Cotizacion (
+    Id                   INT             IDENTITY(1,1) NOT NULL,
+    NumeroCotizacion     NVARCHAR(50)    NOT NULL,
+    Fecha                DATETIME        NOT NULL CONSTRAINT DF_Cotizacion_Fecha DEFAULT GETDATE(),
+    ClienteId            INT             NOT NULL,
+    ProductoId           INT             NOT NULL,
+    TipoCoberturaId      INT             NOT NULL,
+    VigenciaMeses        INT             NOT NULL CONSTRAINT DF_Cotizacion_VigenciaMeses DEFAULT 12,
+    VigenteHasta         DATE            NOT NULL,
+    PrimaBase            DECIMAL(18,2)   NOT NULL,
+    FactorClienteTotal   DECIMAL(10,4)   NOT NULL CONSTRAINT DF_Cotizacion_FactorCliente DEFAULT 1,
+    MontoDescuentos      DECIMAL(18,2)   NOT NULL CONSTRAINT DF_Cotizacion_MontoDescuentos DEFAULT 0,
+    PrimaFinal           DECIMAL(18,2)   NOT NULL,
+    Estado               INT             NOT NULL CONSTRAINT DF_Cotizacion_Estado DEFAULT 1,  -- 1=Activa,2=Convertida,3=Vencida,4=Cancelada
+    FechaCreacion        DATETIME        NOT NULL CONSTRAINT DF_Cotizacion_FechaCreacion DEFAULT GETDATE(),
+    FechaModificacion    DATETIME        NULL,
+    CreadoPor            INT             NULL,
+    ModificadoPor        INT             NULL,
+    Activo               BIT             NOT NULL CONSTRAINT DF_Cotizacion_Activo DEFAULT 1,
+    CONSTRAINT PK_Cotizacion PRIMARY KEY (Id),
+    CONSTRAINT UQ_Cotizacion_Numero UNIQUE (NumeroCotizacion),
+    CONSTRAINT FK_Cotizacion_Cliente        FOREIGN KEY (ClienteId)       REFERENCES Cliente(Id),
+    CONSTRAINT FK_Cotizacion_Producto       FOREIGN KEY (ProductoId)      REFERENCES Producto(Id),
+    CONSTRAINT FK_Cotizacion_TipoCobertura  FOREIGN KEY (TipoCoberturaId) REFERENCES TipoCobertura(Id),
+    CONSTRAINT FK_Cotizacion_CreadoPor      FOREIGN KEY (CreadoPor)       REFERENCES Usuario(Id),
+    CONSTRAINT FK_Cotizacion_ModificadoPor  FOREIGN KEY (ModificadoPor)   REFERENCES Usuario(Id)
+);
+
+CREATE INDEX IX_Cotizacion_Cliente ON Cotizacion(ClienteId);
+CREATE INDEX IX_Cotizacion_Estado  ON Cotizacion(Estado) WHERE Activo = 1;
+
+CREATE TABLE CotizacionVehiculo (
+    Id                      INT             IDENTITY(1,1) NOT NULL,
+    CotizacionId            INT             NOT NULL,
+    VehiculoId              INT             NOT NULL,
+    PrimaVehiculo           DECIMAL(18,2)   NOT NULL,
+    FactorAntiguedad        DECIMAL(10,4)   NOT NULL CONSTRAINT DF_CotVeh_FactorAntig DEFAULT 1,
+    FactorTipoVehiculo      DECIMAL(10,4)   NOT NULL CONSTRAINT DF_CotVeh_FactorTipo  DEFAULT 1,
+    FactorZona              DECIMAL(10,4)   NOT NULL CONSTRAINT DF_CotVeh_FactorZona  DEFAULT 1,
+    FactorVehiculoTotal     DECIMAL(10,4)   NOT NULL CONSTRAINT DF_CotVeh_FactorTotal DEFAULT 1,
+    CONSTRAINT PK_CotizacionVehiculo PRIMARY KEY (Id),
+    CONSTRAINT UQ_CotizacionVehiculo UNIQUE (CotizacionId, VehiculoId),
+    CONSTRAINT FK_CotizacionVehiculo_Cotizacion FOREIGN KEY (CotizacionId) REFERENCES Cotizacion(Id) ON DELETE CASCADE,
+    CONSTRAINT FK_CotizacionVehiculo_Vehiculo   FOREIGN KEY (VehiculoId)   REFERENCES Vehiculo(Id)
+);
+
+CREATE TABLE CotizacionDescuento (
+    Id              INT             IDENTITY(1,1) NOT NULL,
+    CotizacionId    INT             NOT NULL,
+    DescuentoId     INT             NOT NULL,
+    MontoAplicado   DECIMAL(18,2)   NOT NULL,
+    CONSTRAINT PK_CotizacionDescuento PRIMARY KEY (Id),
+    CONSTRAINT UQ_CotizacionDescuento UNIQUE (CotizacionId, DescuentoId),
+    CONSTRAINT FK_CotizacionDescuento_Cotizacion FOREIGN KEY (CotizacionId) REFERENCES Cotizacion(Id) ON DELETE CASCADE,
+    CONSTRAINT FK_CotizacionDescuento_Descuento  FOREIGN KEY (DescuentoId)  REFERENCES Descuento(Id)
+);
+
+CREATE TABLE FactorRiesgoCliente (
+    Id                  INT             IDENTITY(1,1) NOT NULL,
+    CotizacionId        INT             NOT NULL,
+    FactorEdad          DECIMAL(10,4)   NOT NULL CONSTRAINT DF_FRC_Edad DEFAULT 1,
+    FactorAntecedentes  DECIMAL(10,4)   NOT NULL CONSTRAINT DF_FRC_Antecedentes DEFAULT 1,
+    FactorHistorial     DECIMAL(10,4)   NOT NULL CONSTRAINT DF_FRC_Historial DEFAULT 1,
+    FactorTotal         DECIMAL(10,4)   NOT NULL CONSTRAINT DF_FRC_Total DEFAULT 1,
+    CONSTRAINT PK_FactorRiesgoCliente PRIMARY KEY (Id),
+    CONSTRAINT UQ_FactorRiesgoCliente_Cotizacion UNIQUE (CotizacionId),
+    CONSTRAINT FK_FactorRiesgoCliente_Cotizacion FOREIGN KEY (CotizacionId) REFERENCES Cotizacion(Id) ON DELETE CASCADE
+);
+
+-- =============================================================================
+-- 5. POLIZAS (con flota N:M y endosos)
+-- =============================================================================
+
+CREATE TABLE Poliza (
+    Id                   INT             IDENTITY(1,1) NOT NULL,
+    NumeroPoliza         NVARCHAR(50)    NOT NULL,
+    CotizacionId         INT             NOT NULL,
+    ClienteId            INT             NOT NULL,
+    ProductoId           INT             NOT NULL,
+    TipoCoberturaId      INT             NOT NULL,
+    FechaInicio          DATE            NOT NULL,
+    FechaFin             DATE            NOT NULL,
+    Prima                DECIMAL(18,2)   NOT NULL,
+    Estado               INT             NOT NULL CONSTRAINT DF_Poliza_Estado DEFAULT 1,  -- 1=Vigente,2=Anulada,3=Vencida,4=Suspendida,5=Cancelada,6=Renovada
+    FormaPago            NVARCHAR(20)    NOT NULL CONSTRAINT DF_Poliza_FormaPago DEFAULT 'CONTADO',  -- CONTADO/MENSUAL/TRIMESTRAL/SEMESTRAL/ANUAL
+    EstadoPago           NVARCHAR(20)    NOT NULL CONSTRAINT DF_Poliza_EstadoPago DEFAULT 'PENDIENTE',
+    FechaActivacion      DATETIME        NULL,
+    FechaSuspension      DATETIME        NULL,
+    FechaCancelacion     DATETIME        NULL,
+    MotivoCancelacion    NVARCHAR(500)   NULL,
+    FechaCreacion        DATETIME        NOT NULL CONSTRAINT DF_Poliza_FechaCreacion DEFAULT GETDATE(),
+    FechaModificacion    DATETIME        NULL,
+    CreadoPor            INT             NULL,
+    ModificadoPor        INT             NULL,
+    Activo               BIT             NOT NULL CONSTRAINT DF_Poliza_Activo DEFAULT 1,
+    CONSTRAINT PK_Poliza PRIMARY KEY (Id),
+    CONSTRAINT UQ_Poliza_Numero UNIQUE (NumeroPoliza),
+    CONSTRAINT FK_Poliza_Cotizacion     FOREIGN KEY (CotizacionId)    REFERENCES Cotizacion(Id),
+    CONSTRAINT FK_Poliza_Cliente        FOREIGN KEY (ClienteId)       REFERENCES Cliente(Id),
+    CONSTRAINT FK_Poliza_Producto       FOREIGN KEY (ProductoId)      REFERENCES Producto(Id),
+    CONSTRAINT FK_Poliza_TipoCobertura  FOREIGN KEY (TipoCoberturaId) REFERENCES TipoCobertura(Id),
+    CONSTRAINT FK_Poliza_CreadoPor      FOREIGN KEY (CreadoPor)       REFERENCES Usuario(Id),
+    CONSTRAINT FK_Poliza_ModificadoPor  FOREIGN KEY (ModificadoPor)   REFERENCES Usuario(Id)
+);
+
+CREATE INDEX IX_Poliza_Estado   ON Poliza(Estado) WHERE Activo = 1;
+CREATE INDEX IX_Poliza_Cliente  ON Poliza(ClienteId) WHERE Activo = 1;
+CREATE INDEX IX_Poliza_Vigencia ON Poliza(FechaInicio, FechaFin);
+
+CREATE TABLE PolizaVehiculo (
+    Id              INT             IDENTITY(1,1) NOT NULL,
+    PolizaId        INT             NOT NULL,
+    VehiculoId      INT             NOT NULL,
+    PrimaVehiculo   DECIMAL(18,2)   NOT NULL,
+    FechaBaja       DATETIME        NULL,
+    MotivoBaja      NVARCHAR(500)   NULL,
+    CONSTRAINT PK_PolizaVehiculo PRIMARY KEY (Id),
+    CONSTRAINT UQ_PolizaVehiculo UNIQUE (PolizaId, VehiculoId),
+    CONSTRAINT FK_PolizaVehiculo_Poliza   FOREIGN KEY (PolizaId)   REFERENCES Poliza(Id) ON DELETE CASCADE,
+    CONSTRAINT FK_PolizaVehiculo_Vehiculo FOREIGN KEY (VehiculoId) REFERENCES Vehiculo(Id)
+);
+
+CREATE TABLE EndosoPoliza (
+    Id                   INT             IDENTITY(1,1) NOT NULL,
+    PolizaId             INT             NOT NULL,
+    TipoEndoso           NVARCHAR(50)    NOT NULL,             -- ACTIVAR/SUSPENDER/CANCELAR/RENOVAR/CAMBIAR_COBERTURA/ALTA_VEHICULO/BAJA_VEHICULO
+    FechaEndoso          DATETIME        NOT NULL CONSTRAINT DF_Endoso_Fecha DEFAULT GETDATE(),
+    EmitidoPor           INT             NULL,
+    Motivo               NVARCHAR(500)   NULL,
+    DatosAnteriores      NVARCHAR(MAX)   NULL,                 -- JSON snapshot
+    DatosNuevos          NVARCHAR(MAX)   NULL,                 -- JSON snapshot
+    Revertido            BIT             NOT NULL CONSTRAINT DF_Endoso_Revertido DEFAULT 0,
+    FechaReversion       DATETIME        NULL,
+    CONSTRAINT PK_EndosoPoliza PRIMARY KEY (Id),
+    CONSTRAINT FK_EndosoPoliza_Poliza   FOREIGN KEY (PolizaId)    REFERENCES Poliza(Id),
+    CONSTRAINT FK_EndosoPoliza_Usuario  FOREIGN KEY (EmitidoPor)  REFERENCES Usuario(Id)
+);
+
+CREATE INDEX IX_EndosoPoliza_Poliza ON EndosoPoliza(PolizaId, FechaEndoso DESC);
+
+-- =============================================================================
+-- 6. VISTAS UTILES
+-- =============================================================================
+
+GO
+
+CREATE VIEW VW_ClienteCompleto AS
+SELECT
+    c.Id,
+    c.Dni,
+    c.Nombre,
+    c.Apellido,
+    c.FechaNacimiento,
+    DATEDIFF(YEAR, c.FechaNacimiento, GETDATE())
+        - CASE WHEN MONTH(c.FechaNacimiento) > MONTH(GETDATE())
+                 OR (MONTH(c.FechaNacimiento) = MONTH(GETDATE()) AND DAY(c.FechaNacimiento) > DAY(GETDATE()))
+               THEN 1 ELSE 0 END                                          AS Edad,
+    c.Email, c.Telefono, c.Direccion, c.CodigoPostal,
+    c.AntecedentesNegativos, c.CantidadSiniestros, c.Validado,
+    (SELECT COUNT(1) FROM Vehiculo v WHERE v.ClienteId = c.Id AND v.Activo = 1)            AS CantidadVehiculos,
+    (SELECT COUNT(1) FROM Poliza p   WHERE p.ClienteId = c.Id AND p.Activo = 1 AND p.Estado = 1) AS PolizasVigentes,
+    c.Activo
+FROM Cliente c
+WHERE c.Activo = 1;
+
+GO
+
+CREATE VIEW VW_PolizaActiva AS
+SELECT p.*
+FROM Poliza p
+WHERE p.Activo = 1 AND p.Estado IN (1, 6); -- Vigente o Renovada
+
+GO

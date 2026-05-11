@@ -1,0 +1,238 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<ClassDiagram MajorVersion="1" MinorVersion="1">
+  <Class Name="CotizadorSeguros.Entity.Cliente" BaseTypeListCollapsed="true">
+    <Position X="1.75" Y="3" Width="1.5" />
+    <TypeIdentifier>
+      <HashCode>EAECAAAAISAAEAAEACAAgEBABAQAAoQgAAAAAgCAQAA=</HashCode>
+      <FileName>Cliente.cs</FileName>
+    </TypeIdentifier>
+    <Lollipop Position="0.2" Collapsed="true" />
+  </Class>
+  <Class Name="CotizadorSeguros.Entity.Componente" Collapsed="true">
+    <Position X="1.75" Y="0.5" Width="1.5" />
+    <TypeIdentifier>
+      <HashCode>AAACAAAAIQAAAAAAAAAAgAAAAAgAAAAgAAAAABCAAgA=</HashCode>
+      <FileName>Componente.cs</FileName>
+    </TypeIdentifier>
+    <Lollipop Position="0.2" />
+  </Class>
+  <Class Name="CotizadorSeguros.Entity.Cotizacion" Collapsed="true" BaseTypeListCollapsed="true">
+    <Position X="7" Y="0.5" Width="1.5" />
+    <TypeIdentifier>
+      <HashCode>AAACEAIAoQAACIEARBCQAgAAAAAABAQwAgAAMACABAg=</HashCode>
+      <FileName>Cotizacion.cs</FileName>
+    </TypeIdentifier>
+    <Lollipop Position="0.2" Collapsed="true" />
+  </Class>
+  <Class Name="CotizadorSeguros.Entity.CotizacionDescuento" Collapsed="true">
+    <Position X="8.75" Y="0.5" Width="1.5" />
+    <TypeIdentifier>
+      <HashCode>AAACAAAAAAAAAAAAAAAAAAABAEAAQAAAAAACAAAAAAA=</HashCode>
+      <FileName>CotizacionDescuento.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="CotizadorSeguros.Entity.CotizacionVehiculo" Collapsed="true">
+    <Position X="10.5" Y="0.5" Width="1.5" />
+    <TypeIdentifier>
+      <HashCode>AAACAAAIAAQAQAAAAAAAAQEAAAAAQAQQAAAAAAAAAAA=</HashCode>
+      <FileName>CotizacionVehiculo.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="CotizadorSeguros.Entity.Descuento" Collapsed="true" BaseTypeListCollapsed="true">
+    <Position X="12.25" Y="0.5" Width="1.5" />
+    <TypeIdentifier>
+      <HashCode>AAACEAAAIQAAAAAAIAAAgAAFAgIAAAAgAAAQCACAAAQ=</HashCode>
+      <FileName>Descuento.cs</FileName>
+    </TypeIdentifier>
+    <Lollipop Position="0.2" Collapsed="true" />
+  </Class>
+  <Class Name="CotizadorSeguros.Entity.EndosoPoliza">
+    <Position X="5.25" Y="1.5" Width="1.5" />
+    <TypeIdentifier>
+      <HashCode>gAACAiAAgAAAAAAAACAAAQAAIAAAAAAAAAAAQAAAAAA=</HashCode>
+      <FileName>EndosoPoliza.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="CotizadorSeguros.Entity.EventoBitacora" Collapsed="true">
+    <Position X="7" Y="1.5" Width="1.5" />
+    <TypeIdentifier>
+      <HashCode>AAACAAACAAAAAAEAAACAAAABAIAABAAAAIAACAAAAAA=</HashCode>
+      <FileName>EventoBitacora.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="CotizadorSeguros.Entity.ExcepcionLogin" Collapsed="true">
+    <Position X="12.25" Y="1.5" Width="1.5" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Excepciones.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="CotizadorSeguros.Entity.ExcepcionNegocio" Collapsed="true">
+    <Position X="5.25" Y="2.5" Width="1.5" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Excepciones.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="CotizadorSeguros.Entity.ExcepcionEstadoPoliza" Collapsed="true">
+    <Position X="10.5" Y="1.5" Width="1.5" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Excepciones.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="CotizadorSeguros.Entity.ExcepcionEndoso" Collapsed="true">
+    <Position X="8.75" Y="1.5" Width="1.5" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Excepciones.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="CotizadorSeguros.Entity.FactorRiesgo" Collapsed="true" BaseTypeListCollapsed="true">
+    <Position X="7" Y="2.5" Width="1.5" />
+    <TypeIdentifier>
+      <HashCode>AAACAAAAIQAAAAAAAAAAAAABAAAAAAAgAAAAAICAEAQ=</HashCode>
+      <FileName>FactorRiesgo.cs</FileName>
+    </TypeIdentifier>
+    <Lollipop Position="0.2" Collapsed="true" />
+  </Class>
+  <Class Name="CotizadorSeguros.Entity.FactorRiesgoCliente" Collapsed="true">
+    <Position X="8.75" Y="2.5" Width="1.5" />
+    <TypeIdentifier>
+      <HashCode>AABCAAAAAAACAAAAAAAAgAAAAAAAQAAAAAAAAAAAAEA=</HashCode>
+      <FileName>FactorRiesgoCliente.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="CotizadorSeguros.Entity.Familia" Collapsed="true">
+    <Position X="2.75" Y="1.75" Width="1.5" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAQAIAAAAAAAAAAAAAAgAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Familia.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="CotizadorSeguros.Entity.Permiso" Collapsed="true">
+    <Position X="0.5" Y="1.75" Width="1.5" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAQAQAAAAAAAAEAAAAAgAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Permiso.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="CotizadorSeguros.Entity.Poliza" Collapsed="true" BaseTypeListCollapsed="true">
+    <Position X="10.5" Y="2.5" Width="1.5" />
+    <TypeIdentifier>
+      <HashCode>AgACAAAQsSAAgAAARFyAAAAAAkAARAQgAAAAEAChAAg=</HashCode>
+      <FileName>Poliza.cs</FileName>
+    </TypeIdentifier>
+    <Lollipop Position="0.2" Collapsed="true" />
+  </Class>
+  <Class Name="CotizadorSeguros.Entity.PolizaVehiculo" Collapsed="true">
+    <Position X="12.25" Y="2.5" Width="1.5" />
+    <TypeIdentifier>
+      <HashCode>AAAKAgAAAAAAQAAAAAAAAQAAAIAAAAQgAAAAAAAAAAA=</HashCode>
+      <FileName>PolizaVehiculo.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="CotizadorSeguros.Entity.Producto" Collapsed="true" BaseTypeListCollapsed="true">
+    <Position X="5.25" Y="3.5" Width="1.5" />
+    <TypeIdentifier>
+      <HashCode>AAACAAAEIQAAAAAAAAAAgAABACAAAAAgAAAAAACABBA=</HashCode>
+      <FileName>Producto.cs</FileName>
+    </TypeIdentifier>
+    <Lollipop Position="0.2" Collapsed="true" />
+  </Class>
+  <Class Name="CotizadorSeguros.Entity.Sesion" Collapsed="true">
+    <Position X="7" Y="3.5" Width="1.5" />
+    <TypeIdentifier>
+      <HashCode>AgQEAAAAAAAABAAACAAAABAAAAAABAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Sesion.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="CotizadorSeguros.Entity.TipoCobertura" Collapsed="true" BaseTypeListCollapsed="true">
+    <Position X="8.75" Y="3.5" Width="1.5" />
+    <TypeIdentifier>
+      <HashCode>AAACAAAAIQABAAgAQAAAgAARAEAAAAAgAAAAAACABAQ=</HashCode>
+      <FileName>TipoCobertura.cs</FileName>
+    </TypeIdentifier>
+    <Lollipop Position="0.2" Collapsed="true" />
+  </Class>
+  <Class Name="CotizadorSeguros.Entity.Usuario" Collapsed="true" BaseTypeListCollapsed="true">
+    <Position X="10.5" Y="3.5" Width="1.5" />
+    <TypeIdentifier>
+      <HashCode>AACCAAIAISAAAAAAAIAAAAAgAAAAAAAgAIAAAACAAAI=</HashCode>
+      <FileName>Usuario.cs</FileName>
+    </TypeIdentifier>
+    <Lollipop Position="0.2" Collapsed="true" />
+  </Class>
+  <Class Name="CotizadorSeguros.Entity.Vehiculo" Collapsed="true" BaseTypeListCollapsed="true">
+    <Position X="12.25" Y="3.5" Width="1.5" />
+    <TypeIdentifier>
+      <HashCode>AAACABAAIRAAAAAAABCIIAABAAAAAIAgAAgAAoCBBEA=</HashCode>
+      <FileName>Vehiculo.cs</FileName>
+    </TypeIdentifier>
+    <Lollipop Position="0.2" Collapsed="true" />
+  </Class>
+  <Interface Name="CotizadorSeguros.Entity.IAuditable">
+    <Position X="3.5" Y="3" Width="1.5" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAIQAAAAAAAAAAAAAAAAAAAAAgAAAAAACAAAA=</HashCode>
+      <FileName>IAuditable.cs</FileName>
+    </TypeIdentifier>
+  </Interface>
+  <Enum Name="CotizadorSeguros.Entity.CategoriaCobertura" Collapsed="true">
+    <Position X="5.25" Y="5.75" Width="1.5" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAQAAAAAAACAAAAAAAAAAAgAAAAAAAA=</HashCode>
+      <FileName>Enumeraciones.cs</FileName>
+    </TypeIdentifier>
+  </Enum>
+  <Enum Name="CotizadorSeguros.Entity.TipoFactor" Collapsed="true">
+    <Position X="8.75" Y="6.5" Width="1.5" />
+    <TypeIdentifier>
+      <HashCode>AAAAAIAAAAAAAAAAAAABAAAAAAQAAgAAAAAAAAABAEA=</HashCode>
+      <FileName>Enumeraciones.cs</FileName>
+    </TypeIdentifier>
+  </Enum>
+  <Enum Name="CotizadorSeguros.Entity.EstadoCotizacion" Collapsed="true">
+    <Position X="7" Y="5.75" Width="1.5" />
+    <TypeIdentifier>
+      <HashCode>BAAAAAAAAAAIAAAACAAAAAAAAAAAAAAgAAAAAAAAAAA=</HashCode>
+      <FileName>Enumeraciones.cs</FileName>
+    </TypeIdentifier>
+  </Enum>
+  <Enum Name="CotizadorSeguros.Entity.EstadoPoliza" Collapsed="true">
+    <Position X="8.75" Y="5.75" Width="1.5" />
+    <TypeIdentifier>
+      <HashCode>BAACAAAAAAAAAAAAKAAAAAAAAAAAAAAAAAAAAACAACA=</HashCode>
+      <FileName>Enumeraciones.cs</FileName>
+    </TypeIdentifier>
+  </Enum>
+  <Enum Name="CotizadorSeguros.Entity.TipoDescuento" Collapsed="true">
+    <Position X="12.25" Y="5.75" Width="1.5" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAABAAAAAAAAAAAgAACAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Enumeraciones.cs</FileName>
+    </TypeIdentifier>
+  </Enum>
+  <Enum Name="CotizadorSeguros.Entity.TipoEndoso" Collapsed="true">
+    <Position X="5.25" Y="6.5" Width="1.5" />
+    <TypeIdentifier>
+      <HashCode>AAAAAABAgAAAAAAAAAEAAACAAAAAAAAAAAAEIEAAAAA=</HashCode>
+      <FileName>Enumeraciones.cs</FileName>
+    </TypeIdentifier>
+  </Enum>
+  <Enum Name="CotizadorSeguros.Entity.TipoEventoBitacora" Collapsed="true">
+    <Position X="7" Y="6.5" Width="1.5" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAQAAAAAAABAIAABgAIIAAAAQAACAAAAAAAAAAQ=</HashCode>
+      <FileName>EventoBitacora.cs</FileName>
+    </TypeIdentifier>
+  </Enum>
+  <Enum Name="CotizadorSeguros.Entity.SeveridadBitacora" Collapsed="true">
+    <Position X="10.5" Y="5.75" Width="1.5" />
+    <TypeIdentifier>
+      <HashCode>AAAIAAAAAAAAAQAAAAAAABAAAAAAAAAAAAAAAEAAAAA=</HashCode>
+      <FileName>EventoBitacora.cs</FileName>
+    </TypeIdentifier>
+  </Enum>
+  <Font Name="Segoe UI" Size="9" />
+</ClassDiagram>

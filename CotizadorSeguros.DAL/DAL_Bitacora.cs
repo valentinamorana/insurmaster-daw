@@ -1,0 +1,142 @@
+using System;
+using System.Collections.Generic;
+using System.Data;
+using System.Data.SqlClient;
+using System.Text;
+using CotizadorSeguros.Entity;
+
+namespace CotizadorSeguros.DAL
+{
+    public class FiltroBitacora
+    {
+        public int? UsuarioId { get; set; }
+        public string Modulo { get; set; }
+        public TipoEventoBitacora? TipoEvento { get; set; }
+        public SeveridadBitacora? Severidad { get; set; }
+        public DateTime? Desde { get; set; }
+        public DateTime? Hasta { get; set; }
+        public int Pagina { get; set; } = 1;
+        public int TamanioPagina { get; set; } = 50;
+    }
+
+    public class ResultadoBitacora
+    {
+        public List<EventoBitacora> Eventos { get; set; } = new List<EventoBitacora>();
+        public int TotalRegistros { get; set; }
+    }
+
+    public class DAL_Bitacora : BaseDAL
+    {
+        private const string ColumnasSelect = @"
+            Id, Fecha, UsuarioId, NombreUsuario, TipoEvento, Modulo, Descripcion, Severidad, IpAddress";
+
+        public int Alta(EventoBitacora ev)
+        {
+            const string sql = @"
+                INSERT INTO EventoBitacora (Fecha, UsuarioId, NombreUsuario, TipoEvento, Modulo, Descripcion, Severidad, IpAddress)
+                OUTPUT INSERTED.Id
+                VALUES (@Fecha, @UsuarioId, @NombreUsuario, @TipoEvento, @Modulo, @Descripcion, @Severidad, @IpAddress)";
+
+            var id = (int)EscribirEscalar(sql, new[]
+            {
+                Parametro("@Fecha", ev.Fecha),
+                Parametro("@UsuarioId", (object)ev.UsuarioId ?? DBNull.Value),
+                Parametro("@NombreUsuario", (object)ev.NombreUsuario ?? DBNull.Value),
+                Parametro("@TipoEvento", ev.TipoEvento.ToString()),
+                Parametro("@Modulo", ev.Modulo ?? string.Empty),
+                Parametro("@Descripcion", ev.Descripcion ?? string.Empty),
+                Parametro("@Severidad", ev.Severidad.ToString()),
+                Parametro("@IpAddress", (object)ev.IpAddress ?? DBNull.Value)
+            });
+            ev.Id = id;
+            return id;
+        }
+
+        public ResultadoBitacora Listar(FiltroBitacora filtro)
+        {
+            if (filtro == null) filtro = new FiltroBitacora();
+            if (filtro.Pagina < 1) filtro.Pagina = 1;
+            if (filtro.TamanioPagina < 1) filtro.TamanioPagina = 50;
+            if (filtro.TamanioPagina > 500) filtro.TamanioPagina = 500;
+
+            var where = new StringBuilder(" WHERE 1=1 ");
+            var parametros = new List<SqlParameter>();
+
+            if (filtro.UsuarioId.HasValue)
+            {
+                where.Append(" AND UsuarioId = @UsuarioId ");
+                parametros.Add(Parametro("@UsuarioId", filtro.UsuarioId.Value));
+            }
+            if (!string.IsNullOrWhiteSpace(filtro.Modulo))
+            {
+                where.Append(" AND Modulo = @Modulo ");
+                parametros.Add(Parametro("@Modulo", filtro.Modulo));
+            }
+            if (filtro.TipoEvento.HasValue)
+            {
+                where.Append(" AND TipoEvento = @TipoEvento ");
+                parametros.Add(Parametro("@TipoEvento", filtro.TipoEvento.Value.ToString()));
+            }
+            if (filtro.Severidad.HasValue)
+            {
+                where.Append(" AND Severidad = @Severidad ");
+                parametros.Add(Parametro("@Severidad", filtro.Severidad.Value.ToString()));
+            }
+            if (filtro.Desde.HasValue)
+            {
+                where.Append(" AND Fecha >= @Desde ");
+                parametros.Add(Parametro("@Desde", filtro.Desde.Value));
+            }
+            if (filtro.Hasta.HasValue)
+            {
+                where.Append(" AND Fecha < @Hasta ");
+                parametros.Add(Parametro("@Hasta", filtro.Hasta.Value));
+            }
+
+            // 1. Total
+            var sqlCount = "SELECT COUNT(*) FROM EventoBitacora" + where;
+            var total = (int)EscribirEscalar(sqlCount, parametros);
+
+            // 2. Pagina (OFFSET / FETCH NEXT requiere ORDER BY)
+            var offset = (filtro.Pagina - 1) * filtro.TamanioPagina;
+            var sqlPage = "SELECT " + ColumnasSelect + " FROM EventoBitacora" + where +
+                          " ORDER BY Fecha DESC, Id DESC " +
+                          " OFFSET @Offset ROWS FETCH NEXT @Tamanio ROWS ONLY";
+            parametros.Add(Parametro("@Offset", offset));
+            parametros.Add(Parametro("@Tamanio", filtro.TamanioPagina));
+
+            var tabla = Leer(sqlPage, parametros);
+            var res = new ResultadoBitacora { TotalRegistros = total };
+            foreach (DataRow row in tabla.Rows) res.Eventos.Add(Mapear(row));
+            return res;
+        }
+
+        public List<string> ListarModulosDistintos()
+        {
+            var tabla = Leer("SELECT DISTINCT Modulo FROM EventoBitacora ORDER BY Modulo");
+            var lista = new List<string>();
+            foreach (DataRow row in tabla.Rows) lista.Add(row["Modulo"]?.ToString());
+            return lista;
+        }
+
+        private static EventoBitacora Mapear(DataRow row)
+        {
+            TipoEventoBitacora tipo;
+            Enum.TryParse(row["TipoEvento"]?.ToString(), out tipo);
+            SeveridadBitacora sev;
+            Enum.TryParse(row["Severidad"]?.ToString(), out sev);
+            return new EventoBitacora
+            {
+                Id = (int)row["Id"],
+                Fecha = (DateTime)row["Fecha"],
+                UsuarioId = row["UsuarioId"] == DBNull.Value ? (int?)null : (int)row["UsuarioId"],
+                NombreUsuario = row["NombreUsuario"] == DBNull.Value ? null : (string)row["NombreUsuario"],
+                TipoEvento = tipo,
+                Modulo = (string)row["Modulo"],
+                Descripcion = (string)row["Descripcion"],
+                Severidad = sev,
+                IpAddress = row["IpAddress"] == DBNull.Value ? null : (string)row["IpAddress"]
+            };
+        }
+    }
+}

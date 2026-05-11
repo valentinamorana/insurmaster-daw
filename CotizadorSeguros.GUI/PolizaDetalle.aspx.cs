@@ -1,0 +1,169 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Web.UI.WebControls;
+using CotizadorSeguros.BO;
+using CotizadorSeguros.BO.Documentos;
+using CotizadorSeguros.Entity;
+
+namespace CotizadorSeguros.GUI
+{
+    public partial class PolizaDetalle : System.Web.UI.Page
+    {
+        private readonly BO_Poliza _bo = new BO_Poliza();
+        private readonly BO_TipoCobertura _boTC = new BO_TipoCobertura();
+        private readonly BO_Vehiculo _boVeh = new BO_Vehiculo();
+
+        private int PolizaId
+        {
+            get { int id; int.TryParse(Request.QueryString["id"], out id); return id; }
+        }
+
+        protected void Page_Load(object sender, EventArgs e)
+        {
+            if (Session["IdUsuario"] == null)
+            {
+                Response.Redirect("Login.aspx", false);
+                Context.ApplicationInstance.CompleteRequest();
+                return;
+            }
+            if (PolizaId <= 0)
+            {
+                Response.Redirect("Polizas.aspx", false);
+                Context.ApplicationInstance.CompleteRequest();
+                return;
+            }
+
+            if (!IsPostBack) CargarTodo();
+        }
+
+        private void CargarTodo()
+        {
+            var p = _bo.ObtenerPorId(PolizaId);
+            if (p == null)
+            {
+                Response.Redirect("Polizas.aspx", false);
+                Context.ApplicationInstance.CompleteRequest();
+                return;
+            }
+
+            LitNumero.Text = p.NumeroPoliza;
+            LitEstado.Text = p.Estado.ToString();
+            LitCliente.Text = p.Cliente?.NombreCompleto ?? "-";
+            LitProducto.Text = p.Producto?.Nombre ?? "-";
+            LitCobertura.Text = p.TipoCobertura?.Nombre ?? "-";
+            LitVigencia.Text = $"{p.FechaInicio:dd/MM/yyyy} - {p.FechaFin:dd/MM/yyyy}";
+            LitPrima.Text = p.Prima.ToString("C2");
+            LitFormaPago.Text = p.FormaPago;
+
+            GridVeh.DataSource = p.Vehiculos;
+            GridVeh.DataBind();
+
+            GridEndosos.DataSource = _bo.ListarEndosos(p.Id);
+            GridEndosos.DataBind();
+
+            // Coberturas para cambio
+            DdlNuevaCobertura.Items.Clear();
+            foreach (var t in _boTC.Listar().Where(t => t.Id != p.TipoCoberturaId))
+                DdlNuevaCobertura.Items.Add(new ListItem($"{t.Nombre} (+{t.PorcentajePrima}%)", t.Id.ToString()));
+
+            // Vehiculos del cliente que NO esten ya en la poliza
+            DdlVehiculoAlta.Items.Clear();
+            var idsEnPoliza = new HashSet<int>(
+                p.Vehiculos.Where(pv => !pv.FechaBaja.HasValue).Select(pv => pv.VehiculoId));
+            foreach (var v in _boVeh.ListarPorCliente(p.ClienteId).Where(v => !idsEnPoliza.Contains(v.Id)))
+                DdlVehiculoAlta.Items.Add(new ListItem($"{v.Patente} - {v.Marca} {v.Modelo}", v.Id.ToString()));
+        }
+
+        protected void GridVeh_RowCommand(object sender, GridViewCommandEventArgs e)
+        {
+            if (e.CommandName == "BajaVehiculo")
+            {
+                int polizaVehiculoId = int.Parse(e.CommandArgument.ToString());
+                try
+                {
+                    _bo.BajaVehiculoFlota(PolizaId, polizaVehiculoId, "Baja por endoso");
+                    Mensaje("Vehiculo dado de baja en la poliza.", "alert-success");
+                    CargarTodo();
+                }
+                catch (Exception ex) { Mensaje(ex.Message, "alert-danger"); }
+            }
+        }
+
+        protected void BtnSuspender_Click(object sender, EventArgs e)
+        {
+            try { _bo.Suspender(PolizaId, TxtMotivoSusp.Text); Mensaje("Poliza suspendida.", "alert-success"); CargarTodo(); }
+            catch (Exception ex) { Mensaje(ex.Message, "alert-danger"); }
+        }
+
+        protected void BtnReactivar_Click(object sender, EventArgs e)
+        {
+            try { _bo.Reactivar(PolizaId); Mensaje("Poliza reactivada.", "alert-success"); CargarTodo(); }
+            catch (Exception ex) { Mensaje(ex.Message, "alert-danger"); }
+        }
+
+        protected void BtnCancelar_Click(object sender, EventArgs e)
+        {
+            try { _bo.Cancelar(PolizaId, TxtMotivoCanc.Text); Mensaje("Poliza cancelada.", "alert-success"); CargarTodo(); }
+            catch (Exception ex) { Mensaje(ex.Message, "alert-danger"); }
+        }
+
+        protected void BtnRenovar_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                int meses; int.TryParse(TxtMesesRenov.Text, out meses);
+                _bo.Renovar(PolizaId, meses);
+                Mensaje($"Poliza renovada por {meses} meses.", "alert-success");
+                CargarTodo();
+            }
+            catch (Exception ex) { Mensaje(ex.Message, "alert-danger"); }
+        }
+
+        protected void BtnCambiarCob_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                int nueva = int.Parse(DdlNuevaCobertura.SelectedValue);
+                _bo.CambiarCobertura(PolizaId, nueva);
+                Mensaje("Cobertura cambiada y prima recalculada.", "alert-success");
+                CargarTodo();
+            }
+            catch (Exception ex) { Mensaje(ex.Message, "alert-danger"); }
+        }
+
+        protected void BtnAltaVeh_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                int vid = int.Parse(DdlVehiculoAlta.SelectedValue);
+                decimal prima = decimal.Parse(TxtPrimaAlta.Text, CultureInfo.InvariantCulture);
+                _bo.AltaVehiculoFlota(PolizaId, vid, prima);
+                Mensaje("Vehiculo agregado a la poliza.", "alert-success");
+                CargarTodo();
+            }
+            catch (Exception ex) { Mensaje(ex.Message, "alert-danger"); }
+        }
+
+        protected void BtnPdf_Click(object sender, EventArgs e)
+        {
+            var p = _bo.ObtenerPorId(PolizaId);
+            if (p == null) return;
+            var bytes = new GeneradorPdfPoliza().Generar(p);
+            Response.Clear();
+            Response.ContentType = "application/pdf";
+            Response.AddHeader("Content-Disposition", $"attachment;filename={p.NumeroPoliza}.pdf");
+            Response.BinaryWrite(bytes);
+            Response.Flush();
+            Context.ApplicationInstance.CompleteRequest();
+        }
+
+        private void Mensaje(string texto, string css)
+        {
+            PanelMensaje.Visible = true; PanelMensaje.CssClass = "alert " + css;
+            PanelMensaje.Controls.Clear();
+            PanelMensaje.Controls.Add(new System.Web.UI.LiteralControl(System.Web.HttpUtility.HtmlEncode(texto)));
+        }
+    }
+}

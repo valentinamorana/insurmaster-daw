@@ -1,0 +1,163 @@
+using System;
+using System.Linq;
+using System.Web.UI.WebControls;
+using CotizadorSeguros.BO;
+using CotizadorSeguros.Entity;
+
+namespace CotizadorSeguros.GUI
+{
+    public partial class Cotizar : System.Web.UI.Page
+    {
+        private readonly BO_Cliente _boCliente = new BO_Cliente();
+        private readonly BO_Vehiculo _boVeh = new BO_Vehiculo();
+        private readonly BO_Producto _boProd = new BO_Producto();
+        private readonly BO_TipoCobertura _boTC = new BO_TipoCobertura();
+        private readonly BO_Descuento _boDesc = new BO_Descuento();
+        private readonly BO_Cotizacion _boCot = new BO_Cotizacion();
+
+        protected void Page_Load(object sender, EventArgs e)
+        {
+            if (Session["IdUsuario"] == null)
+            {
+                Response.Redirect("Login.aspx", false);
+                Context.ApplicationInstance.CompleteRequest();
+                return;
+            }
+
+            if (!IsPostBack)
+            {
+                CargarClientes();
+                CargarProductos();
+                CargarCoberturas();
+                CargarDescuentos();
+            }
+        }
+
+        private void CargarClientes()
+        {
+            DdlCliente.Items.Clear();
+            DdlCliente.Items.Add(new ListItem("-- Seleccione --", "0"));
+            foreach (var c in _boCliente.Listar())
+                DdlCliente.Items.Add(new ListItem($"{c.NombreCompleto} (DNI {c.Dni})", c.Id.ToString()));
+        }
+
+        private void CargarProductos()
+        {
+            DdlProducto.Items.Clear();
+            DdlProducto.Items.Add(new ListItem("-- Seleccione --", "0"));
+            foreach (var p in _boProd.Listar())
+                DdlProducto.Items.Add(new ListItem($"{p.Nombre} (Prima base: {p.PrimaBase:C0})", p.Id.ToString()));
+        }
+
+        private void CargarCoberturas()
+        {
+            DdlCobertura.Items.Clear();
+            DdlCobertura.Items.Add(new ListItem("-- Seleccione --", "0"));
+            foreach (var t in _boTC.Listar())
+                DdlCobertura.Items.Add(new ListItem($"{t.Nombre} ({t.Tipo}, +{t.PorcentajePrima}%)", t.Id.ToString()));
+        }
+
+        private void CargarDescuentos()
+        {
+            ChkDescuentos.Items.Clear();
+            foreach (var d in _boDesc.ListarVigentes())
+                ChkDescuentos.Items.Add(new ListItem($"{d.Nombre} ({DescribirDescuento(d)})", d.Id.ToString()));
+        }
+
+        protected void DdlCliente_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            var clienteId = int.Parse(DdlCliente.SelectedValue);
+            ChkVehiculos.Items.Clear();
+            PanelSinVehiculos.Visible = false;
+
+            if (clienteId == 0) return;
+
+            var vehiculos = _boVeh.ListarPorCliente(clienteId);
+            if (!vehiculos.Any())
+            {
+                PanelSinVehiculos.Visible = true;
+                LinkVehiculos.NavigateUrl = "Vehiculos.aspx?cliente=" + clienteId;
+            }
+            else
+            {
+                foreach (var v in vehiculos)
+                    ChkVehiculos.Items.Add(new ListItem(
+                        $"{v.Patente} - {v.Marca} {v.Modelo} ({v.AnioFabricacion}, {v.TipoVehiculo})",
+                        v.Id.ToString()));
+            }
+        }
+
+        protected void BtnCotizar_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                int clienteId = int.Parse(DdlCliente.SelectedValue);
+                int productoId = int.Parse(DdlProducto.SelectedValue);
+                int coberturaId = int.Parse(DdlCobertura.SelectedValue);
+                int vigencia = int.Parse(DdlVigencia.SelectedValue);
+
+                if (clienteId == 0) throw new ExcepcionNegocio("Seleccione un cliente");
+                if (productoId == 0) throw new ExcepcionNegocio("Seleccione un producto");
+                if (coberturaId == 0) throw new ExcepcionNegocio("Seleccione un tipo de cobertura");
+
+                var vehIds = ChkVehiculos.Items.Cast<ListItem>()
+                    .Where(li => li.Selected).Select(li => int.Parse(li.Value)).ToList();
+                if (vehIds.Count == 0) throw new ExcepcionNegocio("Seleccione al menos un vehiculo");
+
+                var descIds = ChkDescuentos.Items.Cast<ListItem>()
+                    .Where(li => li.Selected).Select(li => int.Parse(li.Value)).ToList();
+
+                var cotizacion = _boCot.Cotizar(clienteId, vehIds, productoId, coberturaId, vigencia, descIds);
+
+                MostrarResultado(cotizacion);
+            }
+            catch (Exception ex) { Mensaje(ex.Message, "alert-danger"); PanelResultado.Visible = false; }
+        }
+
+        private void MostrarResultado(Cotizacion c)
+        {
+            PanelResultado.Visible = true;
+            LitNumero.Text = c.NumeroCotizacion;
+            LitCliente.Text = c.Cliente?.NombreCompleto ?? "-";
+            LitProducto.Text = c.Producto?.Nombre ?? "-";
+            LitCobertura.Text = c.TipoCobertura?.Nombre ?? "-";
+            LitVigencia.Text = c.VigenteHasta.ToString("dd/MM/yyyy");
+
+            GridVeh.DataSource = c.Vehiculos; GridVeh.DataBind();
+
+            if (c.FactoresCliente != null)
+            {
+                LitFEdad.Text = c.FactoresCliente.FactorEdad.ToString("N4");
+                LitFAntec.Text = c.FactoresCliente.FactorAntecedentes.ToString("N4");
+                LitFHist.Text = c.FactoresCliente.FactorHistorial.ToString("N4");
+                LitFTotal.Text = c.FactoresCliente.FactorTotal.ToString("N4");
+            }
+
+            GridDesc.DataSource = c.Descuentos; GridDesc.DataBind();
+
+            LitPB.Text = c.PrimaBase.ToString("C2");
+            LitDesc.Text = c.MontoDescuentos.ToString("C2");
+            LitPF.Text = c.PrimaFinal.ToString("C2");
+
+            LinkEmitir.HRef = "Polizas.aspx?emitir=" + c.Id;
+        }
+
+        private static string DescribirDescuento(Descuento d)
+        {
+            switch (d.Tipo)
+            {
+                case TipoDescuento.Porcentaje: return $"{d.Valor}%";
+                case TipoDescuento.MontoFijo: return $"${d.Valor:N0}";
+                case TipoDescuento.Escalonado: return $"escalonado {d.Valor}%/{d.ValorExtra ?? 0m}%";
+                default: return d.Tipo.ToString();
+            }
+        }
+
+        private void Mensaje(string texto, string css)
+        {
+            PanelMensaje.Visible = true; PanelMensaje.CssClass = "alert " + css;
+            PanelMensaje.Controls.Clear();
+            PanelMensaje.Controls.Add(new System.Web.UI.LiteralControl(System.Web.HttpUtility.HtmlEncode(texto)));
+        }
+    }
+}

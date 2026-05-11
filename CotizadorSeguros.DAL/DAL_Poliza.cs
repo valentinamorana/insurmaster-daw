@@ -1,0 +1,253 @@
+using System;
+using System.Collections.Generic;
+using System.Data;
+using CotizadorSeguros.Entity;
+
+namespace CotizadorSeguros.DAL
+{
+    public class DAL_Poliza : BaseDAL
+    {
+        private const string Cols = @"
+            Id, NumeroPoliza, CotizacionId, ClienteId, ProductoId, TipoCoberturaId,
+            FechaInicio, FechaFin, Prima, Estado, FormaPago, EstadoPago,
+            FechaActivacion, FechaSuspension, FechaCancelacion, MotivoCancelacion,
+            FechaCreacion, FechaModificacion, CreadoPor, ModificadoPor, Activo";
+
+        public List<Poliza> Listar(bool incluirRelaciones = true)
+        {
+            var sql = "SELECT " + Cols + " FROM Poliza WHERE Activo = 1 ORDER BY FechaInicio DESC";
+            var tabla = Leer(sql);
+            var lista = new List<Poliza>();
+            foreach (DataRow r in tabla.Rows)
+            {
+                var p = Mapear(r);
+                if (incluirRelaciones) CargarRelaciones(p);
+                lista.Add(p);
+            }
+            return lista;
+        }
+
+        public Poliza ObtenerPorId(int id, bool incluirRelaciones = true)
+        {
+            var sql = "SELECT " + Cols + " FROM Poliza WHERE Id = @Id";
+            var tabla = Leer(sql, new[] { Parametro("@Id", id) });
+            if (tabla.Rows.Count == 0) return null;
+            var p = Mapear(tabla.Rows[0]);
+            if (incluirRelaciones) CargarRelaciones(p);
+            return p;
+        }
+
+        public Poliza ObtenerPorNumero(string numero, bool incluirRelaciones = true)
+        {
+            var sql = "SELECT " + Cols + " FROM Poliza WHERE NumeroPoliza = @N";
+            var tabla = Leer(sql, new[] { Parametro("@N", numero) });
+            if (tabla.Rows.Count == 0) return null;
+            var p = Mapear(tabla.Rows[0]);
+            if (incluirRelaciones) CargarRelaciones(p);
+            return p;
+        }
+
+        public int Alta(Poliza p)
+        {
+            IniciarTransaccion();
+            try
+            {
+                var sql = @"
+                    INSERT INTO Poliza
+                        (NumeroPoliza, CotizacionId, ClienteId, ProductoId, TipoCoberturaId,
+                         FechaInicio, FechaFin, Prima, Estado, FormaPago, EstadoPago,
+                         FechaCreacion, CreadoPor, Activo)
+                    OUTPUT INSERTED.Id
+                    VALUES (@Num, @Cot, @Cli, @Prod, @TC, @FI, @FF, @Prima, @Est, @FP, @EP, @FC, @CP, 1)";
+                var id = (int)EscribirEscalar(sql, new[]
+                {
+                    Parametro("@Num", p.NumeroPoliza),
+                    Parametro("@Cot", p.CotizacionId),
+                    Parametro("@Cli", p.ClienteId),
+                    Parametro("@Prod", p.ProductoId),
+                    Parametro("@TC", p.TipoCoberturaId),
+                    Parametro("@FI", p.FechaInicio),
+                    Parametro("@FF", p.FechaFin),
+                    Parametro("@Prima", p.Prima),
+                    Parametro("@Est", (int)p.Estado),
+                    Parametro("@FP", p.FormaPago),
+                    Parametro("@EP", p.EstadoPago),
+                    Parametro("@FC", p.FechaCreacion),
+                    Parametro("@CP", (object)p.CreadoPor ?? DBNull.Value)
+                });
+                p.Id = id;
+
+                foreach (var pv in p.Vehiculos)
+                {
+                    pv.PolizaId = id;
+                    InsertarVehiculo(pv);
+                }
+
+                Confirmar();
+                return id;
+            }
+            catch
+            {
+                Deshacer();
+                throw;
+            }
+        }
+
+        public void Actualizar(Poliza p)
+        {
+            var sql = @"
+                UPDATE Poliza SET
+                    Estado = @Est, FechaFin = @FF, Prima = @Prima,
+                    TipoCoberturaId = @TC, FormaPago = @FP, EstadoPago = @EP,
+                    FechaActivacion = @FA, FechaSuspension = @FS, FechaCancelacion = @FCAN,
+                    MotivoCancelacion = @MC,
+                    FechaModificacion = @FM, ModificadoPor = @MP
+                WHERE Id = @Id";
+            Escribir(sql, new[]
+            {
+                Parametro("@Est", (int)p.Estado),
+                Parametro("@FF", p.FechaFin),
+                Parametro("@Prima", p.Prima),
+                Parametro("@TC", p.TipoCoberturaId),
+                Parametro("@FP", p.FormaPago),
+                Parametro("@EP", p.EstadoPago),
+                Parametro("@FA", (object)p.FechaActivacion ?? DBNull.Value),
+                Parametro("@FS", (object)p.FechaSuspension ?? DBNull.Value),
+                Parametro("@FCAN", (object)p.FechaCancelacion ?? DBNull.Value),
+                Parametro("@MC", (object)p.MotivoCancelacion ?? DBNull.Value),
+                Parametro("@FM", DateTime.Now),
+                Parametro("@MP", (object)p.ModificadoPor ?? DBNull.Value),
+                Parametro("@Id", p.Id)
+            });
+        }
+
+        public void InsertarVehiculo(PolizaVehiculo pv)
+        {
+            var sql = @"
+                INSERT INTO PolizaVehiculo (PolizaId, VehiculoId, PrimaVehiculo, FechaBaja, MotivoBaja)
+                OUTPUT INSERTED.Id
+                VALUES (@P, @V, @Prima, @FB, @MB)";
+            pv.Id = (int)EscribirEscalar(sql, new[]
+            {
+                Parametro("@P", pv.PolizaId),
+                Parametro("@V", pv.VehiculoId),
+                Parametro("@Prima", pv.PrimaVehiculo),
+                Parametro("@FB", (object)pv.FechaBaja ?? DBNull.Value),
+                Parametro("@MB", (object)pv.MotivoBaja ?? DBNull.Value)
+            });
+        }
+
+        public void DarBajaVehiculo(int polizaVehiculoId, string motivo)
+        {
+            Escribir(@"UPDATE PolizaVehiculo SET FechaBaja = @F, MotivoBaja = @M WHERE Id = @Id",
+                new[]
+                {
+                    Parametro("@F", DateTime.Now),
+                    Parametro("@M", (object)motivo ?? DBNull.Value),
+                    Parametro("@Id", polizaVehiculoId)
+                });
+        }
+
+        public void RestaurarVehiculo(int polizaVehiculoId)
+        {
+            Escribir(@"UPDATE PolizaVehiculo SET FechaBaja = NULL, MotivoBaja = NULL WHERE Id = @Id",
+                new[] { Parametro("@Id", polizaVehiculoId) });
+        }
+
+        private void CargarRelaciones(Poliza p)
+        {
+            p.Cliente = new DAL_Cliente().ObtenerPorId(p.ClienteId);
+            p.Producto = new DAL_Producto().ObtenerPorId(p.ProductoId);
+            p.TipoCobertura = new DAL_TipoCobertura().ObtenerPorId(p.TipoCoberturaId);
+            p.Vehiculos = LeerVehiculos(p.Id);
+        }
+
+        private List<PolizaVehiculo> LeerVehiculos(int polizaId)
+        {
+            var sql = @"
+                SELECT pv.Id, pv.PolizaId, pv.VehiculoId, pv.PrimaVehiculo, pv.FechaBaja, pv.MotivoBaja,
+                       v.Id AS V_Id, v.ClienteId, v.Patente, v.Marca, v.Modelo, v.AnioFabricacion,
+                       v.NumeroMotor, v.NumeroChasis, v.TipoVehiculo, v.ValorMercado, v.ValorAsegurado,
+                       v.Validado, v.FechaCreacion, v.FechaModificacion, v.CreadoPor, v.ModificadoPor, v.Activo
+                FROM PolizaVehiculo pv
+                INNER JOIN Vehiculo v ON v.Id = pv.VehiculoId
+                WHERE pv.PolizaId = @P";
+            var tabla = Leer(sql, new[] { Parametro("@P", polizaId) });
+            var lista = new List<PolizaVehiculo>();
+            foreach (DataRow r in tabla.Rows)
+            {
+                var pv = new PolizaVehiculo
+                {
+                    Id = Convert.ToInt32(r["Id"]),
+                    PolizaId = Convert.ToInt32(r["PolizaId"]),
+                    VehiculoId = Convert.ToInt32(r["VehiculoId"]),
+                    PrimaVehiculo = Convert.ToDecimal(r["PrimaVehiculo"]),
+                    FechaBaja = r["FechaBaja"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(r["FechaBaja"]),
+                    MotivoBaja = r["MotivoBaja"] == DBNull.Value ? null : r["MotivoBaja"].ToString(),
+                };
+                var vehRow = ToVehiculoRow(r);
+                pv.Vehiculo = DAL_Vehiculo.Mapear(vehRow);
+                lista.Add(pv);
+            }
+            return lista;
+        }
+
+        private static DataRow ToVehiculoRow(DataRow joined)
+        {
+            var t = new DataTable();
+            t.Columns.Add("Id"); t.Columns.Add("ClienteId"); t.Columns.Add("Patente");
+            t.Columns.Add("Marca"); t.Columns.Add("Modelo"); t.Columns.Add("AnioFabricacion");
+            t.Columns.Add("NumeroMotor"); t.Columns.Add("NumeroChasis"); t.Columns.Add("TipoVehiculo");
+            t.Columns.Add("ValorMercado"); t.Columns.Add("ValorAsegurado"); t.Columns.Add("Validado");
+            t.Columns.Add("FechaCreacion"); t.Columns.Add("FechaModificacion");
+            t.Columns.Add("CreadoPor"); t.Columns.Add("ModificadoPor"); t.Columns.Add("Activo");
+            var nr = t.NewRow();
+            nr["Id"] = joined["V_Id"];
+            nr["ClienteId"] = joined["ClienteId"];
+            nr["Patente"] = joined["Patente"];
+            nr["Marca"] = joined["Marca"];
+            nr["Modelo"] = joined["Modelo"];
+            nr["AnioFabricacion"] = joined["AnioFabricacion"];
+            nr["NumeroMotor"] = joined["NumeroMotor"];
+            nr["NumeroChasis"] = joined["NumeroChasis"];
+            nr["TipoVehiculo"] = joined["TipoVehiculo"];
+            nr["ValorMercado"] = joined["ValorMercado"];
+            nr["ValorAsegurado"] = joined["ValorAsegurado"];
+            nr["Validado"] = joined["Validado"];
+            nr["FechaCreacion"] = joined["FechaCreacion"];
+            nr["FechaModificacion"] = joined["FechaModificacion"];
+            nr["CreadoPor"] = joined["CreadoPor"];
+            nr["ModificadoPor"] = joined["ModificadoPor"];
+            nr["Activo"] = joined["Activo"];
+            return nr;
+        }
+
+        internal static Poliza Mapear(DataRow r)
+        {
+            return new Poliza
+            {
+                Id = Convert.ToInt32(r["Id"]),
+                NumeroPoliza = r["NumeroPoliza"].ToString(),
+                CotizacionId = Convert.ToInt32(r["CotizacionId"]),
+                ClienteId = Convert.ToInt32(r["ClienteId"]),
+                ProductoId = Convert.ToInt32(r["ProductoId"]),
+                TipoCoberturaId = Convert.ToInt32(r["TipoCoberturaId"]),
+                FechaInicio = Convert.ToDateTime(r["FechaInicio"]),
+                FechaFin = Convert.ToDateTime(r["FechaFin"]),
+                Prima = Convert.ToDecimal(r["Prima"]),
+                Estado = (EstadoPoliza)Convert.ToInt32(r["Estado"]),
+                FormaPago = r["FormaPago"].ToString(),
+                EstadoPago = r["EstadoPago"].ToString(),
+                FechaActivacion = r["FechaActivacion"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(r["FechaActivacion"]),
+                FechaSuspension = r["FechaSuspension"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(r["FechaSuspension"]),
+                FechaCancelacion = r["FechaCancelacion"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(r["FechaCancelacion"]),
+                MotivoCancelacion = r["MotivoCancelacion"] == DBNull.Value ? null : r["MotivoCancelacion"].ToString(),
+                FechaCreacion = Convert.ToDateTime(r["FechaCreacion"]),
+                FechaModificacion = r["FechaModificacion"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(r["FechaModificacion"]),
+                CreadoPor = r["CreadoPor"] == DBNull.Value ? (int?)null : Convert.ToInt32(r["CreadoPor"]),
+                ModificadoPor = r["ModificadoPor"] == DBNull.Value ? (int?)null : Convert.ToInt32(r["ModificadoPor"]),
+                Activo = Convert.ToBoolean(r["Activo"])
+            };
+        }
+    }
+}

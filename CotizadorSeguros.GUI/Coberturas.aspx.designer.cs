@@ -1,0 +1,18 @@
+namespace CotizadorSeguros.GUI {
+    public partial class Coberturas {
+        protected global::System.Web.UI.WebControls.Panel PanelMensaje;
+        protected global::System.Web.UI.WebControls.HiddenField HfId;
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl formTitulo;
+        protected global::System.Web.UI.WebControls.TextBox TxtNombre;
+        protected global::System.Web.UI.WebControls.DropDownList DdlCategoria;
+        protected global::System.Web.UI.WebControls.TextBox TxtPct;
+        protected global::System.Web.UI.WebControls.TextBox TxtFranq;
+        protected global::System.Web.UI.WebControls.TextBox TxtLimite;
+        protected global::System.Web.UI.WebControls.TextBox TxtSuma;
+        protected global::System.Web.UI.WebControls.TextBox TxtPrima;
+        protected global::System.Web.UI.WebControls.TextBox TxtDesc;
+        protected global::System.Web.UI.WebControls.Button BtnGuardar;
+        protected global::System.Web.UI.WebControls.Button BtnCancelar;
+        protected global::System.Web.UI.WebControls.GridView Grid;
+    }
+}

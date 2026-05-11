@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CotizadorSeguros - Proyecto de Negocio</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        h2 {
+            color: #667eea;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 10px;
+            margin: 40px 0 20px 0;
+            font-size: 1.8em;
+        }
+
+        h3 {
+            color: #764ba2;
+            margin: 25px 0 15px 0;
+            font-size: 1.3em;
+        }
+
+        h4 {
+            color: #333;
+            margin: 15px 0 10px 0;
+        }
+
+        p {
+            margin-bottom: 15px;
+            text-align: justify;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        th {
+            background: #667eea;
+            color: white;
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+        }
+
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        tr:hover {
+            background: #f8f9fa;
+        }
+
+        .section-box {
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 5px;
+        }
+
+        .section-box strong {
+            color: #667eea;
+        }
+
+        .highlight {
+            background: #fff3cd;
+            padding: 20px;
+            border-radius: 5px;
+            border-left: 4px solid #ffc107;
+            margin: 20px 0;
+        }
+
+        .success {
+            background: #d4edda;
+            border-left: 4px solid #28a745;
+            padding: 20px;
+            border-radius: 5px;
+            margin: 20px 0;
+        }
+
+        .info {
+            background: #d1ecf1;
+            border-left: 4px solid #17a2b8;
+            padding: 20px;
+            border-radius: 5px;
+            margin: 20px 0;
+        }
+
+        .flow {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 5px;
+            margin: 20px 0;
+            font-family: 'Courier New', monospace;
+            white-space: pre-wrap;
+            overflow-x: auto;
+            line-height: 1.8;
+            color: #555;
+        }
+
+        ul {
+            margin-left: 20px;
+            margin-bottom: 15px;
+        }
+
+        li {
+            margin-bottom: 8px;
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+
+        .kpi-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .kpi-card h4 {
+            color: white;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+
+        .kpi-card p {
+            font-size: 0.9em;
+            margin: 5px 0;
+        }
+
+        footer {
+            background: #f8f9fa;
+            padding: 20px 40px;
+            border-top: 1px solid #ddd;
+            text-align: center;
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .toc {
+            background: #f0f4ff;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+            border-left: 4px solid #667eea;
+        }
+
+        .toc h3 {
+            margin-top: 0;
+        }
+
+        .toc ol {
+            margin-left: 20px;
+        }
+
+        .toc li {
+            margin-bottom: 8px;
+            color: #667eea;
+        }
+
+        .checklist {
+            list-style: none;
+            margin-left: 0;
+        }
+
+        .checklist li {
+            padding-left: 25px;
+            position: relative;
+            margin-bottom: 10px;
+        }
+
+        .checklist li:before {
+            content: "☐";
+            position: absolute;
+            left: 0;
+            color: #667eea;
+            font-weight: bold;
+        }
+
+        code {
+            background: #f5f5f5;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+            color: #d63384;
+        }
+
+        .roadmap {
+            margin: 20px 0;
+        }
+
+        .roadmap-item {
+            padding: 15px;
+            margin: 10px 0;
+            border-left: 4px solid #667eea;
+            background: #f8f9fa;
+            border-radius: 4px;
+        }
+
+        .roadmap-item h4 {
+            margin-top: 0;
+            color: #667eea;
+        }
+
+        @media print {
+            body {
+                background: white;
+            }
+            .container {
+                box-shadow: none;
+            }
+        }
+
+        .page-break {
+            page-break-after: always;
+            margin: 40px 0;
+            padding: 40px 0;
+            border-bottom: 2px dashed #ddd;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- HEADER -->
+        <header>
+            <h1>🏢 CotizadorSeguros</h1>
+            <p>Plataforma Integral de Cotización y Emisión de Pólizas de Seguros Automotrices</p>
+            <p style="font-size: 0.9em; margin-top: 15px;">Proyecto de Negocio - Versión 1.0</p>
+        </header>
+
+        <!-- CONTENIDO -->
+        <div class="content">
+
+            <!-- TABLA DE CONTENIDOS -->
+            <div class="toc">
+                <h3>📑 Tabla de Contenidos</h3>
+                <ol>
+                    <li>Descripción General</li>
+                    <li>Propósito y Visión</li>
+                    <li>Valor Proposición</li>
+                    <li>Funcionalidades Principales</li>
+                    <li>Flujos de Procesos</li>
+                    <li>Usuarios y Roles</li>
+                    <li>Restricciones de Negocio</li>
+                    <li>Beneficios Económicos</li>
+                    <li>Indicadores de Éxito (KPIs)</li>
+                    <li>Roadmap Futuro</li>
+                    <li>Resumen Ejecutivo</li>
+                </ol>
+            </div>
+
+            <!-- SECCIÓN 1 -->
+            <h2>1. Descripción General</h2>
+            <p><strong>CotizadorSeguros</strong> es una plataforma web empresarial diseñada para <strong>automatizar el proceso de cotización y emisión de pólizas de seguros automotrices</strong>.</p>
+            <p>La aplicación permite a los operadores de seguros:</p>
+            <ul>
+                <li>Registrar y gestionar clientes</li>
+                <li>Registrar vehículos de los clientes</li>
+                <li>Realizar cotizaciones dinámicas basadas en factores de riesgo</li>
+                <li>Emitir pólizas de forma automática</li>
+                <li>Administrar coberturas de seguros</li>
+                <li>Gestionar factores de riesgo y sus multiplicadores</li>
+            </ul>
+
+            <!-- SECCIÓN 2 -->
+            <h2>2. Propósito y Visión</h2>
+
+            <h3>🎯 Propósito</h3>
+            <p>Reducir el tiempo de procesamiento de cotizaciones de seguros automotrices de <strong>días</strong> a <strong>minutos</strong>, mejorando la experiencia del cliente y aumentando la eficiencia operativa.</p>
+
+            <h3>🔮 Visión</h3>
+            <p>Convertirse en el <strong>sistema de referencia</strong> para cotización de seguros automotrices en la región, ofreciendo:</p>
+            <ul>
+                <li>Cotizaciones rápidas y precisas</li>
+                <li>Experiencia de usuario intuitiva</li>
+                <li>Gestión centralizada de políticas de riesgo</li>
+                <li>Trazabilidad completa de operaciones</li>
+            </ul>
+
+            <!-- SECCIÓN 3 -->
+            <h2>3. Valor Proposición</h2>
+            <table>
+                <tr>
+                    <th>Beneficio</th>
+                    <th>Impacto</th>
+                </tr>
+                <tr>
+                    <td><strong>Cotización en &lt; 5 minutos</strong></td>
+                    <td>Cliente obtiene respuesta inmediata vs. esperar 1-2 días</td>
+                </tr>
+                <tr>
+                    <td><strong>Reducción de errores manuales</strong></td>
+                    <td>Cálculos automáticos sin digitación = menos rechazos</td>
+                </tr>
+                <tr>
+                    <td><strong>Política de riesgos centralizada</strong></td>
+                    <td>Ajustes de multiplicadores aplicables en tiempo real a todas las cotizaciones</td>
+                </tr>
+                <tr>
+                    <td><strong>Trazabilidad total</strong></td>
+                    <td>Auditoría completa: quién cotizó, cuándo, con qué parámetros</td>
+                </tr>
+                <tr>
+                    <td><strong>Integración de permisos</strong></td>
+                    <td>Control granular de quién puede cotizar, emitir, administrar factores</td>
+                </tr>
+                <tr>
+                    <td><strong>Escalabilidad</strong></td>
+                    <td>Capaz de manejar miles de cotizaciones diarias</td>
+                </tr>
+            </table>
+
+            <!-- SECCIÓN 4 -->
+            <h2>4. Funcionalidades Principales</h2>
+
+            <h3>4.1 Gestión de Clientes</h3>
+            <div class="section-box">
+                <p><strong>¿Qué?</strong> ABM (Alta, Baja, Modificación) de clientes</p>
+                <p><strong>¿Quién?</strong> Operadores (rol ABM_CLIENTE)</p>
+                <p><strong>¿Por qué?</strong> Base de datos de asegurados con validaciones (edad ≥ 18, DNI único)</p>
+                <p><strong>¿Cuándo?</strong> Cuando llega un cliente nuevo o cambia de datos</p>
+            </div>
+            <p><strong>Datos del cliente:</strong></p>
+            <ul>
+                <li>DNI, nombre, apellido, fecha nacimiento</li>
+                <li>Email, teléfono, dirección, código postal</li>
+                <li>Edad (calculada automáticamente)</li>
+            </ul>
+
+            <h3>4.2 Gestión de Vehículos</h3>
+            <div class="section-box">
+                <p><strong>¿Qué?</strong> ABM de vehículos del cliente</p>
+                <p><strong>¿Quién?</strong> Operadores (rol ABM_VEHICULO)</p>
+                <p><strong>¿Por qué?</strong> Cada cliente puede tener múltiples vehículos a asegurar</p>
+            </div>
+            <p><strong>Datos del vehículo:</strong></p>
+            <ul>
+                <li>Patente, marca, modelo, año fabricación</li>
+                <li>Número motor, número chasis</li>
+                <li>Antigüedad (calculada automáticamente)</li>
+                <li>Cliente propietario (relación FK)</li>
+            </ul>
+
+            <h3>4.3 Cotización de Seguros ⭐ (CORE)</h3>
+            <div class="highlight">
+                <p><strong>¿Qué?</strong> Motor automático de cálculo de primas<br>
+                <strong>¿Quién?</strong> Operadores (rol COTIZAR)<br>
+                <strong>¿Por qué?</strong> <strong>Valor central de la aplicación</strong></p>
+            </div>
+
+            <p><strong>Proceso:</strong></p>
+            <div class="flow">Usuario selecciona:
+├─ Cliente
+├─ Vehículo de ese cliente
+└─ Cobertura deseada
+
+Sistema calcula:
+├─ Prima base (de la cobertura)
+├─ Factor por edad del cliente (18-25 → 1.5x, 65+ → 1.2x)
+├─ Factor por zona (CABA → 1.3x, GBA → 1.0x)
+├─ Factor por antigüedad (0-5 años → 0.8x, 10+ → 1.3x)
+└─ Prima final = PrimaBase × Factor1 × Factor2 × Factor3
+
+Resultado:
+├─ Prima a cobrar
+├─ Vigencia: 15 días
+├─ Desglose de factores aplicados
+└─ Disponible para emitir póliza</div>
+
+            <p><strong>Ejemplo real:</strong></p>
+            <div class="info">
+                <strong>Cliente:</strong> Juan García, 35 años (factor 1.0)<br>
+                <strong>Vehículo:</strong> Fiat 2015 (antigüedad 9 años, factor 1.0)<br>
+                <strong>Zona:</strong> CABA (factor 1.3)<br>
+                <strong>Cobertura:</strong> Terceros Completos (prima base $18.000)<br><br>
+                <strong style="color: #28a745;">Prima final = 18.000 × 1.0 × 1.0 × 1.3 = $23.400</strong>
+            </div>
+
+            <h3>4.4 Emisión de Pólizas</h3>
+            <div class="section-box">
+                <p><strong>¿Qué?</strong> Convertir una cotización en póliza vinculante</p>
+                <p><strong>¿Quién?</strong> Operadores (rol EMITIR_POLIZA)</p>
+                <p><strong>¿Por qué?</strong> Transacción legal: cliente compra el seguro</p>
+            </div>
+
+            <div class="flow">Usuario selecciona una cotización ACTIVA y vigente
+├─ Validación: ¿Cotización aún es válida? (< 15 días)
+├─ Validación: ¿No fue ya convertida?
+└─ Generación automática:
+    ├─ Número de póliza único (POL + timestamp)
+    ├─ Fecha inicio (hoy)
+    ├─ Fecha fin (hoy + 1 año)
+    ├─ Prima = la calculada en cotización
+    ├─ Estado: VIGENTE
+    └─ Marca cotización como CONVERTIDA
+
+Resultado:
+├─ Póliza lista para usar
+├─ Cliente tiene cobertura activa
+└─ Cotización no puede ser utilizada nuevamente</div>
+
+            <h3>4.5 Administración de Coberturas</h3>
+            <div class="section-box">
+                <p><strong>¿Qué?</strong> ABM de tipos de seguros disponibles</p>
+                <p><strong>¿Quién?</strong> Administradores (rol ABM_COBERTURA)</p>
+                <p><strong>¿Por qué?</strong> Define el catálogo de productos</p>
+            </div>
+
+            <p><strong>Tipos de cobertura del sistema:</strong></p>
+            <table>
+                <tr>
+                    <th>Cobertura</th>
+                    <th>Prima Base</th>
+                    <th>Suma Asegurada</th>
+                </tr>
+                <tr>
+                    <td>Responsabilidad Civil</td>
+                    <td>$8.000</td>
+                    <td>$300.000</td>
+                </tr>
+                <tr>
+                    <td>Terceros Completos</td>
+                    <td>$18.000</td>
+                    <td>$600.000</td>
+                </tr>
+                <tr>
+                    <td>Todo Riesgo</td>
+                    <td>$35.000</td>
+                    <td>$1.000.000</td>
+                </tr>
+            </table>
+
+            <h3>4.6 Administración de Factores de Riesgo ⭐ (CRÍTICO)</h3>
+            <div class="highlight">
+                <p><strong>¿Qué?</strong> Gestión de multiplicadores de riesgo</p>
+                <p><strong>¿Quién?</strong> Administradores (rol ABM_FACTOR)</p>
+                <p><strong>¿Por qué?</strong> Política empresarial de evaluación de riesgo</p>
+            </div>
+
+            <p><strong>Tres tipos de factores:</strong></p>
+
+            <h4>Factor 1: Edad del conductor</h4>
+            <div class="info">
+                18-25 años → 1.5x (más riesgo = más caro)<br>
+                26-40 años → 1.0x (referencia)<br>
+                41-64 años → 0.9x (menos riesgo)<br>
+                65+ años → 1.2x (reemergencia de riesgo)
+            </div>
+
+            <h4>Factor 2: Zona geográfica</h4>
+            <div class="info">
+                CABA → 1.3x (más siniestros)<br>
+                GBA → 1.0x (referencia)<br>
+                (extensible a otras zonas)
+            </div>
+
+            <h4>Factor 3: Antigüedad del vehículo</h4>
+            <div class="info">
+                0-5 años → 0.8x (vehículos nuevos, menos daño)<br>
+                6-10 años → 1.0x (referencia)<br>
+                10+ años → 1.3x (vehículos viejos, más riesgo)
+            </div>
+
+            <p><strong>Importancia:</strong> Un cambio en factores aplica <strong>inmediatamente</strong> a todas las nuevas cotizaciones.<br>
+            <em>Ejemplo: Director comercial decide reducir factor CABA a 1.1x → todas las cotizaciones CABA del día ya salen 15.5% más baratas.</em></p>
+
+            <!-- SECCIÓN 5 -->
+            <h2>5. Flujos de Procesos Principales</h2>
+
+            <h3>5.1 Flujo de Cotización (Happy Path)</h3>
+            <div class="flow">1. Cliente llama/entra al sistema
+   ↓
+2. Operador abre "Nueva Cotización"
+   ├─ Selecciona cliente (o crea nuevo)
+   ├─ Selecciona vehículo
+   └─ Elige cobertura
+   ↓
+3. Sistema calcula automáticamente
+   ├─ Busca edad cliente → aplica factor
+   ├─ Obtiene zona cliente → aplica factor
+   ├─ Calcula antigüedad vehículo → aplica factor
+   └─ Multiplica prima base
+   ↓
+4. Operador muestra resultado a cliente
+   ├─ Prima final: $X
+   ├─ Vigencia: 15 días
+   └─ Desglose de factores
+   ↓
+5. Cliente acepta
+   ├─ Operador emite póliza (1 click)
+   ├─ Se genera número de póliza único
+   ├─ Póliza comienza hoy, vence en 1 año
+   └─ Cliente tiene cobertura activa</div>
+
+            <h3>5.2 Flujo de Administración de Riesgos</h3>
+            <div class="flow">1. Director comercial/actuario revisa siniestralidad
+   ↓
+2. Decide ajustar multiplicador
+   └─ Ejemplo: "Factor CABA baja de 1.3 a 1.15"
+   ↓
+3. Accede a "Administración de Factores"
+   ├─ Busca factor CABA
+   ├─ Edita multiplicador: 1.3 → 1.15
+   └─ Guarda
+   ↓
+4. Sistema aplica inmediatamente
+   └─ Próximas cotizaciones CABA: 11.5% más baratas
+   ↓
+5. Reporte de auditoría registra:
+   ├─ Quién: director@empresa.com
+   ├─ Cuándo: 2026-05-04 14:30
+   ├─ Qué: Factor CABA 1.3 → 1.15
+   └─ Cotizaciones afectadas desde ese momento</div>
+
+            <!-- SECCIÓN 6 -->
+            <h2>6. Usuarios y Roles</h2>
+
+            <h3>6.1 Roles del Sistema</h3>
+            <table>
+                <tr>
+                    <th>Rol</th>
+                    <th>Permisos</th>
+                    <th>Casos de Uso</th>
+                </tr>
+                <tr>
+                    <td><strong>Operador</strong></td>
+                    <td>ABM_CLIENTE, ABM_VEHICULO, COTIZAR, EMITIR_POLIZA</td>
+                    <td>Atender clientes, procesar cotizaciones y venta de pólizas</td>
+                </tr>
+                <tr>
+                    <td><strong>Administrador</strong></td>
+                    <td>Todos (incluye ABM_COBERTURA, ABM_FACTOR, ABM_USUARIO)</td>
+                    <td>Configurar sistema, gestionar usuarios, ajustar política de riesgos</td>
+                </tr>
+            </table>
+
+            <h3>6.2 Jerarquía de Permisos (Composite Pattern)</h3>
+            <div class="flow">Administrador (Familia)
+├─ Operador (Familia)
+│  ├─ ABM_CLIENTE (Permiso hoja)
+│  ├─ ABM_VEHICULO (Permiso hoja)
+│  ├─ COTIZAR (Permiso hoja)
+│  └─ EMITIR_POLIZA (Permiso hoja)
+├─ ABM_COBERTURA (Permiso hoja)
+├─ ABM_FACTOR (Permiso hoja)
+└─ ABM_USUARIO (Permiso hoja)</div>
+
+            <h3>6.3 Usuario por Defecto</h3>
+            <div class="success">
+                <strong>Usuario:</strong> admin<br>
+                <strong>Contraseña:</strong> demoadmin-26<br>
+                <strong>Rol:</strong> Administrador<br>
+                <strong>Permisos:</strong> Todos
+            </div>
+
+            <!-- SECCIÓN 7 -->
+            <h2>7. Restricciones y Validaciones de Negocio</h2>
+            <table>
+                <tr>
+                    <th>Regla</th>
+                    <th>Razón</th>
+                </tr>
+                <tr>
+                    <td>Cliente debe ser ≥ 18 años</td>
+                    <td>Requisito legal de seguros</td>
+                </tr>
+                <tr>
+                    <td>DNI de cliente es único</td>
+                    <td>Una persona = un registro</td>
+                </tr>
+                <tr>
+                    <td>Patente de vehículo es única</td>
+                    <td>Identificador único del vehículo</td>
+                </tr>
+                <tr>
+                    <td>Número de póliza es único</td>
+                    <td>Referencia legal</td>
+                </tr>
+                <tr>
+                    <td>Cotización válida 15 días</td>
+                    <td>Primas pueden variar, no ofrecer precio viejo</td>
+                </tr>
+                <tr>
+                    <td>Póliza vigente 1 año</td>
+                    <td>Renovación anual estándar</td>
+                </tr>
+                <tr>
+                    <td>Solo pólizas VIGENTES se anulan</td>
+                    <td>No anular pólizas ya vencidas</td>
+                </tr>
+                <tr>
+                    <td>Factor de riesgo > 0</td>
+                    <td>No pueden penalizar gratis</td>
+                </tr>
+                <tr>
+                    <td>Prima base > 0</td>
+                    <td>Cobertura debe tener costo</td>
+                </tr>
+                <tr>
+                    <td>Usuario bloqueado tras 3 intentos fallidos</td>
+                    <td>Seguridad contra fuerza bruta</td>
+                </tr>
+            </table>
+
+            <!-- SECCIÓN 8 -->
+            <h2>8. Beneficios Económicos</h2>
+
+            <h3>Para la Empresa</h3>
+            <ul>
+                <li><strong>Automatización:</strong> Reduce tiempo operario de 30 min/cotización a 2 min</li>
+                <li><strong>Escalabilidad:</strong> Misma operaria puede procesar 6x más cotizaciones/día</li>
+                <li><strong>Retención:</strong> Cliente obtiene presupuesto en 2 min → más conversión</li>
+                <li><strong>Control:</strong> Auditoría total de quién cambió qué y cuándo</li>
+            </ul>
+
+            <h3>Para el Cliente</h3>
+            <ul>
+                <li><strong>Rapidez:</strong> Cotización en < 5 minutos vs. 1-2 días antes</li>
+                <li><strong>Transparencia:</strong> Ve exactamente qué factores elevan/bajan su precio</li>
+                <li><strong>Conveniencia:</strong> Puede solicitar desde casa (vía web)</li>
+            </ul>
+
+            <!-- SECCIÓN 9 -->
+            <h2>9. Indicadores de Éxito (KPIs)</h2>
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <h4>⏱️ Tiempo Promedio</h4>
+                    <p><strong>Meta:</strong> &lt; 5 min</p>
+                    <p><small>Desde inicio hasta póliza</small></p>
+                </div>
+                <div class="kpi-card">
+                    <h4>📈 Tasa de Conversión</h4>
+                    <p><strong>Meta:</strong> > 70%</p>
+                    <p><small>Cotización → Póliza</small></p>
+                </div>
+                <div class="kpi-card">
+                    <h4>🟢 Disponibilidad</h4>
+                    <p><strong>Meta:</strong> 99.5%</p>
+                    <p><small>Uptime del sistema</small></p>
+                </div>
+                <div class="kpi-card">
+                    <h4>✔️ Precisión</h4>
+                    <p><strong>Meta:</strong> 100%</p>
+                    <p><small>0 errores de cálculo</small></p>
+                </div>
+                <div class="kpi-card">
+                    <h4>😊 Satisfacción</h4>
+                    <p><strong>Meta:</strong> > 8/10</p>
+                    <p><small>Encuesta de operarios</small></p>
+                </div>
+            </div>
+
+            <!-- SECCIÓN 10 -->
+            <h2>10. Roadmap Futuro (Fase 2+)</h2>
+
+            <h3>📅 Corto plazo (3-6 meses)</h3>
+            <div class="roadmap">
+                <div class="roadmap-item">
+                    <h4>☐ Integración con sistemas bancarios</h4>
+                    <p>Pago automático de prima</p>
+                </div>
+                <div class="roadmap-item">
+                    <h4>☐ Historial de siniestros por cliente</h4>
+                    <p>Impacta factor de riesgo dinámicamente</p>
+                </div>
+                <div class="roadmap-item">
+                    <h4>☐ API pública para integraciones</h4>
+                    <p>Conexión con corredores y terceros</p>
+                </div>
+            </div>
+
+            <h3>📅 Mediano plazo (6-12 meses)</h3>
+            <div class="roadmap">
+                <div class="roadmap-item">
+                    <h4>☐ App móvil para operarios</h4>
+                    <p>Atender clientes desde cualquier lugar</p>
+                </div>
+                <div class="roadmap-item">
+                    <h4>☐ Portal del cliente</h4>
+                    <p>Ver pólizas, renovar, reportar siniestros</p>
+                </div>
+                <div class="roadmap-item">
+                    <h4>☐ Integración con SAP/sistemas contables</h4>
+                    <p>Cierre de contabilidad automático</p>
+                </div>
+            </div>
+
+            <h3>📅 Largo plazo (12+ meses)</h3>
+            <div class="roadmap">
+                <div class="roadmap-item">
+                    <h4>☐ Machine Learning para predicción</h4>
+                    <p>Ajustar factores de riesgo automáticamente</p>
+                </div>
+                <div class="roadmap-item">
+                    <h4>☐ Gamificación de operarios</h4>
+                    <p>Competencia por volumen y calidad</p>
+                </div>
+                <div class="roadmap-item">
+                    <h4>☐ Expansión a otros productos</h4>
+                    <p>Vida, hogar, responsabilidad civil empresaria</p>
+                </div>
+            </div>
+
+            <!-- SECCIÓN 11 -->
+            <h2>11. Resumen Ejecutivo</h2>
+            <div class="highlight">
+                <p><strong>CotizadorSeguros</strong> automatiza cotización y emisión de pólizas de seguros automotrices, reduciendo el tiempo de <strong>1-2 días a &lt; 5 minutos</strong>.</p>
+
+                <p><strong>Operadores</strong> pueden atender clientes en tiempo real con cálculos precisos y automáticos.<br>
+                <strong>Administradores</strong> controlan la política de riesgos ajustando multiplicadores que aplican inmediatamente.<br>
+                <strong>El sistema</strong> mantiene trazabilidad total, validaciones de negocio y control de permisos granular.</p>
+
+                <p style="margin-top: 15px;"><strong>Valor:</strong> Más clientes procesados, mejor experiencia del cliente, control total de auditoría.</p>
+            </div>
+
+            <h2>12. Aprobaciones</h2>
+            <table>
+                <tr>
+                    <th>Rol</th>
+                    <th>Nombre</th>
+                    <th>Email</th>
+                    <th>Aprobación</th>
+                </tr>
+                <tr>
+                    <td>Product Owner</td>
+                    <td>-</td>
+                    <td>-</td>
+                    <td>☐</td>
+                </tr>
+                <tr>
+                    <td>CTO / Architect</td>
+                    <td>-</td>
+                    <td>-</td>
+                    <td>☐</td>
+                </tr>
+                <tr>
+                    <td>Business Sponsor</td>
+                    <td>-</td>
+                    <td>-</td>
+                    <td>☐</td>
+                </tr>
+                <tr>
+                    <td>Compliance/Legal</td>
+                    <td>-</td>
+                    <td>-</td>
+                    <td>☐</td>
+                </tr>
+            </table>
+
+        </div>
+
+        <!-- FOOTER -->
+        <footer>
+            <p><strong>Versión:</strong> 1.0 | <strong>Fecha:</strong> 2026-05-04 | <strong>Estado:</strong> En Desarrollo</p>
+            <p style="margin-top: 10px; font-size: 0.85em;">Documento confidencial - Proyecto CotizadorSeguros</p>
+        </footer>
+    </div>
+</body>
+</html>

@@ -1,0 +1,17 @@
+namespace CotizadorSeguros.GUI {
+    public partial class Productos {
+        protected global::System.Web.UI.WebControls.Panel PanelMensaje;
+        protected global::System.Web.UI.WebControls.HiddenField HfId;
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl formTitulo;
+        protected global::System.Web.UI.WebControls.TextBox TxtNombre;
+        protected global::System.Web.UI.WebControls.DropDownList DdlTipoSeguro;
+        protected global::System.Web.UI.WebControls.TextBox TxtPrima;
+        protected global::System.Web.UI.WebControls.TextBox TxtEdadMin;
+        protected global::System.Web.UI.WebControls.TextBox TxtEdadMax;
+        protected global::System.Web.UI.WebControls.TextBox TxtAnioMin;
+        protected global::System.Web.UI.WebControls.TextBox TxtDesc;
+        protected global::System.Web.UI.WebControls.Button BtnGuardar;
+        protected global::System.Web.UI.WebControls.Button BtnCancelar;
+        protected global::System.Web.UI.WebControls.GridView Grid;
+    }
+}

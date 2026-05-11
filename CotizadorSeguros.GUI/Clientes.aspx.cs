@@ -1,0 +1,128 @@
+using System;
+using System.Linq;
+using System.Web.UI.WebControls;
+using CotizadorSeguros.BO;
+using CotizadorSeguros.Entity;
+
+namespace CotizadorSeguros.GUI
+{
+    public partial class Clientes : System.Web.UI.Page
+    {
+        private readonly BO_Cliente _bo = new BO_Cliente();
+        private readonly BO_FactorRiesgo _boFactor = new BO_FactorRiesgo();
+
+        protected void Page_Load(object sender, EventArgs e)
+        {
+            if (Session["IdUsuario"] == null)
+            {
+                Response.Redirect("Login.aspx", false);
+                Context.ApplicationInstance.CompleteRequest();
+                return;
+            }
+            if (!IsPostBack)
+            {
+                CargarZonas();
+                Cargar();
+            }
+        }
+
+        private void CargarZonas()
+        {
+            DdlCp.Items.Clear();
+            DdlCp.Items.Add(new ListItem("(sin asignar)", ""));
+            foreach (var z in _boFactor.ListarPorTipo(TipoFactor.Zona).OrderBy(x => x.Clave))
+            {
+                var label = $"{z.Clave} (x{z.Multiplicador:0.00})";
+                DdlCp.Items.Add(new ListItem(label, z.Clave));
+            }
+        }
+
+        private void Cargar()
+        {
+            GridClientes.DataSource = _bo.Listar();
+            GridClientes.DataBind();
+        }
+
+        protected void BtnGuardar_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                var c = int.Parse(HfId.Value) > 0
+                    ? _bo.ObtenerPorId(int.Parse(HfId.Value))
+                    : new Cliente();
+
+                c.Dni = TxtDni.Text.Trim();
+                c.Nombre = TxtNombre.Text.Trim();
+                c.Apellido = TxtApellido.Text.Trim();
+                if (DateTime.TryParse(TxtFechaNac.Text, out var f)) c.FechaNacimiento = f;
+                c.Email = string.IsNullOrWhiteSpace(TxtEmail.Text) ? null : TxtEmail.Text.Trim();
+                c.Telefono = string.IsNullOrWhiteSpace(TxtTelefono.Text) ? null : TxtTelefono.Text.Trim();
+                c.Direccion = string.IsNullOrWhiteSpace(TxtDireccion.Text) ? null : TxtDireccion.Text.Trim();
+                c.CodigoPostal = string.IsNullOrWhiteSpace(DdlCp.SelectedValue) ? null : DdlCp.SelectedValue;
+                int siniestros; int.TryParse(TxtSiniestros.Text, out siniestros);
+                c.CantidadSiniestros = Math.Max(0, siniestros);
+                c.AntecedentesNegativos = ChkAntecedentes.Checked;
+                c.RequiereAprobacionEspecial = ChkAprobacionEspecial.Checked;
+                c.Validado = true;
+
+                if (c.Id == 0) _bo.Alta(c);
+                else _bo.Modificar(c);
+
+                Mensaje("Cliente guardado.", "alert-success");
+                LimpiarForm();
+                Cargar();
+            }
+            catch (Exception ex) { Mensaje(ex.Message, "alert-danger"); }
+        }
+
+        protected void BtnCancelar_Click(object sender, EventArgs e) => LimpiarForm();
+
+        protected void GridClientes_RowCommand(object sender, GridViewCommandEventArgs e)
+        {
+            int id = int.Parse(e.CommandArgument.ToString());
+            if (e.CommandName == "EditarCliente")
+            {
+                var c = _bo.ObtenerPorId(id);
+                if (c == null) return;
+                HfId.Value = c.Id.ToString();
+                TxtDni.Text = c.Dni;
+                TxtNombre.Text = c.Nombre;
+                TxtApellido.Text = c.Apellido;
+                TxtFechaNac.Text = c.FechaNacimiento.ToString("yyyy-MM-dd");
+                TxtEmail.Text = c.Email;
+                TxtTelefono.Text = c.Telefono;
+                TxtDireccion.Text = c.Direccion;
+                var match = DdlCp.Items.FindByValue(c.CodigoPostal ?? "");
+                DdlCp.SelectedValue = match != null ? match.Value : "";
+                TxtSiniestros.Text = c.CantidadSiniestros.ToString();
+                ChkAntecedentes.Checked = c.AntecedentesNegativos;
+                ChkAprobacionEspecial.Checked = c.RequiereAprobacionEspecial;
+                formTitulo.InnerText = "Editar cliente #" + c.Id;
+            }
+            else if (e.CommandName == "EliminarCliente")
+            {
+                try { _bo.Baja(id); Mensaje("Cliente dado de baja.", "alert-success"); Cargar(); }
+                catch (Exception ex) { Mensaje(ex.Message, "alert-danger"); }
+            }
+        }
+
+        private void LimpiarForm()
+        {
+            HfId.Value = "0";
+            TxtDni.Text = TxtNombre.Text = TxtApellido.Text = TxtFechaNac.Text = "";
+            TxtEmail.Text = TxtTelefono.Text = TxtDireccion.Text = "";
+            if (DdlCp.Items.Count > 0) DdlCp.SelectedIndex = 0;
+            TxtSiniestros.Text = "0";
+            ChkAntecedentes.Checked = ChkAprobacionEspecial.Checked = false;
+            formTitulo.InnerText = "Nuevo cliente";
+        }
+
+        private void Mensaje(string texto, string css)
+        {
+            PanelMensaje.Visible = true;
+            PanelMensaje.CssClass = "alert " + css;
+            PanelMensaje.Controls.Clear();
+            PanelMensaje.Controls.Add(new System.Web.UI.LiteralControl(System.Web.HttpUtility.HtmlEncode(texto)));
+        }
+    }
+}

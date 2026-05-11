@@ -1,0 +1,51 @@
+using System;
+using CotizadorSeguros.DAL;
+using CotizadorSeguros.Entity;
+
+namespace CotizadorSeguros.BO.Endosos
+{
+    public class ActivarPolizaCommand : IPolizaCommand
+    {
+        private readonly DAL_Poliza _dalPoliza = new DAL_Poliza();
+        private readonly DAL_EndosoPoliza _dalEndoso = new DAL_EndosoPoliza();
+        private EstadoPoliza _estadoAnterior;
+        private DateTime? _fechaActivacionAnterior;
+        public TipoEndoso TipoEndoso => TipoEndoso.Activar;
+        public string Descripcion => "Activar poliza";
+        public int? EndosoId { get; private set; }
+
+        public void Ejecutar(Poliza p)
+        {
+            if (p.Estado == EstadoPoliza.Cancelada || p.Estado == EstadoPoliza.Anulada)
+                throw new ExcepcionEstadoPoliza("No se puede activar una poliza cancelada o anulada.");
+
+            _estadoAnterior = p.Estado;
+            _fechaActivacionAnterior = p.FechaActivacion;
+
+            p.Estado = EstadoPoliza.Vigente;
+            p.FechaActivacion = DateTime.Now;
+            p.FechaSuspension = null;
+            Auditoria.AsignarModificacion(p);
+            _dalPoliza.Actualizar(p);
+
+            EndosoId = _dalEndoso.Alta(new EndosoPoliza
+            {
+                PolizaId = p.Id,
+                TipoEndoso = TipoEndoso.Activar,
+                FechaEndoso = DateTime.Now,
+                EmitidoPor = Auditoria.UsuarioActual(),
+                DatosAnteriores = $"Estado={_estadoAnterior}",
+                DatosNuevos = $"Estado=Vigente"
+            });
+        }
+
+        public void Deshacer(Poliza p)
+        {
+            p.Estado = _estadoAnterior;
+            p.FechaActivacion = _fechaActivacionAnterior;
+            Auditoria.AsignarModificacion(p);
+            _dalPoliza.Actualizar(p);
+            if (EndosoId.HasValue) _dalEndoso.MarcarRevertido(EndosoId.Value);
+        }
+    }
+}

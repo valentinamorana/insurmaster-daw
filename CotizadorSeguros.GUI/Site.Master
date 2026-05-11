@@ -1,0 +1,84 @@
+<%@ Master Language="C#" CodeBehind="Site.Master.cs" Inherits="CotizadorSeguros.GUI.Site" %>
+<%@ Import Namespace="System.Web.Optimization" %>
+
+<!DOCTYPE html>
+<html lang="es">
+<head runat="server">
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CotizadorSeguros</title>
+    <%: Styles.Render("~/Content/css") %>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark fixed-top">
+        <div class="container">
+            <a href="Default.aspx" class="navbar-brand">CotizadorSeguros</a>
+            <button class="navbar-toggler" type="button"
+                    data-bs-toggle="collapse" data-bs-target="#mainNav"
+                    aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="mainNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item"><a class="nav-link" href="Default.aspx">Dashboard</a></li>
+                    <% if (UsuarioTienePermiso("ABM_CLIENTE")) { %>
+                        <li class="nav-item"><a class="nav-link" href="Clientes.aspx">Clientes</a></li>
+                    <% } %>
+                    <% if (UsuarioTienePermiso("COTIZAR")) { %>
+                        <li class="nav-item"><a class="nav-link" href="Cotizar.aspx">Cotizar</a></li>
+                        <li class="nav-item"><a class="nav-link" href="MapaRiesgo.aspx">Mapa</a></li>
+                    <% } %>
+                    <% if (UsuarioTienePermiso("EMITIR_POLIZA") || UsuarioTienePermiso("ENDOSAR_POLIZA")) { %>
+                        <li class="nav-item"><a class="nav-link" href="Polizas.aspx">Pólizas</a></li>
+                    <% } %>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" role="button"
+                           data-bs-toggle="dropdown" aria-expanded="false">Catálogos</a>
+                        <ul class="dropdown-menu">
+                            <% if (UsuarioTienePermiso("ABM_PRODUCTO")) { %>
+                                <li><a class="dropdown-item" href="Productos.aspx">Productos</a></li>
+                            <% } %>
+                            <% if (UsuarioTienePermiso("ABM_COBERTURA")) { %>
+                                <li><a class="dropdown-item" href="Coberturas.aspx">Tipos de Cobertura</a></li>
+                            <% } %>
+                            <% if (UsuarioTienePermiso("ABM_FACTOR")) { %>
+                                <li><a class="dropdown-item" href="FactoresRiesgo.aspx">Factores de Riesgo</a></li>
+                            <% } %>
+                            <% if (UsuarioTienePermiso("ABM_DESCUENTO")) { %>
+                                <li><a class="dropdown-item" href="Descuentos.aspx">Descuentos</a></li>
+                            <% } %>
+                        </ul>
+                    </li>
+                    <% if (UsuarioTienePermiso("ABM_USUARIO")) { %>
+                        <li class="nav-item"><a class="nav-link" href="Usuarios.aspx">Usuarios</a></li>
+                    <% } %>
+                    <% if (UsuarioTienePermiso("VER_BITACORA")) { %>
+                        <li class="nav-item"><a class="nav-link" href="Bitacora.aspx">Bitacora</a></li>
+                    <% } %>
+                </ul>
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" role="button"
+                           data-bs-toggle="dropdown" aria-expanded="false">
+                            <%= Session["NombreUsuario"] ?? "Usuario" %>
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item" href="Logout.aspx">Salir</a></li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container body-content py-4">
+        <asp:ContentPlaceHolder ID="MainContent" runat="server"></asp:ContentPlaceHolder>
+    </main>
+
+    <footer class="footer text-center text-muted py-3 border-top">
+        <small>&copy; 2026 CotizadorSeguros. Todos los derechos reservados.</small>
+    </footer>
+
+    <%: Scripts.Render("~/bundles/bootstrap") %>
+</body>
+</html>

@@ -1,0 +1,184 @@
+## ---------------------------------------------------------------------
+## .gitignore — Proyecto .NET (C# / ASP.NET Core) + Frontend estático
+## Basado en el template oficial de dotnet + ajustes para macOS
+## ---------------------------------------------------------------------
+
+# -------------------------------
+# Sistema operativo
+# -------------------------------
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+desktop.ini
+
+# -------------------------------
+# Editores / IDEs
+# -------------------------------
+.vs/
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+*.code-workspace
+
+.idea/
+*.swp
+*.swo
+*~
+
+# Rider
+_ReSharper*/
+*.DotSettings.user
+
+# -------------------------------
+# Build results de .NET
+# -------------------------------
+[Dd]ebug/
+[Dd]ebugPublic/
+[Rr]elease/
+[Rr]eleases/
+x64/
+x86/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+bld/
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+[Oo]ut/
+msbuild.log
+msbuild.err
+msbuild.wrn
+
+# Artefactos de publicación
+publish/
+PublishProfiles/
+*.[Pp]ublish.xml
+*.pubxml
+*.pubxml.user
+*.azurePubxml
+
+# -------------------------------
+# NuGet
+# -------------------------------
+*.nupkg
+*.snupkg
+**/[Pp]ackages/*
+!**/[Pp]ackages/build/
+*.nuget.props
+*.nuget.targets
+project.lock.json
+project.fragment.lock.json
+artifacts/
+
+# -------------------------------
+# Visual Studio / MSBuild / Test
+# -------------------------------
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.userprefs
+[Tt]est[Rr]esult*/
+[Bb]uild[Ll]og.*
+*.VisualState.xml
+TestResult.xml
+nunit-*.xml
+coverage*.json
+coverage*.xml
+coverage*.info
+*.coverage
+*.coveragexml
+BenchmarkDotNet.Artifacts/
+
+# StyleCop / ReSharper / JetBrains
+StyleCopReport.xml
+*_i.c
+*_p.c
+*_h.h
+*.ilk
+*.meta
+*.obj
+*.iobj
+*.pch
+*.pdb
+*.ipdb
+*.pgc
+*.pgd
+*.rsp
+*.sbr
+*.tlb
+*.tli
+*.tlh
+*.tmp
+*.tmp_proj
+*_wpftmp.csproj
+*.log
+*.tlog
+*.vspscc
+*.vssscc
+.builds
+*.pidb
+*.svclog
+*.scc
+
+# EF Core / migraciones generadas como código quedan versionadas,
+# pero los archivos de diseño temporales no.
+*.dbmdl
+*.dbproj.schemaview
+*.jfm
+
+# -------------------------------
+# SQLite (DB local de desarrollo)
+# -------------------------------
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# -------------------------------
+# Variables de entorno / secretos
+# -------------------------------
+*.env
+*.env.local
+.env.*
+appsettings.Local.json
+appsettings.*.Local.json
+secrets.json
+*.pfx
+*.snk
+*.p12
+
+# -------------------------------
+# Node / Frontend (por si se agrega tooling)
+# -------------------------------
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+dist/
+.cache/
+
+# -------------------------------
+# Docker
+# -------------------------------
+**/.docker/
+docker-compose.override.yml
+
+# -------------------------------
+# Varios
+# -------------------------------
+*.bak
+*.cache
+*.patch
+*.diff
+*.orig
+*.rej

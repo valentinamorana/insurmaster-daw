@@ -1,0 +1,31 @@
+body {
+    padding-top: 70px;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background-color: #f8f9fa;
+}
+
+main.body-content {
+    min-height: calc(100vh - 130px);
+}
+
+.card {
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+    margin-bottom: 1rem;
+}
+
+.table {
+    background-color: #fff;
+}
+
+.text-danger {
+    font-size: 0.875rem;
+}
+
+.footer {
+    background-color: #fff !important;
+}
+
+.navbar-brand {
+    font-weight: 700;
+    letter-spacing: 0.3px;
+}

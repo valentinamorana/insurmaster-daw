@@ -1,0 +1,102 @@
+using System;
+using System.Globalization;
+using System.Web.UI.WebControls;
+using CotizadorSeguros.BO;
+using CotizadorSeguros.Entity;
+
+namespace CotizadorSeguros.GUI
+{
+    public partial class Descuentos : System.Web.UI.Page
+    {
+        private readonly BO_Descuento _bo = new BO_Descuento();
+
+        protected void Page_Load(object sender, EventArgs e)
+        {
+            if (Session["IdUsuario"] == null)
+            {
+                Response.Redirect("Login.aspx", false);
+                Context.ApplicationInstance.CompleteRequest();
+                return;
+            }
+            if (!IsPostBack) Cargar();
+        }
+
+        private void Cargar() { Grid.DataSource = _bo.Listar(); Grid.DataBind(); }
+
+        protected void BtnGuardar_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                int id = int.Parse(HfId.Value);
+                var d = id > 0 ? _bo.ObtenerPorId(id) : new Descuento();
+                d.Codigo = TxtCodigo.Text.Trim().ToUpperInvariant();
+                d.Nombre = TxtNombre.Text.Trim();
+                d.Tipo = (TipoDescuento)int.Parse(DdlTipo.SelectedValue);
+                d.Valor = ParseDec(TxtValor.Text) ?? 0m;
+                d.ValorExtra = ParseDec(TxtValorExtra.Text);
+                d.MontoMinimo = ParseDec(TxtMontoMin.Text);
+                d.FechaInicioVigencia = ParseDate(TxtFIni.Text);
+                d.FechaFinVigencia = ParseDate(TxtFFin.Text);
+                d.RequiereAprobacion = ChkAprob.Checked;
+                d.Descripcion = TxtDesc.Text;
+                if (d.Id == 0) _bo.Alta(d); else _bo.Modificar(d);
+                Mensaje("Descuento guardado.", "alert-success");
+                Limpiar(); Cargar();
+            }
+            catch (Exception ex) { Mensaje(ex.Message, "alert-danger"); }
+        }
+
+        protected void BtnCancelar_Click(object sender, EventArgs e) => Limpiar();
+
+        protected void Grid_RowCommand(object sender, GridViewCommandEventArgs e)
+        {
+            int id = int.Parse(e.CommandArgument.ToString());
+            if (e.CommandName == "Editar")
+            {
+                var d = _bo.ObtenerPorId(id); if (d == null) return;
+                HfId.Value = d.Id.ToString();
+                TxtCodigo.Text = d.Codigo;
+                TxtNombre.Text = d.Nombre;
+                DdlTipo.SelectedValue = ((int)d.Tipo).ToString();
+                TxtValor.Text = d.Valor.ToString("0.00", CultureInfo.InvariantCulture);
+                TxtValorExtra.Text = d.ValorExtra?.ToString("0.00", CultureInfo.InvariantCulture);
+                TxtMontoMin.Text = d.MontoMinimo?.ToString("0.00", CultureInfo.InvariantCulture);
+                TxtFIni.Text = d.FechaInicioVigencia?.ToString("yyyy-MM-dd");
+                TxtFFin.Text = d.FechaFinVigencia?.ToString("yyyy-MM-dd");
+                ChkAprob.Checked = d.RequiereAprobacion;
+                TxtDesc.Text = d.Descripcion;
+                formTitulo.InnerText = "Editar descuento #" + d.Id;
+            }
+            else if (e.CommandName == "Eliminar") { _bo.Baja(id); Mensaje("Descuento dado de baja.", "alert-success"); Cargar(); }
+        }
+
+        private static decimal? ParseDec(string s)
+        {
+            decimal v;
+            if (!string.IsNullOrWhiteSpace(s) && decimal.TryParse(s, NumberStyles.Number, CultureInfo.InvariantCulture, out v)) return v;
+            return null;
+        }
+        private static DateTime? ParseDate(string s)
+        {
+            DateTime d;
+            if (!string.IsNullOrWhiteSpace(s) && DateTime.TryParse(s, out d)) return d;
+            return null;
+        }
+
+        private void Limpiar()
+        {
+            HfId.Value = "0";
+            TxtCodigo.Text = TxtNombre.Text = TxtValor.Text = TxtValorExtra.Text = TxtMontoMin.Text = "";
+            TxtFIni.Text = TxtFFin.Text = TxtDesc.Text = "";
+            ChkAprob.Checked = false; DdlTipo.SelectedIndex = 0;
+            formTitulo.InnerText = "Nuevo descuento";
+        }
+
+        private void Mensaje(string texto, string css)
+        {
+            PanelMensaje.Visible = true; PanelMensaje.CssClass = "alert " + css;
+            PanelMensaje.Controls.Clear();
+            PanelMensaje.Controls.Add(new System.Web.UI.LiteralControl(System.Web.HttpUtility.HtmlEncode(texto)));
+        }
+    }
+}

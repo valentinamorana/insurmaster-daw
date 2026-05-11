@@ -1,0 +1,28 @@
+namespace CotizadorSeguros.GUI {
+    public partial class Vehiculos {
+        protected global::System.Web.UI.WebControls.Literal LblCliente;
+        protected global::System.Web.UI.WebControls.Panel PanelMensaje;
+        protected global::System.Web.UI.WebControls.HiddenField HfClienteId;
+        protected global::System.Web.UI.WebControls.HiddenField HfVehId;
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl formTitulo;
+        protected global::System.Web.UI.WebControls.TextBox TxtPatente;
+        protected global::System.Web.UI.WebControls.RequiredFieldValidator RfvPatente;
+        protected global::System.Web.UI.WebControls.TextBox TxtMarca;
+        protected global::System.Web.UI.WebControls.RequiredFieldValidator RfvMarca;
+        protected global::System.Web.UI.WebControls.TextBox TxtModelo;
+        protected global::System.Web.UI.WebControls.RequiredFieldValidator RfvModelo;
+        protected global::System.Web.UI.WebControls.TextBox TxtAnio;
+        protected global::System.Web.UI.WebControls.RequiredFieldValidator RfvAnio;
+        protected global::System.Web.UI.WebControls.RangeValidator RvAnio;
+        protected global::System.Web.UI.WebControls.DropDownList DdlTipo;
+        protected global::System.Web.UI.WebControls.TextBox TxtMotor;
+        protected global::System.Web.UI.WebControls.TextBox TxtChasis;
+        protected global::System.Web.UI.WebControls.TextBox TxtValorMercado;
+        protected global::System.Web.UI.WebControls.RequiredFieldValidator RfvValor;
+        protected global::System.Web.UI.WebControls.CompareValidator CvValor;
+        protected global::System.Web.UI.WebControls.RangeValidator RvValor;
+        protected global::System.Web.UI.WebControls.Button BtnGuardar;
+        protected global::System.Web.UI.WebControls.Button BtnCancelar;
+        protected global::System.Web.UI.WebControls.GridView Grid;
+    }
+}
