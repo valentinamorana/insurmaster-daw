@@ -11,7 +11,7 @@ namespace CotizadorSeguros.DAL
         private const string Cols = @"
             Id, NumeroCotizacion, Fecha, ClienteId, ProductoId, TipoCoberturaId,
             VigenciaMeses, VigenteHasta, PrimaBase, FactorClienteTotal, MontoDescuentos, PrimaFinal, Estado,
-            FechaCreacion, FechaModificacion, CreadoPor, ModificadoPor, Activo";
+            FechaCreacion, FechaModificacion, CreadoPor, ModificadoPor, Activo, DVH";
 
         public List<Cotizacion> Listar(bool incluirRelaciones = true)
         {
@@ -60,9 +60,9 @@ namespace CotizadorSeguros.DAL
                     INSERT INTO Cotizacion
                         (NumeroCotizacion, Fecha, ClienteId, ProductoId, TipoCoberturaId,
                          VigenciaMeses, VigenteHasta, PrimaBase, FactorClienteTotal, MontoDescuentos,
-                         PrimaFinal, Estado, FechaCreacion, CreadoPor, Activo)
+                         PrimaFinal, Estado, FechaCreacion, CreadoPor, Activo, DVH)
                     OUTPUT INSERTED.Id
-                    VALUES (@Num, @Fecha, @Cli, @Prod, @TC, @VigM, @VigHasta, @PB, @FCT, @MD, @PF, @Est, @FC, @CP, 1)";
+                    VALUES (@Num, @Fecha, @Cli, @Prod, @TC, @VigM, @VigHasta, @PB, @FCT, @MD, @PF, @Est, @FC, @CP, 1, @DVH)";
                 var id = (int)EscribirEscalar(sql, new[]
                 {
                     Parametro("@Num", cot.NumeroCotizacion),
@@ -78,7 +78,8 @@ namespace CotizadorSeguros.DAL
                     Parametro("@PF", cot.PrimaFinal),
                     Parametro("@Est", (int)cot.Estado),
                     Parametro("@FC", cot.FechaCreacion),
-                    Parametro("@CP", (object)cot.CreadoPor ?? DBNull.Value)
+                    Parametro("@CP", (object)cot.CreadoPor ?? DBNull.Value),
+                    Parametro("@DVH", (object)cot.DVH ?? DBNull.Value)
                 });
                 cot.Id = id;
 
@@ -123,6 +124,20 @@ namespace CotizadorSeguros.DAL
                     Parametro("@U", (object)usuario ?? DBNull.Value),
                     Parametro("@Id", id)
                 });
+        }
+
+        public void ActualizarDVH(int id, string dvh)
+        {
+            Escribir("UPDATE Cotizacion SET DVH = @DVH WHERE Id = @Id",
+                new[] { Parametro("@DVH", (object)dvh ?? DBNull.Value), Parametro("@Id", id) });
+        }
+
+        public List<string> ListarDVH()
+        {
+            var tabla = Leer("SELECT ISNULL(DVH, '') AS DVH FROM Cotizacion ORDER BY Id");
+            var lista = new List<string>();
+            foreach (DataRow r in tabla.Rows) lista.Add(r["DVH"].ToString());
+            return lista;
         }
 
         private void InsertarVehiculo(CotizacionVehiculo cv)
@@ -348,7 +363,8 @@ namespace CotizadorSeguros.DAL
                 FechaModificacion = r["FechaModificacion"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(r["FechaModificacion"]),
                 CreadoPor = r["CreadoPor"] == DBNull.Value ? (int?)null : Convert.ToInt32(r["CreadoPor"]),
                 ModificadoPor = r["ModificadoPor"] == DBNull.Value ? (int?)null : Convert.ToInt32(r["ModificadoPor"]),
-                Activo = Convert.ToBoolean(r["Activo"])
+                Activo = Convert.ToBoolean(r["Activo"]),
+                DVH = r["DVH"] == DBNull.Value ? null : r["DVH"].ToString()
             };
         }
     }

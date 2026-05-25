@@ -10,7 +10,7 @@ namespace CotizadorSeguros.DAL
     {
         private const string Cols = @"
             Id, NombreUsuario, Email, PasswordHash, Bloqueado, IntentosFallidos, UltimoAcceso,
-            FechaCreacion, FechaModificacion, CreadoPor, ModificadoPor, Activo";
+            FechaCreacion, FechaModificacion, CreadoPor, ModificadoPor, Activo, DVH";
 
         private readonly DAL_Permiso _permisoDal = new DAL_Permiso();
 
@@ -49,9 +49,9 @@ namespace CotizadorSeguros.DAL
             var sql = @"
                 INSERT INTO Usuario
                     (NombreUsuario, Email, PasswordHash, Bloqueado, IntentosFallidos, UltimoAcceso,
-                     FechaCreacion, CreadoPor, Activo)
+                     FechaCreacion, CreadoPor, Activo, DVH)
                 OUTPUT INSERTED.Id
-                VALUES (@N, @E, @P, @B, @IF, @UA, @FC, @CP, 1)";
+                VALUES (@N, @E, @P, @B, @IF, @UA, @FC, @CP, 1, @DVH)";
             var id = (int)EscribirEscalar(sql, new[]
             {
                 Parametro("@N", u.NombreUsuario),
@@ -61,7 +61,8 @@ namespace CotizadorSeguros.DAL
                 Parametro("@IF", u.IntentosFallidos),
                 Parametro("@UA", (object)u.UltimoAcceso ?? DBNull.Value),
                 Parametro("@FC", u.FechaCreacion),
-                Parametro("@CP", (object)u.CreadoPor ?? DBNull.Value)
+                Parametro("@CP", (object)u.CreadoPor ?? DBNull.Value),
+                Parametro("@DVH", (object)u.DVH ?? DBNull.Value)
             });
             u.Id = id;
             return id;
@@ -74,6 +75,7 @@ namespace CotizadorSeguros.DAL
                 UPDATE Usuario SET
                     Email = @E, Bloqueado = @B, IntentosFallidos = @IF, UltimoAcceso = @UA,
                     " + (actualizaPwd ? "PasswordHash = @P," : "") + @"
+                    DVH = @DVH,
                     FechaModificacion = @FM, ModificadoPor = @MP
                 WHERE Id = @Id";
             var ps = new List<System.Data.SqlClient.SqlParameter>
@@ -82,12 +84,29 @@ namespace CotizadorSeguros.DAL
                 Parametro("@B", u.Bloqueado),
                 Parametro("@IF", u.IntentosFallidos),
                 Parametro("@UA", (object)u.UltimoAcceso ?? DBNull.Value),
+                Parametro("@DVH", (object)u.DVH ?? DBNull.Value),
                 Parametro("@FM", DateTime.Now),
                 Parametro("@MP", (object)u.ModificadoPor ?? DBNull.Value),
                 Parametro("@Id", u.Id)
             };
             if (actualizaPwd) ps.Add(Parametro("@P", u.PasswordHash));
             Escribir(sql, ps);
+        }
+
+        public void ActualizarDVH(int id, string dvh)
+        {
+            Escribir("UPDATE Usuario SET DVH = @DVH WHERE Id = @Id",
+                new[] { Parametro("@DVH", (object)dvh ?? DBNull.Value), Parametro("@Id", id) });
+        }
+
+        public List<string> ListarDVH(bool incluirInactivos = true)
+        {
+            var sql = "SELECT ISNULL(DVH, '') AS DVH FROM Usuario "
+                    + (incluirInactivos ? "" : "WHERE Activo = 1 ") + "ORDER BY Id";
+            var tabla = Leer(sql);
+            var lista = new List<string>();
+            foreach (DataRow r in tabla.Rows) lista.Add(r["DVH"].ToString());
+            return lista;
         }
 
         public bool Existe(string nombreUsuario)
@@ -110,10 +129,18 @@ namespace CotizadorSeguros.DAL
                 new[] { Parametro("@U", usuarioId), Parametro("@C", componenteId) });
         }
 
-        public void Baja(int id, int? usuario)
+        public void Baja(int id, int? usuario, string dvh)
         {
-            Escribir("UPDATE Usuario SET Activo = 0, FechaModificacion = @F, ModificadoPor = @U WHERE Id = @Id",
-                new[] { Parametro("@Id", id), Parametro("@F", DateTime.Now), Parametro("@U", (object)usuario ?? DBNull.Value) });
+            Escribir(@"UPDATE Usuario SET Activo = 0, DVH = @DVH,
+                              FechaModificacion = @F, ModificadoPor = @U
+                       WHERE Id = @Id",
+                new[]
+                {
+                    Parametro("@Id", id),
+                    Parametro("@DVH", (object)dvh ?? DBNull.Value),
+                    Parametro("@F", DateTime.Now),
+                    Parametro("@U", (object)usuario ?? DBNull.Value)
+                });
         }
 
         private void CargarPermisos(Usuario u)
@@ -146,7 +173,8 @@ namespace CotizadorSeguros.DAL
                 FechaModificacion = r["FechaModificacion"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(r["FechaModificacion"]),
                 CreadoPor = r["CreadoPor"] == DBNull.Value ? (int?)null : Convert.ToInt32(r["CreadoPor"]),
                 ModificadoPor = r["ModificadoPor"] == DBNull.Value ? (int?)null : Convert.ToInt32(r["ModificadoPor"]),
-                Activo = Convert.ToBoolean(r["Activo"])
+                Activo = Convert.ToBoolean(r["Activo"]),
+                DVH = r["DVH"] == DBNull.Value ? null : r["DVH"].ToString()
             };
         }
     }

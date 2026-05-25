@@ -203,12 +203,12 @@
     <Compile Include="Bitacora.aspx.designer.cs">
       <DependentUpon>Bitacora.aspx</DependentUpon>
     </Compile>
-    <Compile Include="MapaRiesgo.aspx.cs">
-      <DependentUpon>MapaRiesgo.aspx</DependentUpon>
+    <Compile Include="BackupRestore.aspx.cs">
+      <DependentUpon>BackupRestore.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
-    <Compile Include="MapaRiesgo.aspx.designer.cs">
-      <DependentUpon>MapaRiesgo.aspx</DependentUpon>
+    <Compile Include="BackupRestore.aspx.designer.cs">
+      <DependentUpon>BackupRestore.aspx</DependentUpon>
     </Compile>
   </ItemGroup>
   <ItemGroup>
@@ -229,7 +229,7 @@
     <Content Include="PolizaDetalle.aspx" />
     <Content Include="Usuarios.aspx" />
     <Content Include="Bitacora.aspx" />
-    <Content Include="MapaRiesgo.aspx" />
+    <Content Include="BackupRestore.aspx" />
   </ItemGroup>
   <ItemGroup>
     <None Include="packages.config" />

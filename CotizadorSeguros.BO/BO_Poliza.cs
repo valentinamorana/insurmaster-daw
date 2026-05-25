@@ -28,8 +28,10 @@ namespace CotizadorSeguros.BO
 
             var poliza = PolizaFactory.CrearDesdeCotizacion(c, formaPago);
             _dal.Alta(poliza);
+            poliza.DVH = VerificadorIntegridad.CalcularDVH(poliza);
+            _dal.ActualizarDVH(poliza.Id, poliza.DVH);
+            VerificadorIntegridad.RecalcularDVVPoliza();
 
-            // Registrar endoso de emision (estado inicial)
             _dalEndoso.Alta(new EndosoPoliza
             {
                 PolizaId = poliza.Id,
@@ -40,8 +42,14 @@ namespace CotizadorSeguros.BO
                 DatosNuevos = $"NumeroPoliza={poliza.NumeroPoliza};Prima={poliza.Prima:F2}"
             });
 
-            // Marcar cotizacion como convertida
             _dalCot.ActualizarEstado(cotizacionId, EstadoCotizacion.Convertida, Auditoria.UsuarioActual());
+            var cActualizada = _dalCot.ObtenerPorId(cotizacionId, incluirRelaciones: false);
+            if (cActualizada != null)
+            {
+                cActualizada.DVH = VerificadorIntegridad.CalcularDVH(cActualizada);
+                _dalCot.ActualizarDVH(cotizacionId, cActualizada.DVH);
+            }
+            VerificadorIntegridad.RecalcularDVVCotizacion();
 
             BO_Bitacora.LogEmision(poliza.Id, poliza.NumeroPoliza, poliza.Prima);
             return poliza;
@@ -55,6 +63,11 @@ namespace CotizadorSeguros.BO
             if (poliza == null) throw new ExcepcionNegocio("Poliza no existe");
             if (invoker != null) invoker.EjecutarComando(comando, poliza);
             else comando.Ejecutar(poliza);
+
+            poliza.DVH = VerificadorIntegridad.CalcularDVH(poliza);
+            _dal.ActualizarDVH(polizaId, poliza.DVH);
+            VerificadorIntegridad.RecalcularDVVPoliza();
+
             BO_Bitacora.LogEndoso(comando.GetType().Name, polizaId,
                 $"poliza={poliza.NumeroPoliza ?? polizaId.ToString()} estado={poliza.Estado}");
         }
@@ -65,6 +78,11 @@ namespace CotizadorSeguros.BO
             var poliza = _dal.ObtenerPorId(polizaId);
             if (poliza == null) throw new ExcepcionNegocio("Poliza no existe");
             var deshecho = invoker.DeshacerUltimo(poliza);
+
+            poliza.DVH = VerificadorIntegridad.CalcularDVH(poliza);
+            _dal.ActualizarDVH(polizaId, poliza.DVH);
+            VerificadorIntegridad.RecalcularDVVPoliza();
+
             BO_Bitacora.Log(TipoEventoBitacora.Endoso, "Poliza",
                 $"Reversion de endoso {deshecho?.GetType().Name} en Poliza #{polizaId}",
                 SeveridadBitacora.Warning);

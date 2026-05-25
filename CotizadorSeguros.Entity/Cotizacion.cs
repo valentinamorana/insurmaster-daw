@@ -38,6 +38,9 @@ namespace CotizadorSeguros.Entity
         public int? ModificadoPor { get; set; }
         public bool Activo { get; set; } = true;
 
+        // Digito Verificador Horizontal (Modulo 11 de los campos criticos).
+        public string DVH { get; set; }
+
         public int CantidadVehiculos => Vehiculos?.Count ?? 0;
         public bool EsFlota => CantidadVehiculos > 1;
     }

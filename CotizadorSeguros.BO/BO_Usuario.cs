@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using CotizadorSeguros.DAL;
 using CotizadorSeguros.Entity;
 
@@ -9,47 +10,61 @@ namespace CotizadorSeguros.BO
     {
         private readonly DAL_Usuario _dal = new DAL_Usuario();
 
-        public Usuario Login(string nombreUsuario, string password)
+        public LoginResult Login(string nombreUsuario, string password)
         {
             if (string.IsNullOrWhiteSpace(nombreUsuario) || string.IsNullOrWhiteSpace(password))
             {
                 BO_Bitacora.LogLoginFail(nombreUsuario ?? "(vacio)", "credenciales vacias");
-                throw new ExcepcionLogin("Usuario y contrasena requeridos");
+                return LoginResult.Fail("Usuario y contrasena requeridos");
             }
 
             var u = _dal.ObtenerPorNombre(nombreUsuario);
             if (u == null)
             {
                 BO_Bitacora.LogLoginFail(nombreUsuario, "usuario no existe");
-                throw new ExcepcionLogin("Usuario no existe");
+                return LoginResult.Fail("Usuario o contrasena invalidos");
             }
+
+            var diferencias = VerificadorIntegridad.Verificar();
+            if (diferencias.Count > 0 && !TienePermiso(u, "WEBMASTER"))
+            {
+                BO_Bitacora.Log(TipoEventoBitacora.LoginFail, "Auth",
+                    $"Login bloqueado por integridad comprometida ({diferencias.Count} dif). Usuario={u.NombreUsuario}",
+                    SeveridadBitacora.Critical);
+                return LoginResult.Fail("Sistema en mantenimiento por inconsistencia de datos. Solo el webmaster puede acceder.");
+            }
+
             if (!u.Activo)
             {
                 BO_Bitacora.LogLoginFail(nombreUsuario, "usuario inactivo");
-                throw new ExcepcionLogin("Usuario inactivo");
+                return LoginResult.Fail("Usuario inactivo");
             }
             if (u.Bloqueado)
             {
                 BO_Bitacora.LogLoginFail(nombreUsuario, "usuario bloqueado");
-                throw new ExcepcionLogin("Usuario bloqueado por demasiados intentos");
+                return LoginResult.Fail("Usuario bloqueado por demasiados intentos");
             }
 
             if (!BCrypt.Net.BCrypt.Verify(password, u.PasswordHash))
             {
                 u.IntentosFallidos++;
                 if (u.IntentosFallidos >= 3) u.Bloqueado = true;
+                u.DVH = VerificadorIntegridad.CalcularDVH(u);
                 _dal.Actualizar(u);
+                VerificadorIntegridad.RecalcularDVVUsuario();
                 BO_Bitacora.LogLoginFail(nombreUsuario, "contrasena incorrecta (intento " + u.IntentosFallidos + ")");
-                throw new ExcepcionLogin("Contrasena incorrecta");
+                return LoginResult.Fail("Usuario o contrasena invalidos");
             }
 
             u.IntentosFallidos = 0;
             u.UltimoAcceso = DateTime.Now;
+            u.DVH = VerificadorIntegridad.CalcularDVH(u);
             _dal.Actualizar(u);
+            VerificadorIntegridad.RecalcularDVVUsuario();
 
             Sesion.Instancia.Inicializar(u);
             BO_Bitacora.LogLoginOk(u.NombreUsuario, u.Id);
-            return u;
+            return LoginResult.Success(u);
         }
 
         public void Logout()
@@ -75,6 +90,9 @@ namespace CotizadorSeguros.BO
             };
             Auditoria.AsignarCreacion(u);
             var id = _dal.Alta(u);
+            u.DVH = VerificadorIntegridad.CalcularDVH(u);
+            _dal.ActualizarDVH(id, u.DVH);
+            VerificadorIntegridad.RecalcularDVVUsuario();
             BO_Bitacora.LogAlta("Usuario", $"Alta Usuario #{id} {nombreUsuario} ({email})");
             return id;
         }
@@ -87,7 +105,9 @@ namespace CotizadorSeguros.BO
             if (u == null) throw new ExcepcionNegocio("Usuario no existe");
             u.PasswordHash = BCrypt.Net.BCrypt.HashPassword(passwordNueva);
             Auditoria.AsignarModificacion(u);
+            u.DVH = VerificadorIntegridad.CalcularDVH(u);
             _dal.Actualizar(u);
+            VerificadorIntegridad.RecalcularDVVUsuario();
             BO_Bitacora.LogModificacion("Usuario", $"Cambio de password de Usuario #{usuarioId} {u.NombreUsuario}");
         }
 
@@ -98,8 +118,27 @@ namespace CotizadorSeguros.BO
             u.Bloqueado = false;
             u.IntentosFallidos = 0;
             Auditoria.AsignarModificacion(u);
+            u.DVH = VerificadorIntegridad.CalcularDVH(u);
             _dal.Actualizar(u);
+            VerificadorIntegridad.RecalcularDVVUsuario();
             BO_Bitacora.LogModificacion("Usuario", $"Desbloqueo de Usuario #{usuarioId} {u.NombreUsuario}");
+        }
+
+        public void Baja(int id)
+        {
+            var u = _dal.ObtenerPorId(id);
+            if (u == null) return;
+            u.Activo = false;
+            u.DVH = VerificadorIntegridad.CalcularDVH(u);
+            _dal.Baja(id, Auditoria.UsuarioActual(), u.DVH);
+            VerificadorIntegridad.RecalcularDVVUsuario();
+            BO_Bitacora.LogBaja("Usuario", $"Baja Usuario #{id} {u.NombreUsuario}");
+        }
+
+        private static bool TienePermiso(Usuario u, string codigo)
+        {
+            if (u?.Permisos == null) return false;
+            return u.Permisos.Any(c => c.TienePermiso(codigo));
         }
 
         public void AsignarComponente(int usuarioId, int componenteId)

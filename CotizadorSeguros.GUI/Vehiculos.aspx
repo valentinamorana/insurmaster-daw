@@ -65,7 +65,6 @@
                         <asp:TextBox ID="TxtChasis" runat="server" CssClass="form-control" /></div>
                     <div class="mb-3"><label class="form-label">Valor de mercado</label>
                         <asp:TextBox ID="TxtValorMercado" runat="server" CssClass="form-control" TextMode="Number" step="0.01" />
-                        <small class="text-muted d-block">El valor asegurado se iguala automaticamente al valor de mercado.</small>
                         <asp:RequiredFieldValidator ID="RfvValor" runat="server" ControlToValidate="TxtValorMercado"
                             ErrorMessage="Valor de mercado requerido" CssClass="text-danger" Display="Dynamic"
                             ValidationGroup="VehForm" />

@@ -20,6 +20,9 @@ namespace CotizadorSeguros.BO
                 throw new ExcepcionNegocio("Patente ya registrada");
             Auditoria.AsignarCreacion(v);
             var id = _dal.Alta(v);
+            v.DVH = VerificadorIntegridad.CalcularDVH(v);
+            _dal.ActualizarDVH(id, v.DVH);
+            VerificadorIntegridad.RecalcularDVVVehiculo();
             BO_Bitacora.LogAlta("Vehiculo",
                 $"Alta Vehiculo #{id} {v.Patente} {v.Marca} {v.Modelo} ({v.AnioFabricacion}) cliente={v.ClienteId} valor={v.ValorMercado:C0}");
             return id;
@@ -29,15 +32,22 @@ namespace CotizadorSeguros.BO
         {
             Validar(v);
             Auditoria.AsignarModificacion(v);
+            v.DVH = VerificadorIntegridad.CalcularDVH(v);
             _dal.Modificar(v);
+            VerificadorIntegridad.RecalcularDVVVehiculo();
             BO_Bitacora.LogModificacion("Vehiculo",
                 $"Modificacion Vehiculo #{v.Id} {v.Patente} valor={v.ValorMercado:C0}");
         }
 
         public void Baja(int id)
         {
-            _dal.Baja(id, Auditoria.UsuarioActual());
-            BO_Bitacora.LogBaja("Vehiculo", $"Baja Vehiculo #{id}");
+            var v = _dal.ObtenerPorId(id);
+            if (v == null) return;
+            v.Activo = false;
+            v.DVH = VerificadorIntegridad.CalcularDVH(v);
+            _dal.Baja(id, Auditoria.UsuarioActual(), v.DVH);
+            VerificadorIntegridad.RecalcularDVVVehiculo();
+            BO_Bitacora.LogBaja("Vehiculo", $"Baja Vehiculo #{id} {v.Patente}");
         }
 
         private static void Validar(Vehiculo v)

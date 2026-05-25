@@ -26,7 +26,6 @@
                     <% } %>
                     <% if (UsuarioTienePermiso("COTIZAR")) { %>
                         <li class="nav-item"><a class="nav-link" href="Cotizar.aspx">Cotizar</a></li>
-                        <li class="nav-item"><a class="nav-link" href="MapaRiesgo.aspx">Mapa</a></li>
                     <% } %>
                     <% if (UsuarioTienePermiso("EMITIR_POLIZA") || UsuarioTienePermiso("ENDOSAR_POLIZA")) { %>
                         <li class="nav-item"><a class="nav-link" href="Polizas.aspx">Pólizas</a></li>
@@ -54,6 +53,9 @@
                     <% } %>
                     <% if (UsuarioTienePermiso("VER_BITACORA")) { %>
                         <li class="nav-item"><a class="nav-link" href="Bitacora.aspx">Bitacora</a></li>
+                    <% } %>
+                    <% if (UsuarioTienePermiso("WEBMASTER")) { %>
+                        <li class="nav-item"><a class="nav-link" href="BackupRestore.aspx">Backup</a></li>
                     <% } %>
                 </ul>
                 <ul class="navbar-nav ms-auto">

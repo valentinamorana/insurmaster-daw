@@ -26,6 +26,10 @@ namespace CotizadorSeguros.Entity
         public int? ModificadoPor { get; set; }
         public bool Activo { get; set; } = true;
 
+        // DVH (Digito Verificador Horizontal) calculado sobre los campos
+        // criticos de esta fila. Lo asigna BO_Cliente antes de persistir.
+        public string DVH { get; set; }
+
         public List<Vehiculo> Vehiculos { get; set; } = new List<Vehiculo>();
         public List<Cotizacion> Cotizaciones { get; set; } = new List<Cotizacion>();
 

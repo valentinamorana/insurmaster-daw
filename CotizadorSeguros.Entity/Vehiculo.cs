@@ -26,6 +26,9 @@ namespace CotizadorSeguros.Entity
         public int? ModificadoPor { get; set; }
         public bool Activo { get; set; } = true;
 
+        // Digito Verificador Horizontal (Modulo 11 de los campos criticos).
+        public string DVH { get; set; }
+
         public int AntiguedadAnios => DateTime.Today.Year - AnioFabricacion;
 
         public string DescripcionCompleta => $"{Marca} {Modelo} ({AnioFabricacion}) - {Patente}";

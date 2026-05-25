@@ -1,75 +1,67 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using CotizadorSeguros.BO;
 using CotizadorSeguros.Entity;
 using Newtonsoft.Json;
 
-namespace CotizadorSeguros.GUI
+namespace CotizadorSeguros.BO
 {
-    public partial class MapaRiesgo : System.Web.UI.Page
+    /// <summary>
+    /// Helper que arma el payload JSON consumido por el mapa Leaflet de zonas:
+    /// - Diccionario de zonas con multiplicador, cantidad de clientes y flag de poligono.
+    /// - GeoJSON con los poligonos rough (CABA, GBA, INTERIOR). RURAL queda como entrada
+    ///   sin poligono porque no es una region geografica, son areas rurales dentro de
+    ///   cualquier provincia.
+    /// </summary>
+    public static class MapaZonas
     {
-        private readonly BO_Cliente _boCliente = new BO_Cliente();
-        private readonly BO_FactorRiesgo _boFactor = new BO_FactorRiesgo();
+        // Las claves que tienen poligono real en el GeoJSON (case-insensitive).
+        private static readonly HashSet<string> ClavesConPoligono =
+            new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "CABA", "GBA", "INTERIOR" };
 
-        public string ZonasJson { get; private set; } = "{}";
-
-        protected void Page_Load(object sender, EventArgs e)
+        public static string ConstruirPayload(
+            IEnumerable<FactorRiesgo> factoresZona,
+            IDictionary<string, int> conteoPorZona)
         {
-            if (Session["IdUsuario"] == null)
-            {
-                Response.Redirect("Login.aspx", false);
-                Context.ApplicationInstance.CompleteRequest();
-                return;
-            }
+            var multiplicadores = factoresZona
+                .Where(f => !string.IsNullOrEmpty(f.Clave))
+                .GroupBy(f => f.Clave, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key.ToUpperInvariant(), g => g.First().Multiplicador,
+                              StringComparer.OrdinalIgnoreCase);
 
-            ZonasJson = ConstruirPayload();
-        }
+            var conteosNorm = (conteoPorZona ?? new Dictionary<string, int>())
+                .Where(kv => kv.Key != "(sin asignar)")
+                .ToDictionary(kv => kv.Key.ToUpperInvariant(), kv => kv.Value,
+                              StringComparer.OrdinalIgnoreCase);
 
-        private string ConstruirPayload()
-        {
-            // 1. Factores configurados (CABA, GBA, INTERIOR, RURAL, ...). Vienen de FactorRiesgo tipo Zona.
-            var factores = _boFactor.ListarPorTipo(TipoFactor.Zona)
-                                    .ToDictionary(x => x.Clave.ToUpperInvariant(), x => x.Multiplicador);
-
-            // 2. Clientes activos contados por clave de zona (los que tienen CodigoPostal asignado).
-            var conteos = _boCliente.ConteoPorZona();
-
-            // 3. Que poligonos tenemos dibujados (matchea con properties.zona del GeoJSON).
-            var poligonosDibujados = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-            {
-                "CABA", "GBA", "INTERIOR"
-            };
-
-            // 4. Union de claves: todas las que aparecen en factores + las que aparecen en clientes.
             var claves = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var k in factores.Keys) claves.Add(k);
-            foreach (var k in conteos.Keys.Where(x => x != "(sin asignar)")) claves.Add(k);
+            foreach (var k in multiplicadores.Keys) claves.Add(k);
+            foreach (var k in conteosNorm.Keys) claves.Add(k);
 
             var zonas = new Dictionary<string, object>();
             foreach (var clave in claves)
             {
-                factores.TryGetValue(clave, out decimal mult);
-                conteos.TryGetValue(clave, out int cant);
+                multiplicadores.TryGetValue(clave, out decimal mult);
+                conteosNorm.TryGetValue(clave, out int cant);
                 zonas[clave] = new
                 {
-                    multiplicador = factores.ContainsKey(clave) ? (decimal?)mult : null,
+                    multiplicador = multiplicadores.ContainsKey(clave) ? (decimal?)mult : null,
                     clientes = cant,
-                    tienePoligono = poligonosDibujados.Contains(clave)
+                    tienePoligono = ClavesConPoligono.Contains(clave)
                 };
             }
 
             var payload = new
             {
-                zonas = zonas,
+                zonas,
                 geojson = ConstruirGeoJson()
             };
 
             return JsonConvert.SerializeObject(payload);
         }
 
-        // GeoJSON simplificado a ojo. Suficiente para demo; si despues quieren mas resolucion,
-        // se reemplaza con un .geojson real bajado del IGN / OpenStreetMap.
+        // GeoJSON simplificado a ojo. Suficiente para demo; si se quiere mas resolucion,
+        // reemplazar con .geojson real bajado del IGN / OpenStreetMap.
         private static object ConstruirGeoJson()
         {
             return new

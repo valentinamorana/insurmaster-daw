@@ -1,6 +1,5 @@
 using System;
 using CotizadorSeguros.BO;
-using CotizadorSeguros.Entity;
 
 namespace CotizadorSeguros.GUI
 {
@@ -19,22 +18,20 @@ namespace CotizadorSeguros.GUI
 
         protected void BtnLogin_Click(object sender, EventArgs e)
         {
-            try
-            {
-                var usuario = _boUsuario.Login(TxtUsuario.Text, TxtPassword.Text);
-
-                Session["IdUsuario"] = usuario.Id;
-                Session["NombreUsuario"] = usuario.NombreUsuario;
-                Session["Permisos"] = usuario.Permisos;
-
-                Response.Redirect("Default.aspx", false);
-                Context.ApplicationInstance.CompleteRequest();
-            }
-            catch (ExcepcionLogin ex)
+            var resultado = _boUsuario.Login(TxtUsuario.Text, TxtPassword.Text);
+            if (!resultado.Ok)
             {
                 PanelError.Visible = true;
-                LblError.Text = ex.Message;
+                LblError.Text = resultado.ErrorMessage;
+                return;
             }
+
+            Session["IdUsuario"] = resultado.Usuario.Id;
+            Session["NombreUsuario"] = resultado.Usuario.NombreUsuario;
+            Session["Permisos"] = resultado.Usuario.Permisos;
+
+            Response.Redirect("Default.aspx", false);
+            Context.ApplicationInstance.CompleteRequest();
         }
     }
 }

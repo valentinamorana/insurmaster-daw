@@ -6,12 +6,8 @@ using CotizadorSeguros.Entity;
 
 namespace CotizadorSeguros.BO
 {
-    /// <summary>
-    /// Helper de logging de eventos del sistema. Tolerante a fallos: si la inserción
-    /// en la tabla EventoBitacora falla, NO se propaga la excepción al caller (no
-    /// queremos que un problema de bitácora corte un alta de cliente, por ejemplo).
-    /// El error se manda a Debug/Trace para diagnóstico.
-    /// </summary>
+    // Logging de eventos del sistema. Tolerante a fallos: errores de
+    // insercion van a Trace para no cortar la operacion del caller.
     public static class BO_Bitacora
     {
         private static readonly DAL_Bitacora _dal = new DAL_Bitacora();
@@ -39,8 +35,6 @@ namespace CotizadorSeguros.BO
                 Trace.TraceError("BO_Bitacora.Log fallo: " + ex);
             }
         }
-
-        // --- Helpers de alto nivel (azúcar sintáctico para los call-sites comunes) ---
 
         public static void LogAlta(string modulo, string descripcion) =>
             Log(TipoEventoBitacora.Alta, modulo, descripcion);
@@ -105,34 +99,30 @@ namespace CotizadorSeguros.BO
             Log(TipoEventoBitacora.Emision, "Poliza",
                 $"Emision Poliza #{polizaId} {numero} - prima {prima:C2}");
 
-        // --- Pass-through de listado ---
-
         public static ResultadoBitacora Listar(FiltroBitacora filtro) => _dal.Listar(filtro);
         public static System.Collections.Generic.List<string> ListarModulos() => _dal.ListarModulosDistintos();
 
-        // --- Resolución de contexto ---
+        // Handler es null durante Application_Start; lo usamos para detectar
+        // ese contexto sin generar HttpException al acceder a Request/Session.
+        private static bool EnContextoDeRequest()
+        {
+            var ctx = HttpContext.Current;
+            return ctx != null && ctx.Handler != null;
+        }
 
         private static string NombreUsuarioActual()
         {
-            try
-            {
-                var ctx = HttpContext.Current;
-                return ctx?.Session?["NombreUsuario"] as string;
-            }
-            catch { return null; }
+            if (!EnContextoDeRequest()) return null;
+            return HttpContext.Current.Session?["NombreUsuario"] as string;
         }
 
         private static string IpClienteActual()
         {
-            try
-            {
-                var ctx = HttpContext.Current;
-                if (ctx == null || ctx.Request == null) return null;
-                var ip = ctx.Request.UserHostAddress;
-                if (string.IsNullOrEmpty(ip)) ip = ctx.Request.ServerVariables["REMOTE_ADDR"];
-                return ip;
-            }
-            catch { return null; }
+            if (!EnContextoDeRequest()) return null;
+            var req = HttpContext.Current.Request;
+            var ip = req.UserHostAddress;
+            if (string.IsNullOrEmpty(ip)) ip = req.ServerVariables["REMOTE_ADDR"];
+            return ip;
         }
 
         private static string Truncar(string s, int max)

@@ -55,6 +55,8 @@
     <Compile Include="DAL_Usuario.cs" />
     <Compile Include="DAL_Permiso.cs" />
     <Compile Include="DAL_Bitacora.cs" />
+    <Compile Include="DAL_DigitoVerificador.cs" />
+    <Compile Include="DAL_Backup.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="App.config" />

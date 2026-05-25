@@ -11,7 +11,7 @@ namespace CotizadorSeguros.DAL
         private const string ColumnasSelect = @"
             Id, Dni, Nombre, Apellido, FechaNacimiento, Email, Telefono, Direccion, CodigoPostal,
             AntecedentesNegativos, CantidadSiniestros, Validado, RequiereAprobacionEspecial,
-            FechaCreacion, FechaModificacion, CreadoPor, ModificadoPor, Activo";
+            FechaCreacion, FechaModificacion, CreadoPor, ModificadoPor, Activo, DVH";
 
         public List<Cliente> Listar(bool incluirInactivos = false)
         {
@@ -44,11 +44,11 @@ namespace CotizadorSeguros.DAL
                 INSERT INTO Cliente
                     (Dni, Nombre, Apellido, FechaNacimiento, Email, Telefono, Direccion, CodigoPostal,
                      AntecedentesNegativos, CantidadSiniestros, Validado, RequiereAprobacionEspecial,
-                     FechaCreacion, CreadoPor, Activo)
+                     FechaCreacion, CreadoPor, Activo, DVH)
                 OUTPUT INSERTED.Id
                 VALUES (@Dni, @Nombre, @Apellido, @FechaNacimiento, @Email, @Telefono, @Direccion, @CodigoPostal,
                         @Antecedentes, @Siniestros, @Validado, @AprobEspecial,
-                        @FechaCreacion, @CreadoPor, 1)";
+                        @FechaCreacion, @CreadoPor, 1, @DVH)";
             var id = (int)EscribirEscalar(sql, ParametrosCliente(cliente, incluirId: false, esAlta: true));
             cliente.Id = id;
             return id;
@@ -62,23 +62,41 @@ namespace CotizadorSeguros.DAL
                     Email = @Email, Telefono = @Telefono, Direccion = @Direccion, CodigoPostal = @CodigoPostal,
                     AntecedentesNegativos = @Antecedentes, CantidadSiniestros = @Siniestros,
                     Validado = @Validado, RequiereAprobacionEspecial = @AprobEspecial,
+                    DVH = @DVH,
                     FechaModificacion = @FechaModificacion, ModificadoPor = @ModificadoPor
                 WHERE Id = @Id";
             Escribir(sql, ParametrosCliente(cliente, incluirId: true, esAlta: false));
         }
 
-        public void Baja(int id, int? usuarioBaja)
+        public void Baja(int id, int? usuarioBaja, string dvh)
         {
-            var sql = @"UPDATE Cliente SET Activo = 0,
+            var sql = @"UPDATE Cliente SET Activo = 0, DVH = @DVH,
                                             FechaModificacion = @Fecha,
                                             ModificadoPor = @Usuario
                         WHERE Id = @Id";
             Escribir(sql, new[]
             {
                 Parametro("@Id", id),
+                Parametro("@DVH", (object)dvh ?? DBNull.Value),
                 Parametro("@Fecha", DateTime.Now),
                 Parametro("@Usuario", (object)usuarioBaja ?? DBNull.Value)
             });
+        }
+
+        public void ActualizarDVH(int id, string dvh)
+        {
+            Escribir("UPDATE Cliente SET DVH = @DVH WHERE Id = @Id",
+                new[] { Parametro("@DVH", (object)dvh ?? DBNull.Value), Parametro("@Id", id) });
+        }
+
+        public List<string> ListarDVH(bool incluirInactivos = true)
+        {
+            var sql = "SELECT ISNULL(DVH, '') AS DVH FROM Cliente "
+                    + (incluirInactivos ? "" : "WHERE Activo = 1 ") + "ORDER BY Id";
+            var tabla = Leer(sql);
+            var lista = new List<string>();
+            foreach (DataRow r in tabla.Rows) lista.Add(r["DVH"].ToString());
+            return lista;
         }
 
         private static IEnumerable<SqlParameter> ParametrosCliente(Cliente c, bool incluirId, bool esAlta)
@@ -96,7 +114,8 @@ namespace CotizadorSeguros.DAL
                 Parametro("@Antecedentes", c.AntecedentesNegativos),
                 Parametro("@Siniestros", c.CantidadSiniestros),
                 Parametro("@Validado", c.Validado),
-                Parametro("@AprobEspecial", c.RequiereAprobacionEspecial)
+                Parametro("@AprobEspecial", c.RequiereAprobacionEspecial),
+                Parametro("@DVH", (object)c.DVH ?? DBNull.Value)
             };
             if (esAlta)
             {
@@ -147,7 +166,8 @@ namespace CotizadorSeguros.DAL
                 FechaModificacion = row["FechaModificacion"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(row["FechaModificacion"]),
                 CreadoPor = row["CreadoPor"] == DBNull.Value ? (int?)null : Convert.ToInt32(row["CreadoPor"]),
                 ModificadoPor = row["ModificadoPor"] == DBNull.Value ? (int?)null : Convert.ToInt32(row["ModificadoPor"]),
-                Activo = Convert.ToBoolean(row["Activo"])
+                Activo = Convert.ToBoolean(row["Activo"]),
+                DVH = row["DVH"] == DBNull.Value ? null : row["DVH"].ToString()
             };
         }
     }

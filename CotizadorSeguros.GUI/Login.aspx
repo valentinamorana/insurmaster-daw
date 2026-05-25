@@ -45,9 +45,6 @@
 
                             <asp:Button ID="BtnLogin" runat="server" Text="Ingresar" CssClass="btn btn-primary w-100"
                                        OnClick="BtnLogin_Click"/>
-
-                            <hr/>
-                            <p class="text-muted text-center mb-0"><small>Demo: usuario=admin / password=demoadmin-26</small></p>
                         </form>
                     </div>
                 </div>

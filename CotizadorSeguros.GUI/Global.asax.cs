@@ -11,7 +11,28 @@ namespace CotizadorSeguros.GUI
         protected void Application_Start()
         {
             BundleConfig.RegisterBundles(BundleTable.Bundles);
-            SeedData.Inicializar();
+            try { SeedData.Inicializar(); }
+            catch (System.Data.SqlClient.SqlException ex)
+            {
+                System.Diagnostics.Trace.TraceWarning("[Application_Start] SeedData fallo, BD no disponible al boot: " + ex.Message);
+            }
+            CacheCatalogos.Refrescar();
+
+            var diferencias = VerificadorIntegridad.Verificar();
+            if (diferencias.Count > 0)
+            {
+                var detalle = string.Join("; ", diferencias);
+                System.Diagnostics.Trace.TraceError("[Application_Start] DVV NO COINCIDE: " + detalle);
+                try
+                {
+                    BO_Bitacora.Log(
+                        CotizadorSeguros.Entity.TipoEventoBitacora.Sistema,
+                        "Integridad",
+                        "Inconsistencia de DVV detectada al boot: " + detalle,
+                        CotizadorSeguros.Entity.SeveridadBitacora.Critical);
+                }
+                catch { /* bitacora puede no estar disponible */ }
+            }
         }
 
         protected void Session_Start()

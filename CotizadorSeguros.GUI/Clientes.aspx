@@ -28,7 +28,6 @@
                         <asp:TextBox ID="TxtDireccion" runat="server" CssClass="form-control" /></div>
                     <div class="mb-3"><label class="form-label">Zona</label>
                         <asp:DropDownList ID="DdlCp" runat="server" CssClass="form-select" />
-                        <small class="text-muted d-block">Afecta la prima del seguro segun el multiplicador configurado en Factores de Riesgo.</small>
                     </div>
                     <div class="mb-3"><label class="form-label">Cantidad de siniestros</label>
                         <asp:TextBox ID="TxtSiniestros" runat="server" CssClass="form-control" Text="0" /></div>

@@ -11,7 +11,7 @@ namespace CotizadorSeguros.DAL
             Id, NumeroPoliza, CotizacionId, ClienteId, ProductoId, TipoCoberturaId,
             FechaInicio, FechaFin, Prima, Estado, FormaPago, EstadoPago,
             FechaActivacion, FechaSuspension, FechaCancelacion, MotivoCancelacion,
-            FechaCreacion, FechaModificacion, CreadoPor, ModificadoPor, Activo";
+            FechaCreacion, FechaModificacion, CreadoPor, ModificadoPor, Activo, DVH";
 
         public List<Poliza> Listar(bool incluirRelaciones = true)
         {
@@ -56,9 +56,9 @@ namespace CotizadorSeguros.DAL
                     INSERT INTO Poliza
                         (NumeroPoliza, CotizacionId, ClienteId, ProductoId, TipoCoberturaId,
                          FechaInicio, FechaFin, Prima, Estado, FormaPago, EstadoPago,
-                         FechaCreacion, CreadoPor, Activo)
+                         FechaCreacion, CreadoPor, Activo, DVH)
                     OUTPUT INSERTED.Id
-                    VALUES (@Num, @Cot, @Cli, @Prod, @TC, @FI, @FF, @Prima, @Est, @FP, @EP, @FC, @CP, 1)";
+                    VALUES (@Num, @Cot, @Cli, @Prod, @TC, @FI, @FF, @Prima, @Est, @FP, @EP, @FC, @CP, 1, @DVH)";
                 var id = (int)EscribirEscalar(sql, new[]
                 {
                     Parametro("@Num", p.NumeroPoliza),
@@ -73,7 +73,8 @@ namespace CotizadorSeguros.DAL
                     Parametro("@FP", p.FormaPago),
                     Parametro("@EP", p.EstadoPago),
                     Parametro("@FC", p.FechaCreacion),
-                    Parametro("@CP", (object)p.CreadoPor ?? DBNull.Value)
+                    Parametro("@CP", (object)p.CreadoPor ?? DBNull.Value),
+                    Parametro("@DVH", (object)p.DVH ?? DBNull.Value)
                 });
                 p.Id = id;
 
@@ -101,6 +102,7 @@ namespace CotizadorSeguros.DAL
                     TipoCoberturaId = @TC, FormaPago = @FP, EstadoPago = @EP,
                     FechaActivacion = @FA, FechaSuspension = @FS, FechaCancelacion = @FCAN,
                     MotivoCancelacion = @MC,
+                    DVH = @DVH,
                     FechaModificacion = @FM, ModificadoPor = @MP
                 WHERE Id = @Id";
             Escribir(sql, new[]
@@ -115,10 +117,25 @@ namespace CotizadorSeguros.DAL
                 Parametro("@FS", (object)p.FechaSuspension ?? DBNull.Value),
                 Parametro("@FCAN", (object)p.FechaCancelacion ?? DBNull.Value),
                 Parametro("@MC", (object)p.MotivoCancelacion ?? DBNull.Value),
+                Parametro("@DVH", (object)p.DVH ?? DBNull.Value),
                 Parametro("@FM", DateTime.Now),
                 Parametro("@MP", (object)p.ModificadoPor ?? DBNull.Value),
                 Parametro("@Id", p.Id)
             });
+        }
+
+        public void ActualizarDVH(int id, string dvh)
+        {
+            Escribir("UPDATE Poliza SET DVH = @DVH WHERE Id = @Id",
+                new[] { Parametro("@DVH", (object)dvh ?? DBNull.Value), Parametro("@Id", id) });
+        }
+
+        public List<string> ListarDVH()
+        {
+            var tabla = Leer("SELECT ISNULL(DVH, '') AS DVH FROM Poliza ORDER BY Id");
+            var lista = new List<string>();
+            foreach (DataRow r in tabla.Rows) lista.Add(r["DVH"].ToString());
+            return lista;
         }
 
         public void InsertarVehiculo(PolizaVehiculo pv)
@@ -246,7 +263,8 @@ namespace CotizadorSeguros.DAL
                 FechaModificacion = r["FechaModificacion"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(r["FechaModificacion"]),
                 CreadoPor = r["CreadoPor"] == DBNull.Value ? (int?)null : Convert.ToInt32(r["CreadoPor"]),
                 ModificadoPor = r["ModificadoPor"] == DBNull.Value ? (int?)null : Convert.ToInt32(r["ModificadoPor"]),
-                Activo = Convert.ToBoolean(r["Activo"])
+                Activo = Convert.ToBoolean(r["Activo"]),
+                DVH = r["DVH"] == DBNull.Value ? null : r["DVH"].ToString()
             };
         }
     }

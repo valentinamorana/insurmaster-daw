@@ -4,6 +4,26 @@
     <h2 class="mb-1">Dashboard</h2>
     <p class="lead text-muted">Bienvenido, <strong><%= Session["NombreUsuario"] %></strong></p>
 
+    <% if ((UsuarioTienePermiso("VER_BITACORA") || UsuarioTienePermiso("WEBMASTER")) && CotizadorSeguros.BO.VerificadorIntegridad.UltimasDiferencias.Count > 0) { %>
+        <div class="alert alert-danger" role="alert">
+            <h5 class="alert-heading mb-2">Integridad comprometida</h5>
+            <ul class="mb-2 small">
+                <% foreach (var diff in CotizadorSeguros.BO.VerificadorIntegridad.UltimasDiferencias) { %>
+                    <li><%= System.Web.HttpUtility.HtmlEncode(diff) %></li>
+                <% } %>
+            </ul>
+            <form runat="server" id="FormReset" class="d-inline">
+                <a href="Bitacora.aspx?modulo=Integridad" class="btn btn-sm btn-outline-danger me-2">Bitacora</a>
+                <% if (UsuarioTienePermiso("WEBMASTER")) { %>
+                    <asp:Button ID="BtnResetBaseline" runat="server" Text="Aceptar cambios"
+                        CssClass="btn btn-sm btn-warning"
+                        OnClientClick="return confirm('Aceptar los datos actuales como correctos?');"
+                        OnClick="BtnResetBaseline_Click" />
+                <% } %>
+            </form>
+        </div>
+    <% } %>
+
     <div class="row g-3 mb-4 mt-2">
         <% if (UsuarioTienePermiso("ABM_CLIENTE")) { %>
             <div class="col-md-4">

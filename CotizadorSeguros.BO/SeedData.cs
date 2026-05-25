@@ -12,6 +12,7 @@ namespace CotizadorSeguros.BO
         {
             SeedAuth();
             SeedCatalogo();
+            SeedTransacciones();
         }
 
         // -------- Auth: permisos + familias + admin --------
@@ -35,7 +36,8 @@ namespace CotizadorSeguros.BO
                 new Permiso("ABM_PRODUCTO",    "Administracion de Productos"),
                 new Permiso("ABM_DESCUENTO",   "Administracion de Descuentos"),
                 new Permiso("ABM_USUARIO",     "Administracion de Usuarios"),
-                new Permiso("VER_BITACORA",    "Ver Bitacora del sistema")
+                new Permiso("VER_BITACORA",    "Ver Bitacora del sistema"),
+                new Permiso("WEBMASTER",       "Acceso de emergencia con bypass de DV")
             };
             foreach (var p in permisos)
             {
@@ -67,22 +69,160 @@ namespace CotizadorSeguros.BO
             var admin = new Familia("Administrador");
             Auditoria.AsignarCreacion(admin);
             dalPermiso.AltaFamilia(admin);
-            foreach (var p in permisos)
+            foreach (var p in permisos.Where(x => x.Codigo != "WEBMASTER"))
             {
                 dalPermiso.AgregarHijoAFamilia(admin.Id, p.Id);
             }
 
-            var usuario = new Usuario
+            var webmaster = new Familia("Webmaster");
+            Auditoria.AsignarCreacion(webmaster);
+            dalPermiso.AltaFamilia(webmaster);
+            foreach (var p in permisos)
             {
-                NombreUsuario = "admin",
-                Email = "admin@cotizador.com",
-                PasswordHash = BCrypt.Net.BCrypt.HashPassword("demoadmin-26"),
+                dalPermiso.AgregarHijoAFamilia(webmaster.Id, p.Id);
+            }
+
+            SeedUsuario(dalUsuario, "webmaster",  "webmaster@cotizador.com",  "demowebmaster-26",  webmaster.Id);
+            SeedUsuario(dalUsuario, "admin",      "admin@cotizador.com",      "demoadmin-26",      admin.Id);
+            SeedUsuario(dalUsuario, "supervisor", "supervisor@cotizador.com", "demosupervisor-26", supervisor.Id);
+            SeedUsuario(dalUsuario, "operador",   "operador@cotizador.com",   "demooperador-26",   operador.Id);
+            SeedUsuario(dalUsuario, "operador2",  "operador2@cotizador.com",  "demooperador-26",   operador.Id);
+
+            VerificadorIntegridad.RecalcularDVVUsuario();
+        }
+
+        private static void SeedUsuario(DAL_Usuario dalUsuario,
+                                        string nombreUsuario, string email,
+                                        string password, int familiaId)
+        {
+            var u = new Usuario
+            {
+                NombreUsuario = nombreUsuario,
+                Email = email,
+                PasswordHash = BCrypt.Net.BCrypt.HashPassword(password),
                 Bloqueado = false,
                 IntentosFallidos = 0
             };
-            Auditoria.AsignarCreacion(usuario);
-            dalUsuario.Alta(usuario);
-            dalUsuario.AsignarComponente(usuario.Id, admin.Id);
+            Auditoria.AsignarCreacion(u);
+            dalUsuario.Alta(u);
+            dalUsuario.AsignarComponente(u.Id, familiaId);
+            // DVH lo calculamos despues del INSERT para que incluya el Id real.
+            u.DVH = VerificadorIntegridad.CalcularDVH(u);
+            dalUsuario.ActualizarDVH(u.Id, u.DVH);
+        }
+
+        // -------- Datos transaccionales (clientes, vehiculos, cotizaciones, polizas) --------
+        // Solo se siembra si no existe ningun cliente — guard idempotente.
+        // Usa los BO normales para que DVH/DVV se calculen correctamente.
+        private static void SeedTransacciones()
+        {
+            var dalCliente = new DAL_Cliente();
+            if (dalCliente.Listar(incluirInactivos: true).Any()) return;
+
+            var boCliente = new BO_Cliente();
+            var boVehiculo = new BO_Vehiculo();
+            var boCotizacion = new BO_Cotizacion();
+            var boPoliza = new BO_Poliza();
+
+            // -------- Clientes (DNIs validos por Modulo 11) --------
+            var c1 = new Cliente
+            {
+                Dni = "304567899", Nombre = "Juan", Apellido = "Perez",
+                FechaNacimiento = new DateTime(1991, 3, 15),
+                Email = "juan.perez@example.com", Telefono = "11-4444-5555",
+                Direccion = "Av Corrientes 1234", CodigoPostal = "CABA",
+                AntecedentesNegativos = false, CantidadSiniestros = 0
+            };
+            boCliente.Alta(c1);
+
+            var c2 = new Cliente
+            {
+                Dni = "201112222", Nombre = "Maria", Apellido = "Gonzalez",
+                FechaNacimiento = new DateTime(1998, 7, 20),
+                Email = "maria.g@example.com", Telefono = "11-5555-6666",
+                Direccion = "Av Mitre 567, Avellaneda", CodigoPostal = "GBA",
+                AntecedentesNegativos = false, CantidadSiniestros = 1
+            };
+            boCliente.Alta(c2);
+
+            var c3 = new Cliente
+            {
+                Dni = "278883337", Nombre = "Carlos", Apellido = "Rodriguez",
+                FechaNacimiento = new DateTime(1971, 11, 5),
+                Email = "carlos.r@example.com", Telefono = "351-444-5555",
+                Direccion = "9 de Julio 890, Cordoba", CodigoPostal = "INTERIOR",
+                AntecedentesNegativos = false, CantidadSiniestros = 0
+            };
+            boCliente.Alta(c3);
+
+            // -------- Vehiculos --------
+            var v1 = new Vehiculo
+            {
+                ClienteId = c1.Id, Patente = "AB123CD", Marca = "Toyota", Modelo = "Corolla",
+                AnioFabricacion = 2018, TipoVehiculo = "SEDAN", ValorMercado = 5000000m,
+                NumeroMotor = "MTR-AB123", NumeroChasis = "CHS-AB123"
+            };
+            boVehiculo.Alta(v1);
+
+            var v2 = new Vehiculo
+            {
+                ClienteId = c1.Id, Patente = "EF456GH", Marca = "Ford", Modelo = "EcoSport",
+                AnioFabricacion = 2022, TipoVehiculo = "SUV", ValorMercado = 10000000m,
+                NumeroMotor = "MTR-EF456", NumeroChasis = "CHS-EF456"
+            };
+            boVehiculo.Alta(v2);
+
+            var v3 = new Vehiculo
+            {
+                ClienteId = c2.Id, Patente = "IJ789KL", Marca = "Volkswagen", Modelo = "Gol",
+                AnioFabricacion = 2015, TipoVehiculo = "SEDAN", ValorMercado = 3000000m,
+                NumeroMotor = "MTR-IJ789", NumeroChasis = "CHS-IJ789"
+            };
+            boVehiculo.Alta(v3);
+
+            var v4 = new Vehiculo
+            {
+                ClienteId = c3.Id, Patente = "MN012OP", Marca = "Chevrolet", Modelo = "S10",
+                AnioFabricacion = 2020, TipoVehiculo = "CAMIONETA", ValorMercado = 8000000m,
+                NumeroMotor = "MTR-MN012", NumeroChasis = "CHS-MN012"
+            };
+            boVehiculo.Alta(v4);
+
+            var v5 = new Vehiculo
+            {
+                ClienteId = c3.Id, Patente = "QR345ST", Marca = "Honda", Modelo = "CG150",
+                AnioFabricacion = 2019, TipoVehiculo = "MOTO", ValorMercado = 1000000m,
+                NumeroMotor = "MTR-QR345", NumeroChasis = "CHS-QR345"
+            };
+            boVehiculo.Alta(v5);
+
+            // -------- Cotizaciones (buscan catalogo por nombre) --------
+            var prodAuto = new DAL_Producto().Listar().First(p => p.Nombre == "Auto Particular Standard");
+            var prodMoto = new DAL_Producto().Listar().First(p => p.Nombre == "Moto Standard");
+            var cobRc = new DAL_TipoCobertura().Listar().First(c => c.Nombre == "RC Basica");
+            var cobTercerosPlata = new DAL_TipoCobertura().Listar().First(c => c.Nombre == "Terceros Completos Plata");
+            var cobTodoRiesgoPlata = new DAL_TipoCobertura().Listar().First(c => c.Nombre == "Todo Riesgo Plata");
+
+            // Cot 1: Juan, Corolla solo, RC, 12 meses
+            var cot1 = boCotizacion.Cotizar(c1.Id, new List<int> { v1.Id },
+                prodAuto.Id, cobRc.Id, 12);
+
+            // Cot 2: Juan, flota (Corolla + EcoSport), Terceros Plata, 12 meses
+            var cotFlota = boCotizacion.Cotizar(c1.Id, new List<int> { v1.Id, v2.Id },
+                prodAuto.Id, cobTercerosPlata.Id, 12);
+
+            // Cot 3: Carlos, Moto, RC, 6 meses
+            var cot3 = boCotizacion.Cotizar(c3.Id, new List<int> { v5.Id },
+                prodMoto.Id, cobRc.Id, 6);
+
+            // Cot 4: Maria, Gol, Todo Riesgo Plata, 12 meses
+            var cot4 = boCotizacion.Cotizar(c2.Id, new List<int> { v3.Id },
+                prodAuto.Id, cobTodoRiesgoPlata.Id, 12);
+
+            // -------- Polizas (emitimos 2 para tener historial) --------
+            boPoliza.Emitir(cotFlota.Id, "CONTADO");
+            boPoliza.Emitir(cot4.Id, "MENSUAL");
+            // cot1 y cot3 quedan como cotizaciones activas no convertidas.
         }
 
         // -------- Catalogo: productos, coberturas, factores, descuentos --------

@@ -30,7 +30,6 @@ namespace CotizadorSeguros.BO
                                   int tipoCoberturaId, int vigenciaMeses,
                                   List<int> descuentoIds = null)
         {
-            // -------- 1. Cargar y validar inputs --------
             if (vehiculoIds == null || vehiculoIds.Count == 0)
                 throw new ExcepcionNegocio("Debe seleccionar al menos un vehiculo.");
             if (vehiculoIds.Count > 20)
@@ -61,10 +60,8 @@ namespace CotizadorSeguros.BO
                 vehiculos.Add(v);
             }
 
-            // -------- 2. Calcular FactorRiesgoCliente --------
             var fc = CalcularFactorCliente(cliente);
 
-            // -------- 3. Calcular prima por vehiculo --------
             var cotVehiculos = new List<CotizacionVehiculo>();
             decimal primaBaseTotal = 0m;
             decimal primaFinalSinDescuentos = 0m;
@@ -92,7 +89,6 @@ namespace CotizadorSeguros.BO
                 primaFinalSinDescuentos += primaVehiculo;
             }
 
-            // -------- 4. Aplicar descuentos via Strategy --------
             var descuentosAplicados = new List<CotizacionDescuento>();
             decimal montoDescuentos = 0m;
             if (descuentoIds != null && descuentoIds.Count > 0)
@@ -123,7 +119,6 @@ namespace CotizadorSeguros.BO
 
             var primaFinal = Math.Max(0m, primaFinalSinDescuentos - montoDescuentos);
 
-            // -------- 5. Persistir via builder + DAL --------
             var cotizacion = new CotizacionBuilder()
                 .ConCliente(clienteId)
                 .ConProducto(productoId)
@@ -136,6 +131,9 @@ namespace CotizadorSeguros.BO
                 .Build();
 
             _dal.Alta(cotizacion);
+            cotizacion.DVH = VerificadorIntegridad.CalcularDVH(cotizacion);
+            _dal.ActualizarDVH(cotizacion.Id, cotizacion.DVH);
+            VerificadorIntegridad.RecalcularDVVCotizacion();
 
             // Cargar relaciones para respuesta
             cotizacion.Cliente = cliente;
@@ -152,6 +150,13 @@ namespace CotizadorSeguros.BO
         public void CambiarEstado(int cotizacionId, EstadoCotizacion nuevoEstado)
         {
             _dal.ActualizarEstado(cotizacionId, nuevoEstado, Auditoria.UsuarioActual());
+            var c = _dal.ObtenerPorId(cotizacionId, incluirRelaciones: false);
+            if (c != null)
+            {
+                c.DVH = VerificadorIntegridad.CalcularDVH(c);
+                _dal.ActualizarDVH(cotizacionId, c.DVH);
+            }
+            VerificadorIntegridad.RecalcularDVVCotizacion();
             BO_Bitacora.LogModificacion("Cotizacion",
                 $"Cambio estado Cotizacion #{cotizacionId} a {nuevoEstado}");
         }

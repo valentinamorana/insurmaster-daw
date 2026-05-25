@@ -8,7 +8,6 @@ namespace CotizadorSeguros.GUI
     {
         private readonly BO_Usuario _bo = new BO_Usuario();
         private readonly BO_Permiso _boPermiso = new BO_Permiso();
-        private readonly DAL.DAL_Usuario _dalUsuario = new DAL.DAL_Usuario();
 
         protected void Page_Load(object sender, EventArgs e)
         {
@@ -62,7 +61,7 @@ namespace CotizadorSeguros.GUI
                 }
                 else if (e.CommandName == "Baja")
                 {
-                    _dalUsuario.Baja(id, Auditoria.UsuarioActual());
+                    _bo.Baja(id);
                     Mensaje("Usuario dado de baja.", "alert-success");
                 }
                 Cargar();

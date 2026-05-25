@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Web.UI.WebControls;
 using CotizadorSeguros.BO;
@@ -9,6 +10,29 @@ namespace CotizadorSeguros.GUI
     public partial class FactoresRiesgo : System.Web.UI.Page
     {
         private readonly BO_FactorRiesgo _bo = new BO_FactorRiesgo();
+        private readonly BO_Cliente _boCliente = new BO_Cliente();
+
+        public string ZonasJson { get; private set; } = "{}";
+
+        private static readonly Dictionary<string, string> EtiquetaPorTipo = new Dictionary<string, string>
+        {
+            { "Edad",                "Edad" },
+            { "Zona",                "Zona" },
+            { "AntiguedadVehiculo",  "Antiguedad Vehiculo" },
+            { "TipoVehiculo",        "Tipo Vehiculo" },
+            { "Antecedentes",        "Antecedentes" },
+            { "Historial",           "Historial" }
+        };
+
+        private static readonly Dictionary<string, string> HintPorTipo = new Dictionary<string, string>
+        {
+            { "Edad",                "Rango en anos. Ej. \"18-25\", \"26-35\", \"66+\"." },
+            { "Zona",                "Codigo de zona. Ej. CABA, GBA, INTERIOR, RURAL." },
+            { "AntiguedadVehiculo",  "Rango en anos del vehiculo. Ej. \"0-3\", \"4-7\", \"16+\"." },
+            { "TipoVehiculo",        "Categoria del vehiculo en mayusculas. Ej. SEDAN, SUV, MOTO." },
+            { "Antecedentes",        "Cantidad de siniestros. Ej. \"0\", \"1\", \"2\", \"4+\"." },
+            { "Historial",           "Codigo de historial. \"LIMPIO\" o \"CON_OBS\"." }
+        };
 
         protected void Page_Load(object sender, EventArgs e)
         {
@@ -18,56 +42,131 @@ namespace CotizadorSeguros.GUI
                 Context.ApplicationInstance.CompleteRequest();
                 return;
             }
-            if (!IsPostBack) Cargar();
+
+            if (!IsPostBack)
+            {
+                if (string.IsNullOrEmpty(HfTipoActivo.Value)) HfTipoActivo.Value = "Edad";
+                HfId.Value = "0";
+            }
+
+            AjustarUiSegunTipo();
+
+            if (!IsPostBack)
+            {
+                CargarGrilla();
+            }
         }
 
-        private void Cargar() { Grid.DataSource = _bo.Listar(); Grid.DataBind(); }
+        protected void Tab_Click(object sender, EventArgs e)
+        {
+            var btn = (LinkButton)sender;
+            HfTipoActivo.Value = btn.CommandArgument;
+            LimpiarForm();
+            AjustarUiSegunTipo();
+            CargarGrilla();
+        }
 
         protected void BtnGuardar_Click(object sender, EventArgs e)
         {
             try
             {
+                var tipo = ParseTipo(HfTipoActivo.Value);
+
                 int id = int.Parse(HfId.Value);
                 var f = id > 0 ? _bo.ObtenerPorId(id) : new FactorRiesgo();
-                f.Tipo = (TipoFactor)int.Parse(DdlTipo.SelectedValue);
-                f.Clave = TxtClave.Text.Trim();
-                f.Multiplicador = decimal.Parse(TxtMult.Text, CultureInfo.InvariantCulture);
-                f.Descripcion = TxtDesc.Text;
-                if (f.Id == 0) _bo.Alta(f); else _bo.Modificar(f);
+                f.Tipo = tipo;
+                f.Clave = (TxtClave.Text ?? string.Empty).Trim();
+                if (tipo == TipoFactor.Zona || tipo == TipoFactor.TipoVehiculo || tipo == TipoFactor.Historial)
+                {
+                    f.Clave = f.Clave.ToUpperInvariant();
+                }
+
+                decimal mult;
+                decimal.TryParse(TxtMult.Text, NumberStyles.Number, CultureInfo.InvariantCulture, out mult);
+                f.Multiplicador = mult;
+                f.Descripcion = string.IsNullOrWhiteSpace(TxtDesc.Text) ? null : TxtDesc.Text.Trim();
+
+                if (f.Id == 0) _bo.Alta(f);
+                else _bo.Modificar(f);
+
                 Mensaje("Factor guardado.", "alert-success");
-                Limpiar(); Cargar();
+                LimpiarForm();
+                CargarGrilla();
             }
             catch (Exception ex) { Mensaje(ex.Message, "alert-danger"); }
         }
 
-        protected void BtnCancelar_Click(object sender, EventArgs e) => Limpiar();
+        protected void BtnCancelar_Click(object sender, EventArgs e) => LimpiarForm();
 
         protected void Grid_RowCommand(object sender, GridViewCommandEventArgs e)
         {
             int id = int.Parse(e.CommandArgument.ToString());
             if (e.CommandName == "Editar")
             {
-                var f = _bo.ObtenerPorId(id); if (f == null) return;
+                var f = _bo.ObtenerPorId(id);
+                if (f == null) return;
                 HfId.Value = f.Id.ToString();
-                DdlTipo.SelectedValue = ((int)f.Tipo).ToString();
                 TxtClave.Text = f.Clave;
-                TxtMult.Text = f.Multiplicador.ToString("0.0000", CultureInfo.InvariantCulture);
+                TxtMult.Text = f.Multiplicador.ToString(CultureInfo.InvariantCulture);
                 TxtDesc.Text = f.Descripcion;
-                formTitulo.InnerText = "Editar factor #" + f.Id;
             }
-            else if (e.CommandName == "Eliminar") { _bo.Baja(id); Mensaje("Factor dado de baja.", "alert-success"); Cargar(); }
+            else if (e.CommandName == "Eliminar")
+            {
+                try { _bo.Baja(id); Mensaje("Factor dado de baja.", "alert-success"); CargarGrilla(); }
+                catch (Exception ex) { Mensaje(ex.Message, "alert-danger"); }
+            }
         }
 
-        private void Limpiar()
+        private void CargarGrilla()
         {
-            HfId.Value = "0"; TxtClave.Text = TxtMult.Text = TxtDesc.Text = "";
-            DdlTipo.SelectedIndex = 0;
-            formTitulo.InnerText = "Nuevo factor";
+            var tipo = ParseTipo(HfTipoActivo.Value);
+            Grid.DataSource = _bo.ListarPorTipo(tipo);
+            Grid.DataBind();
+        }
+
+        private void AjustarUiSegunTipo()
+        {
+            var clave = HfTipoActivo.Value;
+            if (!EtiquetaPorTipo.ContainsKey(clave)) clave = "Edad";
+
+            // Estado visual de los tabs
+            foreach (var btn in new[] { TabEdad, TabZona, TabAntig, TabTipoVeh, TabAntec, TabHist })
+            {
+                btn.CssClass = btn.CommandArgument == clave ? "nav-link active" : "nav-link";
+            }
+
+            LitTipoFormulario.Text = EtiquetaPorTipo[clave];
+            LitTipoGrilla.Text = EtiquetaPorTipo[clave];
+            LitHintClave.Text = HintPorTipo.ContainsKey(clave) ? HintPorTipo[clave] : "";
+
+            bool esZona = clave == "Zona";
+            PanelMapa.Visible = esZona;
+            PanelLeafletAssets.Visible = esZona;
+            if (esZona)
+            {
+                var factores = _bo.ListarPorTipo(TipoFactor.Zona);
+                var conteos = _boCliente.ConteoPorZona();
+                ZonasJson = MapaZonas.ConstruirPayload(factores, conteos);
+            }
+        }
+
+        private void LimpiarForm()
+        {
+            HfId.Value = "0";
+            TxtClave.Text = "";
+            TxtMult.Text = "";
+            TxtDesc.Text = "";
+        }
+
+        private static TipoFactor ParseTipo(string value)
+        {
+            return Enum.TryParse(value, out TipoFactor t) ? t : TipoFactor.Edad;
         }
 
         private void Mensaje(string texto, string css)
         {
-            PanelMensaje.Visible = true; PanelMensaje.CssClass = "alert " + css;
+            PanelMensaje.Visible = true;
+            PanelMensaje.CssClass = "alert " + css;
             PanelMensaje.Controls.Clear();
             PanelMensaje.Controls.Add(new System.Web.UI.LiteralControl(System.Web.HttpUtility.HtmlEncode(texto)));
         }

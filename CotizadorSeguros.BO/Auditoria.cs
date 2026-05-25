@@ -9,8 +9,8 @@ namespace CotizadorSeguros.BO
         public static int? UsuarioActual()
         {
             var ctx = HttpContext.Current;
-            if (ctx?.Session?["IdUsuario"] == null) return null;
-            return (int)ctx.Session["IdUsuario"];
+            if (ctx?.Handler == null) return null;
+            return ctx.Session?["IdUsuario"] is int id ? (int?)id : null;
         }
 
         public static void AsignarCreacion<T>(T entidad) where T : IAuditable
