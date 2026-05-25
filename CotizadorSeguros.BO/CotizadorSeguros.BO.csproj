@@ -107,6 +107,7 @@
     <Compile Include="MapaZonas.cs" />
     <Compile Include="VerificadorDNI.cs" />
     <Compile Include="VerificadorIntegridad.cs" />
+    <Compile Include="Hashing.cs" />
     <Compile Include="CacheCatalogos.cs" />
     <Compile Include="BO_Backup.cs" />
     <Compile Include="BO_Cliente.cs" />

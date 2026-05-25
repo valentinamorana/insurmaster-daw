@@ -22,7 +22,6 @@ namespace CotizadorSeguros.BO
             if (dalUsuario.Listar(incluirInactivos: true).Any()) return;
 
             var dalPermiso = new DAL_Permiso();
-            var bcrypt = typeof(BCrypt.Net.BCrypt);  // ensure assembly resolves
 
             var permisos = new[]
             {
@@ -99,7 +98,7 @@ namespace CotizadorSeguros.BO
             {
                 NombreUsuario = nombreUsuario,
                 Email = email,
-                PasswordHash = BCrypt.Net.BCrypt.HashPassword(password),
+                PasswordHash = Hashing.Calcular(password),
                 Bloqueado = false,
                 IntentosFallidos = 0
             };

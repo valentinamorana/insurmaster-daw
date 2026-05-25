@@ -45,7 +45,7 @@ namespace CotizadorSeguros.BO
                 return LoginResult.Fail("Usuario bloqueado por demasiados intentos");
             }
 
-            if (!BCrypt.Net.BCrypt.Verify(password, u.PasswordHash))
+            if (!Hashing.Verificar(password, u.PasswordHash))
             {
                 u.IntentosFallidos++;
                 if (u.IntentosFallidos >= 3) u.Bloqueado = true;
@@ -86,7 +86,7 @@ namespace CotizadorSeguros.BO
             {
                 NombreUsuario = nombreUsuario,
                 Email = email,
-                PasswordHash = BCrypt.Net.BCrypt.HashPassword(password)
+                PasswordHash = Hashing.Calcular(password)
             };
             Auditoria.AsignarCreacion(u);
             var id = _dal.Alta(u);
@@ -103,7 +103,7 @@ namespace CotizadorSeguros.BO
                 throw new ExcepcionNegocio("Password debe tener al menos 6 caracteres");
             var u = _dal.ObtenerPorId(usuarioId);
             if (u == null) throw new ExcepcionNegocio("Usuario no existe");
-            u.PasswordHash = BCrypt.Net.BCrypt.HashPassword(passwordNueva);
+            u.PasswordHash = Hashing.Calcular(passwordNueva);
             Auditoria.AsignarModificacion(u);
             u.DVH = VerificadorIntegridad.CalcularDVH(u);
             _dal.Actualizar(u);
