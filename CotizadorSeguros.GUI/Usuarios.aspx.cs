@@ -4,19 +4,15 @@ using CotizadorSeguros.BO;
 
 namespace CotizadorSeguros.GUI
 {
-    public partial class Usuarios : System.Web.UI.Page
+    public partial class Usuarios : PaginaSegura
     {
+        protected override string[] PermisosRequeridos => new[] { "ABM_USUARIO" };
+
         private readonly BO_Usuario _bo = new BO_Usuario();
         private readonly BO_Permiso _boPermiso = new BO_Permiso();
 
         protected void Page_Load(object sender, EventArgs e)
         {
-            if (Session["IdUsuario"] == null)
-            {
-                Response.Redirect("Login.aspx", false);
-                Context.ApplicationInstance.CompleteRequest();
-                return;
-            }
             if (!IsPostBack)
             {
                 CargarFamilias();
@@ -36,6 +32,7 @@ namespace CotizadorSeguros.GUI
 
         protected void BtnAlta_Click(object sender, EventArgs e)
         {
+            if (!Page.IsValid) return;
             try
             {
                 int id = _bo.Alta(TxtUsuario.Text.Trim(), TxtEmail.Text.Trim(), TxtPassword.Text);

@@ -6,8 +6,10 @@ using CotizadorSeguros.Entity;
 
 namespace CotizadorSeguros.GUI
 {
-    public partial class Cotizar : System.Web.UI.Page
+    public partial class Cotizar : PaginaSegura
     {
+        protected override string[] PermisosRequeridos => new[] { "COTIZAR" };
+
         private readonly BO_Cliente _boCliente = new BO_Cliente();
         private readonly BO_Vehiculo _boVeh = new BO_Vehiculo();
         private readonly BO_Producto _boProd = new BO_Producto();
@@ -17,13 +19,6 @@ namespace CotizadorSeguros.GUI
 
         protected void Page_Load(object sender, EventArgs e)
         {
-            if (Session["IdUsuario"] == null)
-            {
-                Response.Redirect("Login.aspx", false);
-                Context.ApplicationInstance.CompleteRequest();
-                return;
-            }
-
             if (!IsPostBack)
             {
                 CargarClientes();
@@ -87,8 +82,14 @@ namespace CotizadorSeguros.GUI
             }
         }
 
+        protected void CvalVehiculos_ServerValidate(object source, ServerValidateEventArgs args)
+        {
+            args.IsValid = ChkVehiculos.Items.Cast<ListItem>().Any(i => i.Selected);
+        }
+
         protected void BtnCotizar_Click(object sender, EventArgs e)
         {
+            if (!Page.IsValid) return;
             try
             {
                 int clienteId = int.Parse(DdlCliente.SelectedValue);

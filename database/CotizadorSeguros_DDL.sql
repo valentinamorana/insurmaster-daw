@@ -402,6 +402,37 @@ CREATE TABLE EndosoPoliza (
 
 CREATE INDEX IX_EndosoPoliza_Poliza ON EndosoPoliza(PolizaId, FechaEndoso DESC);
 
+-- Versionado inmutable de polizas (append-only). Rev 0 = emision; 1,2,3... = endosos.
+-- La tabla Poliza sigue siendo el "head" (estado actual); PolizaVersion es el historial.
+CREATE TABLE PolizaVersion (
+    Id                   INT             IDENTITY(1,1) NOT NULL,
+    PolizaId             INT             NOT NULL,
+    NumeroRevision       INT             NOT NULL,
+    NumeroEndoso         NVARCHAR(50)    NULL,
+    EndosoId             INT             NULL,
+    TipoEndoso           NVARCHAR(50)    NOT NULL,
+    FechaVigencia        DATE            NOT NULL,
+    TipoCoberturaId      INT             NOT NULL,
+    Prima                DECIMAL(18,2)   NOT NULL,
+    PrimaAjuste          DECIMAL(18,2)   NOT NULL CONSTRAINT DF_PolizaVersion_Ajuste DEFAULT 0,
+    Estado               INT             NOT NULL,
+    FechaInicio          DATE            NOT NULL,
+    FechaFin             DATE            NOT NULL,
+    SnapshotVehiculos    NVARCHAR(MAX)   NULL,
+    Motivo               NVARCHAR(500)   NULL,
+    EmitidoPor           INT             NULL,
+    FechaCreacion        DATETIME        NOT NULL CONSTRAINT DF_PolizaVersion_FechaCreacion DEFAULT GETDATE(),
+    DVH                  NVARCHAR(64)    NULL,
+    CONSTRAINT PK_PolizaVersion PRIMARY KEY (Id),
+    CONSTRAINT UQ_PolizaVersion_Rev UNIQUE (PolizaId, NumeroRevision),
+    CONSTRAINT FK_PolizaVersion_Poliza        FOREIGN KEY (PolizaId)        REFERENCES Poliza(Id),
+    CONSTRAINT FK_PolizaVersion_Endoso        FOREIGN KEY (EndosoId)        REFERENCES EndosoPoliza(Id),
+    CONSTRAINT FK_PolizaVersion_TipoCobertura FOREIGN KEY (TipoCoberturaId) REFERENCES TipoCobertura(Id),
+    CONSTRAINT FK_PolizaVersion_Usuario       FOREIGN KEY (EmitidoPor)      REFERENCES Usuario(Id)
+);
+
+CREATE INDEX IX_PolizaVersion_Poliza ON PolizaVersion(PolizaId, NumeroRevision);
+
 -- =============================================================================
 -- 6. AUDITORIA - EventoBitacora
 -- =============================================================================

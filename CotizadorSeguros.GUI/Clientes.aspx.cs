@@ -6,19 +6,15 @@ using CotizadorSeguros.Entity;
 
 namespace CotizadorSeguros.GUI
 {
-    public partial class Clientes : System.Web.UI.Page
+    public partial class Clientes : PaginaSegura
     {
+        protected override string[] PermisosRequeridos => new[] { "ABM_CLIENTE" };
+
         private readonly BO_Cliente _bo = new BO_Cliente();
         private readonly BO_FactorRiesgo _boFactor = new BO_FactorRiesgo();
 
         protected void Page_Load(object sender, EventArgs e)
         {
-            if (Session["IdUsuario"] == null)
-            {
-                Response.Redirect("Login.aspx", false);
-                Context.ApplicationInstance.CompleteRequest();
-                return;
-            }
             if (!IsPostBack)
             {
                 CargarZonas();
@@ -29,7 +25,7 @@ namespace CotizadorSeguros.GUI
         private void CargarZonas()
         {
             DdlCp.Items.Clear();
-            DdlCp.Items.Add(new ListItem("(sin asignar)", ""));
+            DdlCp.Items.Add(new ListItem("Seleccione una zona", ""));
             foreach (var z in _boFactor.ListarPorTipo(TipoFactor.Zona).OrderBy(x => x.Clave))
             {
                 var label = $"{z.Clave} (x{z.Multiplicador:0.00})";
@@ -43,8 +39,24 @@ namespace CotizadorSeguros.GUI
             GridClientes.DataBind();
         }
 
+        protected void CvalFechaNac_ServerValidate(object source, ServerValidateEventArgs args)
+        {
+            if (!DateTime.TryParse(args.Value, out var fecha))
+            {
+                args.IsValid = false;
+                return;
+            }
+
+            var hoy = DateTime.Today;
+            int edad = hoy.Year - fecha.Year;
+            if (fecha.Date > hoy.AddYears(-edad)) edad--;
+
+            args.IsValid = edad >= 18 && edad <= 120;
+        }
+
         protected void BtnGuardar_Click(object sender, EventArgs e)
         {
+            if (!Page.IsValid) return;
             try
             {
                 var c = int.Parse(HfId.Value) > 0

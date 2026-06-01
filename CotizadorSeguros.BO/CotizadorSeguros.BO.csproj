@@ -108,8 +108,8 @@
     <Compile Include="VerificadorDNI.cs" />
     <Compile Include="VerificadorIntegridad.cs" />
     <Compile Include="Hashing.cs" />
-    <Compile Include="CacheCatalogos.cs" />
     <Compile Include="BO_Backup.cs" />
+    <Compile Include="BO_Restore.cs" />
     <Compile Include="BO_Cliente.cs" />
     <Compile Include="BO_Vehiculo.cs" />
     <Compile Include="BO_TipoCobertura.cs" />

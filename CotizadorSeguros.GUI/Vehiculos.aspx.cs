@@ -6,20 +6,15 @@ using CotizadorSeguros.Entity;
 
 namespace CotizadorSeguros.GUI
 {
-    public partial class Vehiculos : System.Web.UI.Page
+    public partial class Vehiculos : PaginaSegura
     {
+        protected override string[] PermisosRequeridos => new string[0];
+
         private readonly BO_Vehiculo _boVeh = new BO_Vehiculo();
         private readonly BO_Cliente _boCli = new BO_Cliente();
 
         protected void Page_Load(object sender, EventArgs e)
         {
-            if (Session["IdUsuario"] == null)
-            {
-                Response.Redirect("Login.aspx", false);
-                Context.ApplicationInstance.CompleteRequest();
-                return;
-            }
-
             RvAnio.MaximumValue = (DateTime.Now.Year + 1).ToString();
 
             if (!IsPostBack)

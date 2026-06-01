@@ -47,19 +47,41 @@
                     <div class="mb-3">
                         <label class="form-label">Clave</label>
                         <asp:TextBox ID="TxtClave" runat="server" CssClass="form-control" />
+                        <asp:RequiredFieldValidator ID="RfvClave" runat="server" ControlToValidate="TxtClave"
+                            ErrorMessage="Clave requerida" CssClass="text-danger" Display="Dynamic"
+                            ValidationGroup="FactorForm" />
                         <small class="text-muted d-block"><asp:Literal ID="LitHintClave" runat="server" /></small>
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Multiplicador</label>
                         <asp:TextBox ID="TxtMult" runat="server" CssClass="form-control" TextMode="Number" step="0.0001" />
+                        <asp:RequiredFieldValidator ID="RfvMult" runat="server" ControlToValidate="TxtMult"
+                            ErrorMessage="Multiplicador requerido" CssClass="text-danger" Display="Dynamic"
+                            ValidationGroup="FactorForm" />
+                        <asp:CompareValidator ID="CvMult" runat="server" ControlToValidate="TxtMult"
+                            Operator="DataTypeCheck" Type="Double" CultureInvariantValues="true"
+                            ErrorMessage="Debe ser un numero valido" CssClass="text-danger" Display="Dynamic"
+                            ValidationGroup="FactorForm" />
+                        <asp:RangeValidator ID="RvMult" runat="server" ControlToValidate="TxtMult"
+                            MinimumValue="0.0001" MaximumValue="9999.9999" Type="Double" CultureInvariantValues="true"
+                            ErrorMessage="Fuera de rango" CssClass="text-danger" Display="Dynamic"
+                            ValidationGroup="FactorForm" />
+                        <asp:RegularExpressionValidator ID="RevMult" runat="server" ControlToValidate="TxtMult"
+                            ValidationExpression="^\d+(\.\d{1,4})?$"
+                            ErrorMessage="Maximo 4 decimales" CssClass="text-danger" Display="Dynamic"
+                            ValidationGroup="FactorForm" />
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Descripcion</label>
                         <asp:TextBox ID="TxtDesc" runat="server" CssClass="form-control" />
+                        <asp:RegularExpressionValidator ID="RevDesc" runat="server" ControlToValidate="TxtDesc"
+                            ValidationExpression="^[\s\S]{0,500}$"
+                            ErrorMessage="Maximo 500 caracteres" CssClass="text-danger" Display="Dynamic"
+                            ValidationGroup="FactorForm" />
                     </div>
                     <div class="d-flex gap-2">
                         <asp:Button ID="BtnGuardar" runat="server" Text="Guardar"
-                            CssClass="btn btn-primary" OnClick="BtnGuardar_Click" />
+                            CssClass="btn btn-primary" OnClick="BtnGuardar_Click" ValidationGroup="FactorForm" />
                         <asp:Button ID="BtnCancelar" runat="server" Text="Cancelar"
                             CssClass="btn btn-secondary" CausesValidation="false" OnClick="BtnCancelar_Click" />
                     </div>

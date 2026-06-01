@@ -1,7 +1,4 @@
 using System.Collections.Generic;
-using System.Data.SqlClient;
-using System.Diagnostics;
-using System.Linq;
 using CotizadorSeguros.DAL;
 using CotizadorSeguros.Entity;
 
@@ -13,46 +10,17 @@ namespace CotizadorSeguros.BO
 
         public List<Descuento> Listar()
         {
-            try
-            {
-                var lista = _dal.Listar();
-                CacheCatalogos.Descuentos = lista;
-                return lista;
-            }
-            catch (SqlException ex)
-            {
-                CacheCatalogos.MarcarBdCaida("BO_Descuento.Listar: " + ex.Message);
-                Trace.TraceWarning("[BO_Descuento.Listar] BD caida, sirviendo desde cache.");
-                return CacheCatalogos.Descuentos;
-            }
+            return _dal.Listar();
         }
 
         public List<Descuento> ListarVigentes()
         {
-            try
-            {
-                return _dal.ListarVigentes();
-            }
-            catch (SqlException ex)
-            {
-                CacheCatalogos.MarcarBdCaida("BO_Descuento.ListarVigentes: " + ex.Message);
-                Trace.TraceWarning("[BO_Descuento.ListarVigentes] BD caida, sirviendo desde cache.");
-                return CacheCatalogos.Descuentos.Where(d => d.Activo && d.VigenteHoy()).ToList();
-            }
+            return _dal.ListarVigentes();
         }
 
         public Descuento ObtenerPorId(int id)
         {
-            try
-            {
-                return _dal.ObtenerPorId(id);
-            }
-            catch (SqlException ex)
-            {
-                CacheCatalogos.MarcarBdCaida("BO_Descuento.ObtenerPorId: " + ex.Message);
-                Trace.TraceWarning("[BO_Descuento.ObtenerPorId] BD caida, sirviendo desde cache.");
-                return CacheCatalogos.Descuentos.FirstOrDefault(d => d.Id == id);
-            }
+            return _dal.ObtenerPorId(id);
         }
 
         public int Alta(Descuento d)

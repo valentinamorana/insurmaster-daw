@@ -5,20 +5,15 @@ using CotizadorSeguros.BO.Documentos;
 
 namespace CotizadorSeguros.GUI
 {
-    public partial class Polizas : System.Web.UI.Page
+    public partial class Polizas : PaginaSegura
     {
+        protected override string[] PermisosRequeridos => new[] { "EMITIR_POLIZA", "ENDOSAR_POLIZA" };
+
         private readonly BO_Poliza _bo = new BO_Poliza();
         private readonly BO_Cotizacion _boCot = new BO_Cotizacion();
 
         protected void Page_Load(object sender, EventArgs e)
         {
-            if (Session["IdUsuario"] == null)
-            {
-                Response.Redirect("Login.aspx", false);
-                Context.ApplicationInstance.CompleteRequest();
-                return;
-            }
-
             if (!IsPostBack)
             {
                 CargarListado();
@@ -47,6 +42,7 @@ namespace CotizadorSeguros.GUI
 
         protected void BtnEmitir_Click(object sender, EventArgs e)
         {
+            if (!Page.IsValid) return;
             try
             {
                 int cotId = int.Parse(HfCotId.Value);

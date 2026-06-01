@@ -23,5 +23,7 @@ namespace CotizadorSeguros.Entity
 
         public string TamanioFormat =>
             ((double)Tamanio / 1024 / 1024).ToString("N1") + " MB";
+
+        public bool EsFull => Tipo == "D";
     }
 }

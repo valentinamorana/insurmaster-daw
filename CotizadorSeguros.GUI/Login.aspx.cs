@@ -26,6 +26,8 @@ namespace CotizadorSeguros.GUI
                 return;
             }
 
+
+            // creamos la session
             Session["IdUsuario"] = resultado.Usuario.Id;
             Session["NombreUsuario"] = resultado.Usuario.NombreUsuario;
             Session["Permisos"] = resultado.Usuario.Permisos;

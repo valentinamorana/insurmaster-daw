@@ -9,8 +9,10 @@ using CotizadorSeguros.Entity;
 
 namespace CotizadorSeguros.GUI
 {
-    public partial class PolizaDetalle : System.Web.UI.Page
+    public partial class PolizaDetalle : PaginaSegura
     {
+        protected override string[] PermisosRequeridos => new string[0];
+
         private readonly BO_Poliza _bo = new BO_Poliza();
         private readonly BO_TipoCobertura _boTC = new BO_TipoCobertura();
         private readonly BO_Vehiculo _boVeh = new BO_Vehiculo();
@@ -22,12 +24,6 @@ namespace CotizadorSeguros.GUI
 
         protected void Page_Load(object sender, EventArgs e)
         {
-            if (Session["IdUsuario"] == null)
-            {
-                Response.Redirect("Login.aspx", false);
-                Context.ApplicationInstance.CompleteRequest();
-                return;
-            }
             if (PolizaId <= 0)
             {
                 Response.Redirect("Polizas.aspx", false);
@@ -59,6 +55,9 @@ namespace CotizadorSeguros.GUI
 
             GridVeh.DataSource = p.Vehiculos;
             GridVeh.DataBind();
+
+            GridVersiones.DataSource = _bo.ListarVersiones(p.Id);
+            GridVersiones.DataBind();
 
             GridEndosos.DataSource = _bo.ListarEndosos(p.Id);
             GridEndosos.DataBind();
@@ -93,6 +92,7 @@ namespace CotizadorSeguros.GUI
 
         protected void BtnSuspender_Click(object sender, EventArgs e)
         {
+            if (!Page.IsValid) return;
             try { _bo.Suspender(PolizaId, TxtMotivoSusp.Text); Mensaje("Poliza suspendida.", "alert-success"); CargarTodo(); }
             catch (Exception ex) { Mensaje(ex.Message, "alert-danger"); }
         }
@@ -105,12 +105,14 @@ namespace CotizadorSeguros.GUI
 
         protected void BtnCancelar_Click(object sender, EventArgs e)
         {
+            if (!Page.IsValid) return;
             try { _bo.Cancelar(PolizaId, TxtMotivoCanc.Text); Mensaje("Poliza cancelada.", "alert-success"); CargarTodo(); }
             catch (Exception ex) { Mensaje(ex.Message, "alert-danger"); }
         }
 
         protected void BtnRenovar_Click(object sender, EventArgs e)
         {
+            if (!Page.IsValid) return;
             try
             {
                 int meses; int.TryParse(TxtMesesRenov.Text, out meses);
@@ -123,6 +125,7 @@ namespace CotizadorSeguros.GUI
 
         protected void BtnCambiarCob_Click(object sender, EventArgs e)
         {
+            if (!Page.IsValid) return;
             try
             {
                 int nueva = int.Parse(DdlNuevaCobertura.SelectedValue);
@@ -135,6 +138,7 @@ namespace CotizadorSeguros.GUI
 
         protected void BtnAltaVeh_Click(object sender, EventArgs e)
         {
+            if (!Page.IsValid) return;
             try
             {
                 int vid = int.Parse(DdlVehiculoAlta.SelectedValue);

@@ -1,8 +1,4 @@
-using System;
 using System.Collections.Generic;
-using System.Data.SqlClient;
-using System.Diagnostics;
-using System.Linq;
 using CotizadorSeguros.DAL;
 using CotizadorSeguros.Entity;
 
@@ -14,62 +10,22 @@ namespace CotizadorSeguros.BO
 
         public List<FactorRiesgo> Listar()
         {
-            try
-            {
-                var lista = _dal.Listar();
-                CacheCatalogos.Factores = lista;
-                return lista;
-            }
-            catch (SqlException ex)
-            {
-                CacheCatalogos.MarcarBdCaida("BO_FactorRiesgo.Listar: " + ex.Message);
-                Trace.TraceWarning("[BO_FactorRiesgo.Listar] BD caida, sirviendo desde cache.");
-                return CacheCatalogos.Factores;
-            }
+            return _dal.Listar();
         }
 
         public List<FactorRiesgo> ListarPorTipo(TipoFactor tipo)
         {
-            try
-            {
-                return _dal.ListarPorTipo(tipo);
-            }
-            catch (SqlException ex)
-            {
-                CacheCatalogos.MarcarBdCaida("BO_FactorRiesgo.ListarPorTipo: " + ex.Message);
-                Trace.TraceWarning("[BO_FactorRiesgo.ListarPorTipo] BD caida, sirviendo desde cache.");
-                return CacheCatalogos.Factores.Where(f => f.Tipo == tipo).ToList();
-            }
+            return _dal.ListarPorTipo(tipo);
         }
 
         public FactorRiesgo Buscar(TipoFactor tipo, string clave)
         {
-            try
-            {
-                return _dal.Buscar(tipo, clave);
-            }
-            catch (SqlException ex)
-            {
-                CacheCatalogos.MarcarBdCaida("BO_FactorRiesgo.Buscar: " + ex.Message);
-                Trace.TraceWarning("[BO_FactorRiesgo.Buscar] BD caida, sirviendo desde cache.");
-                return CacheCatalogos.Factores.FirstOrDefault(f =>
-                    f.Tipo == tipo &&
-                    string.Equals(f.Clave, clave, StringComparison.OrdinalIgnoreCase));
-            }
+            return _dal.Buscar(tipo, clave);
         }
 
         public FactorRiesgo ObtenerPorId(int id)
         {
-            try
-            {
-                return _dal.ObtenerPorId(id);
-            }
-            catch (SqlException ex)
-            {
-                CacheCatalogos.MarcarBdCaida("BO_FactorRiesgo.ObtenerPorId: " + ex.Message);
-                Trace.TraceWarning("[BO_FactorRiesgo.ObtenerPorId] BD caida, sirviendo desde cache.");
-                return CacheCatalogos.Factores.FirstOrDefault(f => f.Id == id);
-            }
+            return _dal.ObtenerPorId(id);
         }
 
         public int Alta(FactorRiesgo f)

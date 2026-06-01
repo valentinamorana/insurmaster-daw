@@ -13,24 +13,74 @@
                 <div class="card-body">
                     <asp:HiddenField ID="HfId" runat="server" Value="0" />
                     <div class="mb-3"><label class="form-label">DNI</label>
-                        <asp:TextBox ID="TxtDni" runat="server" CssClass="form-control" /></div>
+                        <asp:TextBox ID="TxtDni" runat="server" CssClass="form-control" />
+                        <asp:RequiredFieldValidator ID="RfvDni" runat="server" ControlToValidate="TxtDni"
+                            ErrorMessage="DNI requerido" CssClass="text-danger" Display="Dynamic"
+                            ValidationGroup="CliForm" />
+                        <asp:RegularExpressionValidator ID="RevDni" runat="server" ControlToValidate="TxtDni"
+                            ValidationExpression="^\d{8,10}$"
+                            ErrorMessage="DNI inválido" CssClass="text-danger" Display="Dynamic"
+                            ValidationGroup="CliForm" />
+                    </div>
                     <div class="mb-3"><label class="form-label">Nombre</label>
-                        <asp:TextBox ID="TxtNombre" runat="server" CssClass="form-control" /></div>
+                        <asp:TextBox ID="TxtNombre" runat="server" CssClass="form-control" />
+                        <asp:RequiredFieldValidator ID="RfvNombre" runat="server" ControlToValidate="TxtNombre"
+                            ErrorMessage="Nombre requerido" CssClass="text-danger" Display="Dynamic"
+                            ValidationGroup="CliForm" />
+                        <asp:RegularExpressionValidator ID="RevNombre" runat="server" ControlToValidate="TxtNombre"
+                            ValidationExpression="^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$"
+                            ErrorMessage="Nombre inválido" CssClass="text-danger" Display="Dynamic"
+                            ValidationGroup="CliForm" />
+                    </div>
                     <div class="mb-3"><label class="form-label">Apellido</label>
-                        <asp:TextBox ID="TxtApellido" runat="server" CssClass="form-control" /></div>
+                        <asp:TextBox ID="TxtApellido" runat="server" CssClass="form-control" />
+                        <asp:RequiredFieldValidator ID="RfvApellido" runat="server" ControlToValidate="TxtApellido"
+                            ErrorMessage="Apellido requerido" CssClass="text-danger" Display="Dynamic"
+                            ValidationGroup="CliForm" />
+                        <asp:RegularExpressionValidator ID="RevApellido" runat="server" ControlToValidate="TxtApellido"
+                            ValidationExpression="^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$"
+                            ErrorMessage="Apellido inválido" CssClass="text-danger" Display="Dynamic"
+                            ValidationGroup="CliForm" />
+                    </div>
                     <div class="mb-3"><label class="form-label">Fecha de nacimiento</label>
-                        <asp:TextBox ID="TxtFechaNac" runat="server" CssClass="form-control" TextMode="Date" /></div>
+                        <asp:TextBox ID="TxtFechaNac" runat="server" CssClass="form-control" TextMode="Date" />
+                        <asp:RequiredFieldValidator ID="RfvFechaNac" runat="server" ControlToValidate="TxtFechaNac"
+                            ErrorMessage="Fecha requerida" CssClass="text-danger" Display="Dynamic"
+                            ValidationGroup="CliForm" />
+                        <asp:CustomValidator ID="CvalFechaNac" runat="server" ControlToValidate="TxtFechaNac"
+                            OnServerValidate="CvalFechaNac_ServerValidate"
+                            ErrorMessage="Edad entre 18 y 120 años" CssClass="text-danger" Display="Dynamic"
+                            ValidationGroup="CliForm" />
+                    </div>
                     <div class="mb-3"><label class="form-label">Email</label>
-                        <asp:TextBox ID="TxtEmail" runat="server" CssClass="form-control" /></div>
+                        <asp:TextBox ID="TxtEmail" runat="server" CssClass="form-control" />
+                        <asp:RegularExpressionValidator ID="RevEmail" runat="server" ControlToValidate="TxtEmail"
+                            ValidationExpression="^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$"
+                            ErrorMessage="Email inválido" CssClass="text-danger" Display="Dynamic"
+                            ValidationGroup="CliForm" />
+                    </div>
                     <div class="mb-3"><label class="form-label">Telefono</label>
-                        <asp:TextBox ID="TxtTelefono" runat="server" CssClass="form-control" /></div>
+                        <asp:TextBox ID="TxtTelefono" runat="server" CssClass="form-control" />
+                        <asp:RegularExpressionValidator ID="RevTelefono" runat="server" ControlToValidate="TxtTelefono"
+                            ValidationExpression="^[0-9+\-\s()]{6,20}$"
+                            ErrorMessage="Teléfono inválido" CssClass="text-danger" Display="Dynamic"
+                            ValidationGroup="CliForm" />
+                    </div>
                     <div class="mb-3"><label class="form-label">Direccion</label>
                         <asp:TextBox ID="TxtDireccion" runat="server" CssClass="form-control" /></div>
                     <div class="mb-3"><label class="form-label">Zona</label>
                         <asp:DropDownList ID="DdlCp" runat="server" CssClass="form-select" />
+                        <asp:RequiredFieldValidator ID="RfvCp" runat="server" ControlToValidate="DdlCp"
+                            InitialValue="" ErrorMessage="Seleccione una zona" CssClass="text-danger" Display="Dynamic"
+                            ValidationGroup="CliForm" />
                     </div>
                     <div class="mb-3"><label class="form-label">Cantidad de siniestros</label>
-                        <asp:TextBox ID="TxtSiniestros" runat="server" CssClass="form-control" Text="0" /></div>
+                        <asp:TextBox ID="TxtSiniestros" runat="server" CssClass="form-control" Text="0" />
+                        <asp:RangeValidator ID="RvSiniestros" runat="server" ControlToValidate="TxtSiniestros"
+                            MinimumValue="0" MaximumValue="100" Type="Integer"
+                            ErrorMessage="Entre 0 y 100" CssClass="text-danger" Display="Dynamic"
+                            ValidationGroup="CliForm" />
+                    </div>
                     <div class="form-check mb-2">
                         <asp:CheckBox ID="ChkAntecedentes" runat="server" CssClass="form-check-input" />
                         <label class="form-check-label" for="<%= ChkAntecedentes.ClientID %>">Antecedentes negativos</label>
@@ -40,7 +90,7 @@
                         <label class="form-check-label" for="<%= ChkAprobacionEspecial.ClientID %>">Requiere aprobación especial</label>
                     </div>
                     <div class="d-flex gap-2">
-                        <asp:Button ID="BtnGuardar" runat="server" Text="Guardar" CssClass="btn btn-primary" OnClick="BtnGuardar_Click" />
+                        <asp:Button ID="BtnGuardar" runat="server" Text="Guardar" CssClass="btn btn-primary" OnClick="BtnGuardar_Click" ValidationGroup="CliForm" />
                         <asp:Button ID="BtnCancelar" runat="server" Text="Cancelar" CssClass="btn btn-secondary" OnClick="BtnCancelar_Click" CausesValidation="false" />
                     </div>
                 </div>

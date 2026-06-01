@@ -6,18 +6,14 @@ using CotizadorSeguros.Entity;
 
 namespace CotizadorSeguros.GUI
 {
-    public partial class Productos : System.Web.UI.Page
+    public partial class Productos : PaginaSegura
     {
+        protected override string[] PermisosRequeridos => new[] { "ABM_PRODUCTO" };
+
         private readonly BO_Producto _bo = new BO_Producto();
 
         protected void Page_Load(object sender, EventArgs e)
         {
-            if (Session["IdUsuario"] == null)
-            {
-                Response.Redirect("Login.aspx", false);
-                Context.ApplicationInstance.CompleteRequest();
-                return;
-            }
             if (!IsPostBack) Cargar();
         }
 
@@ -25,6 +21,7 @@ namespace CotizadorSeguros.GUI
 
         protected void BtnGuardar_Click(object sender, EventArgs e)
         {
+            if (!Page.IsValid) return;
             try
             {
                 int id = int.Parse(HfId.Value);

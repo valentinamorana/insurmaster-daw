@@ -52,11 +52,13 @@
     <Compile Include="DAL_Cotizacion.cs" />
     <Compile Include="DAL_Poliza.cs" />
     <Compile Include="DAL_EndosoPoliza.cs" />
+    <Compile Include="DAL_PolizaVersion.cs" />
     <Compile Include="DAL_Usuario.cs" />
     <Compile Include="DAL_Permiso.cs" />
     <Compile Include="DAL_Bitacora.cs" />
     <Compile Include="DAL_DigitoVerificador.cs" />
     <Compile Include="DAL_Backup.cs" />
+    <Compile Include="DAL_Restore.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="App.config" />

@@ -12,12 +12,15 @@
                 <div class="card-body">
                     <div class="mb-3"><label class="form-label">Cliente</label>
                         <asp:DropDownList ID="DdlCliente" runat="server" CssClass="form-select" AutoPostBack="true" OnSelectedIndexChanged="DdlCliente_SelectedIndexChanged" />
+                        <asp:RequiredFieldValidator ID="RfvCliente" runat="server" ControlToValidate="DdlCliente" InitialValue="0" ErrorMessage="Seleccione un cliente" CssClass="text-danger" Display="Dynamic" ValidationGroup="Cotizar" />
                     </div>
                     <div class="mb-3"><label class="form-label">Producto</label>
                         <asp:DropDownList ID="DdlProducto" runat="server" CssClass="form-select" />
+                        <asp:RequiredFieldValidator ID="RfvProducto" runat="server" ControlToValidate="DdlProducto" InitialValue="0" ErrorMessage="Seleccione un producto" CssClass="text-danger" Display="Dynamic" ValidationGroup="Cotizar" />
                     </div>
                     <div class="mb-3"><label class="form-label">Tipo de cobertura</label>
                         <asp:DropDownList ID="DdlCobertura" runat="server" CssClass="form-select" />
+                        <asp:RequiredFieldValidator ID="RfvCobertura" runat="server" ControlToValidate="DdlCobertura" InitialValue="0" ErrorMessage="Seleccione una cobertura" CssClass="text-danger" Display="Dynamic" ValidationGroup="Cotizar" />
                     </div>
                     <div class="mb-3"><label class="form-label">Vigencia (meses)</label>
                         <asp:DropDownList ID="DdlVigencia" runat="server" CssClass="form-select">
@@ -32,12 +35,13 @@
                             Este cliente no tiene vehiculos cargados. <asp:HyperLink ID="LinkVehiculos" runat="server" Text="Cargar vehiculos" />.
                         </asp:Panel>
                         <asp:CheckBoxList ID="ChkVehiculos" runat="server" CssClass="list-unstyled" />
+                        <asp:CustomValidator ID="CvalVehiculos" runat="server" OnServerValidate="CvalVehiculos_ServerValidate" ErrorMessage="Seleccione al menos un vehículo" CssClass="text-danger" Display="Dynamic" ValidationGroup="Cotizar" />
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Descuentos a aplicar (opcional)</label>
                         <asp:CheckBoxList ID="ChkDescuentos" runat="server" CssClass="list-unstyled" />
                     </div>
-                    <asp:Button ID="BtnCotizar" runat="server" Text="Calcular cotización" CssClass="btn btn-success" OnClick="BtnCotizar_Click" />
+                    <asp:Button ID="BtnCotizar" runat="server" Text="Calcular cotización" CssClass="btn btn-success" OnClick="BtnCotizar_Click" ValidationGroup="Cotizar" />
                 </div>
             </div>
         </div>

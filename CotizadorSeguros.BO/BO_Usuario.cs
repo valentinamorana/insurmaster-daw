@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Web;
 using CotizadorSeguros.DAL;
 using CotizadorSeguros.Entity;
 
@@ -25,15 +26,6 @@ namespace CotizadorSeguros.BO
                 return LoginResult.Fail("Usuario o contrasena invalidos");
             }
 
-            var diferencias = VerificadorIntegridad.Verificar();
-            if (diferencias.Count > 0 && !TienePermiso(u, "WEBMASTER"))
-            {
-                BO_Bitacora.Log(TipoEventoBitacora.LoginFail, "Auth",
-                    $"Login bloqueado por integridad comprometida ({diferencias.Count} dif). Usuario={u.NombreUsuario}",
-                    SeveridadBitacora.Critical);
-                return LoginResult.Fail("Sistema en mantenimiento por inconsistencia de datos. Solo el webmaster puede acceder.");
-            }
-
             if (!u.Activo)
             {
                 BO_Bitacora.LogLoginFail(nombreUsuario, "usuario inactivo");
@@ -43,6 +35,15 @@ namespace CotizadorSeguros.BO
             {
                 BO_Bitacora.LogLoginFail(nombreUsuario, "usuario bloqueado");
                 return LoginResult.Fail("Usuario bloqueado por demasiados intentos");
+            }
+
+            var diferencias = VerificadorIntegridad.Verificar();
+            if (diferencias.Count > 0 && !TienePermiso(u, "WEBMASTER"))
+            {
+                BO_Bitacora.Log(TipoEventoBitacora.LoginFail, "Auth",
+                    $"Login bloqueado por integridad comprometida ({diferencias.Count} dif). Usuario={u.NombreUsuario}",
+                    SeveridadBitacora.Critical);
+                return LoginResult.Fail("Sistema en mantenimiento por inconsistencia de datos. Solo el webmaster puede acceder.");
             }
 
             if (!Hashing.Verificar(password, u.PasswordHash))
@@ -62,7 +63,6 @@ namespace CotizadorSeguros.BO
             _dal.Actualizar(u);
             VerificadorIntegridad.RecalcularDVVUsuario();
 
-            Sesion.Instancia.Inicializar(u);
             BO_Bitacora.LogLoginOk(u.NombreUsuario, u.Id);
             return LoginResult.Success(u);
         }
@@ -70,16 +70,16 @@ namespace CotizadorSeguros.BO
         public void Logout()
         {
             var idUsuario = Auditoria.UsuarioActual();
-            var nombre = Sesion.Instancia?.UsuarioActual?.NombreUsuario;
-            Sesion.Instancia.Limpiar();
+            var nombre = HttpContext.Current?.Session?["NombreUsuario"] as string;
             if (idUsuario.HasValue)
                 BO_Bitacora.Log(TipoEventoBitacora.Logout, "Auth", "Logout de " + (nombre ?? "?"));
         }
 
         public int Alta(string nombreUsuario, string email, string password)
         {
-            if (string.IsNullOrWhiteSpace(nombreUsuario) || password == null || password.Length < 6)
-                throw new ExcepcionNegocio("Usuario invalido o password muy corta (>=6 caracteres)");
+            if (string.IsNullOrWhiteSpace(nombreUsuario))
+                throw new ExcepcionNegocio("Usuario requerido");
+            ValidarPoliticaPassword(password);
             if (_dal.Existe(nombreUsuario)) throw new ExcepcionNegocio("Usuario ya existe");
 
             var u = new Usuario
@@ -99,8 +99,7 @@ namespace CotizadorSeguros.BO
 
         public void CambiarPassword(int usuarioId, string passwordNueva)
         {
-            if (passwordNueva == null || passwordNueva.Length < 6)
-                throw new ExcepcionNegocio("Password debe tener al menos 6 caracteres");
+            ValidarPoliticaPassword(passwordNueva);
             var u = _dal.ObtenerPorId(usuarioId);
             if (u == null) throw new ExcepcionNegocio("Usuario no existe");
             u.PasswordHash = Hashing.Calcular(passwordNueva);
@@ -133,6 +132,22 @@ namespace CotizadorSeguros.BO
             _dal.Baja(id, Auditoria.UsuarioActual(), u.DVH);
             VerificadorIntegridad.RecalcularDVVUsuario();
             BO_Bitacora.LogBaja("Usuario", $"Baja Usuario #{id} {u.NombreUsuario}");
+        }
+
+        private static void ValidarPoliticaPassword(string password)
+        {
+            if (string.IsNullOrEmpty(password) || password.Length < 8)
+                throw new ExcepcionNegocio("La contrasena debe tener al menos 8 caracteres.");
+            bool may = false, min = false, num = false, esp = false;
+            foreach (var c in password)
+            {
+                if (char.IsUpper(c)) may = true;
+                else if (char.IsLower(c)) min = true;
+                else if (char.IsDigit(c)) num = true;
+                else esp = true;
+            }
+            if (!(may && min && num && esp))
+                throw new ExcepcionNegocio("La contrasena debe incluir mayuscula, minuscula, numero y caracter especial.");
         }
 
         private static bool TienePermiso(Usuario u, string codigo)

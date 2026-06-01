@@ -81,11 +81,11 @@ namespace CotizadorSeguros.BO
                 dalPermiso.AgregarHijoAFamilia(webmaster.Id, p.Id);
             }
 
-            SeedUsuario(dalUsuario, "webmaster",  "webmaster@cotizador.com",  "demowebmaster-26",  webmaster.Id);
-            SeedUsuario(dalUsuario, "admin",      "admin@cotizador.com",      "demoadmin-26",      admin.Id);
-            SeedUsuario(dalUsuario, "supervisor", "supervisor@cotizador.com", "demosupervisor-26", supervisor.Id);
-            SeedUsuario(dalUsuario, "operador",   "operador@cotizador.com",   "demooperador-26",   operador.Id);
-            SeedUsuario(dalUsuario, "operador2",  "operador2@cotizador.com",  "demooperador-26",   operador.Id);
+            SeedUsuario(dalUsuario, "webmaster",  "webmaster@cotizador.com",  "DemoWebmaster#26",  webmaster.Id);
+            SeedUsuario(dalUsuario, "admin",      "admin@cotizador.com",      "DemoAdmin#26",      admin.Id);
+            SeedUsuario(dalUsuario, "supervisor", "supervisor@cotizador.com", "DemoSupervisor#26", supervisor.Id);
+            SeedUsuario(dalUsuario, "operador",   "operador@cotizador.com",   "DemoOperador#26",   operador.Id);
+            SeedUsuario(dalUsuario, "operador2",  "operador2@cotizador.com",  "DemoOperador#26",   operador.Id);
 
             VerificadorIntegridad.RecalcularDVVUsuario();
         }

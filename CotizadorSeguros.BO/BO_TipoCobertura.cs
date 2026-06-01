@@ -1,7 +1,4 @@
 using System.Collections.Generic;
-using System.Data.SqlClient;
-using System.Diagnostics;
-using System.Linq;
 using CotizadorSeguros.DAL;
 using CotizadorSeguros.Entity;
 
@@ -13,32 +10,12 @@ namespace CotizadorSeguros.BO
 
         public List<TipoCobertura> Listar()
         {
-            try
-            {
-                var lista = _dal.Listar();
-                CacheCatalogos.Coberturas = lista;
-                return lista;
-            }
-            catch (SqlException ex)
-            {
-                CacheCatalogos.MarcarBdCaida("BO_TipoCobertura.Listar: " + ex.Message);
-                Trace.TraceWarning("[BO_TipoCobertura.Listar] BD caida, sirviendo desde cache.");
-                return CacheCatalogos.Coberturas;
-            }
+            return _dal.Listar();
         }
 
         public TipoCobertura ObtenerPorId(int id)
         {
-            try
-            {
-                return _dal.ObtenerPorId(id);
-            }
-            catch (SqlException ex)
-            {
-                CacheCatalogos.MarcarBdCaida("BO_TipoCobertura.ObtenerPorId: " + ex.Message);
-                Trace.TraceWarning("[BO_TipoCobertura.ObtenerPorId] BD caida, sirviendo desde cache.");
-                return CacheCatalogos.Coberturas.FirstOrDefault(t => t.Id == id);
-            }
+            return _dal.ObtenerPorId(id);
         }
 
         public int Alta(TipoCobertura t)

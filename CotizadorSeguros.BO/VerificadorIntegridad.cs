@@ -16,12 +16,14 @@ namespace CotizadorSeguros.BO
         private static readonly DAL_Usuario _dalUsuario = new DAL_Usuario();
         private static readonly DAL_Cliente _dalCliente = new DAL_Cliente();
         private static readonly DAL_Poliza _dalPoliza = new DAL_Poliza();
+        private static readonly DAL_PolizaVersion _dalPolizaVersion = new DAL_PolizaVersion();
         private static readonly DAL_Cotizacion _dalCotizacion = new DAL_Cotizacion();
         private static readonly DAL_Vehiculo _dalVehiculo = new DAL_Vehiculo();
 
         public const string TablaUsuario = "Usuario";
         public const string TablaCliente = "Cliente";
         public const string TablaPoliza = "Poliza";
+        public const string TablaPolizaVersion = "PolizaVersion";
         public const string TablaCotizacion = "Cotizacion";
         public const string TablaVehiculo = "Vehiculo";
 
@@ -79,6 +81,12 @@ namespace CotizadorSeguros.BO
             c.PrimaBase, c.FactorClienteTotal, c.MontoDescuentos, c.PrimaFinal,
             (int)c.Estado, c.Activo);
 
+        public static string CalcularDVH(PolizaVersion v) => CalcularDVH(
+            v.Id, v.PolizaId, v.NumeroRevision, (int)v.TipoEndoso,
+            v.FechaVigencia.ToString("yyyyMMdd"), v.TipoCoberturaId,
+            v.Prima, v.PrimaAjuste, (int)v.Estado,
+            v.FechaInicio.ToString("yyyyMMdd"), v.FechaFin.ToString("yyyyMMdd"));
+
         public static string CalcularDVH(Vehiculo v) => CalcularDVH(
             v.Id, v.ClienteId, v.Patente, v.Marca, v.Modelo, v.AnioFabricacion,
             v.NumeroMotor, v.NumeroChasis, v.TipoVehiculo,
@@ -87,8 +95,9 @@ namespace CotizadorSeguros.BO
         // ---- Refrescar el DVV agregado de una tabla ----
         public static void RecalcularDVVUsuario()    => RecalcularDVV(TablaUsuario,    () => _dalUsuario.ListarDVH());
         public static void RecalcularDVVCliente()    => RecalcularDVV(TablaCliente,    () => _dalCliente.ListarDVH());
-        public static void RecalcularDVVPoliza()     => RecalcularDVV(TablaPoliza,     () => _dalPoliza.ListarDVH());
-        public static void RecalcularDVVCotizacion() => RecalcularDVV(TablaCotizacion, () => _dalCotizacion.ListarDVH());
+        public static void RecalcularDVVPoliza()        => RecalcularDVV(TablaPoliza,        () => _dalPoliza.ListarDVH());
+        public static void RecalcularDVVPolizaVersion() => RecalcularDVV(TablaPolizaVersion, () => _dalPolizaVersion.ListarDVH());
+        public static void RecalcularDVVCotizacion()    => RecalcularDVV(TablaCotizacion,    () => _dalCotizacion.ListarDVH());
         public static void RecalcularDVVVehiculo()   => RecalcularDVV(TablaVehiculo,   () => _dalVehiculo.ListarDVH());
 
         private static void RecalcularDVV(string tabla, Func<List<string>> obtenerDvhs)
@@ -116,6 +125,10 @@ namespace CotizadorSeguros.BO
                     _dalPoliza.ActualizarDVH(p.Id, CalcularDVH(p));
                 RecalcularDVVPoliza();
 
+                foreach (var v in _dalPolizaVersion.Listar())
+                    _dalPolizaVersion.ActualizarDVH(v.Id, CalcularDVH(v));
+                RecalcularDVVPolizaVersion();
+
                 foreach (var c in _dalCotizacion.Listar(incluirRelaciones: false))
                     _dalCotizacion.ActualizarDVH(c.Id, CalcularDVH(c));
                 RecalcularDVVCotizacion();
@@ -138,6 +151,7 @@ namespace CotizadorSeguros.BO
             EnvolverEnTryCatch(() => VerificarUsuarios(diffs),    "VerificarUsuarios");
             EnvolverEnTryCatch(() => VerificarClientes(diffs),    "VerificarClientes");
             EnvolverEnTryCatch(() => VerificarPolizas(diffs),     "VerificarPolizas");
+            EnvolverEnTryCatch(() => VerificarPolizaVersiones(diffs), "VerificarPolizaVersiones");
             EnvolverEnTryCatch(() => VerificarCotizaciones(diffs),"VerificarCotizaciones");
             EnvolverEnTryCatch(() => VerificarVehiculos(diffs),   "VerificarVehiculos");
             UltimasDiferencias = diffs.AsReadOnly();
@@ -152,91 +166,113 @@ namespace CotizadorSeguros.BO
 
         private static void VerificarUsuarios(List<string> diffs)
         {
-            var lista = _dalUsuario.Listar(incluirInactivos: true);
-            VerificarTabla(TablaUsuario, diffs,
-                lista.Cast<object>().ToList(),
-                e => CalcularDVH((Usuario)e),
-                e => ((Usuario)e).DVH,
-                e => { var u = (Usuario)e; return $"#{u.Id} {u.NombreUsuario}"; },
-                (id, dvh) => _dalUsuario.ActualizarDVH(id, dvh),
-                e => ((Usuario)e).Id);
+            VerificarTabla(
+                tabla:           TablaUsuario,
+                diffs:           diffs,
+                filas:           _dalUsuario.Listar(incluirInactivos: true),
+                calcularDVH:     usuario => CalcularDVH(usuario),
+                leerDVHGuardado: usuario => usuario.DVH,
+                describirFila:   usuario => $"#{usuario.Id} {usuario.NombreUsuario}",
+                guardarDVH:      (id, dvh) => _dalUsuario.ActualizarDVH(id, dvh),
+                leerId:          usuario => usuario.Id);
         }
 
         private static void VerificarClientes(List<string> diffs)
         {
-            var lista = _dalCliente.Listar(incluirInactivos: true);
-            VerificarTabla(TablaCliente, diffs,
-                lista.Cast<object>().ToList(),
-                e => CalcularDVH((Cliente)e),
-                e => ((Cliente)e).DVH,
-                e => { var c = (Cliente)e; return $"#{c.Id} {c.Dni}"; },
-                (id, dvh) => _dalCliente.ActualizarDVH(id, dvh),
-                e => ((Cliente)e).Id);
+            VerificarTabla(
+                tabla:           TablaCliente,
+                diffs:           diffs,
+                filas:           _dalCliente.Listar(incluirInactivos: true),
+                calcularDVH:     cliente => CalcularDVH(cliente),
+                leerDVHGuardado: cliente => cliente.DVH,
+                describirFila:   cliente => $"#{cliente.Id} {cliente.Dni}",
+                guardarDVH:      (id, dvh) => _dalCliente.ActualizarDVH(id, dvh),
+                leerId:          cliente => cliente.Id);
         }
 
         private static void VerificarPolizas(List<string> diffs)
         {
-            var lista = _dalPoliza.Listar(incluirRelaciones: false);
-            VerificarTabla(TablaPoliza, diffs,
-                lista.Cast<object>().ToList(),
-                e => CalcularDVH((Poliza)e),
-                e => ((Poliza)e).DVH,
-                e => { var p = (Poliza)e; return $"#{p.Id} {p.NumeroPoliza}"; },
-                (id, dvh) => _dalPoliza.ActualizarDVH(id, dvh),
-                e => ((Poliza)e).Id);
+            VerificarTabla(
+                tabla:           TablaPoliza,
+                diffs:           diffs,
+                filas:           _dalPoliza.Listar(incluirRelaciones: false),
+                calcularDVH:     poliza => CalcularDVH(poliza),
+                leerDVHGuardado: poliza => poliza.DVH,
+                describirFila:   poliza => $"#{poliza.Id} {poliza.NumeroPoliza}",
+                guardarDVH:      (id, dvh) => _dalPoliza.ActualizarDVH(id, dvh),
+                leerId:          poliza => poliza.Id);
+        }
+
+        private static void VerificarPolizaVersiones(List<string> diffs)
+        {
+            VerificarTabla(
+                tabla:           TablaPolizaVersion,
+                diffs:           diffs,
+                filas:           _dalPolizaVersion.Listar(),
+                calcularDVH:     version => CalcularDVH(version),
+                leerDVHGuardado: version => version.DVH,
+                describirFila:   version => $"#{version.Id} poliza {version.PolizaId} rev {version.NumeroRevision}",
+                guardarDVH:      (id, dvh) => _dalPolizaVersion.ActualizarDVH(id, dvh),
+                leerId:          version => version.Id);
         }
 
         private static void VerificarCotizaciones(List<string> diffs)
         {
-            var lista = _dalCotizacion.Listar(incluirRelaciones: false);
-            VerificarTabla(TablaCotizacion, diffs,
-                lista.Cast<object>().ToList(),
-                e => CalcularDVH((Cotizacion)e),
-                e => ((Cotizacion)e).DVH,
-                e => { var c = (Cotizacion)e; return $"#{c.Id} {c.NumeroCotizacion}"; },
-                (id, dvh) => _dalCotizacion.ActualizarDVH(id, dvh),
-                e => ((Cotizacion)e).Id);
+            VerificarTabla(
+                tabla:           TablaCotizacion,
+                diffs:           diffs,
+                filas:           _dalCotizacion.Listar(incluirRelaciones: false),
+                calcularDVH:     cotizacion => CalcularDVH(cotizacion),
+                leerDVHGuardado: cotizacion => cotizacion.DVH,
+                describirFila:   cotizacion => $"#{cotizacion.Id} {cotizacion.NumeroCotizacion}",
+                guardarDVH:      (id, dvh) => _dalCotizacion.ActualizarDVH(id, dvh),
+                leerId:          cotizacion => cotizacion.Id);
         }
 
         private static void VerificarVehiculos(List<string> diffs)
         {
-            var lista = _dalVehiculo.Listar(incluirInactivos: true);
-            VerificarTabla(TablaVehiculo, diffs,
-                lista.Cast<object>().ToList(),
-                e => CalcularDVH((Vehiculo)e),
-                e => ((Vehiculo)e).DVH,
-                e => { var v = (Vehiculo)e; return $"#{v.Id} {v.Patente}"; },
-                (id, dvh) => _dalVehiculo.ActualizarDVH(id, dvh),
-                e => ((Vehiculo)e).Id);
+            VerificarTabla(
+                tabla:           TablaVehiculo,
+                diffs:           diffs,
+                filas:           _dalVehiculo.Listar(incluirInactivos: true),
+                calcularDVH:     vehiculo => CalcularDVH(vehiculo),
+                leerDVHGuardado: vehiculo => vehiculo.DVH,
+                describirFila:   vehiculo => $"#{vehiculo.Id} {vehiculo.Patente}",
+                guardarDVH:      (id, dvh) => _dalVehiculo.ActualizarDVH(id, dvh),
+                leerId:          vehiculo => vehiculo.Id);
         }
 
         // Verificacion generica: itera filas, compara DVH stored vs calculado,
         // siembra baseline si null, luego compara DVV agregado.
-        private static void VerificarTabla(string tabla, List<string> diffs,
-                                           List<object> filas,
-                                           Func<object, string> calcDVH,
-                                           Func<object, string> getDVH,
-                                           Func<object, string> describirFila,
-                                           Action<int, string> persistirDVH,
-                                           Func<object, int> getId)
+        // Es generica en T (el tipo de entidad) para no castear: cada Verificar*
+        // le pasa las funciones que saben leer/calcular los datos de SU entidad.
+        private static void VerificarTabla<T>(
+            string tabla,
+            List<string> diffs,
+            List<T> filas,
+            Func<T, string> calcularDVH,
+            Func<T, string> leerDVHGuardado,
+            Func<T, string> describirFila,
+            Action<int, string> guardarDVH,
+            Func<T, int> leerId)
         {
             // Forzar orden por Id — coincide con DAL.ListarDVH() que tambien
             // ordena por Id. Sin esto, los DAL.Listar() de cada entidad usan
             // ORDER BY ad-hoc para la UI (NombreUsuario, Apellido, FechaInicio
             // DESC, etc) y la concatenacion de DVHs sale en orden distinto al
             // del agregado stored, dando DVV mismatch falso positivo.
-            filas = filas.OrderBy(getId).ToList();
+            filas = filas.OrderBy(leerId).ToList();
 
             bool sembroBaseline = false;
             var dvhsActuales = new List<string>();
 
             foreach (var fila in filas)
             {
-                var dvhActual = calcDVH(fila);
-                var dvhStored = getDVH(fila);
+                var dvhActual = calcularDVH(fila);
+                var dvhStored = leerDVHGuardado(fila);
                 if (string.IsNullOrEmpty(dvhStored))
                 {
-                    persistirDVH(getId(fila), dvhActual);
+                    guardarDVH(leerId(fila), dvhActual);
                     sembroBaseline = true;
                 }
                 else if (dvhStored != dvhActual)

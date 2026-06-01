@@ -19,11 +19,14 @@
                     <asp:ListItem>SEMESTRAL</asp:ListItem>
                     <asp:ListItem>ANUAL</asp:ListItem>
                 </asp:DropDownList>
+                <asp:RequiredFieldValidator ID="RfvFormaPago" runat="server" ControlToValidate="DdlFormaPago"
+                    InitialValue="" ErrorMessage="Seleccioná una forma de pago" CssClass="text-danger" Display="Dynamic"
+                    ValidationGroup="EmitirPoliza" />
             </div>
             <asp:HiddenField ID="HfCotId" runat="server" />
             <div class="d-flex gap-2">
-                <asp:Button ID="BtnEmitir" runat="server" Text="Emitir póliza" CssClass="btn btn-warning" OnClick="BtnEmitir_Click" />
-                <asp:LinkButton ID="BtnCancelarEmision" runat="server" Text="Cancelar" CssClass="btn btn-secondary" OnClick="BtnCancelarEmision_Click" />
+                <asp:Button ID="BtnEmitir" runat="server" Text="Emitir póliza" CssClass="btn btn-warning" OnClick="BtnEmitir_Click" ValidationGroup="EmitirPoliza" />
+                <asp:LinkButton ID="BtnCancelarEmision" runat="server" Text="Cancelar" CssClass="btn btn-secondary" OnClick="BtnCancelarEmision_Click" CausesValidation="false" />
             </div>
         </div>
     </asp:Panel>

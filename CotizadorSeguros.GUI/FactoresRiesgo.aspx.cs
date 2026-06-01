@@ -7,8 +7,10 @@ using CotizadorSeguros.Entity;
 
 namespace CotizadorSeguros.GUI
 {
-    public partial class FactoresRiesgo : System.Web.UI.Page
+    public partial class FactoresRiesgo : PaginaSegura
     {
+        protected override string[] PermisosRequeridos => new[] { "ABM_FACTOR" };
+
         private readonly BO_FactorRiesgo _bo = new BO_FactorRiesgo();
         private readonly BO_Cliente _boCliente = new BO_Cliente();
 
@@ -36,13 +38,6 @@ namespace CotizadorSeguros.GUI
 
         protected void Page_Load(object sender, EventArgs e)
         {
-            if (Session["IdUsuario"] == null)
-            {
-                Response.Redirect("Login.aspx", false);
-                Context.ApplicationInstance.CompleteRequest();
-                return;
-            }
-
             if (!IsPostBack)
             {
                 if (string.IsNullOrEmpty(HfTipoActivo.Value)) HfTipoActivo.Value = "Edad";
@@ -68,6 +63,7 @@ namespace CotizadorSeguros.GUI
 
         protected void BtnGuardar_Click(object sender, EventArgs e)
         {
+            if (!Page.IsValid) return;
             try
             {
                 var tipo = ParseTipo(HfTipoActivo.Value);

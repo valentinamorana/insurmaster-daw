@@ -10,14 +10,38 @@
                 <div class="card-header"><h5 class="card-title mb-0">Nuevo usuario</h5></div>
                 <div class="card-body">
                     <div class="mb-3"><label class="form-label">Nombre de usuario</label>
-                        <asp:TextBox ID="TxtUsuario" runat="server" CssClass="form-control" /></div>
+                        <asp:TextBox ID="TxtUsuario" runat="server" CssClass="form-control" />
+                        <asp:RequiredFieldValidator ID="RfvUsuario" runat="server" ControlToValidate="TxtUsuario"
+                            ErrorMessage="Usuario requerido" CssClass="text-danger" Display="Dynamic"
+                            ValidationGroup="UsuarioForm" />
+                        <asp:RegularExpressionValidator ID="RevUsuario" runat="server" ControlToValidate="TxtUsuario"
+                            ValidationExpression="^[a-zA-Z0-9._-]{3,50}$"
+                            ErrorMessage="Usuario inválido" CssClass="text-danger" Display="Dynamic"
+                            ValidationGroup="UsuarioForm" /></div>
                     <div class="mb-3"><label class="form-label">Email</label>
-                        <asp:TextBox ID="TxtEmail" runat="server" CssClass="form-control" /></div>
+                        <asp:TextBox ID="TxtEmail" runat="server" CssClass="form-control" />
+                        <asp:RequiredFieldValidator ID="RfvEmail" runat="server" ControlToValidate="TxtEmail"
+                            ErrorMessage="Email requerido" CssClass="text-danger" Display="Dynamic"
+                            ValidationGroup="UsuarioForm" />
+                        <asp:RegularExpressionValidator ID="RevEmail" runat="server" ControlToValidate="TxtEmail"
+                            ValidationExpression="^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$"
+                            ErrorMessage="Email inválido" CssClass="text-danger" Display="Dynamic"
+                            ValidationGroup="UsuarioForm" /></div>
                     <div class="mb-3"><label class="form-label">Password (min 6)</label>
-                        <asp:TextBox ID="TxtPassword" runat="server" CssClass="form-control" TextMode="Password" /></div>
+                        <asp:TextBox ID="TxtPassword" runat="server" CssClass="form-control" TextMode="Password" />
+                        <asp:RequiredFieldValidator ID="RfvPassword" runat="server" ControlToValidate="TxtPassword"
+                            ErrorMessage="Password requerido" CssClass="text-danger" Display="Dynamic"
+                            ValidationGroup="UsuarioForm" />
+                        <asp:RegularExpressionValidator ID="RevPassword" runat="server" ControlToValidate="TxtPassword"
+                            ValidationExpression="^(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&amp;]).{6,}$"
+                            ErrorMessage="Mínimo 6, con mayúscula, número y símbolo" CssClass="text-danger" Display="Dynamic"
+                            ValidationGroup="UsuarioForm" /></div>
                     <div class="mb-3"><label class="form-label">Familia / Rol inicial</label>
-                        <asp:DropDownList ID="DdlFamilia" runat="server" CssClass="form-select" /></div>
-                    <asp:Button ID="BtnAlta" runat="server" Text="Crear" CssClass="btn btn-primary" OnClick="BtnAlta_Click" />
+                        <asp:DropDownList ID="DdlFamilia" runat="server" CssClass="form-select" />
+                        <asp:RequiredFieldValidator ID="RfvFamilia" runat="server" ControlToValidate="DdlFamilia"
+                            InitialValue="0" ErrorMessage="Seleccione un rol" CssClass="text-danger" Display="Dynamic"
+                            ValidationGroup="UsuarioForm" /></div>
+                    <asp:Button ID="BtnAlta" runat="server" Text="Crear" CssClass="btn btn-primary" OnClick="BtnAlta_Click" ValidationGroup="UsuarioForm" />
                 </div>
             </div>
         </div>

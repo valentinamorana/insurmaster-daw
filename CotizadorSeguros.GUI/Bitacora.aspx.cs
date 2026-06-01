@@ -8,26 +8,12 @@ using CotizadorSeguros.Entity;
 
 namespace CotizadorSeguros.GUI
 {
-    public partial class Bitacora : System.Web.UI.Page
+    public partial class Bitacora : PaginaSegura
     {
-        private const string PermisoVer = "VER_BITACORA";
+        protected override string[] PermisosRequeridos => new[] { "VER_BITACORA" };
 
         protected void Page_Load(object sender, EventArgs e)
         {
-            if (Session["IdUsuario"] == null)
-            {
-                Response.Redirect("Login.aspx", false);
-                Context.ApplicationInstance.CompleteRequest();
-                return;
-            }
-
-            if (!TienePermiso(PermisoVer))
-            {
-                Mensaje("No tenes permiso para ver la bitacora.", "alert-danger");
-                GridEventos.Visible = false;
-                return;
-            }
-
             if (!IsPostBack)
             {
                 CargarModulos();
@@ -37,6 +23,7 @@ namespace CotizadorSeguros.GUI
 
         protected void BtnFiltrar_Click(object sender, EventArgs e)
         {
+            if (!Page.IsValid) return;
             GridEventos.PageIndex = 0;
             Cargar();
         }
@@ -64,6 +51,21 @@ namespace CotizadorSeguros.GUI
             GridEventos.DataSource = res.Eventos;
             GridEventos.DataBind();
             LitTotal.Text = $"{res.TotalRegistros} evento(s) - pagina {GridEventos.PageIndex + 1}";
+        }
+
+        protected void CvalRango_ServerValidate(object source, ServerValidateEventArgs args)
+        {
+            bool okDesde = DateTime.TryParse(TxtDesde.Text, out var desde);
+            bool okHasta = DateTime.TryParse(TxtHasta.Text, out var hasta);
+
+            if ((!okDesde && !string.IsNullOrWhiteSpace(TxtDesde.Text)) ||
+                (!okHasta && !string.IsNullOrWhiteSpace(TxtHasta.Text)))
+            {
+                args.IsValid = false;
+                return;
+            }
+
+            args.IsValid = !(okDesde && okHasta) || desde <= hasta;
         }
 
         private FiltroBitacora ConstruirFiltro()
@@ -112,18 +114,5 @@ namespace CotizadorSeguros.GUI
             }
         }
 
-        private bool TienePermiso(string codigo)
-        {
-            var permisos = Session["Permisos"] as System.Collections.Generic.List<Componente>;
-            return permisos != null && permisos.Any(p => p.TienePermiso(codigo));
-        }
-
-        private void Mensaje(string texto, string css)
-        {
-            PanelMensaje.Visible = true;
-            PanelMensaje.CssClass = "alert " + css;
-            PanelMensaje.Controls.Clear();
-            PanelMensaje.Controls.Add(new System.Web.UI.LiteralControl(System.Web.HttpUtility.HtmlEncode(texto)));
-        }
     }
 }

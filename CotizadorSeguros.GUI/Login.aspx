@@ -31,6 +31,12 @@
                                                           ErrorMessage="Usuario requerido"
                                                           CssClass="text-danger"
                                                           Display="Dynamic"/>
+                                <asp:RegularExpressionValidator runat="server" ID="RevUsuario"
+                                                          ControlToValidate="TxtUsuario"
+                                                          ValidationExpression="^[a-zA-Z0-9._-]{3,50}$"
+                                                          ErrorMessage="Usuario inválido"
+                                                          CssClass="text-danger"
+                                                          Display="Dynamic"/>
                             </div>
 
                             <div class="mb-3">
@@ -39,6 +45,12 @@
                                 <asp:RequiredFieldValidator runat="server" ID="ValPassword"
                                                           ControlToValidate="TxtPassword"
                                                           ErrorMessage="Contraseña requerida"
+                                                          CssClass="text-danger"
+                                                          Display="Dynamic"/>
+                                <asp:RegularExpressionValidator runat="server" ID="RevPassword"
+                                                          ControlToValidate="TxtPassword"
+                                                          ValidationExpression="^.{6,}$"
+                                                          ErrorMessage="Mínimo 6 caracteres"
                                                           CssClass="text-danger"
                                                           Display="Dynamic"/>
                             </div>

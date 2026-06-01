@@ -16,7 +16,6 @@ namespace CotizadorSeguros.GUI
             {
                 System.Diagnostics.Trace.TraceWarning("[Application_Start] SeedData fallo, BD no disponible al boot: " + ex.Message);
             }
-            CacheCatalogos.Refrescar();
 
             var diferencias = VerificadorIntegridad.Verificar();
             if (diferencias.Count > 0)

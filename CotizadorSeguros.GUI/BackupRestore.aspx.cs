@@ -1,30 +1,18 @@
 using System;
-using System.Collections.Generic;
-using System.Linq;
+using System.Web.UI.WebControls;
 using CotizadorSeguros.BO;
-using CotizadorSeguros.Entity;
 
 namespace CotizadorSeguros.GUI
 {
-    public partial class BackupRestore : System.Web.UI.Page
+    public partial class BackupRestore : PaginaSegura
     {
+        protected override string[] PermisosRequeridos => new[] { "WEBMASTER" };
+
         private readonly BO_Backup _bo = new BO_Backup();
+        private readonly BO_Restore _boRestore = new BO_Restore();
 
         protected void Page_Load(object sender, EventArgs e)
         {
-            if (Session["IdUsuario"] == null)
-            {
-                Response.Redirect("Login.aspx", false);
-                Context.ApplicationInstance.CompleteRequest();
-                return;
-            }
-            if (!UsuarioTienePermiso("WEBMASTER"))
-            {
-                Response.Redirect("Default.aspx", false);
-                Context.ApplicationInstance.CompleteRequest();
-                return;
-            }
-
             if (!IsPostBack)
             {
                 // Default del TextBox: la ruta default del SQL Server (sirve en
@@ -38,6 +26,7 @@ namespace CotizadorSeguros.GUI
 
         protected void BtnBackup_Click(object sender, EventArgs e)
         {
+            if (!Page.IsValid) return;
             try
             {
                 var path = _bo.HacerBackupFull(TxtDirectorio.Text);
@@ -51,6 +40,24 @@ namespace CotizadorSeguros.GUI
         }
 
         protected void BtnRefresh_Click(object sender, EventArgs e) => Cargar();
+
+        protected void GridBackups_RowCommand(object sender, GridViewCommandEventArgs e)
+        {
+            if (e.CommandName != "Restaurar") return;
+
+            // El acceso WEBMASTER ya esta garantizado por PaginaSegura.OnInit.
+            var path = Convert.ToString(e.CommandArgument);
+            try
+            {
+                _boRestore.RestaurarFull(path);
+                Mensaje("Restore OK desde: " + path + ". Se recomienda cerrar sesion y volver a entrar.", "alert-success");
+                Cargar();
+            }
+            catch (Exception ex)
+            {
+                Mensaje("Error en restore: " + ex.Message, "alert-danger");
+            }
+        }
 
         private void Cargar()
         {
@@ -71,13 +78,6 @@ namespace CotizadorSeguros.GUI
             PanelMensaje.CssClass = "alert " + css;
             PanelMensaje.Controls.Clear();
             PanelMensaje.Controls.Add(new System.Web.UI.LiteralControl(System.Web.HttpUtility.HtmlEncode(texto)));
-        }
-
-        protected bool UsuarioTienePermiso(string codigo)
-        {
-            var permisos = Session["Permisos"] as List<Componente>;
-            if (permisos == null) return false;
-            return permisos.Any(p => p.TienePermiso(codigo));
         }
     }
 }

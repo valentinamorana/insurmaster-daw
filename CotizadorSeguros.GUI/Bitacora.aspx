@@ -16,6 +16,10 @@
                 <div class="col-md-3">
                     <label class="form-label">Hasta (exclusivo)</label>
                     <asp:TextBox ID="TxtHasta" runat="server" CssClass="form-control" TextMode="Date" />
+                    <asp:CustomValidator ID="CvalRango" runat="server"
+                        OnServerValidate="CvalRango_ServerValidate"
+                        ErrorMessage="Rango de fechas inválido" CssClass="text-danger" Display="Dynamic"
+                        ValidationGroup="BitFiltro" />
                 </div>
                 <div class="col-md-2">
                     <label class="form-label">Severidad</label>
@@ -50,9 +54,13 @@
                 <div class="col-md-3">
                     <label class="form-label">Usuario (id)</label>
                     <asp:TextBox ID="TxtUsuarioId" runat="server" CssClass="form-control" TextMode="Number" />
+                    <asp:RangeValidator ID="RvUsuarioId" runat="server" ControlToValidate="TxtUsuarioId"
+                        Type="Integer" MinimumValue="1" MaximumValue="2147483647"
+                        ErrorMessage="Id inválido" CssClass="text-danger" Display="Dynamic"
+                        ValidationGroup="BitFiltro" />
                 </div>
                 <div class="col-md-9 d-flex align-items-end gap-2">
-                    <asp:Button ID="BtnFiltrar" runat="server" Text="Filtrar" CssClass="btn btn-primary" OnClick="BtnFiltrar_Click" />
+                    <asp:Button ID="BtnFiltrar" runat="server" Text="Filtrar" CssClass="btn btn-primary" OnClick="BtnFiltrar_Click" ValidationGroup="BitFiltro" />
                     <asp:Button ID="BtnLimpiar" runat="server" Text="Limpiar" CssClass="btn btn-secondary" CausesValidation="false" OnClick="BtnLimpiar_Click" />
                 </div>
             </div>

@@ -6,18 +6,14 @@ using CotizadorSeguros.Entity;
 
 namespace CotizadorSeguros.GUI
 {
-    public partial class Descuentos : System.Web.UI.Page
+    public partial class Descuentos : PaginaSegura
     {
+        protected override string[] PermisosRequeridos => new[] { "ABM_DESCUENTO" };
+
         private readonly BO_Descuento _bo = new BO_Descuento();
 
         protected void Page_Load(object sender, EventArgs e)
         {
-            if (Session["IdUsuario"] == null)
-            {
-                Response.Redirect("Login.aspx", false);
-                Context.ApplicationInstance.CompleteRequest();
-                return;
-            }
             if (!IsPostBack) Cargar();
         }
 
@@ -25,6 +21,7 @@ namespace CotizadorSeguros.GUI
 
         protected void BtnGuardar_Click(object sender, EventArgs e)
         {
+            if (!Page.IsValid) return;
             try
             {
                 int id = int.Parse(HfId.Value);
@@ -68,6 +65,21 @@ namespace CotizadorSeguros.GUI
                 formTitulo.InnerText = "Editar descuento #" + d.Id;
             }
             else if (e.CommandName == "Eliminar") { _bo.Baja(id); Mensaje("Descuento dado de baja.", "alert-success"); Cargar(); }
+        }
+
+        protected void CvalVigencia_ServerValidate(object source, ServerValidateEventArgs args)
+        {
+            bool okIni = DateTime.TryParse(TxtFIni.Text, out var ini);
+            bool okFin = DateTime.TryParse(TxtFFin.Text, out var fin);
+
+            if ((!okIni && !string.IsNullOrWhiteSpace(TxtFIni.Text)) ||
+                (!okFin && !string.IsNullOrWhiteSpace(TxtFFin.Text)))
+            {
+                args.IsValid = false;
+                return;
+            }
+
+            args.IsValid = !(okIni && okFin) || ini <= fin;
         }
 
         private static decimal? ParseDec(string s)

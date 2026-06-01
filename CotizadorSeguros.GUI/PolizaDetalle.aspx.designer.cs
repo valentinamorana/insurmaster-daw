@@ -25,5 +25,6 @@ namespace CotizadorSeguros.GUI {
         protected global::System.Web.UI.WebControls.TextBox TxtMotivoCanc;
         protected global::System.Web.UI.WebControls.Button BtnCancelar;
         protected global::System.Web.UI.WebControls.GridView GridEndosos;
+        protected global::System.Web.UI.WebControls.GridView GridVersiones;
     }
 }

@@ -1,7 +1,4 @@
 using System.Collections.Generic;
-using System.Data.SqlClient;
-using System.Diagnostics;
-using System.Linq;
 using CotizadorSeguros.DAL;
 using CotizadorSeguros.Entity;
 
@@ -13,32 +10,12 @@ namespace CotizadorSeguros.BO
 
         public List<Producto> Listar()
         {
-            try
-            {
-                var lista = _dal.Listar();
-                CacheCatalogos.Productos = lista;
-                return lista;
-            }
-            catch (SqlException ex)
-            {
-                CacheCatalogos.MarcarBdCaida("BO_Producto.Listar: " + ex.Message);
-                Trace.TraceWarning("[BO_Producto.Listar] BD caida, sirviendo desde cache.");
-                return CacheCatalogos.Productos;
-            }
+            return _dal.Listar();
         }
 
         public Producto ObtenerPorId(int id)
         {
-            try
-            {
-                return _dal.ObtenerPorId(id);
-            }
-            catch (SqlException ex)
-            {
-                CacheCatalogos.MarcarBdCaida("BO_Producto.ObtenerPorId: " + ex.Message);
-                Trace.TraceWarning("[BO_Producto.ObtenerPorId] BD caida, sirviendo desde cache.");
-                return CacheCatalogos.Productos.FirstOrDefault(p => p.Id == id);
-            }
+            return _dal.ObtenerPorId(id);
         }
 
         public int Alta(Producto p)

@@ -22,17 +22,29 @@
                         <asp:RequiredFieldValidator ID="RfvPatente" runat="server" ControlToValidate="TxtPatente"
                             ErrorMessage="Patente requerida" CssClass="text-danger" Display="Dynamic"
                             ValidationGroup="VehForm" />
+                        <asp:RegularExpressionValidator ID="RevPatente" runat="server" ControlToValidate="TxtPatente"
+                            ValidationExpression="^[A-Za-z]{2,3}[0-9]{3}[A-Za-z]{0,2}$"
+                            ErrorMessage="Patente inválida" CssClass="text-danger" Display="Dynamic"
+                            ValidationGroup="VehForm" />
                     </div>
                     <div class="mb-3"><label class="form-label">Marca</label>
                         <asp:TextBox ID="TxtMarca" runat="server" CssClass="form-control" />
                         <asp:RequiredFieldValidator ID="RfvMarca" runat="server" ControlToValidate="TxtMarca"
                             ErrorMessage="Marca requerida" CssClass="text-danger" Display="Dynamic"
                             ValidationGroup="VehForm" />
+                        <asp:RegularExpressionValidator ID="RevMarca" runat="server" ControlToValidate="TxtMarca"
+                            ValidationExpression="^[a-zA-Z0-9\s]{2,50}$"
+                            ErrorMessage="Marca inválida" CssClass="text-danger" Display="Dynamic"
+                            ValidationGroup="VehForm" />
                     </div>
                     <div class="mb-3"><label class="form-label">Modelo</label>
                         <asp:TextBox ID="TxtModelo" runat="server" CssClass="form-control" />
                         <asp:RequiredFieldValidator ID="RfvModelo" runat="server" ControlToValidate="TxtModelo"
                             ErrorMessage="Modelo requerido" CssClass="text-danger" Display="Dynamic"
+                            ValidationGroup="VehForm" />
+                        <asp:RegularExpressionValidator ID="RevModelo" runat="server" ControlToValidate="TxtModelo"
+                            ValidationExpression="^[a-zA-Z0-9\s\-\.]{2,50}$"
+                            ErrorMessage="Modelo inválido" CssClass="text-danger" Display="Dynamic"
                             ValidationGroup="VehForm" />
                     </div>
                     <div class="mb-3"><label class="form-label">Anio de fabricacion</label>
@@ -60,20 +72,30 @@
                         </asp:DropDownList>
                     </div>
                     <div class="mb-3"><label class="form-label">Numero de motor</label>
-                        <asp:TextBox ID="TxtMotor" runat="server" CssClass="form-control" /></div>
+                        <asp:TextBox ID="TxtMotor" runat="server" CssClass="form-control" />
+                        <asp:RegularExpressionValidator ID="RevMotor" runat="server" ControlToValidate="TxtMotor"
+                            ValidationExpression="^[A-Za-z0-9\-\.]{5,30}$"
+                            ErrorMessage="Motor inválido" CssClass="text-danger" Display="Dynamic"
+                            ValidationGroup="VehForm" />
+                    </div>
                     <div class="mb-3"><label class="form-label">Numero de chasis</label>
-                        <asp:TextBox ID="TxtChasis" runat="server" CssClass="form-control" /></div>
+                        <asp:TextBox ID="TxtChasis" runat="server" CssClass="form-control" />
+                        <asp:RegularExpressionValidator ID="RevChasis" runat="server" ControlToValidate="TxtChasis"
+                            ValidationExpression="^[A-HJ-NPR-Za-hj-npr-z0-9]{11,17}$"
+                            ErrorMessage="Chasis inválido" CssClass="text-danger" Display="Dynamic"
+                            ValidationGroup="VehForm" />
+                    </div>
                     <div class="mb-3"><label class="form-label">Valor de mercado</label>
                         <asp:TextBox ID="TxtValorMercado" runat="server" CssClass="form-control" TextMode="Number" step="0.01" />
                         <asp:RequiredFieldValidator ID="RfvValor" runat="server" ControlToValidate="TxtValorMercado"
                             ErrorMessage="Valor de mercado requerido" CssClass="text-danger" Display="Dynamic"
                             ValidationGroup="VehForm" />
                         <asp:CompareValidator ID="CvValor" runat="server" ControlToValidate="TxtValorMercado"
-                            Operator="DataTypeCheck" Type="Currency"
+                            Operator="DataTypeCheck" Type="Currency" CultureInvariantValues="true"
                             ErrorMessage="Debe ser un numero valido" CssClass="text-danger" Display="Dynamic"
                             ValidationGroup="VehForm" />
                         <asp:RangeValidator ID="RvValor" runat="server" ControlToValidate="TxtValorMercado"
-                            MinimumValue="1" MaximumValue="999999999" Type="Currency"
+                            MinimumValue="1" MaximumValue="999999999" Type="Currency" CultureInvariantValues="true"
                             ErrorMessage="Debe ser mayor a 0" CssClass="text-danger" Display="Dynamic"
                             ValidationGroup="VehForm" />
                     </div>
