@@ -11,10 +11,10 @@ namespace CotizadorSeguros.GUI
         protected void Application_Start()
         {
             BundleConfig.RegisterBundles(BundleTable.Bundles);
-            try { SeedData.Inicializar(); }
+            try { DatosSemilla.Inicializar(); }
             catch (System.Data.SqlClient.SqlException ex)
             {
-                System.Diagnostics.Trace.TraceWarning("[Application_Start] SeedData fallo, BD no disponible al boot: " + ex.Message);
+                System.Diagnostics.Trace.TraceWarning("[Application_Start] DatosSemilla fallo, BD no disponible al boot: " + ex.Message);
             }
 
             var diferencias = VerificadorIntegridad.Verificar();
@@ -46,16 +46,60 @@ namespace CotizadorSeguros.GUI
         {
         }
 
+        // Lockdown de mantenimiento: si la integridad esta comprometida, ningun usuario
+        // logueado puede navegar el sistema. Todo se redirige a Mantenimiento.aspx, donde
+        // lo unico accionable (y solo para el webmaster) es restaurar o recalcular. Se
+        // corre en PostAcquireRequestState porque ahi ya esta disponible la Session.
+        protected void Application_PostAcquireRequestState()
+        {
+            var ctx = HttpContext.Current;
+            if (ctx == null || ctx.Session == null) return;
+            if (ctx.Session["IdUsuario"] == null) return;           // anonimo: lo maneja Login/PaginaSegura
+            if (!VerificadorIntegridad.Comprometido) return;
+
+            var pagina = ctx.Request.AppRelativeCurrentExecutionFilePath; // ej. "~/Default.aspx"
+            if (string.IsNullOrEmpty(pagina) ||
+                !pagina.EndsWith(".aspx", StringComparison.OrdinalIgnoreCase)) return;
+            if (EsPaginaPermitidaEnMantenimiento(pagina)) return;
+
+            ctx.Response.Redirect("~/Mantenimiento.aspx", false);
+            ctx.ApplicationInstance.CompleteRequest();
+        }
+
+        private static bool EsPaginaPermitidaEnMantenimiento(string appRelativePath)
+        {
+            var p = appRelativePath.ToLowerInvariant();
+            return p.EndsWith("/mantenimiento.aspx")
+                || p.EndsWith("/login.aspx")
+                || p.EndsWith("/logout.aspx");
+        }
+
         protected void Application_Error()
         {
             var ex = Server.GetLastError();
-            if (ex != null)
+            if (ex == null) return;
+
+            var root = ex;
+            while (root.InnerException != null) root = root.InnerException;
+
+            // El detalle tecnico (tipo, mensaje, stack) queda SOLO del lado servidor:
+            // exponerlo al usuario filtra internals (SQL, rutas, connection string) y,
+            // si el mensaje contiene input, habilita XSS reflejado en ErrorPage.
+            System.Diagnostics.Trace.TraceError(
+                "[Application_Error] " + root.GetType().FullName + ": " + root.Message + "\n" + root.StackTrace);
+            try
             {
-                var root = ex;
-                while (root.InnerException != null) root = root.InnerException;
-                Session["ErrorMessage"] = root.GetType().FullName + ": " + root.Message + "\n\n" + root.StackTrace;
-                Server.Transfer("~/ErrorPage.aspx");
+                BO_Bitacora.Log(
+                    CotizadorSeguros.Entity.TipoEventoBitacora.Sistema,
+                    "Error",
+                    root.GetType().Name + ": " + root.Message,
+                    CotizadorSeguros.Entity.SeveridadBitacora.Critical);
             }
+            catch { /* la bitacora puede no estar disponible */ }
+
+            // Al usuario, solo un mensaje generico (sin internals).
+            Session["ErrorMessage"] = "Ocurrio un error inesperado. Por favor, intente nuevamente.";
+            Server.Transfer("~/ErrorPage.aspx");
         }
 
         protected void Session_End()

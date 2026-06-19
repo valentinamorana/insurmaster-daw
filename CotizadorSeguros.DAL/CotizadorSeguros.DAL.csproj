@@ -43,6 +43,8 @@
   <ItemGroup>
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="BaseDAL.cs" />
+    <Compile Include="CifradoAes.cs" />
+    <Compile Include="UnidadDeTrabajo.cs" />
     <Compile Include="DAL_Cliente.cs" />
     <Compile Include="DAL_Vehiculo.cs" />
     <Compile Include="DAL_TipoCobertura.cs" />

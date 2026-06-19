@@ -1,0 +1,10 @@
+namespace CotizadorSeguros.GUI
+{
+    public partial class Mantenimiento
+    {
+        protected global::System.Web.UI.WebControls.Panel PanelMensaje;
+        protected global::System.Web.UI.WebControls.Panel PanelWebmaster;
+        protected global::System.Web.UI.WebControls.Button BtnRecalcular;
+        protected global::System.Web.UI.WebControls.GridView GridBackups;
+    }
+}

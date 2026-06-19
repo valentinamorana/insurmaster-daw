@@ -8,13 +8,13 @@ namespace CotizadorSeguros.DAL
 {
     public class DAL_Producto : BaseDAL
     {
-        private const string Cols = @"
+        private const string Columnas = @"
             Id, Nombre, TipoSeguro, PrimaBase, EdadMinima, EdadMaxima, AnioMinimoVehiculo, Descripcion,
             FechaCreacion, FechaModificacion, CreadoPor, ModificadoPor, Activo";
 
         public List<Producto> Listar(bool incluirInactivos = false)
         {
-            var sql = "SELECT " + Cols + " FROM Producto "
+            var sql = "SELECT " + Columnas + " FROM Producto "
                     + (incluirInactivos ? "" : "WHERE Activo = 1 ") + "ORDER BY Nombre";
             var tabla = Leer(sql);
             var lista = new List<Producto>();
@@ -24,7 +24,7 @@ namespace CotizadorSeguros.DAL
 
         public Producto ObtenerPorId(int id)
         {
-            var sql = "SELECT " + Cols + " FROM Producto WHERE Id = @Id";
+            var sql = "SELECT " + Columnas + " FROM Producto WHERE Id = @Id";
             var tabla = Leer(sql, new[] { Parametro("@Id", id) });
             return tabla.Rows.Count == 0 ? null : Mapear(tabla.Rows[0]);
         }

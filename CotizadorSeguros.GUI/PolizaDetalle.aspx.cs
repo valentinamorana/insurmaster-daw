@@ -11,7 +11,9 @@ namespace CotizadorSeguros.GUI
 {
     public partial class PolizaDetalle : PaginaSegura
     {
-        protected override string[] PermisosRequeridos => new string[0];
+        // Ver el detalle requiere poder emitir o endosar (mismo criterio que Polizas.aspx).
+        // Las acciones de endoso ademas exigen ENDOSAR_POLIZA (ver PuedeEndosar()).
+        protected override string[] PermisosRequeridos => new[] { "EMITIR_POLIZA", "ENDOSAR_POLIZA" };
 
         private readonly BO_Poliza _bo = new BO_Poliza();
         private readonly BO_TipoCobertura _boTC = new BO_TipoCobertura();
@@ -79,6 +81,7 @@ namespace CotizadorSeguros.GUI
         {
             if (e.CommandName == "BajaVehiculo")
             {
+                if (!PuedeEndosar()) return;
                 int polizaVehiculoId = int.Parse(e.CommandArgument.ToString());
                 try
                 {
@@ -92,6 +95,7 @@ namespace CotizadorSeguros.GUI
 
         protected void BtnSuspender_Click(object sender, EventArgs e)
         {
+            if (!PuedeEndosar()) return;
             if (!Page.IsValid) return;
             try { _bo.Suspender(PolizaId, TxtMotivoSusp.Text); Mensaje("Poliza suspendida.", "alert-success"); CargarTodo(); }
             catch (Exception ex) { Mensaje(ex.Message, "alert-danger"); }
@@ -99,12 +103,14 @@ namespace CotizadorSeguros.GUI
 
         protected void BtnReactivar_Click(object sender, EventArgs e)
         {
+            if (!PuedeEndosar()) return;
             try { _bo.Reactivar(PolizaId); Mensaje("Poliza reactivada.", "alert-success"); CargarTodo(); }
             catch (Exception ex) { Mensaje(ex.Message, "alert-danger"); }
         }
 
         protected void BtnCancelar_Click(object sender, EventArgs e)
         {
+            if (!PuedeEndosar()) return;
             if (!Page.IsValid) return;
             try { _bo.Cancelar(PolizaId, TxtMotivoCanc.Text); Mensaje("Poliza cancelada.", "alert-success"); CargarTodo(); }
             catch (Exception ex) { Mensaje(ex.Message, "alert-danger"); }
@@ -112,6 +118,7 @@ namespace CotizadorSeguros.GUI
 
         protected void BtnRenovar_Click(object sender, EventArgs e)
         {
+            if (!PuedeEndosar()) return;
             if (!Page.IsValid) return;
             try
             {
@@ -125,6 +132,7 @@ namespace CotizadorSeguros.GUI
 
         protected void BtnCambiarCob_Click(object sender, EventArgs e)
         {
+            if (!PuedeEndosar()) return;
             if (!Page.IsValid) return;
             try
             {
@@ -138,6 +146,7 @@ namespace CotizadorSeguros.GUI
 
         protected void BtnAltaVeh_Click(object sender, EventArgs e)
         {
+            if (!PuedeEndosar()) return;
             if (!Page.IsValid) return;
             try
             {
@@ -161,6 +170,16 @@ namespace CotizadorSeguros.GUI
             Response.BinaryWrite(bytes);
             Response.Flush();
             Context.ApplicationInstance.CompleteRequest();
+        }
+
+        // Las operaciones de endoso exigen ENDOSAR_POLIZA, ademas del permiso de pagina.
+        // Sin esto, un usuario que solo puede EMITIR (o que llega por postback manipulado)
+        // podria suspender/cancelar/renovar/cambiar cobertura de cualquier poliza.
+        private bool PuedeEndosar()
+        {
+            if (UsuarioTienePermiso("ENDOSAR_POLIZA")) return true;
+            Mensaje("No tiene permiso para realizar endosos.", "alert-danger");
+            return false;
         }
 
         private void Mensaje(string texto, string css)

@@ -1,35 +1,72 @@
 using System;
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 
 namespace CotizadorSeguros.BO
 {
-    // Hash de password con SHA-256 + sal aleatoria de 16 bytes por usuario.
-    // Formato: "<sal-hex>:<hash-hex>" (32 + 1 + 64 = 97 chars, entra en NVARCHAR(200)).
+    // Hash de password con PBKDF2 (Rfc2898DeriveBytes / HMAC-SHA256, 100k iteraciones)
+    // + sal aleatoria de 16 bytes por usuario.
+    // Formato nuevo: "pbkdf2:<iteraciones>:<sal-hex>:<hash-hex>".
+    //
+    // SHA-256 de una sola pasada (formato legado "<sal-hex>:<hash-hex>") es demasiado
+    // rapido y vulnerable a fuerza bruta/diccionario en GPU. Verificar() sigue
+    // soportando el formato legado para no romper hashes ya almacenados; los nuevos
+    // (alta / cambio de password) usan PBKDF2.
     public static class Hashing
     {
         private const int BytesDeSal = 16;
+        private const int BytesDeHash = 32;
+        private const int Iteraciones = 100_000;
+        private const string PrefijoPbkdf2 = "pbkdf2";
 
         public static string Calcular(string password)
         {
             if (password == null) throw new ArgumentNullException(nameof(password));
             var sal = new byte[BytesDeSal];
             using (var rng = RandomNumberGenerator.Create()) rng.GetBytes(sal);
-            return AHex(sal) + ":" + AHex(CalcularSha256(sal, password));
+            var hash = Pbkdf2(password, sal, Iteraciones, BytesDeHash);
+            return string.Join(":",
+                PrefijoPbkdf2,
+                Iteraciones.ToString(CultureInfo.InvariantCulture),
+                AHexadecimal(sal),
+                AHexadecimal(hash));
         }
 
         public static bool Verificar(string password, string almacenado)
         {
             if (string.IsNullOrEmpty(almacenado) || password == null) return false;
             var partes = almacenado.Split(':');
-            if (partes.Length != 2) return false;
 
-            byte[] sal;
-            try { sal = DesdeHex(partes[0]); }
-            catch { return false; }
+            // Formato nuevo: pbkdf2:<iter>:<sal-hex>:<hash-hex>
+            if (partes.Length == 4 && partes[0] == PrefijoPbkdf2)
+            {
+                if (!int.TryParse(partes[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out var iter) || iter <= 0)
+                    return false;
+                byte[] sal, esperado;
+                try { sal = DesdeHex(partes[2]); esperado = DesdeHex(partes[3]); }
+                catch { return false; }
+                var actual = Pbkdf2(password, sal, iter, esperado.Length);
+                return IgualesEnTiempoConstante(actual, esperado);
+            }
 
-            var esperado = AHex(CalcularSha256(sal, password));
-            return IgualesEnTiempoConstante(esperado, partes[1]);
+            // Formato legado: <sal-hex>:<hash-hex> (SHA-256 de una pasada).
+            if (partes.Length == 2)
+            {
+                byte[] sal;
+                try { sal = DesdeHex(partes[0]); }
+                catch { return false; }
+                var esperado = AHexadecimal(CalcularSha256(sal, password));
+                return IgualesEnTiempoConstante(esperado, partes[1]);
+            }
+
+            return false;
+        }
+
+        private static byte[] Pbkdf2(string password, byte[] sal, int iteraciones, int bytes)
+        {
+            using (var derivador = new Rfc2898DeriveBytes(password, sal, iteraciones, HashAlgorithmName.SHA256))
+                return derivador.GetBytes(bytes);
         }
 
         private static byte[] CalcularSha256(byte[] sal, string password)
@@ -41,7 +78,7 @@ namespace CotizadorSeguros.BO
             using (var sha = SHA256.Create()) return sha.ComputeHash(buffer);
         }
 
-        private static string AHex(byte[] bytes)
+        private static string AHexadecimal(byte[] bytes)
         {
             var sb = new StringBuilder(bytes.Length * 2);
             foreach (var b in bytes) sb.Append(b.ToString("x2"));
@@ -57,7 +94,15 @@ namespace CotizadorSeguros.BO
             return bytes;
         }
 
-        // Comparacion tiempo-constante para evitar timing attacks en Verificar.
+        // Comparacion en tiempo constante para evitar timing attacks en Verificar.
+        private static bool IgualesEnTiempoConstante(byte[] a, byte[] b)
+        {
+            if (a.Length != b.Length) return false;
+            int diff = 0;
+            for (int i = 0; i < a.Length; i++) diff |= a[i] ^ b[i];
+            return diff == 0;
+        }
+
         private static bool IgualesEnTiempoConstante(string a, string b)
         {
             if (a.Length != b.Length) return false;

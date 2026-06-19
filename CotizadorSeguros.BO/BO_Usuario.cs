@@ -11,30 +11,30 @@ namespace CotizadorSeguros.BO
     {
         private readonly DAL_Usuario _dal = new DAL_Usuario();
 
-        public LoginResult Login(string nombreUsuario, string password)
+        public ResultadoAcceso IniciarSesion(string nombreUsuario, string password)
         {
             if (string.IsNullOrWhiteSpace(nombreUsuario) || string.IsNullOrWhiteSpace(password))
             {
                 BO_Bitacora.LogLoginFail(nombreUsuario ?? "(vacio)", "credenciales vacias");
-                return LoginResult.Fail("Usuario y contrasena requeridos");
+                return ResultadoAcceso.Fallido("Usuario y contrasena requeridos");
             }
 
             var u = _dal.ObtenerPorNombre(nombreUsuario);
             if (u == null)
             {
                 BO_Bitacora.LogLoginFail(nombreUsuario, "usuario no existe");
-                return LoginResult.Fail("Usuario o contrasena invalidos");
+                return ResultadoAcceso.Fallido("Usuario o contrasena invalidos");
             }
 
             if (!u.Activo)
             {
                 BO_Bitacora.LogLoginFail(nombreUsuario, "usuario inactivo");
-                return LoginResult.Fail("Usuario inactivo");
+                return ResultadoAcceso.Fallido("Usuario inactivo");
             }
             if (u.Bloqueado)
             {
                 BO_Bitacora.LogLoginFail(nombreUsuario, "usuario bloqueado");
-                return LoginResult.Fail("Usuario bloqueado por demasiados intentos");
+                return ResultadoAcceso.Fallido("Usuario bloqueado por demasiados intentos");
             }
 
             var diferencias = VerificadorIntegridad.Verificar();
@@ -43,31 +43,41 @@ namespace CotizadorSeguros.BO
                 BO_Bitacora.Log(TipoEventoBitacora.LoginFail, "Auth",
                     $"Login bloqueado por integridad comprometida ({diferencias.Count} dif). Usuario={u.NombreUsuario}",
                     SeveridadBitacora.Critical);
-                return LoginResult.Fail("Sistema en mantenimiento por inconsistencia de datos. Solo el webmaster puede acceder.");
+                return ResultadoAcceso.Fallido("El sistema no está disponible en este momento. Intentá más tarde.");
             }
 
             if (!Hashing.Verificar(password, u.PasswordHash))
             {
                 u.IntentosFallidos++;
-                if (u.IntentosFallidos >= 3) u.Bloqueado = true;
-                u.DVH = VerificadorIntegridad.CalcularDVH(u);
-                _dal.Actualizar(u);
-                VerificadorIntegridad.RecalcularDVVUsuario();
+                if (u.IntentosFallidos >= 3 && !u.Bloqueado)
+                {
+                    // El bloqueo SI integra el DVH: al activarlo recalculamos la integridad.
+                    u.Bloqueado = true;
+                    u.DVH = VerificadorIntegridad.CalcularDVH(u);
+                    _dal.Actualizar(u);
+                    VerificadorIntegridad.RecalcularDVVUsuario();
+                }
+                else
+                {
+                    // IntentosFallidos ya no integra el DVH: persistimos el contador
+                    // sin recalcular la integridad en cada intento fallido.
+                    _dal.Actualizar(u);
+                }
                 BO_Bitacora.LogLoginFail(nombreUsuario, "contrasena incorrecta (intento " + u.IntentosFallidos + ")");
-                return LoginResult.Fail("Usuario o contrasena invalidos");
+                return ResultadoAcceso.Fallido("Usuario o contrasena invalidos");
             }
 
+            // IntentosFallidos y UltimoAcceso no integran el DVH: no hace falta
+            // recalcular DVH/DVV en el login exitoso.
             u.IntentosFallidos = 0;
             u.UltimoAcceso = DateTime.Now;
-            u.DVH = VerificadorIntegridad.CalcularDVH(u);
             _dal.Actualizar(u);
-            VerificadorIntegridad.RecalcularDVVUsuario();
 
             BO_Bitacora.LogLoginOk(u.NombreUsuario, u.Id);
-            return LoginResult.Success(u);
+            return ResultadoAcceso.Exitoso(u);
         }
 
-        public void Logout()
+        public void CerrarSesion()
         {
             var idUsuario = Auditoria.UsuarioActual();
             var nombre = HttpContext.Current?.Session?["NombreUsuario"] as string;

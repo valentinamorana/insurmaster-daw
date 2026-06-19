@@ -6,17 +6,17 @@ using CotizadorSeguros.Entity;
 
 namespace CotizadorSeguros.BO
 {
-    public static class SeedData
+    public static class DatosSemilla
     {
         public static void Inicializar()
         {
-            SeedAuth();
-            SeedCatalogo();
-            SeedTransacciones();
+            SembrarAutenticacion();
+            SembrarCatalogo();
+            SembrarTransacciones();
         }
 
         // -------- Auth: permisos + familias + admin --------
-        private static void SeedAuth()
+        private static void SembrarAutenticacion()
         {
             var dalUsuario = new DAL_Usuario();
             if (dalUsuario.Listar(incluirInactivos: true).Any()) return;
@@ -81,16 +81,16 @@ namespace CotizadorSeguros.BO
                 dalPermiso.AgregarHijoAFamilia(webmaster.Id, p.Id);
             }
 
-            SeedUsuario(dalUsuario, "webmaster",  "webmaster@cotizador.com",  "DemoWebmaster#26",  webmaster.Id);
-            SeedUsuario(dalUsuario, "admin",      "admin@cotizador.com",      "DemoAdmin#26",      admin.Id);
-            SeedUsuario(dalUsuario, "supervisor", "supervisor@cotizador.com", "DemoSupervisor#26", supervisor.Id);
-            SeedUsuario(dalUsuario, "operador",   "operador@cotizador.com",   "DemoOperador#26",   operador.Id);
-            SeedUsuario(dalUsuario, "operador2",  "operador2@cotizador.com",  "DemoOperador#26",   operador.Id);
+            SembrarUsuario(dalUsuario, "webmaster",  "webmaster@cotizador.com",  "DemoWebmaster#26",  webmaster.Id);
+            SembrarUsuario(dalUsuario, "admin",      "admin@cotizador.com",      "DemoAdmin#26",      admin.Id);
+            SembrarUsuario(dalUsuario, "supervisor", "supervisor@cotizador.com", "DemoSupervisor#26", supervisor.Id);
+            SembrarUsuario(dalUsuario, "operador",   "operador@cotizador.com",   "DemoOperador#26",   operador.Id);
+            SembrarUsuario(dalUsuario, "operador2",  "operador2@cotizador.com",  "DemoOperador#26",   operador.Id);
 
             VerificadorIntegridad.RecalcularDVVUsuario();
         }
 
-        private static void SeedUsuario(DAL_Usuario dalUsuario,
+        private static void SembrarUsuario(DAL_Usuario dalUsuario,
                                         string nombreUsuario, string email,
                                         string password, int familiaId)
         {
@@ -113,7 +113,7 @@ namespace CotizadorSeguros.BO
         // -------- Datos transaccionales (clientes, vehiculos, cotizaciones, polizas) --------
         // Solo se siembra si no existe ningun cliente — guard idempotente.
         // Usa los BO normales para que DVH/DVV se calculen correctamente.
-        private static void SeedTransacciones()
+        private static void SembrarTransacciones()
         {
             var dalCliente = new DAL_Cliente();
             if (dalCliente.Listar(incluirInactivos: true).Any()) return;
@@ -202,38 +202,31 @@ namespace CotizadorSeguros.BO
             var cobTercerosPlata = new DAL_TipoCobertura().Listar().First(c => c.Nombre == "Terceros Completos Plata");
             var cobTodoRiesgoPlata = new DAL_TipoCobertura().Listar().First(c => c.Nombre == "Todo Riesgo Plata");
 
-            // Cot 1: Juan, Corolla solo, RC, 12 meses
-            var cot1 = boCotizacion.Cotizar(c1.Id, new List<int> { v1.Id },
-                prodAuto.Id, cobRc.Id, 12);
+            // Cotizaciones que quedan activas (no se emiten): Juan/Corolla RC 12m y
+            // Carlos/Moto RC 6m. No guardamos la referencia porque no se convierten.
+            boCotizacion.Cotizar(c1.Id, new List<int> { v1.Id }, prodAuto.Id, cobRc.Id, 12);
+            boCotizacion.Cotizar(c3.Id, new List<int> { v5.Id }, prodMoto.Id, cobRc.Id, 6);
 
-            // Cot 2: Juan, flota (Corolla + EcoSport), Terceros Plata, 12 meses
+            // Cotizaciones que se emiten como polizas, para tener historial:
             var cotFlota = boCotizacion.Cotizar(c1.Id, new List<int> { v1.Id, v2.Id },
-                prodAuto.Id, cobTercerosPlata.Id, 12);
-
-            // Cot 3: Carlos, Moto, RC, 6 meses
-            var cot3 = boCotizacion.Cotizar(c3.Id, new List<int> { v5.Id },
-                prodMoto.Id, cobRc.Id, 6);
-
-            // Cot 4: Maria, Gol, Todo Riesgo Plata, 12 meses
+                prodAuto.Id, cobTercerosPlata.Id, 12);          // Juan, flota (Corolla + EcoSport)
             var cot4 = boCotizacion.Cotizar(c2.Id, new List<int> { v3.Id },
-                prodAuto.Id, cobTodoRiesgoPlata.Id, 12);
+                prodAuto.Id, cobTodoRiesgoPlata.Id, 12);        // Maria, Gol, Todo Riesgo Plata
 
-            // -------- Polizas (emitimos 2 para tener historial) --------
             boPoliza.Emitir(cotFlota.Id, "CONTADO");
             boPoliza.Emitir(cot4.Id, "MENSUAL");
-            // cot1 y cot3 quedan como cotizaciones activas no convertidas.
         }
 
         // -------- Catalogo: productos, coberturas, factores, descuentos --------
-        private static void SeedCatalogo()
+        private static void SembrarCatalogo()
         {
-            SeedProductos();
-            SeedCoberturas();
-            SeedFactoresRiesgo();
-            SeedDescuentos();
+            SembrarProductos();
+            SembrarCoberturas();
+            SembrarFactoresRiesgo();
+            SembrarDescuentos();
         }
 
-        private static void SeedProductos()
+        private static void SembrarProductos()
         {
             var dal = new DAL_Producto();
             if (dal.Listar().Any()) return;
@@ -273,7 +266,7 @@ namespace CotizadorSeguros.BO
             }
         }
 
-        private static void SeedCoberturas()
+        private static void SembrarCoberturas()
         {
             var dal = new DAL_TipoCobertura();
             if (dal.Listar().Any()) return;
@@ -343,7 +336,7 @@ namespace CotizadorSeguros.BO
             }
         }
 
-        private static void SeedFactoresRiesgo()
+        private static void SembrarFactoresRiesgo()
         {
             var dal = new DAL_FactorRiesgo();
             if (dal.Listar().Any()) return;
@@ -400,7 +393,7 @@ namespace CotizadorSeguros.BO
             }
         }
 
-        private static void SeedDescuentos()
+        private static void SembrarDescuentos()
         {
             var dal = new DAL_Descuento();
             if (dal.Listar().Any()) return;

@@ -171,6 +171,43 @@ namespace CotizadorSeguros.DAL
                 new[] { Parametro("@Id", polizaVehiculoId) });
         }
 
+        // Re-alta de un vehiculo que ya estuvo en la flota: reactiva la fila historica
+        // (en vez de insertar una nueva, que chocaria contra UQ_PolizaVehiculo) y le fija
+        // la prima del nuevo endoso.
+        public void ReactivarVehiculo(int polizaVehiculoId, decimal primaVehiculo)
+        {
+            Escribir(@"UPDATE PolizaVehiculo SET FechaBaja = NULL, MotivoBaja = NULL, PrimaVehiculo = @Prima WHERE Id = @Id",
+                new[]
+                {
+                    Parametro("@Prima", primaVehiculo),
+                    Parametro("@Id", polizaVehiculoId)
+                });
+        }
+
+        // Numero de una poliza con cobertura vigente (Vigente/Renovada), distinta de la excluida,
+        // donde el vehiculo ya esta activo (sin baja). NULL si no esta asegurado en ninguna otra.
+        // Sirve para impedir doble cobertura del mismo vehiculo.
+        public string PolizaVigenteConVehiculo(int vehiculoId, int excluirPolizaId = 0)
+        {
+            var sql = @"
+                SELECT TOP 1 p.NumeroPoliza
+                FROM PolizaVehiculo pv
+                INNER JOIN Poliza p ON p.Id = pv.PolizaId
+                WHERE pv.VehiculoId = @V
+                  AND pv.FechaBaja IS NULL
+                  AND p.Activo = 1
+                  AND p.Estado IN (@Vig, @Ren)
+                  AND p.Id <> @Excl";
+            var tabla = Leer(sql, new[]
+            {
+                Parametro("@V", vehiculoId),
+                Parametro("@Vig", (int)EstadoPoliza.Vigente),
+                Parametro("@Ren", (int)EstadoPoliza.Renovada),
+                Parametro("@Excl", excluirPolizaId)
+            });
+            return tabla.Rows.Count == 0 ? null : tabla.Rows[0]["NumeroPoliza"].ToString();
+        }
+
         private void CargarRelaciones(Poliza p)
         {
             p.Cliente = new DAL_Cliente().ObtenerPorId(p.ClienteId);
@@ -202,14 +239,14 @@ namespace CotizadorSeguros.DAL
                     FechaBaja = r["FechaBaja"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(r["FechaBaja"]),
                     MotivoBaja = r["MotivoBaja"] == DBNull.Value ? null : r["MotivoBaja"].ToString(),
                 };
-                var vehRow = ToVehiculoRow(r);
+                var vehRow = AFilaVehiculo(r);
                 pv.Vehiculo = DAL_Vehiculo.Mapear(vehRow);
                 lista.Add(pv);
             }
             return lista;
         }
 
-        private static DataRow ToVehiculoRow(DataRow joined)
+        private static DataRow AFilaVehiculo(DataRow joined)
         {
             var t = new DataTable();
             t.Columns.Add("Id"); t.Columns.Add("ClienteId"); t.Columns.Add("Patente");

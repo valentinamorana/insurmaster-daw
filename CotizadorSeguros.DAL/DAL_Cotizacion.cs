@@ -232,7 +232,7 @@ namespace CotizadorSeguros.DAL
                     FactorVehiculoTotal = Convert.ToDecimal(r["FactorVehiculoTotal"])
                 };
                 // Mapear vehiculo desde columnas v.*
-                var vehRow = ToVehiculoRow(r);
+                var vehRow = AFilaVehiculo(r);
                 cv.Vehiculo = DAL_Vehiculo.Mapear(vehRow);
                 lista.Add(cv);
             }
@@ -283,7 +283,7 @@ namespace CotizadorSeguros.DAL
             };
         }
 
-        private static DataRow ToVehiculoRow(DataRow joined)
+        private static DataRow AFilaVehiculo(DataRow joined)
         {
             var t = new DataTable();
             t.Columns.Add("Id"); t.Columns.Add("ClienteId"); t.Columns.Add("Patente");

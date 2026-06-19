@@ -1,0 +1,104 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Web.UI.WebControls;
+using CotizadorSeguros.BO;
+using CotizadorSeguros.Entity;
+
+namespace CotizadorSeguros.GUI
+{
+    // Pantalla de mantenimiento que se muestra cuando la integridad esta comprometida.
+    // No usa Site.Master a proposito: sin menu ni navegacion. Lo unico accionable (y solo
+    // para el webmaster) es restaurar un backup o recalcular el baseline. Cualquier otra
+    // pagina queda bloqueada por el chokepoint de Global.asax mientras Comprometido sea true.
+    public partial class Mantenimiento : System.Web.UI.Page
+    {
+        private readonly BO_Backup _boBackup = new BO_Backup();
+        private readonly BO_Restore _boRestore = new BO_Restore();
+
+        protected void Page_Load(object sender, EventArgs e)
+        {
+            if (Session["IdUsuario"] == null)
+            {
+                Redirigir("Login.aspx");
+                return;
+            }
+
+            // Si la integridad ya quedo sana, no hay nada que mantener: al dashboard.
+            VerificadorIntegridad.Verificar();
+            if (!VerificadorIntegridad.Comprometido)
+            {
+                Redirigir("Default.aspx");
+                return;
+            }
+
+            PanelWebmaster.Visible = EsWebmaster();
+            if (!IsPostBack && PanelWebmaster.Visible) CargarBackups();
+        }
+
+        protected void BtnRecalcular_Click(object sender, EventArgs e)
+        {
+            if (!EsWebmaster()) return;
+            VerificadorIntegridad.RecalcularTodo();
+            BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Integridad",
+                "Webmaster restablecio el baseline de DVH/DVV desde mantenimiento.",
+                SeveridadBitacora.Warning);
+            VolverSiSano("Se recalculo el baseline pero aun hay inconsistencias.");
+        }
+
+        protected void GridBackups_RowCommand(object sender, GridViewCommandEventArgs e)
+        {
+            if (e.CommandName != "Restaurar" || !EsWebmaster()) return;
+            var path = Convert.ToString(e.CommandArgument);
+            try
+            {
+                _boRestore.RestaurarFull(path);
+                VolverSiSano("Restore ejecutado pero aun hay inconsistencias.");
+            }
+            catch (Exception ex)
+            {
+                Mensaje("Error en restore: " + ex.Message, "alert-danger");
+                CargarBackups();
+            }
+        }
+
+        // Re-verifica: si quedo sano vuelve al dashboard, si no informa y se queda.
+        private void VolverSiSano(string mensajeSiSigueRoto)
+        {
+            VerificadorIntegridad.Verificar();
+            if (!VerificadorIntegridad.Comprometido)
+            {
+                Redirigir("Default.aspx");
+                return;
+            }
+            Mensaje(mensajeSiSigueRoto, "alert-warning");
+            CargarBackups();
+        }
+
+        private void CargarBackups()
+        {
+            try { GridBackups.DataSource = _boBackup.Listar(); GridBackups.DataBind(); }
+            catch (Exception ex) { Mensaje("No se pudieron listar los backups: " + ex.Message, "alert-warning"); }
+        }
+
+        private bool EsWebmaster()
+        {
+            var permisos = Session["Permisos"] as List<Componente>;
+            return permisos != null && permisos.Any(p => p.TienePermiso("WEBMASTER"));
+        }
+
+        private void Redirigir(string pagina)
+        {
+            Response.Redirect(pagina, false);
+            Context.ApplicationInstance.CompleteRequest();
+        }
+
+        private void Mensaje(string texto, string css)
+        {
+            PanelMensaje.Visible = true;
+            PanelMensaje.CssClass = "alert " + css;
+            PanelMensaje.Controls.Clear();
+            PanelMensaje.Controls.Add(new System.Web.UI.LiteralControl(System.Web.HttpUtility.HtmlEncode(texto)));
+        }
+    }
+}

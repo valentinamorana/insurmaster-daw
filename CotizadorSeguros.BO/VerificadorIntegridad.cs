@@ -29,6 +29,10 @@ namespace CotizadorSeguros.BO
 
         public static IReadOnlyList<string> UltimasDiferencias { get; private set; } = new List<string>();
 
+        // El sistema esta comprometido si la ultima verificacion encontro inconsistencias.
+        // Lo consume el lockdown de mantenimiento (Global.asax / Mantenimiento.aspx).
+        public static bool Comprometido => UltimasDiferencias.Count > 0;
+
         public static string CalcularDVH(params object[] campos)
         {
             var sb = new StringBuilder();
@@ -60,9 +64,13 @@ namespace CotizadorSeguros.BO
         }
 
         // ---- DVH por entidad ----
+        // IntentosFallidos y UltimoAcceso quedan FUERA del DVH: son contadores/marcas
+        // volatiles que cambian en cada (intento de) login. Incluirlos obligaba a
+        // recalcular DVH + DVV de toda la tabla en cada login, generando carrera y
+        // bloqueos. Bloqueado si entra (cambia rara vez y es relevante a seguridad).
         public static string CalcularDVH(Usuario u) => CalcularDVH(
             u.Id, u.NombreUsuario, u.Email, u.PasswordHash,
-            u.Bloqueado, u.IntentosFallidos, u.Activo);
+            u.Bloqueado, u.Activo);
 
         public static string CalcularDVH(Cliente c) => CalcularDVH(
             c.Id, c.Dni, c.Nombre, c.Apellido,
@@ -173,7 +181,6 @@ namespace CotizadorSeguros.BO
                 calcularDVH:     usuario => CalcularDVH(usuario),
                 leerDVHGuardado: usuario => usuario.DVH,
                 describirFila:   usuario => $"#{usuario.Id} {usuario.NombreUsuario}",
-                guardarDVH:      (id, dvh) => _dalUsuario.ActualizarDVH(id, dvh),
                 leerId:          usuario => usuario.Id);
         }
 
@@ -186,7 +193,6 @@ namespace CotizadorSeguros.BO
                 calcularDVH:     cliente => CalcularDVH(cliente),
                 leerDVHGuardado: cliente => cliente.DVH,
                 describirFila:   cliente => $"#{cliente.Id} {cliente.Dni}",
-                guardarDVH:      (id, dvh) => _dalCliente.ActualizarDVH(id, dvh),
                 leerId:          cliente => cliente.Id);
         }
 
@@ -199,7 +205,6 @@ namespace CotizadorSeguros.BO
                 calcularDVH:     poliza => CalcularDVH(poliza),
                 leerDVHGuardado: poliza => poliza.DVH,
                 describirFila:   poliza => $"#{poliza.Id} {poliza.NumeroPoliza}",
-                guardarDVH:      (id, dvh) => _dalPoliza.ActualizarDVH(id, dvh),
                 leerId:          poliza => poliza.Id);
         }
 
@@ -212,7 +217,6 @@ namespace CotizadorSeguros.BO
                 calcularDVH:     version => CalcularDVH(version),
                 leerDVHGuardado: version => version.DVH,
                 describirFila:   version => $"#{version.Id} poliza {version.PolizaId} rev {version.NumeroRevision}",
-                guardarDVH:      (id, dvh) => _dalPolizaVersion.ActualizarDVH(id, dvh),
                 leerId:          version => version.Id);
         }
 
@@ -225,7 +229,6 @@ namespace CotizadorSeguros.BO
                 calcularDVH:     cotizacion => CalcularDVH(cotizacion),
                 leerDVHGuardado: cotizacion => cotizacion.DVH,
                 describirFila:   cotizacion => $"#{cotizacion.Id} {cotizacion.NumeroCotizacion}",
-                guardarDVH:      (id, dvh) => _dalCotizacion.ActualizarDVH(id, dvh),
                 leerId:          cotizacion => cotizacion.Id);
         }
 
@@ -238,12 +241,16 @@ namespace CotizadorSeguros.BO
                 calcularDVH:     vehiculo => CalcularDVH(vehiculo),
                 leerDVHGuardado: vehiculo => vehiculo.DVH,
                 describirFila:   vehiculo => $"#{vehiculo.Id} {vehiculo.Patente}",
-                guardarDVH:      (id, dvh) => _dalVehiculo.ActualizarDVH(id, dvh),
                 leerId:          vehiculo => vehiculo.Id);
         }
 
-        // Verificacion generica: itera filas, compara DVH stored vs calculado,
-        // siembra baseline si null, luego compara DVV agregado.
+        // Verificacion generica de SOLO LECTURA: itera filas, compara DVH stored vs
+        // calculado y luego el DVV agregado. NO escribe: el sembrado de baseline es
+        // responsabilidad exclusiva de RecalcularTodo() (que invoca el webmaster).
+        // Antes esta funcion re-sembraba el DVH ante un DVH null y sobrescribia el
+        // DVV — eso permitia enmascarar una manipulacion poniendo el DVH en NULL, y
+        // se ejecutaba incluso desde el login anonimo. Ahora un DVH faltante o
+        // distinto es una inconsistencia a reportar, no algo a auto-reparar.
         // Es generica en T (el tipo de entidad) para no castear: cada Verificar*
         // le pasa las funciones que saben leer/calcular los datos de SU entidad.
         private static void VerificarTabla<T>(
@@ -253,7 +260,6 @@ namespace CotizadorSeguros.BO
             Func<T, string> calcularDVH,
             Func<T, string> leerDVHGuardado,
             Func<T, string> describirFila,
-            Action<int, string> guardarDVH,
             Func<T, int> leerId)
         {
             // Forzar orden por Id — coincide con DAL.ListarDVH() que tambien
@@ -263,7 +269,6 @@ namespace CotizadorSeguros.BO
             // del agregado stored, dando DVV mismatch falso positivo.
             filas = filas.OrderBy(leerId).ToList();
 
-            bool sembroBaseline = false;
             var dvhsActuales = new List<string>();
 
             foreach (var fila in filas)
@@ -271,27 +276,30 @@ namespace CotizadorSeguros.BO
                 var dvhActual = calcularDVH(fila);
                 var dvhStored = leerDVHGuardado(fila);
                 if (string.IsNullOrEmpty(dvhStored))
-                {
-                    guardarDVH(leerId(fila), dvhActual);
-                    sembroBaseline = true;
-                }
+                    diffs.Add($"DVH {tabla} {describirFila(fila)}: falta DVH almacenado");
                 else if (dvhStored != dvhActual)
-                {
                     diffs.Add($"DVH {tabla} {describirFila(fila)}: stored={dvhStored} actual={dvhActual}");
-                }
                 dvhsActuales.Add(dvhActual);
             }
 
-            var dvvActual = CalcularDVV(dvhsActuales);
             var dvvStored = _dalDV.ObtenerDVV(tabla);
-            if (string.IsNullOrEmpty(dvvStored) || sembroBaseline)
+            if (string.IsNullOrEmpty(dvvStored))
             {
-                _dalDV.GuardarDVV(tabla, dvvActual);
+                // Distinguir dos casos de DVV ausente:
+                //  - Primer arranque, antes del baseline: ninguna fila tiene DVH todavia.
+                //    No es inconsistencia (se inicializa via RecalcularTodo).
+                //  - Ya habia baseline (hay filas con DVH sembrado) pero el registro DVV
+                //    desaparecio: alguien borro la fila de DigitoVerificador para evadir
+                //    la deteccion. Eso SI es manipulacion y hay que reportarlo.
+                var habiaBaseline = filas.Any(f => !string.IsNullOrEmpty(leerDVHGuardado(f)));
+                if (habiaBaseline)
+                    diffs.Add($"DVV {tabla} (agregado): falta el registro (posible manipulacion)");
+                return;
             }
-            else if (dvvStored != dvvActual)
-            {
+
+            var dvvActual = CalcularDVV(dvhsActuales);
+            if (dvvStored != dvvActual)
                 diffs.Add($"DVV {tabla} (agregado): stored={dvvStored} actual={dvvActual}");
-            }
         }
     }
 }

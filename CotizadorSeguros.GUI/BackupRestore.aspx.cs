@@ -39,7 +39,7 @@ namespace CotizadorSeguros.GUI
             }
         }
 
-        protected void BtnRefresh_Click(object sender, EventArgs e) => Cargar();
+        protected void BtnActualizar_Click(object sender, EventArgs e) => Cargar();
 
         protected void GridBackups_RowCommand(object sender, GridViewCommandEventArgs e)
         {

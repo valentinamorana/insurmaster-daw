@@ -4,13 +4,13 @@ namespace CotizadorSeguros.Entity
 {
     public class BackupInfo
     {
-        public string Path { get; set; }
+        public string Ruta { get; set; }
         public DateTime FechaBackup { get; set; }
         public decimal Tamanio { get; set; }   // bytes
         public string Tipo { get; set; }       // D / I / L
         public string UsuarioSql { get; set; }
 
-        public string TipoLabel
+        public string EtiquetaTipo
         {
             get
             {
@@ -21,9 +21,9 @@ namespace CotizadorSeguros.Entity
             }
         }
 
-        public string TamanioFormat =>
+        public string TamanioFormateado =>
             ((double)Tamanio / 1024 / 1024).ToString("N1") + " MB";
 
-        public bool EsFull => Tipo == "D";
+        public bool EsCompleto => Tipo == "D";
     }
 }

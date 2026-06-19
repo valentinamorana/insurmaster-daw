@@ -8,7 +8,7 @@ namespace CotizadorSeguros.DAL
 {
     public class DAL_Usuario : BaseDAL
     {
-        private const string Cols = @"
+        private const string Columnas = @"
             Id, NombreUsuario, Email, PasswordHash, Bloqueado, IntentosFallidos, UltimoAcceso,
             FechaCreacion, FechaModificacion, CreadoPor, ModificadoPor, Activo, DVH";
 
@@ -16,7 +16,7 @@ namespace CotizadorSeguros.DAL
 
         public Usuario ObtenerPorNombre(string nombreUsuario)
         {
-            var sql = "SELECT " + Cols + " FROM Usuario WHERE NombreUsuario = @N";
+            var sql = "SELECT " + Columnas + " FROM Usuario WHERE NombreUsuario = @N";
             var tabla = Leer(sql, new[] { Parametro("@N", nombreUsuario) });
             if (tabla.Rows.Count == 0) return null;
             var u = Mapear(tabla.Rows[0]);
@@ -26,7 +26,7 @@ namespace CotizadorSeguros.DAL
 
         public Usuario ObtenerPorId(int id)
         {
-            var sql = "SELECT " + Cols + " FROM Usuario WHERE Id = @Id";
+            var sql = "SELECT " + Columnas + " FROM Usuario WHERE Id = @Id";
             var tabla = Leer(sql, new[] { Parametro("@Id", id) });
             if (tabla.Rows.Count == 0) return null;
             var u = Mapear(tabla.Rows[0]);
@@ -36,7 +36,7 @@ namespace CotizadorSeguros.DAL
 
         public List<Usuario> Listar(bool incluirInactivos = false)
         {
-            var sql = "SELECT " + Cols + " FROM Usuario "
+            var sql = "SELECT " + Columnas + " FROM Usuario "
                     + (incluirInactivos ? "" : "WHERE Activo = 1 ") + "ORDER BY NombreUsuario";
             var tabla = Leer(sql);
             var lista = new List<Usuario>();

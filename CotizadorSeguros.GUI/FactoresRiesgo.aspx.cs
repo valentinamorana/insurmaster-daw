@@ -142,7 +142,7 @@ namespace CotizadorSeguros.GUI
             {
                 var factores = _bo.ListarPorTipo(TipoFactor.Zona);
                 var conteos = _boCliente.ConteoPorZona();
-                ZonasJson = MapaZonas.ConstruirPayload(factores, conteos);
+                ZonasJson = MapaZonas.ConstruirCarga(factores, conteos);
             }
         }
 

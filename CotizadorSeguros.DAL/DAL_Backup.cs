@@ -8,7 +8,7 @@ namespace CotizadorSeguros.DAL
     public class DAL_Backup : BaseDAL
     {
         // BACKUP DATABASE no acepta variable en TO DISK; QUOTENAME escapa el path.
-        public void EjecutarBackupFull(string path, string database = "CotizadorSeguros")
+        public void EjecutarBackupFull(string ruta, string baseDatos = "CotizadorSeguros")
         {
             var sql = @"
                 DECLARE @sqlDyn NVARCHAR(2000) =
@@ -18,12 +18,12 @@ namespace CotizadorSeguros.DAL
                 EXEC sp_executesql @sqlDyn;";
             Escribir(sql, new[]
             {
-                Parametro("@Path", path),
-                Parametro("@Db", database)
+                Parametro("@Path", ruta),
+                Parametro("@Db", baseDatos)
             });
         }
 
-        public List<BackupInfo> Listar(string database = "CotizadorSeguros")
+        public List<BackupInfo> Listar(string baseDatos = "CotizadorSeguros")
         {
             var sql = @"
                 SELECT TOP 50
@@ -37,13 +37,13 @@ namespace CotizadorSeguros.DAL
                     ON bs.media_set_id = bmf.media_set_id
                 WHERE bs.database_name = @Db
                 ORDER BY bs.backup_finish_date DESC";
-            var tabla = Leer(sql, new[] { Parametro("@Db", database) });
+            var tabla = Leer(sql, new[] { Parametro("@Db", baseDatos) });
             var lista = new List<BackupInfo>();
             foreach (DataRow r in tabla.Rows)
             {
                 lista.Add(new BackupInfo
                 {
-                    Path = r["Path"].ToString(),
+                    Ruta = r["Path"].ToString(),
                     FechaBackup = Convert.ToDateTime(r["Fecha"]),
                     Tamanio = r["Tamanio"] == DBNull.Value ? 0m : Convert.ToDecimal(r["Tamanio"]),
                     Tipo = r["Tipo"].ToString(),

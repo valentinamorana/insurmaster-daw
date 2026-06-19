@@ -9,19 +9,22 @@
       O via SqlClient apuntando a 'master'. El script se encarga de dropear
       y recrear CotizadorSeguros desde cero.
 
-      Catalogos (productos, coberturas, factores, descuentos) y los usuarios
-      iniciales los crea SeedData.Inicializar() desde la app (necesita BCrypt
-      para hashear passwords).
+      Catalogos (productos, coberturas, factores, descuentos), usuarios
+      iniciales y datos transaccionales de ejemplo los crea
+      DatosSemilla.Inicializar() desde la app al arrancar (hashea passwords con
+      PBKDF2 y cifra los datos de Cliente con AES, por eso es codigo y no SQL).
 
   Incluye:
-      - 16 tablas operativas (Usuario, Componente, FamiliaHijo,
-        UsuarioComponente, Producto, TipoCobertura, FactorRiesgo, Descuento,
-        Cliente, Vehiculo, Cotizacion, CotizacionVehiculo, CotizacionDescuento,
-        FactorRiesgoCliente, Poliza, PolizaVehiculo, EndosoPoliza).
+      - Tablas operativas: Usuario, Componente, FamiliaHijo, UsuarioComponente,
+        Producto, TipoCobertura, FactorRiesgo, Descuento, Cliente, Vehiculo,
+        Cotizacion, CotizacionVehiculo, CotizacionDescuento, FactorRiesgoCliente,
+        Poliza, PolizaVehiculo, EndosoPoliza, PolizaVersion.
       - Tabla EventoBitacora (auditoria de eventos del sistema).
       - Tabla DigitoVerificador (DVV agregado por tabla protegida).
-      - Columna DVH NVARCHAR(64) en Usuario, Cliente, Vehiculo, Cotizacion,
-        Poliza (Digito Verificador Horizontal SHA-256 por fila).
+      - Columna DVH en Usuario, Cliente, Vehiculo, Cotizacion, Poliza y
+        PolizaVersion (Digito Verificador Horizontal SHA-256 por fila).
+      - Datos sensibles de Cliente cifrados con AES (columnas anchas para el
+        texto cifrado en base64).
       - Indices, vistas y CHECK constraints.
 ================================================================================
 */
@@ -200,14 +203,16 @@ CREATE TABLE Descuento (
 
 CREATE TABLE Cliente (
     Id                          INT             IDENTITY(1,1) NOT NULL,
-    Dni                         NVARCHAR(20)    NOT NULL,
-    Nombre                      NVARCHAR(100)   NOT NULL,
-    Apellido                    NVARCHAR(100)   NOT NULL,
+    -- Datos sensibles cifrados con AES (CifradoAes en DAL). Los anchos contemplan el
+    -- texto cifrado en base64, mas largo que el plano. Dni/CodigoPostal: determinista.
+    Dni                         NVARCHAR(200)   NOT NULL,
+    Nombre                      NVARCHAR(512)   NOT NULL,
+    Apellido                    NVARCHAR(512)   NOT NULL,
     FechaNacimiento             DATE            NOT NULL,
-    Email                       NVARCHAR(150)   NULL,
-    Telefono                    NVARCHAR(50)    NULL,
-    Direccion                   NVARCHAR(200)   NULL,
-    CodigoPostal                NVARCHAR(10)    NULL,
+    Email                       NVARCHAR(512)   NULL,
+    Telefono                    NVARCHAR(256)   NULL,
+    Direccion                   NVARCHAR(MAX)   NULL,
+    CodigoPostal                NVARCHAR(200)   NULL,
     AntecedentesNegativos       BIT             NOT NULL CONSTRAINT DF_Cliente_Antecedentes DEFAULT 0,
     CantidadSiniestros          INT             NOT NULL CONSTRAINT DF_Cliente_Siniestros DEFAULT 0,
     Validado                    BIT             NOT NULL CONSTRAINT DF_Cliente_Validado DEFAULT 1,
@@ -225,7 +230,8 @@ CREATE TABLE Cliente (
     CONSTRAINT CK_Cliente_Siniestros CHECK (CantidadSiniestros >= 0)
 );
 
-CREATE INDEX IX_Cliente_Apellido_Nombre ON Cliente(Apellido, Nombre) WHERE Activo = 1;
+-- Sin indice por (Apellido, Nombre): esas columnas estan cifradas, ordenar/filtrar por
+-- su valor cifrado no aporta y el tamanio del cifrado excederia el limite de clave.
 
 CREATE TABLE Vehiculo (
     Id                  INT             IDENTITY(1,1) NOT NULL,

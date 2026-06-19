@@ -15,10 +15,10 @@
             <form runat="server" id="FormReset" class="d-inline">
                 <a href="Bitacora.aspx?modulo=Integridad" class="btn btn-sm btn-outline-danger me-2">Bitacora</a>
                 <% if (UsuarioTienePermiso("WEBMASTER")) { %>
-                    <asp:Button ID="BtnResetBaseline" runat="server" Text="Aceptar cambios"
+                    <asp:Button ID="BtnRestablecer" runat="server" Text="Aceptar cambios"
                         CssClass="btn btn-sm btn-warning"
                         OnClientClick="return confirm('Aceptar los datos actuales como correctos?');"
-                        OnClick="BtnResetBaseline_Click" />
+                        OnClick="BtnRestablecer_Click" />
                 <% } %>
             </form>
         </div>

@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using CotizadorSeguros.DAL;
 using CotizadorSeguros.Entity;
 
@@ -33,16 +34,40 @@ namespace CotizadorSeguros.BO.Endosos
             if (veh == null || !veh.Activo) throw new ExcepcionEndoso("Vehiculo no encontrado o inactivo.");
             if (veh.ClienteId != p.ClienteId) throw new ExcepcionEndoso("El vehiculo no pertenece al cliente de la poliza.");
 
+            // Puede existir una fila previa (el vehiculo ya estuvo en la flota). El unique
+            // UQ_PolizaVehiculo (PolizaId, VehiculoId) abarca tambien las filas dadas de baja,
+            // asi que reinsertar choca: si la fila existe la reactivamos en vez de insertar.
+            var existente = p.Vehiculos?.FirstOrDefault(x => x.VehiculoId == _vehiculoId);
+            if (existente != null && !existente.FechaBaja.HasValue)
+                throw new ExcepcionEndoso("El vehiculo ya esta en la flota de la poliza.");
+
+            // Un vehiculo no puede tener cobertura vigente en dos polizas a la vez.
+            var otraPoliza = _dalPoliza.PolizaVigenteConVehiculo(_vehiculoId, p.Id);
+            if (otraPoliza != null)
+                throw new ExcepcionEndoso($"El vehiculo ya esta asegurado en la poliza {otraPoliza}.");
+
             _primaAnteriorPoliza = p.Prima;
 
-            var pv = new PolizaVehiculo
+            if (existente != null)
             {
-                PolizaId = p.Id,
-                VehiculoId = _vehiculoId,
-                PrimaVehiculo = _primaVehiculo
-            };
-            _dalPoliza.InsertarVehiculo(pv);
-            _polizaVehiculoIdCreado = pv.Id;
+                _dalPoliza.ReactivarVehiculo(existente.Id, _primaVehiculo);
+                existente.FechaBaja = null;
+                existente.MotivoBaja = null;
+                existente.PrimaVehiculo = _primaVehiculo;
+                _polizaVehiculoIdCreado = existente.Id;
+            }
+            else
+            {
+                var pv = new PolizaVehiculo
+                {
+                    PolizaId = p.Id,
+                    VehiculoId = _vehiculoId,
+                    PrimaVehiculo = _primaVehiculo
+                };
+                _dalPoliza.InsertarVehiculo(pv);
+                _polizaVehiculoIdCreado = pv.Id;
+                p.Vehiculos?.Add(pv);
+            }
 
             p.Prima = p.Prima + _primaVehiculo;
             Auditoria.AsignarModificacion(p);
@@ -55,7 +80,7 @@ namespace CotizadorSeguros.BO.Endosos
                 FechaEndoso = DateTime.Now,
                 EmitidoPor = Auditoria.UsuarioActual(),
                 DatosAnteriores = $"Prima={_primaAnteriorPoliza:F2}",
-                DatosNuevos = $"VehiculoId={_vehiculoId};PrimaAgregada={_primaVehiculo:F2};PrimaTotal={p.Prima:F2};PolizaVehiculoId={pv.Id}"
+                DatosNuevos = $"VehiculoId={_vehiculoId};PrimaAgregada={_primaVehiculo:F2};PrimaTotal={p.Prima:F2};PolizaVehiculoId={_polizaVehiculoIdCreado}"
             });
         }
 

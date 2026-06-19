@@ -120,7 +120,7 @@
     <Compile Include="BO_Poliza.cs" />
     <Compile Include="BO_Usuario.cs" />
     <Compile Include="BO_Permiso.cs" />
-    <Compile Include="SeedData.cs" />
+    <Compile Include="DatosSemilla.cs" />
     <Compile Include="Builders\ClienteBuilder.cs" />
     <Compile Include="Builders\VehiculoBuilder.cs" />
     <Compile Include="Builders\CotizacionBuilder.cs" />

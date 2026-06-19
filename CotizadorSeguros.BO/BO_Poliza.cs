@@ -30,34 +30,50 @@ namespace CotizadorSeguros.BO
             if (c.VigenteHasta < DateTime.Today) throw new ExcepcionNegocio("Cotizacion vencida");
 
             var poliza = PolizaFactory.CrearDesdeCotizacion(c, formaPago);
-            _dal.Alta(poliza);
-            poliza.DVH = VerificadorIntegridad.CalcularDVH(poliza);
-            _dal.ActualizarDVH(poliza.Id, poliza.DVH);
-            VerificadorIntegridad.RecalcularDVVPoliza();
 
-            var endosoEmision = new EndosoPoliza
+            // Un vehiculo no puede emitirse en una poliza si ya tiene cobertura vigente en otra.
+            foreach (var pv in poliza.Vehiculos)
             {
-                PolizaId = poliza.Id,
-                TipoEndoso = TipoEndoso.Activar,
-                FechaEndoso = DateTime.Now,
-                EmitidoPor = Auditoria.UsuarioActual(),
-                Motivo = "Emision",
-                DatosNuevos = $"NumeroPoliza={poliza.NumeroPoliza};Prima={poliza.Prima:F2}"
-            };
-            _dalEndoso.Alta(endosoEmision);
-
-            // Version inmutable rev 0 (emision). El head queda como estado actual.
-            GuardarVersion(poliza, TipoEndoso.Activar, endosoEmision.Id, "EMISION",
-                poliza.FechaInicio, primaAjuste: 0m, motivo: "Emision");
-
-            _dalCot.ActualizarEstado(cotizacionId, EstadoCotizacion.Convertida, Auditoria.UsuarioActual());
-            var cActualizada = _dalCot.ObtenerPorId(cotizacionId, incluirRelaciones: false);
-            if (cActualizada != null)
-            {
-                cActualizada.DVH = VerificadorIntegridad.CalcularDVH(cActualizada);
-                _dalCot.ActualizarDVH(cotizacionId, cActualizada.DVH);
+                var otraPoliza = _dal.PolizaVigenteConVehiculo(pv.VehiculoId);
+                if (otraPoliza != null)
+                    throw new ExcepcionNegocio($"El vehiculo ya esta asegurado en la poliza {otraPoliza}.");
             }
-            VerificadorIntegridad.RecalcularDVVCotizacion();
+
+            // Atomico: alta de poliza + endoso + version + conversion de la cotizacion
+            // (y sus DVH/DVV) van en una sola transaccion. Si algo falla, rollback total.
+            using (var uow = new UnidadDeTrabajo())
+            {
+                _dal.Alta(poliza);
+                poliza.DVH = VerificadorIntegridad.CalcularDVH(poliza);
+                _dal.ActualizarDVH(poliza.Id, poliza.DVH);
+                VerificadorIntegridad.RecalcularDVVPoliza();
+
+                var endosoEmision = new EndosoPoliza
+                {
+                    PolizaId = poliza.Id,
+                    TipoEndoso = TipoEndoso.Activar,
+                    FechaEndoso = DateTime.Now,
+                    EmitidoPor = Auditoria.UsuarioActual(),
+                    Motivo = "Emision",
+                    DatosNuevos = $"NumeroPoliza={poliza.NumeroPoliza};Prima={poliza.Prima:F2}"
+                };
+                _dalEndoso.Alta(endosoEmision);
+
+                // Version inmutable rev 0 (emision). El head queda como estado actual.
+                GuardarVersion(poliza, TipoEndoso.Activar, endosoEmision.Id, "EMISION",
+                    poliza.FechaInicio, primaAjuste: 0m, motivo: "Emision");
+
+                _dalCot.ActualizarEstado(cotizacionId, EstadoCotizacion.Convertida, Auditoria.UsuarioActual());
+                var cActualizada = _dalCot.ObtenerPorId(cotizacionId, incluirRelaciones: false);
+                if (cActualizada != null)
+                {
+                    cActualizada.DVH = VerificadorIntegridad.CalcularDVH(cActualizada);
+                    _dalCot.ActualizarDVH(cotizacionId, cActualizada.DVH);
+                }
+                VerificadorIntegridad.RecalcularDVVCotizacion();
+
+                uow.Confirmar();
+            }
 
             BO_Bitacora.LogEmision(poliza.Id, poliza.NumeroPoliza, poliza.Prima);
             return poliza;
@@ -70,17 +86,24 @@ namespace CotizadorSeguros.BO
             var poliza = _dal.ObtenerPorId(polizaId);
             if (poliza == null) throw new ExcepcionNegocio("Poliza no existe");
             var primaAntes = poliza.Prima;
-            if (invoker != null) invoker.EjecutarComando(comando, poliza);
-            else comando.Ejecutar(poliza);
 
-            poliza.DVH = VerificadorIntegridad.CalcularDVH(poliza);
-            _dal.ActualizarDVH(polizaId, poliza.DVH);
-            VerificadorIntegridad.RecalcularDVVPoliza();
+            // Atomico: el cambio del comando + DVH/DVV + version inmutable van juntos.
+            using (var uow = new UnidadDeTrabajo())
+            {
+                if (invoker != null) invoker.EjecutarComando(comando, poliza);
+                else comando.Ejecutar(poliza);
 
-            // Nueva revision inmutable, con prima diferencial prorrateada por dias restantes.
-            var vigencia = DateTime.Today;
-            var ajuste = CalcularAjusteProrrateado(poliza, primaAntes, poliza.Prima, vigencia);
-            GuardarVersion(poliza, comando.TipoEndoso, comando.EndosoId, null, vigencia, ajuste, comando.Descripcion);
+                poliza.DVH = VerificadorIntegridad.CalcularDVH(poliza);
+                _dal.ActualizarDVH(polizaId, poliza.DVH);
+                VerificadorIntegridad.RecalcularDVVPoliza();
+
+                // Nueva revision inmutable, con prima diferencial prorrateada por dias restantes.
+                var vigencia = DateTime.Today;
+                var ajuste = CalcularAjusteProrrateado(poliza, primaAntes, poliza.Prima, vigencia);
+                GuardarVersion(poliza, comando.TipoEndoso, comando.EndosoId, null, vigencia, ajuste, comando.Descripcion);
+
+                uow.Confirmar();
+            }
 
             BO_Bitacora.LogEndoso(comando.GetType().Name, polizaId,
                 $"poliza={poliza.NumeroPoliza ?? polizaId.ToString()} estado={poliza.Estado}");
@@ -92,18 +115,25 @@ namespace CotizadorSeguros.BO
             var poliza = _dal.ObtenerPorId(polizaId);
             if (poliza == null) throw new ExcepcionNegocio("Poliza no existe");
             var primaAntes = poliza.Prima;
-            var deshecho = invoker.DeshacerUltimo(poliza);
-            if (deshecho == null) return null;
 
-            poliza.DVH = VerificadorIntegridad.CalcularDVH(poliza);
-            _dal.ActualizarDVH(polizaId, poliza.DVH);
-            VerificadorIntegridad.RecalcularDVVPoliza();
+            IPolizaCommand deshecho;
+            using (var uow = new UnidadDeTrabajo())
+            {
+                deshecho = invoker.DeshacerUltimo(poliza);
+                if (deshecho == null) { uow.Confirmar(); return null; }
 
-            // La reversion es append-only: agrega una nueva revision (no borra historial).
-            var vigencia = DateTime.Today;
-            var ajuste = CalcularAjusteProrrateado(poliza, primaAntes, poliza.Prima, vigencia);
-            GuardarVersion(poliza, deshecho.TipoEndoso, null, null, vigencia, ajuste,
-                "Reversion de " + deshecho.Descripcion);
+                poliza.DVH = VerificadorIntegridad.CalcularDVH(poliza);
+                _dal.ActualizarDVH(polizaId, poliza.DVH);
+                VerificadorIntegridad.RecalcularDVVPoliza();
+
+                // La reversion es append-only: agrega una nueva revision (no borra historial).
+                var vigencia = DateTime.Today;
+                var ajuste = CalcularAjusteProrrateado(poliza, primaAntes, poliza.Prima, vigencia);
+                GuardarVersion(poliza, deshecho.TipoEndoso, null, null, vigencia, ajuste,
+                    "Reversion de " + deshecho.Descripcion);
+
+                uow.Confirmar();
+            }
 
             BO_Bitacora.Log(TipoEventoBitacora.Endoso, "Poliza",
                 $"Reversion de endoso {deshecho.GetType().Name} en Poliza #{polizaId}",
@@ -161,7 +191,7 @@ namespace CotizadorSeguros.BO
                 Estado = actual.Estado,
                 FechaInicio = actual.FechaInicio,
                 FechaFin = actual.FechaFin,
-                SnapshotVehiculos = SnapshotVehiculos(actual),
+                SnapshotVehiculos = CapturarVehiculos(actual),
                 Motivo = motivo,
                 EmitidoPor = Auditoria.UsuarioActual()
             };
@@ -187,7 +217,7 @@ namespace CotizadorSeguros.BO
         }
 
         // Snapshot textual de vehiculos activos: "AB123CD:40000.00;EF456GH:80000.00".
-        private static string SnapshotVehiculos(Poliza p)
+        private static string CapturarVehiculos(Poliza p)
         {
             if (p.Vehiculos == null) return null;
             var partes = p.Vehiculos

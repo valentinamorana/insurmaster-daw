@@ -8,7 +8,7 @@ namespace CotizadorSeguros.GUI
 {
     public partial class Vehiculos : PaginaSegura
     {
-        protected override string[] PermisosRequeridos => new string[0];
+        protected override string[] PermisosRequeridos => new[] { "ABM_VEHICULO" };
 
         private readonly BO_Vehiculo _boVeh = new BO_Vehiculo();
         private readonly BO_Cliente _boCli = new BO_Cliente();

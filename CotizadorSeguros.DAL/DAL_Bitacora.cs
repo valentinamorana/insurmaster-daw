@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
+using System.Linq;
 using System.Text;
 using CotizadorSeguros.Entity;
 
@@ -98,14 +99,17 @@ namespace CotizadorSeguros.DAL
             var total = (int)EscribirEscalar(sqlCount, parametros);
 
             // 2. Pagina (OFFSET / FETCH NEXT requiere ORDER BY)
+            // Un SqlParameter solo puede pertenecer a un SqlCommand a la vez: los de
+            // arriba ya quedaron en el comando del count, asi que clonamos para la pagina.
+            var parametrosPagina = parametros.Select(p => (SqlParameter)((ICloneable)p).Clone()).ToList();
             var offset = (filtro.Pagina - 1) * filtro.TamanioPagina;
             var sqlPage = "SELECT " + ColumnasSelect + " FROM EventoBitacora" + where +
                           " ORDER BY Fecha DESC, Id DESC " +
                           " OFFSET @Offset ROWS FETCH NEXT @Tamanio ROWS ONLY";
-            parametros.Add(Parametro("@Offset", offset));
-            parametros.Add(Parametro("@Tamanio", filtro.TamanioPagina));
+            parametrosPagina.Add(Parametro("@Offset", offset));
+            parametrosPagina.Add(Parametro("@Tamanio", filtro.TamanioPagina));
 
-            var tabla = Leer(sqlPage, parametros);
+            var tabla = Leer(sqlPage, parametrosPagina);
             var res = new ResultadoBitacora { TotalRegistros = total };
             foreach (DataRow row in tabla.Rows) res.Eventos.Add(Mapear(row));
             return res;

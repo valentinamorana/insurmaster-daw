@@ -1,5 +1,4 @@
 using System;
-using System.Configuration;
 using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
@@ -8,37 +7,56 @@ namespace CotizadorSeguros.DAL
 {
     public abstract class BaseDAL
     {
-        private const string ConnectionStringName = "CotizadorSegurosContext";
+        // Cadena de conexion embebida como constante (decision del proyecto).
+        private const string CadenaConexionEmbebida =
+            "Server=servidor.example.com,1433;Database=CotizadorSeguros;User Id=sa;Password=<PASSWORD>;TrustServerCertificate=True;Encrypt=False";
+
+        // Unidad de trabajo ambiental (por hilo): si esta seteada, TODOS los DAL del
+        // hilo comparten su conexion + transaccion, haciendo atomica una operacion de
+        // negocio multi-tabla (ej. BO_Poliza.Emitir). Ver UnidadDeTrabajo.
+        // Nota: asume procesamiento sincronico por request (WebForms). No usar con
+        // codigo async que salte de hilo dentro del alcance de la unidad de trabajo.
+        [ThreadStatic] private static UnidadDeTrabajo _ambito;
+        internal static UnidadDeTrabajo AmbitoActual => _ambito;
+        internal static void EstablecerAmbito(UnidadDeTrabajo uow) => _ambito = uow;
+        internal static void LimpiarAmbito(UnidadDeTrabajo uow) { if (_ambito == uow) _ambito = null; }
 
         private SqlConnection _conexionTransaccion;
         private SqlTransaction _transaccion;
 
-        protected string CadenaConexion
-        {
-            get
-            {
-                var cs = ConfigurationManager.ConnectionStrings[ConnectionStringName];
-                if (cs == null)
-                    throw new InvalidOperationException(
-                        "Falta la cadena de conexion '" + ConnectionStringName + "' en Web.config / App.config.");
-                return cs.ConnectionString;
-            }
-        }
+        internal static string CadenaConexionGlobal => CadenaConexionEmbebida;
 
-        public bool EnTransaccion => _transaccion != null;
+        protected string CadenaConexion => CadenaConexionGlobal;
+
+        public bool EnTransaccion => _ambito != null || _transaccion != null;
 
         public void IniciarTransaccion()
         {
+            // Si hay una unidad de trabajo ambiental, este DAL participa de ella en
+            // vez de abrir una transaccion propia (que quedaria aislada).
+            if (_ambito != null) return;
+
             if (_transaccion != null)
                 throw new InvalidOperationException("Ya hay una transaccion activa.");
 
             _conexionTransaccion = new SqlConnection(CadenaConexion);
-            _conexionTransaccion.Open();
-            _transaccion = _conexionTransaccion.BeginTransaction();
+            try
+            {
+                _conexionTransaccion.Open();
+                _transaccion = _conexionTransaccion.BeginTransaction();
+            }
+            catch
+            {
+                // Evita fuga de conexion del pool si Open()/BeginTransaction() falla.
+                _conexionTransaccion.Dispose();
+                _conexionTransaccion = null;
+                throw;
+            }
         }
 
         public void Confirmar()
         {
+            if (_ambito != null) return;        // la unidad de trabajo confirma al final
             if (_transaccion == null) return;
             try { _transaccion.Commit(); }
             finally { LimpiarTransaccion(); }
@@ -46,6 +64,7 @@ namespace CotizadorSeguros.DAL
 
         public void Deshacer()
         {
+            if (_ambito != null) { _ambito.MarcarParaRollback(); return; }
             if (_transaccion == null) return;
             try { _transaccion.Rollback(); }
             finally { LimpiarTransaccion(); }
@@ -59,13 +78,21 @@ namespace CotizadorSeguros.DAL
             _conexionTransaccion = null;
         }
 
+        // Devuelve la conexion + transaccion activa (ambiental o de instancia), si la hay.
+        private bool TryConexionActiva(out SqlConnection conexion, out SqlTransaction transaccion)
+        {
+            if (_ambito != null) { conexion = _ambito.Conexion; transaccion = _ambito.Transaccion; return true; }
+            if (_transaccion != null) { conexion = _conexionTransaccion; transaccion = _transaccion; return true; }
+            conexion = null; transaccion = null; return false;
+        }
+
         public DataTable Leer(string sql, IEnumerable<SqlParameter> parametros = null)
         {
             var tabla = new DataTable();
 
-            if (EnTransaccion)
+            if (TryConexionActiva(out var conexionActiva, out var transaccionActiva))
             {
-                using (var cmd = CrearComando(sql, parametros, _conexionTransaccion, _transaccion))
+                using (var cmd = CrearComando(sql, parametros, conexionActiva, transaccionActiva))
                 using (var adapter = new SqlDataAdapter(cmd))
                 {
                     adapter.Fill(tabla);
@@ -85,9 +112,9 @@ namespace CotizadorSeguros.DAL
 
         public int Escribir(string sql, IEnumerable<SqlParameter> parametros = null)
         {
-            if (EnTransaccion)
+            if (TryConexionActiva(out var conexionActiva, out var transaccionActiva))
             {
-                using (var cmd = CrearComando(sql, parametros, _conexionTransaccion, _transaccion))
+                using (var cmd = CrearComando(sql, parametros, conexionActiva, transaccionActiva))
                 {
                     return cmd.ExecuteNonQuery();
                 }
@@ -103,9 +130,9 @@ namespace CotizadorSeguros.DAL
 
         public object EscribirEscalar(string sql, IEnumerable<SqlParameter> parametros = null)
         {
-            if (EnTransaccion)
+            if (TryConexionActiva(out var conexionActiva, out var transaccionActiva))
             {
-                using (var cmd = CrearComando(sql, parametros, _conexionTransaccion, _transaccion))
+                using (var cmd = CrearComando(sql, parametros, conexionActiva, transaccionActiva))
                 {
                     return cmd.ExecuteScalar();
                 }

@@ -35,12 +35,12 @@ namespace CotizadorSeguros.GUI
             if (!Page.IsValid) return;
             try
             {
-                int id = _bo.Alta(TxtUsuario.Text.Trim(), TxtEmail.Text.Trim(), TxtPassword.Text);
+                int id = _bo.Alta(TxtUsuario.Text.Trim(), TxtEmail.Text.Trim(), TxtContrasena.Text);
                 int famId = int.Parse(DdlFamilia.SelectedValue);
                 if (famId > 0) _bo.AsignarComponente(id, famId);
 
                 Mensaje("Usuario creado.", "alert-success");
-                TxtUsuario.Text = TxtEmail.Text = TxtPassword.Text = "";
+                TxtUsuario.Text = TxtEmail.Text = TxtContrasena.Text = "";
                 Cargar();
             }
             catch (Exception ex) { Mensaje(ex.Message, "alert-danger"); }

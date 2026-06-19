@@ -27,7 +27,7 @@ namespace CotizadorSeguros.GUI
             }
         }
 
-        protected void BtnResetBaseline_Click(object sender, EventArgs e)
+        protected void BtnRestablecer_Click(object sender, EventArgs e)
         {
             if (!UsuarioTienePermiso("WEBMASTER")) return;  // doble check defensivo
             VerificadorIntegridad.RecalcularTodo();

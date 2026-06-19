@@ -213,6 +213,13 @@
     <Compile Include="BackupRestore.aspx.designer.cs">
       <DependentUpon>BackupRestore.aspx</DependentUpon>
     </Compile>
+    <Compile Include="Mantenimiento.aspx.cs">
+      <DependentUpon>Mantenimiento.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Mantenimiento.aspx.designer.cs">
+      <DependentUpon>Mantenimiento.aspx</DependentUpon>
+    </Compile>
   </ItemGroup>
   <ItemGroup>
     <Content Include="Global.asax" />
@@ -233,6 +240,7 @@
     <Content Include="Usuarios.aspx" />
     <Content Include="Bitacora.aspx" />
     <Content Include="BackupRestore.aspx" />
+    <Content Include="Mantenimiento.aspx" />
   </ItemGroup>
   <ItemGroup>
     <None Include="packages.config" />

@@ -28,11 +28,11 @@
                             ErrorMessage="Email inválido" CssClass="text-danger" Display="Dynamic"
                             ValidationGroup="UsuarioForm" /></div>
                     <div class="mb-3"><label class="form-label">Password (min 6)</label>
-                        <asp:TextBox ID="TxtPassword" runat="server" CssClass="form-control" TextMode="Password" />
-                        <asp:RequiredFieldValidator ID="RfvPassword" runat="server" ControlToValidate="TxtPassword"
+                        <asp:TextBox ID="TxtContrasena" runat="server" CssClass="form-control" TextMode="Password" />
+                        <asp:RequiredFieldValidator ID="RfvContrasena" runat="server" ControlToValidate="TxtContrasena"
                             ErrorMessage="Password requerido" CssClass="text-danger" Display="Dynamic"
                             ValidationGroup="UsuarioForm" />
-                        <asp:RegularExpressionValidator ID="RevPassword" runat="server" ControlToValidate="TxtPassword"
+                        <asp:RegularExpressionValidator ID="RevContrasena" runat="server" ControlToValidate="TxtContrasena"
                             ValidationExpression="^(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&amp;]).{6,}$"
                             ErrorMessage="Mínimo 6, con mayúscula, número y símbolo" CssClass="text-danger" Display="Dynamic"
                             ValidationGroup="UsuarioForm" /></div>

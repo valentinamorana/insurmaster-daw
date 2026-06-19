@@ -8,7 +8,7 @@ namespace CotizadorSeguros.GUI
         protected void Page_Load(object sender, EventArgs e)
         {
             var boUsuario = new BO_Usuario();
-            boUsuario.Logout();
+            boUsuario.CerrarSesion();
             Session.Clear();
             Session.Abandon();
             Response.Redirect("Login.aspx", false);

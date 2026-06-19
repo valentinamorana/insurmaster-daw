@@ -6,20 +6,13 @@ using Newtonsoft.Json;
 
 namespace CotizadorSeguros.BO
 {
-    /// <summary>
-    /// Helper que arma el payload JSON consumido por el mapa Leaflet de zonas:
-    /// - Diccionario de zonas con multiplicador, cantidad de clientes y flag de poligono.
-    /// - GeoJSON con los poligonos rough (CABA, GBA, INTERIOR). RURAL queda como entrada
-    ///   sin poligono porque no es una region geografica, son areas rurales dentro de
-    ///   cualquier provincia.
-    /// </summary>
     public static class MapaZonas
     {
         // Las claves que tienen poligono real en el GeoJSON (case-insensitive).
         private static readonly HashSet<string> ClavesConPoligono =
             new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "CABA", "GBA", "INTERIOR" };
 
-        public static string ConstruirPayload(
+        public static string ConstruirCarga(
             IEnumerable<FactorRiesgo> factoresZona,
             IDictionary<string, int> conteoPorZona)
         {
@@ -60,8 +53,7 @@ namespace CotizadorSeguros.BO
             return JsonConvert.SerializeObject(payload);
         }
 
-        // GeoJSON simplificado a ojo. Suficiente para demo; si se quiere mas resolucion,
-        // reemplazar con .geojson real bajado del IGN / OpenStreetMap.
+        // GeoJSON simplificado a ojo. Ideal para la demo.
         private static object ConstruirGeoJson()
         {
             return new

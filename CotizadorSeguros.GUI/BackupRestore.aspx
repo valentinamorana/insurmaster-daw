@@ -33,25 +33,25 @@
         <div class="card">
             <div class="card-header d-flex justify-content-between align-items-center">
                 <h5 class="card-title mb-0">Historial</h5>
-                <asp:Button ID="BtnRefresh" runat="server" Text="Refrescar"
-                    CssClass="btn btn-sm btn-outline-secondary" CausesValidation="false" OnClick="BtnRefresh_Click" />
+                <asp:Button ID="BtnActualizar" runat="server" Text="Refrescar"
+                    CssClass="btn btn-sm btn-outline-secondary" CausesValidation="false" OnClick="BtnActualizar_Click" />
             </div>
             <div class="card-body p-0">
                 <asp:GridView ID="GridBackups" runat="server" AutoGenerateColumns="false"
                               CssClass="table table-striped mb-0 align-middle"
-                              DataKeyNames="Path" OnRowCommand="GridBackups_RowCommand">
+                              DataKeyNames="Ruta" OnRowCommand="GridBackups_RowCommand">
                     <Columns>
                         <asp:BoundField DataField="FechaBackup"   HeaderText="Fecha"   DataFormatString="{0:dd/MM/yyyy HH:mm}" />
-                        <asp:BoundField DataField="TipoLabel"     HeaderText="Tipo" />
-                        <asp:BoundField DataField="TamanioFormat" HeaderText="Tamano" ItemStyle-CssClass="text-end" />
-                        <asp:BoundField DataField="Path"          HeaderText="Archivo" />
+                        <asp:BoundField DataField="EtiquetaTipo"  HeaderText="Tipo" />
+                        <asp:BoundField DataField="TamanioFormateado" HeaderText="Tamano" ItemStyle-CssClass="text-end" />
+                        <asp:BoundField DataField="Ruta"          HeaderText="Archivo" />
                         <asp:BoundField DataField="UsuarioSql"    HeaderText="Usuario" />
                         <asp:TemplateField HeaderText="" ItemStyle-CssClass="text-end">
                             <ItemTemplate>
                                 <asp:LinkButton runat="server" CommandName="Restaurar"
-                                    CommandArgument='<%# Eval("Path") %>'
+                                    CommandArgument='<%# Eval("Ruta") %>'
                                     CssClass="btn btn-sm btn-warning" Text="Restaurar"
-                                    Visible='<%# (bool)Eval("EsFull") %>'
+                                    Visible='<%# (bool)Eval("EsCompleto") %>'
                                     OnClientClick="return confirm('Esto REEMPLAZA la base actual con este backup y desconecta a todos los usuarios. Esta accion no se puede deshacer. Continuar?');" />
                             </ItemTemplate>
                         </asp:TemplateField>
