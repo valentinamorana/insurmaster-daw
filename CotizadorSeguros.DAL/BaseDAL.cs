@@ -7,8 +7,9 @@ namespace CotizadorSeguros.DAL
 {
     public abstract class BaseDAL
     {
-        // Cadena de conexion embebida como constante (decision del proyecto).
-        private const string CadenaConexionEmbebida =
+        // Cadena de conexion embebida como constante (decision del proyecto):
+        // unica fuente de la cadena para todo el assembly DAL.
+        internal const string CadenaConexion =
             "Server=servidor.example.com,1433;Database=CotizadorSeguros;User Id=sa;Password=<PASSWORD>;TrustServerCertificate=True;Encrypt=False";
 
         // Unidad de trabajo ambiental (por hilo): si esta seteada, TODOS los DAL del
@@ -23,10 +24,6 @@ namespace CotizadorSeguros.DAL
 
         private SqlConnection _conexionTransaccion;
         private SqlTransaction _transaccion;
-
-        internal static string CadenaConexionGlobal => CadenaConexionEmbebida;
-
-        protected string CadenaConexion => CadenaConexionGlobal;
 
         public bool EnTransaccion => _ambito != null || _transaccion != null;
 
