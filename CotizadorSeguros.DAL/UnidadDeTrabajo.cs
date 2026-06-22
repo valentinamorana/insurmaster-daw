@@ -30,7 +30,7 @@ namespace CotizadorSeguros.DAL
             if (BaseDAL.AmbitoActual != null)
                 throw new InvalidOperationException("Ya hay una unidad de trabajo activa en este hilo.");
 
-            _conexion = new SqlConnection(BaseDAL.CadenaConexionGlobal);
+            _conexion = new SqlConnection(BaseDAL.CadenaConexion);
             try
             {
                 _conexion.Open();
