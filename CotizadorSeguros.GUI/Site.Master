@@ -26,6 +26,7 @@
                     <% } %>
                     <% if (UsuarioTienePermiso("COTIZAR")) { %>
                         <li class="nav-item"><a class="nav-link" href="Cotizar.aspx">Cotizar</a></li>
+                        <li class="nav-item"><a class="nav-link" href="Cotizaciones.aspx">Cotizaciones</a></li>
                     <% } %>
                     <% if (UsuarioTienePermiso("EMITIR_POLIZA") || UsuarioTienePermiso("ENDOSAR_POLIZA")) { %>
                         <li class="nav-item"><a class="nav-link" href="Polizas.aspx">Pólizas</a></li>
