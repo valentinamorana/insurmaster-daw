@@ -17,6 +17,7 @@ namespace CotizadorSeguros.BO
         private readonly DAL_Cotizacion _dal = new DAL_Cotizacion();
         private readonly DAL_Cliente _dalCliente = new DAL_Cliente();
         private readonly DAL_Vehiculo _dalVehiculo = new DAL_Vehiculo();
+        private readonly DAL_Poliza _dalPoliza = new DAL_Poliza();
         private readonly DAL_Producto _dalProducto = new DAL_Producto();
         private readonly DAL_TipoCobertura _dalTC = new DAL_TipoCobertura();
         private readonly DAL_Descuento _dalDesc = new DAL_Descuento();
@@ -57,6 +58,14 @@ namespace CotizadorSeguros.BO
                 if (v.ClienteId != clienteId) throw new ExcepcionNegocio($"Vehiculo {v.Patente} no pertenece al cliente.");
                 if (v.AnioFabricacion < producto.AnioMinimoVehiculo)
                     throw new ExcepcionNegocio($"Vehiculo {v.Patente} ({v.AnioFabricacion}) anterior al anio minimo del producto ({producto.AnioMinimoVehiculo}).");
+
+                // Mismo criterio que la emision: un vehiculo con cobertura vigente en
+                // otra poliza no se puede cotizar. Se corta aca para no dejar avanzar
+                // una cotizacion que despues no va a poder emitirse.
+                var otraPoliza = _dalPoliza.PolizaVigenteConVehiculo(v.Id);
+                if (otraPoliza != null)
+                    throw new ExcepcionNegocio($"El vehiculo {v.Patente} ya esta asegurado en la poliza {otraPoliza}.");
+
                 vehiculos.Add(v);
             }
 

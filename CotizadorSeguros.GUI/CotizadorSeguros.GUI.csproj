@@ -185,6 +185,13 @@
     <Compile Include="Polizas.aspx.designer.cs">
       <DependentUpon>Polizas.aspx</DependentUpon>
     </Compile>
+    <Compile Include="Cotizaciones.aspx.cs">
+      <DependentUpon>Cotizaciones.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Cotizaciones.aspx.designer.cs">
+      <DependentUpon>Cotizaciones.aspx</DependentUpon>
+    </Compile>
     <Compile Include="PolizaDetalle.aspx.cs">
       <DependentUpon>PolizaDetalle.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
@@ -236,6 +243,7 @@
     <Content Include="Descuentos.aspx" />
     <Content Include="Cotizar.aspx" />
     <Content Include="Polizas.aspx" />
+    <Content Include="Cotizaciones.aspx" />
     <Content Include="PolizaDetalle.aspx" />
     <Content Include="Usuarios.aspx" />
     <Content Include="Bitacora.aspx" />
