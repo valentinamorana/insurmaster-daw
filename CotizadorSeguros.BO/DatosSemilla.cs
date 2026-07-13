@@ -73,10 +73,13 @@ namespace CotizadorSeguros.BO
                 dalPermiso.AgregarHijoAFamilia(admin.Id, p.Id);
             }
 
+            // Webmaster: solo gestion de backups y sistema (bitacora, mantenimiento,
+            // restore, bypass de DV). No toca nada del negocio ni administra usuarios.
             var webmaster = new Familia("Webmaster");
             Auditoria.AsignarCreacion(webmaster);
             dalPermiso.AltaFamilia(webmaster);
-            foreach (var p in permisos)
+            foreach (var p in permisos.Where(x =>
+                x.Codigo == "WEBMASTER" || x.Codigo == "VER_BITACORA"))
             {
                 dalPermiso.AgregarHijoAFamilia(webmaster.Id, p.Id);
             }

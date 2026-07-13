@@ -20,9 +20,32 @@
 
             <asp:Panel ID="PanelWebmaster" runat="server" Visible="false">
                 <div class="card mb-3">
+                    <div class="card-header">Qué se detectó</div>
+                    <div class="card-body p-0">
+                        <asp:Repeater ID="RepDetalle" runat="server">
+                            <HeaderTemplate>
+                                <table class="table table-sm mb-0 align-middle">
+                                    <thead><tr><th style="width: 40%;">Dónde</th><th>Qué pasó</th></tr></thead>
+                                    <tbody>
+                            </HeaderTemplate>
+                            <ItemTemplate>
+                                <tr>
+                                    <td class="text-nowrap"><strong><%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("Ubicacion"))) %></strong></td>
+                                    <td><%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("Problema"))) %></td>
+                                </tr>
+                            </ItemTemplate>
+                            <FooterTemplate>
+                                    </tbody>
+                                </table>
+                            </FooterTemplate>
+                        </asp:Repeater>
+                    </div>
+                </div>
+
+                <div class="card mb-3">
                     <div class="card-body d-flex justify-content-between align-items-center">
                         <div>
-                            <strong>Restablecer línea base</strong>
+                            <strong>Recalcular dígito verificador</strong>
                             <div class="small text-muted">Aceptar los datos actuales como correctos.</div>
                         </div>
                         <asp:Button ID="BtnRecalcular" runat="server" Text="Recalcular"

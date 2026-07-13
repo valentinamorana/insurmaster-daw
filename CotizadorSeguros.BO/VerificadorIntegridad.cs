@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Data.SqlClient;
 using System.Diagnostics;
+using System.Globalization;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
@@ -27,7 +28,7 @@ namespace CotizadorSeguros.BO
         public const string TablaCotizacion = "Cotizacion";
         public const string TablaVehiculo = "Vehiculo";
 
-        public static IReadOnlyList<string> UltimasDiferencias { get; private set; } = new List<string>();
+        public static IReadOnlyList<DiferenciaIntegridad> UltimasDiferencias { get; private set; } = new List<DiferenciaIntegridad>();
 
         // El sistema esta comprometido si la ultima verificacion encontro inconsistencias.
         // Lo consume el lockdown de mantenimiento (Global.asax / Mantenimiento.aspx).
@@ -38,10 +39,24 @@ namespace CotizadorSeguros.BO
             var sb = new StringBuilder();
             foreach (var c in campos)
             {
-                sb.Append(c?.ToString() ?? "");
+                sb.Append(Serializar(c));
                 sb.Append('|');
             }
             return Sha256Hex(sb.ToString());
+        }
+
+        // Un decimal en memoria (500, escala 0; 0.95, escala 2) tiene que dar el
+        // mismo string que el mismo valor re-leido de una columna DECIMAL(x,y),
+        // que lo devuelve con la escala de la columna (500.00 / 0.9500). Por eso
+        // los decimales se formatean siempre igual: invariante de cultura y sin
+        // ceros de escala. Sin esto el DVH del alta no coincide con el que
+        // recalcula el verificador y el sistema se marca "comprometido" solo.
+        private static string Serializar(object campo)
+        {
+            if (campo == null) return "";
+            if (campo is decimal d)
+                return d.ToString("0.############################", CultureInfo.InvariantCulture);
+            return campo.ToString();
         }
 
         public static string CalcularDVV(IEnumerable<string> dvhs)
@@ -153,9 +168,9 @@ namespace CotizadorSeguros.BO
         // ---- Verificar integridad (lectura) ----
         // Devuelve descripciones de cada inconsistencia. Vacia = todo OK.
         // Si una fila no tiene DVH stored (primer boot), se siembra como baseline.
-        public static List<string> Verificar()
+        public static List<DiferenciaIntegridad> Verificar()
         {
-            var diffs = new List<string>();
+            var diffs = new List<DiferenciaIntegridad>();
             EnvolverEnTryCatch(() => VerificarUsuarios(diffs),    "VerificarUsuarios");
             EnvolverEnTryCatch(() => VerificarClientes(diffs),    "VerificarClientes");
             EnvolverEnTryCatch(() => VerificarPolizas(diffs),     "VerificarPolizas");
@@ -172,7 +187,7 @@ namespace CotizadorSeguros.BO
             catch (SqlException ex) { Trace.TraceWarning($"[VerificadorIntegridad.{contexto}] " + ex.Message); }
         }
 
-        private static void VerificarUsuarios(List<string> diffs)
+        private static void VerificarUsuarios(List<DiferenciaIntegridad> diffs)
         {
             VerificarTabla(
                 tabla:           TablaUsuario,
@@ -184,7 +199,7 @@ namespace CotizadorSeguros.BO
                 leerId:          usuario => usuario.Id);
         }
 
-        private static void VerificarClientes(List<string> diffs)
+        private static void VerificarClientes(List<DiferenciaIntegridad> diffs)
         {
             VerificarTabla(
                 tabla:           TablaCliente,
@@ -196,7 +211,7 @@ namespace CotizadorSeguros.BO
                 leerId:          cliente => cliente.Id);
         }
 
-        private static void VerificarPolizas(List<string> diffs)
+        private static void VerificarPolizas(List<DiferenciaIntegridad> diffs)
         {
             VerificarTabla(
                 tabla:           TablaPoliza,
@@ -208,7 +223,7 @@ namespace CotizadorSeguros.BO
                 leerId:          poliza => poliza.Id);
         }
 
-        private static void VerificarPolizaVersiones(List<string> diffs)
+        private static void VerificarPolizaVersiones(List<DiferenciaIntegridad> diffs)
         {
             VerificarTabla(
                 tabla:           TablaPolizaVersion,
@@ -220,7 +235,7 @@ namespace CotizadorSeguros.BO
                 leerId:          version => version.Id);
         }
 
-        private static void VerificarCotizaciones(List<string> diffs)
+        private static void VerificarCotizaciones(List<DiferenciaIntegridad> diffs)
         {
             VerificarTabla(
                 tabla:           TablaCotizacion,
@@ -232,7 +247,7 @@ namespace CotizadorSeguros.BO
                 leerId:          cotizacion => cotizacion.Id);
         }
 
-        private static void VerificarVehiculos(List<string> diffs)
+        private static void VerificarVehiculos(List<DiferenciaIntegridad> diffs)
         {
             VerificarTabla(
                 tabla:           TablaVehiculo,
@@ -255,7 +270,7 @@ namespace CotizadorSeguros.BO
         // le pasa las funciones que saben leer/calcular los datos de SU entidad.
         private static void VerificarTabla<T>(
             string tabla,
-            List<string> diffs,
+            List<DiferenciaIntegridad> diffs,
             List<T> filas,
             Func<T, string> calcularDVH,
             Func<T, string> leerDVHGuardado,
@@ -276,9 +291,18 @@ namespace CotizadorSeguros.BO
                 var dvhActual = calcularDVH(fila);
                 var dvhStored = leerDVHGuardado(fila);
                 if (string.IsNullOrEmpty(dvhStored))
-                    diffs.Add($"DVH {tabla} {describirFila(fila)}: falta DVH almacenado");
+                    diffs.Add(new DiferenciaIntegridad
+                    {
+                        Tabla = tabla, Fila = describirFila(fila),
+                        Clase = ClaseDiferencia.DvhFaltante
+                    });
                 else if (dvhStored != dvhActual)
-                    diffs.Add($"DVH {tabla} {describirFila(fila)}: stored={dvhStored} actual={dvhActual}");
+                    diffs.Add(new DiferenciaIntegridad
+                    {
+                        Tabla = tabla, Fila = describirFila(fila),
+                        Clase = ClaseDiferencia.DvhDistinto,
+                        Stored = dvhStored, Actual = dvhActual
+                    });
                 dvhsActuales.Add(dvhActual);
             }
 
@@ -293,13 +317,78 @@ namespace CotizadorSeguros.BO
                 //    la deteccion. Eso SI es manipulacion y hay que reportarlo.
                 var habiaBaseline = filas.Any(f => !string.IsNullOrEmpty(leerDVHGuardado(f)));
                 if (habiaBaseline)
-                    diffs.Add($"DVV {tabla} (agregado): falta el registro (posible manipulacion)");
+                    diffs.Add(new DiferenciaIntegridad { Tabla = tabla, Clase = ClaseDiferencia.DvvFaltante });
                 return;
             }
 
             var dvvActual = CalcularDVV(dvhsActuales);
             if (dvvStored != dvvActual)
-                diffs.Add($"DVV {tabla} (agregado): stored={dvvStored} actual={dvvActual}");
+                diffs.Add(new DiferenciaIntegridad
+                {
+                    Tabla = tabla, Clase = ClaseDiferencia.DvvDistinto,
+                    Stored = dvvStored, Actual = dvvActual
+                });
         }
+    }
+
+    // Tipo de inconsistencia detectada por VerificadorIntegridad.
+    public enum ClaseDiferencia
+    {
+        DvhFaltante,   // la fila no tiene DVH almacenado (posible borrado del digito)
+        DvhDistinto,   // el DVH de la fila no coincide: la fila fue modificada
+        DvvFaltante,   // falta el DVV agregado de la tabla teniendo baseline
+        DvvDistinto    // el DVV agregado de la tabla no coincide
+    }
+
+    // Una inconsistencia de integridad concreta. Reemplaza al string suelto para
+    // que la UI muestre tabla/fila/problema en lenguaje claro, sin perder el
+    // detalle tecnico (Stored/Actual) ni la descripcion textual (ToString) que
+    // siguen consumiendo Global.asax y la bitacora.
+    public class DiferenciaIntegridad
+    {
+        public string Tabla { get; set; }
+        public string Fila { get; set; }     // ej "#5 admin"; vacio para el agregado DVV
+        public ClaseDiferencia Clase { get; set; }
+        public string Stored { get; set; }   // valor almacenado (DVH/DVV), solo en *Distinto
+        public string Actual { get; set; }   // valor recalculado, solo en *Distinto
+
+        public bool EsAgregado => Clase == ClaseDiferencia.DvvFaltante || Clase == ClaseDiferencia.DvvDistinto;
+
+        // Donde ocurrio, legible: "Usuario #5 admin" o "Cliente (toda la tabla)".
+        public string Ubicacion => EsAgregado ? $"{Tabla} (toda la tabla)" : $"{Tabla} {Fila}";
+
+        // Que paso, en lenguaje de usuario, sin hashes.
+        public string Problema
+        {
+            get
+            {
+                switch (Clase)
+                {
+                    case ClaseDiferencia.DvhFaltante: return "Falta el digito verificador de la fila (posible manipulacion)";
+                    case ClaseDiferencia.DvhDistinto: return "Fila modificada por fuera de la aplicacion";
+                    case ClaseDiferencia.DvvFaltante: return "Falta el control de verificacion de la tabla (posible borrado)";
+                    case ClaseDiferencia.DvvDistinto: return "El control de verificacion de la tabla no coincide";
+                    default: return "Inconsistencia de integridad";
+                }
+            }
+        }
+
+        // Descripcion tecnica original (la que se logueaba como string suelto).
+        public string Descripcion
+        {
+            get
+            {
+                switch (Clase)
+                {
+                    case ClaseDiferencia.DvhFaltante: return $"DVH {Tabla} {Fila}: falta DVH almacenado";
+                    case ClaseDiferencia.DvhDistinto: return $"DVH {Tabla} {Fila}: stored={Stored} actual={Actual}";
+                    case ClaseDiferencia.DvvFaltante: return $"DVV {Tabla} (agregado): falta el registro (posible manipulacion)";
+                    case ClaseDiferencia.DvvDistinto: return $"DVV {Tabla} (agregado): stored={Stored} actual={Actual}";
+                    default: return $"{Tabla}: inconsistencia";
+                }
+            }
+        }
+
+        public override string ToString() => Descripcion;
     }
 }
