@@ -30,6 +30,8 @@
                     <% if (UsuarioTienePermiso("EMITIR_POLIZA") || UsuarioTienePermiso("ENDOSAR_POLIZA")) { %>
                         <li class="nav-item"><a class="nav-link" href="Polizas.aspx">Pólizas</a></li>
                     <% } %>
+                    <% if (UsuarioTienePermiso("ABM_PRODUCTO") || UsuarioTienePermiso("ABM_COBERTURA") ||
+                           UsuarioTienePermiso("ABM_FACTOR") || UsuarioTienePermiso("ABM_DESCUENTO")) { %>
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle" href="#" role="button"
                            data-bs-toggle="dropdown" aria-expanded="false">Catálogos</a>
@@ -48,6 +50,7 @@
                             <% } %>
                         </ul>
                     </li>
+                    <% } %>
                     <% if (UsuarioTienePermiso("ABM_USUARIO")) { %>
                         <li class="nav-item"><a class="nav-link" href="Usuarios.aspx">Usuarios</a></li>
                     <% } %>

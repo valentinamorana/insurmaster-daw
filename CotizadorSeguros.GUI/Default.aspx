@@ -7,11 +7,25 @@
     <% if ((UsuarioTienePermiso("VER_BITACORA") || UsuarioTienePermiso("WEBMASTER")) && CotizadorSeguros.BO.VerificadorIntegridad.UltimasDiferencias.Count > 0) { %>
         <div class="alert alert-danger" role="alert">
             <h5 class="alert-heading mb-2">Integridad comprometida</h5>
-            <ul class="mb-2 small">
+            <table class="table table-sm table-borderless align-middle mb-2 small">
+                <thead><tr><th style="width: 38%;">Dónde</th><th>Qué pasó</th></tr></thead>
+                <tbody>
                 <% foreach (var diff in CotizadorSeguros.BO.VerificadorIntegridad.UltimasDiferencias) { %>
-                    <li><%= System.Web.HttpUtility.HtmlEncode(diff) %></li>
+                    <tr>
+                        <td class="text-nowrap"><strong><%= System.Web.HttpUtility.HtmlEncode(diff.Ubicacion) %></strong></td>
+                        <td><%= System.Web.HttpUtility.HtmlEncode(diff.Problema) %></td>
+                    </tr>
                 <% } %>
-            </ul>
+                </tbody>
+            </table>
+            <details class="mb-2 small">
+                <summary class="text-muted">Detalle técnico</summary>
+                <ul class="mb-0 mt-1">
+                    <% foreach (var diff in CotizadorSeguros.BO.VerificadorIntegridad.UltimasDiferencias) { %>
+                        <li><code><%= System.Web.HttpUtility.HtmlEncode(diff.Descripcion) %></code></li>
+                    <% } %>
+                </ul>
+            </details>
             <form runat="server" id="FormReset" class="d-inline">
                 <a href="Bitacora.aspx?modulo=Integridad" class="btn btn-sm btn-outline-danger me-2">Bitacora</a>
                 <% if (UsuarioTienePermiso("WEBMASTER")) { %>

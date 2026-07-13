@@ -33,7 +33,11 @@ namespace CotizadorSeguros.GUI
             }
 
             PanelWebmaster.Visible = EsWebmaster();
-            if (!IsPostBack && PanelWebmaster.Visible) CargarBackups();
+            if (PanelWebmaster.Visible)
+            {
+                CargarDetalle();
+                if (!IsPostBack) CargarBackups();
+            }
         }
 
         protected void BtnRecalcular_Click(object sender, EventArgs e)
@@ -72,7 +76,14 @@ namespace CotizadorSeguros.GUI
                 return;
             }
             Mensaje(mensajeSiSigueRoto, "alert-warning");
+            CargarDetalle();
             CargarBackups();
+        }
+
+        private void CargarDetalle()
+        {
+            RepDetalle.DataSource = VerificadorIntegridad.UltimasDiferencias;
+            RepDetalle.DataBind();
         }
 
         private void CargarBackups()
