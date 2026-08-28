@@ -12,7 +12,7 @@ namespace CotizadorSeguros.DAL
             Id, NombreUsuario, Email, PasswordHash, Bloqueado, IntentosFallidos, UltimoAcceso,
             FechaCreacion, FechaModificacion, CreadoPor, ModificadoPor, Activo, DVH";
 
-        private readonly DAL_Permiso _permisoDal = new DAL_Permiso();
+        private readonly DAL_Patente _patenteDal = new DAL_Patente();
 
         public Usuario ObtenerPorNombre(string nombreUsuario)
         {
@@ -20,7 +20,7 @@ namespace CotizadorSeguros.DAL
             var tabla = Leer(sql, new[] { Parametro("@N", nombreUsuario) });
             if (tabla.Rows.Count == 0) return null;
             var u = Mapear(tabla.Rows[0]);
-            CargarPermisos(u);
+            CargarComponentes(new List<Usuario> { u });
             return u;
         }
 
@@ -30,17 +30,21 @@ namespace CotizadorSeguros.DAL
             var tabla = Leer(sql, new[] { Parametro("@Id", id) });
             if (tabla.Rows.Count == 0) return null;
             var u = Mapear(tabla.Rows[0]);
-            CargarPermisos(u);
+            CargarComponentes(new List<Usuario> { u });
             return u;
         }
 
-        public List<Usuario> Listar(bool incluirInactivos = false)
+        // cargarComponentes es opcional porque el verificador de integridad
+        // recorre la tabla entera y no necesita el arbol de seguridad de cada
+        // fila: pedirlo ahi seria traer todo Componente al pedo en cada login.
+        public List<Usuario> Listar(bool incluirInactivos = false, bool cargarComponentes = false)
         {
             var sql = "SELECT " + Columnas + " FROM Usuario "
                     + (incluirInactivos ? "" : "WHERE Activo = 1 ") + "ORDER BY NombreUsuario";
             var tabla = Leer(sql);
             var lista = new List<Usuario>();
             foreach (DataRow r in tabla.Rows) lista.Add(Mapear(r));
+            if (cargarComponentes) CargarComponentes(lista);
             return lista;
         }
 
@@ -116,19 +120,6 @@ namespace CotizadorSeguros.DAL
             return c > 0;
         }
 
-        public void AsignarComponente(int usuarioId, int componenteId)
-        {
-            var sql = @"IF NOT EXISTS (SELECT 1 FROM UsuarioComponente WHERE UsuarioId=@U AND ComponenteId=@C)
-                        INSERT INTO UsuarioComponente (UsuarioId, ComponenteId) VALUES (@U, @C)";
-            Escribir(sql, new[] { Parametro("@U", usuarioId), Parametro("@C", componenteId) });
-        }
-
-        public void QuitarComponente(int usuarioId, int componenteId)
-        {
-            Escribir("DELETE FROM UsuarioComponente WHERE UsuarioId = @U AND ComponenteId = @C",
-                new[] { Parametro("@U", usuarioId), Parametro("@C", componenteId) });
-        }
-
         public void Baja(int id, int? usuario, string dvh)
         {
             Escribir(@"UPDATE Usuario SET Activo = 0, DVH = @DVH,
@@ -143,18 +134,77 @@ namespace CotizadorSeguros.DAL
                 });
         }
 
-        private void CargarPermisos(Usuario u)
-        {
-            var sql = @"SELECT ComponenteId FROM UsuarioComponente WHERE UsuarioId = @U";
-            var tabla = Leer(sql, new[] { Parametro("@U", u.Id) });
-            if (tabla.Rows.Count == 0) return;
+        // ---- Asignacion de componentes (UsuarioComponente) ----
 
-            var todosLosComponentes = _permisoDal.ListarTodos();
+        public List<UsuarioComponente> ListarVinculosComponente()
+        {
+            var tabla = Leer(@"SELECT UsuarioId, ComponenteId, ISNULL(DVH, '') AS DVH
+                               FROM UsuarioComponente ORDER BY UsuarioId, ComponenteId");
+            var lista = new List<UsuarioComponente>();
             foreach (DataRow r in tabla.Rows)
+                lista.Add(new UsuarioComponente
+                {
+                    UsuarioId = Convert.ToInt32(r["UsuarioId"]),
+                    ComponenteId = Convert.ToInt32(r["ComponenteId"]),
+                    DVH = r["DVH"].ToString()
+                });
+            return lista;
+        }
+
+        public void AsignarComponente(int usuarioId, int componenteId, string dvh)
+        {
+            var sql = @"IF NOT EXISTS (SELECT 1 FROM UsuarioComponente WHERE UsuarioId=@U AND ComponenteId=@C)
+                            INSERT INTO UsuarioComponente (UsuarioId, ComponenteId, DVH) VALUES (@U, @C, @DVH)
+                        ELSE
+                            UPDATE UsuarioComponente SET DVH = @DVH WHERE UsuarioId=@U AND ComponenteId=@C";
+            Escribir(sql, new[]
             {
-                var compId = Convert.ToInt32(r["ComponenteId"]);
-                var c = todosLosComponentes.FirstOrDefault(x => x.Id == compId);
-                if (c != null) u.Permisos.Add(c);
+                Parametro("@U", usuarioId),
+                Parametro("@C", componenteId),
+                Parametro("@DVH", (object)dvh ?? DBNull.Value)
+            });
+        }
+
+        public void ActualizarDVHVinculo(int usuarioId, int componenteId, string dvh)
+        {
+            Escribir("UPDATE UsuarioComponente SET DVH = @DVH WHERE UsuarioId = @U AND ComponenteId = @C",
+                new[]
+                {
+                    Parametro("@DVH", (object)dvh ?? DBNull.Value),
+                    Parametro("@U", usuarioId),
+                    Parametro("@C", componenteId)
+                });
+        }
+
+        public void QuitarComponente(int usuarioId, int componenteId)
+        {
+            Escribir("DELETE FROM UsuarioComponente WHERE UsuarioId = @U AND ComponenteId = @C",
+                new[] { Parametro("@U", usuarioId), Parametro("@C", componenteId) });
+        }
+
+        public void QuitarTodosLosComponentes(int usuarioId)
+        {
+            Escribir("DELETE FROM UsuarioComponente WHERE UsuarioId = @U",
+                new[] { Parametro("@U", usuarioId) });
+        }
+
+        // ---- Carga del arbol de seguridad ----
+
+        // Resuelve los componentes de varios usuarios con dos consultas fijas en
+        // vez de dos por usuario, y comparte las instancias del arbol entre
+        // todos: es el mismo grafo, no una copia por fila.
+        private void CargarComponentes(List<Usuario> usuarios)
+        {
+            if (usuarios.Count == 0) return;
+
+            var porId = _patenteDal.ListarTodos().ToDictionary(c => c.Id);
+            var usuariosPorId = usuarios.ToDictionary(u => u.Id);
+
+            foreach (var vinculo in ListarVinculosComponente())
+            {
+                if (!usuariosPorId.TryGetValue(vinculo.UsuarioId, out var usuario)) continue;
+                if (!porId.TryGetValue(vinculo.ComponenteId, out var componente)) continue;
+                usuario.Componentes.Add(componente);
             }
         }
 

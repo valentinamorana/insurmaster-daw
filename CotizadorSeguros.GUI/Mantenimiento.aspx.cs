@@ -92,11 +92,7 @@ namespace CotizadorSeguros.GUI
             catch (Exception ex) { Mensaje("No se pudieron listar los backups: " + ex.Message, "alert-warning"); }
         }
 
-        private bool EsWebmaster()
-        {
-            var permisos = Session["Permisos"] as List<Componente>;
-            return permisos != null && permisos.Any(p => p.TienePermiso("WEBMASTER"));
-        }
+        private bool EsWebmaster() => SesionSeguridad.TienePatente("WEBMASTER");
 
         private void Redirigir(string pagina)
         {

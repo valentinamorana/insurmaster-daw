@@ -19,7 +19,7 @@ renovar, cambiar cobertura, alta/baja de vehículos de flota) con **versionado i
 
 El sistema está pensado para cuatro perfiles —**Operador, Supervisor, Administrador y Webmaster**—
 con foco en que la operación sea **trazable y segura**: bitácora de auditoría, control de acceso
-por permisos, dígitos verificadores de integridad y política de backup/restore.
+por patentes y familias, dígitos verificadores de integridad y política de backup/restore.
 
 ---
 
@@ -51,7 +51,7 @@ database/                → Scripts SQL (DDL consolidado + jobs de backup)
 
 - **Strategy** — cálculo de descuentos (`Descuentos/ICalculadorDescuento` + estrategias + factory).
 - **Command** — endosos de póliza (`Endosos/IPolizaCommand` + comandos + invoker con historial/undo).
-- **Composite** — permisos jerárquicos (`Entity/Componente`, `Permiso`, `Familia`).
+- **Composite** — árbol de seguridad Usuario–Familia–Patente (`Entity/Componente`, `Familia`, `Patente`).
 - **Builder** — construcción de entidades complejas (`Builders/`).
 - Complementarios: **Factory** (`Factories/`), **Unit of Work** (`DAL/UnidadDeTrabajo`), **Template Method** (`DAL/BaseDAL`).
 
@@ -75,7 +75,7 @@ database/                → Scripts SQL (DDL consolidado + jobs de backup)
 | **Política de backup y restore** (RTO/RPO, full/diferencial/log) | `database/003_backup_jobs.sql`, `GUI/BackupRestore.aspx` · informe §1.10 |
 | **Conectado / desconectado** (sin Entity Framework) | `DAL/BaseDAL` (using/pooling + DataTable + transacciones) · informe §1.11 |
 | **Diagrama de casos de uso** | informe §3.3 |
-| **Dígitos verificadores** (Módulo 11 + DVH/DVV) | `BO/VerificadorDNI.cs`, `BO/VerificadorIntegridad.cs` · informe §1.13 |
+| **Dígitos verificadores** (DVH/DVV de integridad de la BD) | `BO/VerificadorIntegridad.cs` · informe §1.13 |
 | **Pantallas** (Login, Bitácora, gestión de BD, etc.) | `GUI/*.aspx` · informe §2.1 |
 
 ### 🔹 Segunda entrega (mejoras + devolución de la cátedra)
@@ -104,9 +104,10 @@ database/                → Scripts SQL (DDL consolidado + jobs de backup)
 - **Datos sensibles del cliente:** cifrado **AES-256** reversible (DNI/CP determinista para
   búsquedas; nombre, email, etc. con IV aleatorio).
 - **Integridad:** **DVH** (SHA-256 por fila) y **DVV** (SHA-256 por tabla) detectan manipulación
-  directa de la BD; el sistema entra en modo mantenimiento.
-- **Acceso:** autorización **server-side** por permisos (Composite) en `PaginaSegura` — no alcanza
-  con conocer la URL.
+  directa de la BD; el sistema entra en modo mantenimiento. Cubre también el árbol de seguridad
+  (`Componente`, `FamiliaHijo`, `UsuarioComponente`), así un `INSERT` a mano no regala permisos.
+- **Acceso:** autorización **server-side** por patentes (Composite) en `PaginaSegura` — no alcanza
+  con conocer la URL. Los cambios del ABM impactan en la sesión abierta, sin re-login.
 - **Auditoría:** toda operación significativa queda en la **bitácora** (`EventoBitacora`).
 - **SQL Injection:** todo el acceso usa `SqlParameter` (sin concatenación).
 

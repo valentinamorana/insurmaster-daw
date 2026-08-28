@@ -1,0 +1,101 @@
+using System.Collections.Generic;
+using System.Web;
+using System.Web.SessionState;
+using CotizadorSeguros.BO;
+using CotizadorSeguros.Entity;
+
+namespace CotizadorSeguros.GUI
+{
+    // Unico lugar donde la GUI pregunta por permisos. Antes esta misma consulta
+    // estaba copiada en PaginaSegura, Site.Master, Default y Mantenimiento, y
+    // cada copia leia la sesion por su cuenta.
+    //
+    // Los componentes del usuario se cachean en la sesion para no ir a la base
+    // en cada request, pero se revalidan contra VersionSeguridad: si el ABM toco
+    // el arbol, la proxima pagina que el usuario abra ya lo ve. Sin eso, sacarle
+    // una familia a alguien que esta logueado no tendria ningun efecto hasta que
+    // cerrara sesion.
+    public static class SesionSeguridad
+    {
+        private const string ClaveId = "IdUsuario";
+        private const string ClaveNombre = "NombreUsuario";
+        private const string ClaveComponentes = "Componentes";
+        private const string ClaveVersion = "VersionSeguridad";
+
+        public static int? IdUsuario => Sesion?[ClaveId] as int?;
+
+        public static string NombreUsuario => Sesion?[ClaveNombre] as string;
+
+        public static bool HaySesion => IdUsuario.HasValue;
+
+        public static void Iniciar(Usuario usuario)
+        {
+            var sesion = Sesion;
+            if (sesion == null || usuario == null) return;
+
+            sesion[ClaveId] = usuario.Id;
+            sesion[ClaveNombre] = usuario.NombreUsuario;
+            Guardar(usuario.Componentes);
+        }
+
+        public static void Cerrar()
+        {
+            Sesion?.Clear();
+            Sesion?.Abandon();
+        }
+
+        public static bool TienePatente(string codigo)
+        {
+            if (string.IsNullOrEmpty(codigo)) return false;
+            return Componentes.Exists(c => c.TienePatente(codigo));
+        }
+
+        public static List<Componente> Componentes
+        {
+            get
+            {
+                var sesion = Sesion;
+                if (sesion == null) return new List<Componente>();
+
+                var cacheados = sesion[ClaveComponentes] as List<Componente>;
+                var version = sesion[ClaveVersion] as int?;
+                if (cacheados != null && version == VersionSeguridad.Actual) return cacheados;
+
+                var id = IdUsuario;
+                if (!id.HasValue) return new List<Componente>();
+
+                var usuario = new BO_Usuario().ObtenerPorId(id.Value);
+                var frescos = usuario?.Componentes ?? new List<Componente>();
+                Guardar(frescos);
+                return frescos;
+            }
+        }
+
+        private static void Guardar(List<Componente> componentes)
+        {
+            var sesion = Sesion;
+            if (sesion == null) return;
+            sesion[ClaveComponentes] = componentes ?? new List<Componente>();
+            sesion[ClaveVersion] = VersionSeguridad.Actual;
+        }
+
+        // HttpContext.Session no es "puede venir null" y listo: LANZA HttpException
+        // ("El estado de sesion no esta disponible en este contexto") si se la toca
+        // antes de que corra el modulo de sesion — Application_Start, BeginRequest,
+        // un request que no pide sesion. El ?. no alcanza, porque la excepcion sale
+        // de la propiedad y no del contexto.
+        //
+        // Handler != null es la senal de que ASP.NET ya resolvio el handler del
+        // request, y para ese momento la sesion existe. Es el mismo guard que usa
+        // Auditoria.UsuarioActual().
+        private static HttpSessionState Sesion
+        {
+            get
+            {
+                var contexto = HttpContext.Current;
+                if (contexto?.Handler == null) return null;
+                return contexto.Session;
+            }
+        }
+    }
+}

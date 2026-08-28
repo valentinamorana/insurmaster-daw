@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace CotizadorSeguros.Entity
 {
@@ -23,6 +24,28 @@ namespace CotizadorSeguros.Entity
         // criticos de esta fila. Lo asigna BO_Usuario antes de persistir.
         public string DVH { get; set; }
 
-        public List<Componente> Permisos { get; set; } = new List<Componente>();
+        // Componentes asignados: familias, patentes sueltas o una mezcla. El
+        // usuario no distingue, y esa es la gracia del composite.
+        public List<Componente> Componentes { get; set; } = new List<Componente>();
+
+        public bool TienePatente(string codigo)
+        {
+            if (Componentes == null || string.IsNullOrWhiteSpace(codigo)) return false;
+            return Componentes.Exists(c => c.TienePatente(codigo));
+        }
+
+        // Permisos efectivos: el aplanado de todo el arbol que cuelga del usuario.
+        public List<Patente> PatentesEfectivas()
+        {
+            if (Componentes == null) return new List<Patente>();
+            return Componentes.SelectMany(c => c.PatentesEfectivas())
+                              .GroupBy(p => p.Codigo, StringComparer.OrdinalIgnoreCase)
+                              .Select(g => g.First())
+                              .OrderBy(p => p.Codigo, StringComparer.OrdinalIgnoreCase)
+                              .ToList();
+        }
+
+
+        public override string ToString() => NombreUsuario;
     }
 }

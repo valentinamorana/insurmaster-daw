@@ -9,7 +9,9 @@ namespace CotizadorSeguros.GUI
 {
     public partial class FactoresRiesgo : PaginaSegura
     {
-        protected override string[] PermisosRequeridos => new[] { "ABM_FACTOR" };
+        protected override string[] PatentesRequeridas => new[] { "ABM_FACTOR" };
+
+        private const string Modal = "modalFactor";
 
         private readonly BO_FactorRiesgo _bo = new BO_FactorRiesgo();
         private readonly BO_Cliente _boCliente = new BO_Cliente();
@@ -63,7 +65,7 @@ namespace CotizadorSeguros.GUI
 
         protected void BtnGuardar_Click(object sender, EventArgs e)
         {
-            if (!Page.IsValid) return;
+            if (!Page.IsValid) { AbrirModal(Modal, limpiarValidacion: false); return; }
             try
             {
                 var tipo = ParseTipo(HfTipoActivo.Value);
@@ -85,14 +87,24 @@ namespace CotizadorSeguros.GUI
                 if (f.Id == 0) _bo.Alta(f);
                 else _bo.Modificar(f);
 
-                Mensaje("Factor guardado.", "alert-success");
-                LimpiarForm();
+                Mensaje(f.Id == 0 ? "Factor creado." : "Factor actualizado.", "alert-success");
                 CargarGrilla();
             }
-            catch (Exception ex) { Mensaje(ex.Message, "alert-danger"); }
+            catch (Exception ex)
+            {
+                ErrorEnDialogo(ex.Message);
+                AbrirModal(Modal);
+            }
         }
 
-        protected void BtnCancelar_Click(object sender, EventArgs e) => LimpiarForm();
+        protected void BtnNuevo_Click(object sender, EventArgs e)
+        {
+            LimpiarForm();
+            tituloModal.InnerText = "Nuevo factor";
+            BtnGuardar.Text = "Crear factor";
+            PanelErrorModal.Visible = false;
+            AbrirModal(Modal);
+        }
 
         protected void Grid_RowCommand(object sender, GridViewCommandEventArgs e)
         {
@@ -105,6 +117,10 @@ namespace CotizadorSeguros.GUI
                 TxtClave.Text = f.Clave;
                 TxtMult.Text = f.Multiplicador.ToString(CultureInfo.InvariantCulture);
                 TxtDesc.Text = f.Descripcion;
+                tituloModal.InnerText = "Editar: " + f.Clave;
+                BtnGuardar.Text = "Guardar cambios";
+                PanelErrorModal.Visible = false;
+                AbrirModal(Modal);
             }
             else if (e.CommandName == "Eliminar")
             {
@@ -157,6 +173,14 @@ namespace CotizadorSeguros.GUI
         private static TipoFactor ParseTipo(string value)
         {
             return Enum.TryParse(value, out TipoFactor t) ? t : TipoFactor.Edad;
+        }
+
+        private void ErrorEnDialogo(string texto)
+        {
+            PanelErrorModal.Visible = true;
+            PanelErrorModal.Controls.Clear();
+            PanelErrorModal.Controls.Add(new System.Web.UI.LiteralControl(
+                System.Web.HttpUtility.HtmlEncode(texto)));
         }
 
         private void Mensaje(string texto, string css)

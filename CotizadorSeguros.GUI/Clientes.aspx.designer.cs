@@ -1,7 +1,9 @@
 namespace CotizadorSeguros.GUI {
     public partial class Clientes {
         protected global::System.Web.UI.WebControls.Panel PanelMensaje;
-        protected global::System.Web.UI.HtmlControls.HtmlGenericControl formTitulo;
+        protected global::System.Web.UI.WebControls.Button BtnNuevo;
+        protected global::System.Web.UI.WebControls.Panel PanelErrorModal;
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl tituloModal;
         protected global::System.Web.UI.WebControls.HiddenField HfId;
         protected global::System.Web.UI.WebControls.TextBox TxtDni;
         protected global::System.Web.UI.WebControls.TextBox TxtNombre;
@@ -15,7 +17,6 @@ namespace CotizadorSeguros.GUI {
         protected global::System.Web.UI.WebControls.CheckBox ChkAntecedentes;
         protected global::System.Web.UI.WebControls.CheckBox ChkAprobacionEspecial;
         protected global::System.Web.UI.WebControls.Button BtnGuardar;
-        protected global::System.Web.UI.WebControls.Button BtnCancelar;
         protected global::System.Web.UI.WebControls.GridView GridClientes;
     }
 }

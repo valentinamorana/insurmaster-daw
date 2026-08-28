@@ -1,0 +1,124 @@
+using System;
+using System.Web.UI.WebControls;
+using CotizadorSeguros.BO;
+using CotizadorSeguros.Entity;
+
+namespace CotizadorSeguros.GUI
+{
+    public partial class Patentes : PaginaSegura
+    {
+        protected override string[] PatentesRequeridas => new[] { "ABM_PATENTE" };
+
+        private const string Modal = "modalPatente";
+
+        private readonly BO_Patente _bo = new BO_Patente();
+
+        protected void Page_Load(object sender, EventArgs e)
+        {
+            if (!IsPostBack) Cargar();
+        }
+
+        private void Cargar()
+        {
+            Grid.DataSource = _bo.ListarPatentes();
+            Grid.DataBind();
+        }
+
+        // ---- Abrir el dialogo ----
+
+        protected void BtnNueva_Click(object sender, EventArgs e)
+        {
+            PrepararAlta();
+            AbrirModal(Modal);
+        }
+
+        private void PrepararAlta()
+        {
+            HfId.Value = "0";
+            TxtCodigo.Text = TxtNombre.Text = "";
+            TxtCodigo.Enabled = true;
+            LblCodigoFijo.Visible = false;
+            tituloModal.InnerText = "Nueva patente";
+            BtnGuardar.Text = "Crear patente";
+            PanelErrorModal.Visible = false;
+        }
+
+        private void PrepararEdicion(Patente patente)
+        {
+            HfId.Value = patente.Id.ToString();
+            TxtCodigo.Text = patente.Codigo;
+            TxtNombre.Text = patente.Nombre;
+
+            // El codigo de una patente del sistema esta escrito en el PatentesRequeridas
+            // de alguna pagina: cambiarlo la dejaria inaccesible para todos.
+            TxtCodigo.Enabled = !patente.EsSistema;
+            LblCodigoFijo.Visible = patente.EsSistema;
+
+            tituloModal.InnerText = "Editar patente";
+            BtnGuardar.Text = "Guardar cambios";
+            PanelErrorModal.Visible = false;
+        }
+
+        // ---- Guardar ----
+
+        protected void BtnGuardar_Click(object sender, EventArgs e)
+        {
+            if (!Page.IsValid) { AbrirModal(Modal, limpiarValidacion: false); return; }
+
+            try
+            {
+                int id = int.Parse(HfId.Value);
+                if (id > 0)
+                {
+                    _bo.ActualizarPatente(id, TxtCodigo.Text, TxtNombre.Text);
+                    Mensaje("Patente actualizada.", "alert-success");
+                }
+                else
+                {
+                    _bo.CrearPatente(TxtCodigo.Text, TxtNombre.Text);
+                    Mensaje("Patente creada.", "alert-success");
+                }
+                Cargar();   // el dialogo no se reabre: queda cerrado tras guardar
+            }
+            catch (Exception ex)
+            {
+                // El rechazo se muestra dentro del dialogo, que vuelve con lo que
+                // el usuario habia cargado.
+                PanelErrorModal.Visible = true;
+                PanelErrorModal.Controls.Clear();
+                PanelErrorModal.Controls.Add(new System.Web.UI.LiteralControl(
+                    System.Web.HttpUtility.HtmlEncode(ex.Message)));
+                AbrirModal(Modal);
+            }
+        }
+
+        protected void Grid_RowCommand(object sender, GridViewCommandEventArgs e)
+        {
+            int id = int.Parse(e.CommandArgument.ToString());
+            try
+            {
+                if (e.CommandName == "Editar")
+                {
+                    var patente = _bo.ObtenerComponente(id) as Patente;
+                    if (patente == null) return;
+                    PrepararEdicion(patente);
+                    AbrirModal(Modal);
+                }
+                else if (e.CommandName == "Baja")
+                {
+                    _bo.Baja(id);
+                    Mensaje("Patente dada de baja.", "alert-success");
+                    Cargar();
+                }
+            }
+            catch (Exception ex) { Mensaje(ex.Message, "alert-danger"); }
+        }
+
+        private void Mensaje(string texto, string css)
+        {
+            PanelMensaje.Visible = true; PanelMensaje.CssClass = "alert " + css;
+            PanelMensaje.Controls.Clear();
+            PanelMensaje.Controls.Add(new System.Web.UI.LiteralControl(System.Web.HttpUtility.HtmlEncode(texto)));
+        }
+    }
+}

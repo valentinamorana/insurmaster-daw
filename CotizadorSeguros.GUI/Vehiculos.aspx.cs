@@ -8,7 +8,9 @@ namespace CotizadorSeguros.GUI
 {
     public partial class Vehiculos : PaginaSegura
     {
-        protected override string[] PermisosRequeridos => new[] { "ABM_VEHICULO" };
+        protected override string[] PatentesRequeridas => new[] { "ABM_VEHICULO" };
+
+        private const string Modal = "modalVehiculo";
 
         private readonly BO_Vehiculo _boVeh = new BO_Vehiculo();
         private readonly BO_Cliente _boCli = new BO_Cliente();
@@ -39,6 +41,12 @@ namespace CotizadorSeguros.GUI
             }
         }
 
+        protected void Grid_PageIndexChanging(object sender, GridViewPageEventArgs e)
+        {
+            Grid.PageIndex = e.NewPageIndex;
+            Cargar();
+        }
+
         private void Cargar()
         {
             int clienteId = int.Parse(HfClienteId.Value);
@@ -48,7 +56,7 @@ namespace CotizadorSeguros.GUI
 
         protected void BtnGuardar_Click(object sender, EventArgs e)
         {
-            if (!Page.IsValid) return;
+            if (!Page.IsValid) { AbrirModal(Modal, limpiarValidacion: false); return; }
             try
             {
                 int clienteId = int.Parse(HfClienteId.Value);
@@ -73,10 +81,18 @@ namespace CotizadorSeguros.GUI
                 Limpiar();
                 Cargar();
             }
-            catch (Exception ex) { Mensaje(ex.Message, "alert-danger"); }
+            catch (Exception ex)
+            {
+                ErrorEnDialogo(ex.Message);
+                AbrirModal(Modal);
+            }
         }
 
-        protected void BtnCancelar_Click(object sender, EventArgs e) => Limpiar();
+        protected void BtnNuevo_Click(object sender, EventArgs e)
+        {
+            Limpiar();
+            AbrirModal(Modal);
+        }
 
         protected void Grid_RowCommand(object sender, GridViewCommandEventArgs e)
         {
@@ -93,7 +109,7 @@ namespace CotizadorSeguros.GUI
                 TxtMotor.Text = v.NumeroMotor;
                 TxtChasis.Text = v.NumeroChasis;
                 TxtValorMercado.Text = v.ValorMercado?.ToString("0.00", CultureInfo.InvariantCulture);
-                formTitulo.InnerText = "Editar vehiculo #" + v.Id;
+                tituloModal.InnerText = "Editar vehiculo #" + v.Id;
             }
             else if (e.CommandName == "Eliminar")
             {
@@ -107,7 +123,9 @@ namespace CotizadorSeguros.GUI
             TxtPatente.Text = TxtMarca.Text = TxtModelo.Text = TxtAnio.Text = "";
             TxtMotor.Text = TxtChasis.Text = TxtValorMercado.Text = "";
             DdlTipo.SelectedValue = "SEDAN";
-            formTitulo.InnerText = "Nuevo vehiculo";
+            tituloModal.InnerText = "Nuevo vehiculo";
+            BtnGuardar.Text = "Crear vehículo";
+            PanelErrorModal.Visible = false;
         }
 
         private static decimal? ParseDec(string s)
@@ -117,6 +135,14 @@ namespace CotizadorSeguros.GUI
                 decimal.TryParse(s, NumberStyles.Number, CultureInfo.InvariantCulture, out v))
                 return v;
             return null;
+        }
+
+        private void ErrorEnDialogo(string texto)
+        {
+            PanelErrorModal.Visible = true;
+            PanelErrorModal.Controls.Clear();
+            PanelErrorModal.Controls.Add(new System.Web.UI.LiteralControl(
+                System.Web.HttpUtility.HtmlEncode(texto)));
         }
 
         private void Mensaje(string texto, string css)

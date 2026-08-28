@@ -13,7 +13,7 @@ namespace CotizadorSeguros.GUI
     {
         // Ver el detalle requiere poder emitir o endosar (mismo criterio que Polizas.aspx).
         // Las acciones de endoso ademas exigen ENDOSAR_POLIZA (ver PuedeEndosar()).
-        protected override string[] PermisosRequeridos => new[] { "EMITIR_POLIZA", "ENDOSAR_POLIZA" };
+        protected override string[] PatentesRequeridas => new[] { "EMITIR_POLIZA", "ENDOSAR_POLIZA" };
 
         private readonly BO_Poliza _bo = new BO_Poliza();
         private readonly BO_TipoCobertura _boTC = new BO_TipoCobertura();
@@ -177,7 +177,7 @@ namespace CotizadorSeguros.GUI
         // podria suspender/cancelar/renovar/cambiar cobertura de cualquier poliza.
         private bool PuedeEndosar()
         {
-            if (UsuarioTienePermiso("ENDOSAR_POLIZA")) return true;
+            if (UsuarioTienePatente("ENDOSAR_POLIZA")) return true;
             Mensaje("No tiene permiso para realizar endosos.", "alert-danger");
             return false;
         }

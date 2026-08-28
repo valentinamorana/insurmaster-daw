@@ -8,7 +8,9 @@ namespace CotizadorSeguros.GUI
 {
     public partial class Descuentos : PaginaSegura
     {
-        protected override string[] PermisosRequeridos => new[] { "ABM_DESCUENTO" };
+        protected override string[] PatentesRequeridas => new[] { "ABM_DESCUENTO" };
+
+        private const string Modal = "modalDescuento";
 
         private readonly BO_Descuento _bo = new BO_Descuento();
 
@@ -21,7 +23,7 @@ namespace CotizadorSeguros.GUI
 
         protected void BtnGuardar_Click(object sender, EventArgs e)
         {
-            if (!Page.IsValid) return;
+            if (!Page.IsValid) { AbrirModal(Modal, limpiarValidacion: false); return; }
             try
             {
                 int id = int.Parse(HfId.Value);
@@ -38,12 +40,20 @@ namespace CotizadorSeguros.GUI
                 d.Descripcion = TxtDesc.Text;
                 if (d.Id == 0) _bo.Alta(d); else _bo.Modificar(d);
                 Mensaje("Descuento guardado.", "alert-success");
-                Limpiar(); Cargar();
+                Cargar();
             }
-            catch (Exception ex) { Mensaje(ex.Message, "alert-danger"); }
+            catch (Exception ex)
+            {
+                ErrorEnDialogo(ex.Message);
+                AbrirModal(Modal);
+            }
         }
 
-        protected void BtnCancelar_Click(object sender, EventArgs e) => Limpiar();
+        protected void BtnNuevo_Click(object sender, EventArgs e)
+        {
+            Limpiar();
+            AbrirModal(Modal);
+        }
 
         protected void Grid_RowCommand(object sender, GridViewCommandEventArgs e)
         {
@@ -62,7 +72,7 @@ namespace CotizadorSeguros.GUI
                 TxtFFin.Text = d.FechaFinVigencia?.ToString("yyyy-MM-dd");
                 ChkAprob.Checked = d.RequiereAprobacion;
                 TxtDesc.Text = d.Descripcion;
-                formTitulo.InnerText = "Editar descuento #" + d.Id;
+                tituloModal.InnerText = "Editar descuento #" + d.Id;
             }
             else if (e.CommandName == "Eliminar") { _bo.Baja(id); Mensaje("Descuento dado de baja.", "alert-success"); Cargar(); }
         }
@@ -101,7 +111,17 @@ namespace CotizadorSeguros.GUI
             TxtCodigo.Text = TxtNombre.Text = TxtValor.Text = TxtValorExtra.Text = TxtMontoMin.Text = "";
             TxtFIni.Text = TxtFFin.Text = TxtDesc.Text = "";
             ChkAprob.Checked = false; DdlTipo.SelectedIndex = 0;
-            formTitulo.InnerText = "Nuevo descuento";
+            tituloModal.InnerText = "Nuevo descuento";
+            BtnGuardar.Text = "Crear descuento";
+            PanelErrorModal.Visible = false;
+        }
+
+        private void ErrorEnDialogo(string texto)
+        {
+            PanelErrorModal.Visible = true;
+            PanelErrorModal.Controls.Clear();
+            PanelErrorModal.Controls.Add(new System.Web.UI.LiteralControl(
+                System.Web.HttpUtility.HtmlEncode(texto)));
         }
 
         private void Mensaje(string texto, string css)

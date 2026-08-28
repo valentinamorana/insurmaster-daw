@@ -57,8 +57,10 @@
     <Compile Include="PolizaVersion.cs" />
     <Compile Include="Usuario.cs" />
     <Compile Include="Componente.cs" />
-    <Compile Include="Permiso.cs" />
+    <Compile Include="Patente.cs" />
     <Compile Include="Familia.cs" />
+    <Compile Include="FamiliaHijo.cs" />
+    <Compile Include="UsuarioComponente.cs" />
     <Compile Include="Excepciones.cs" />
     <Compile Include="EventoBitacora.cs" />
   </ItemGroup>

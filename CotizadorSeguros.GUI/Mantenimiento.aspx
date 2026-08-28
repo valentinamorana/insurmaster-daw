@@ -21,7 +21,7 @@
             <asp:Panel ID="PanelWebmaster" runat="server" Visible="false">
                 <div class="card mb-3">
                     <div class="card-header">Qué se detectó</div>
-                    <div class="card-body p-0">
+                    <div class="card-body p-0 table-responsive">
                         <asp:Repeater ID="RepDetalle" runat="server">
                             <HeaderTemplate>
                                 <table class="table table-sm mb-0 align-middle">
@@ -57,7 +57,7 @@
 
                 <div class="card">
                     <div class="card-header">Restaurar desde backup</div>
-                    <div class="card-body p-0">
+                    <div class="card-body p-0 table-responsive">
                         <asp:GridView ID="GridBackups" runat="server" AutoGenerateColumns="false"
                                       CssClass="table table-striped mb-0 align-middle"
                                       DataKeyNames="Ruta" OnRowCommand="GridBackups_RowCommand">

@@ -9,8 +9,7 @@ namespace CotizadorSeguros.GUI
         {
             var boUsuario = new BO_Usuario();
             boUsuario.CerrarSesion();
-            Session.Clear();
-            Session.Abandon();
+            SesionSeguridad.Cerrar();
             Response.Redirect("Login.aspx", false);
             Context.ApplicationInstance.CompleteRequest();
         }

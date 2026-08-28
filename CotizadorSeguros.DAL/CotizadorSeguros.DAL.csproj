@@ -55,7 +55,7 @@
     <Compile Include="DAL_EndosoPoliza.cs" />
     <Compile Include="DAL_PolizaVersion.cs" />
     <Compile Include="DAL_Usuario.cs" />
-    <Compile Include="DAL_Permiso.cs" />
+    <Compile Include="DAL_Patente.cs" />
     <Compile Include="DAL_Bitacora.cs" />
     <Compile Include="DAL_DigitoVerificador.cs" />
     <Compile Include="DAL_Backup.cs" />
