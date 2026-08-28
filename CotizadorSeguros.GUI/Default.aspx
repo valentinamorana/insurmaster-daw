@@ -4,7 +4,7 @@
     <h2 class="mb-1">Dashboard</h2>
     <p class="lead text-muted">Bienvenido, <strong><%= Session["NombreUsuario"] %></strong></p>
 
-    <% if ((UsuarioTienePermiso("VER_BITACORA") || UsuarioTienePermiso("WEBMASTER")) && CotizadorSeguros.BO.VerificadorIntegridad.UltimasDiferencias.Count > 0) { %>
+    <% if ((UsuarioTienePatente("VER_BITACORA") || UsuarioTienePatente("WEBMASTER")) && CotizadorSeguros.BO.VerificadorIntegridad.UltimasDiferencias.Count > 0) { %>
         <div class="alert alert-danger" role="alert">
             <h5 class="alert-heading mb-2">Integridad comprometida</h5>
             <table class="table table-sm table-borderless align-middle mb-2 small">
@@ -28,7 +28,7 @@
             </details>
             <form runat="server" id="FormReset" class="d-inline">
                 <a href="Bitacora.aspx?modulo=Integridad" class="btn btn-sm btn-outline-danger me-2">Bitacora</a>
-                <% if (UsuarioTienePermiso("WEBMASTER")) { %>
+                <% if (UsuarioTienePatente("WEBMASTER")) { %>
                     <asp:Button ID="BtnRestablecer" runat="server" Text="Aceptar cambios"
                         CssClass="btn btn-sm btn-warning"
                         OnClientClick="return confirm('Aceptar los datos actuales como correctos?');"
@@ -39,7 +39,7 @@
     <% } %>
 
     <div class="row g-3 mb-4 mt-2">
-        <% if (UsuarioTienePermiso("ABM_CLIENTE")) { %>
+        <% if (UsuarioTienePatente("ABM_CLIENTE")) { %>
             <div class="col-md-4">
                 <div class="card border-info h-100">
                     <div class="card-header bg-info text-white"><h5 class="card-title mb-0">Clientes</h5></div>
@@ -51,7 +51,7 @@
             </div>
         <% } %>
 
-        <% if (UsuarioTienePermiso("COTIZAR")) { %>
+        <% if (UsuarioTienePatente("COTIZAR")) { %>
             <div class="col-md-4">
                 <div class="card border-success h-100">
                     <div class="card-header bg-success text-white"><h5 class="card-title mb-0">Cotizar</h5></div>
@@ -63,7 +63,7 @@
             </div>
         <% } %>
 
-        <% if (UsuarioTienePermiso("EMITIR_POLIZA") || UsuarioTienePermiso("ENDOSAR_POLIZA")) { %>
+        <% if (UsuarioTienePatente("EMITIR_POLIZA") || UsuarioTienePatente("ENDOSAR_POLIZA")) { %>
             <div class="col-md-4">
                 <div class="card border-warning h-100">
                     <div class="card-header bg-warning"><h5 class="card-title mb-0">Pólizas</h5></div>
@@ -78,7 +78,7 @@
 
     <h5 class="mt-4 mb-2 text-muted">Catálogos</h5>
     <div class="row g-3">
-        <% if (UsuarioTienePermiso("ABM_PRODUCTO")) { %>
+        <% if (UsuarioTienePatente("ABM_PRODUCTO")) { %>
             <div class="col-md-3">
                 <div class="card h-100">
                     <div class="card-header"><strong>Productos</strong></div>
@@ -88,7 +88,7 @@
                 </div>
             </div>
         <% } %>
-        <% if (UsuarioTienePermiso("ABM_COBERTURA")) { %>
+        <% if (UsuarioTienePatente("ABM_COBERTURA")) { %>
             <div class="col-md-3">
                 <div class="card h-100">
                     <div class="card-header"><strong>Tipos de Cobertura</strong></div>
@@ -98,7 +98,7 @@
                 </div>
             </div>
         <% } %>
-        <% if (UsuarioTienePermiso("ABM_FACTOR")) { %>
+        <% if (UsuarioTienePatente("ABM_FACTOR")) { %>
             <div class="col-md-3">
                 <div class="card h-100">
                     <div class="card-header"><strong>Factores de Riesgo</strong></div>
@@ -108,7 +108,7 @@
                 </div>
             </div>
         <% } %>
-        <% if (UsuarioTienePermiso("ABM_DESCUENTO")) { %>
+        <% if (UsuarioTienePatente("ABM_DESCUENTO")) { %>
             <div class="col-md-3">
                 <div class="card h-100">
                     <div class="card-header"><strong>Descuentos</strong></div>
@@ -118,7 +118,7 @@
                 </div>
             </div>
         <% } %>
-        <% if (UsuarioTienePermiso("ABM_USUARIO")) { %>
+        <% if (UsuarioTienePatente("ABM_USUARIO")) { %>
             <div class="col-md-3">
                 <div class="card h-100">
                     <div class="card-header"><strong>Usuarios</strong></div>

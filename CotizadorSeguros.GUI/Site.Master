@@ -21,52 +21,68 @@
             <div class="collapse navbar-collapse" id="mainNav">
                 <ul class="navbar-nav me-auto">
                     <li class="nav-item"><a class="nav-link" href="Default.aspx">Dashboard</a></li>
-                    <% if (UsuarioTienePermiso("ABM_CLIENTE")) { %>
+                    <% if (UsuarioTienePatente("ABM_CLIENTE")) { %>
                         <li class="nav-item"><a class="nav-link" href="Clientes.aspx">Clientes</a></li>
                     <% } %>
-                    <% if (UsuarioTienePermiso("COTIZAR")) { %>
+                    <% if (UsuarioTienePatente("COTIZAR")) { %>
                         <li class="nav-item"><a class="nav-link" href="Cotizar.aspx">Cotizar</a></li>
                         <li class="nav-item"><a class="nav-link" href="Cotizaciones.aspx">Cotizaciones</a></li>
                     <% } %>
-                    <% if (UsuarioTienePermiso("EMITIR_POLIZA") || UsuarioTienePermiso("ENDOSAR_POLIZA")) { %>
+                    <% if (UsuarioTienePatente("EMITIR_POLIZA") || UsuarioTienePatente("ENDOSAR_POLIZA")) { %>
                         <li class="nav-item"><a class="nav-link" href="Polizas.aspx">Pólizas</a></li>
                     <% } %>
-                    <% if (UsuarioTienePermiso("ABM_PRODUCTO") || UsuarioTienePermiso("ABM_COBERTURA") ||
-                           UsuarioTienePermiso("ABM_FACTOR") || UsuarioTienePermiso("ABM_DESCUENTO")) { %>
+                    <% if (UsuarioTienePatente("ABM_PRODUCTO") || UsuarioTienePatente("ABM_COBERTURA") ||
+                           UsuarioTienePatente("ABM_FACTOR") || UsuarioTienePatente("ABM_DESCUENTO")) { %>
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle" href="#" role="button"
                            data-bs-toggle="dropdown" aria-expanded="false">Catálogos</a>
                         <ul class="dropdown-menu">
-                            <% if (UsuarioTienePermiso("ABM_PRODUCTO")) { %>
+                            <% if (UsuarioTienePatente("ABM_PRODUCTO")) { %>
                                 <li><a class="dropdown-item" href="Productos.aspx">Productos</a></li>
                             <% } %>
-                            <% if (UsuarioTienePermiso("ABM_COBERTURA")) { %>
+                            <% if (UsuarioTienePatente("ABM_COBERTURA")) { %>
                                 <li><a class="dropdown-item" href="Coberturas.aspx">Tipos de Cobertura</a></li>
                             <% } %>
-                            <% if (UsuarioTienePermiso("ABM_FACTOR")) { %>
+                            <% if (UsuarioTienePatente("ABM_FACTOR")) { %>
                                 <li><a class="dropdown-item" href="FactoresRiesgo.aspx">Factores de Riesgo</a></li>
                             <% } %>
-                            <% if (UsuarioTienePermiso("ABM_DESCUENTO")) { %>
+                            <% if (UsuarioTienePatente("ABM_DESCUENTO")) { %>
                                 <li><a class="dropdown-item" href="Descuentos.aspx">Descuentos</a></li>
                             <% } %>
                         </ul>
                     </li>
                     <% } %>
-                    <% if (UsuarioTienePermiso("ABM_USUARIO")) { %>
-                        <li class="nav-item"><a class="nav-link" href="Usuarios.aspx">Usuarios</a></li>
-                    <% } %>
-                    <% if (UsuarioTienePermiso("VER_BITACORA")) { %>
-                        <li class="nav-item"><a class="nav-link" href="Bitacora.aspx">Bitacora</a></li>
-                    <% } %>
-                    <% if (UsuarioTienePermiso("WEBMASTER")) { %>
-                        <li class="nav-item"><a class="nav-link" href="BackupRestore.aspx">Backup</a></li>
+                    <% if (UsuarioTienePatente("ABM_USUARIO") || UsuarioTienePatente("ABM_FAMILIA") ||
+                           UsuarioTienePatente("ABM_PATENTE") || UsuarioTienePatente("VER_BITACORA") ||
+                           UsuarioTienePatente("WEBMASTER")) { %>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" role="button"
+                           data-bs-toggle="dropdown" aria-expanded="false">Seguridad</a>
+                        <ul class="dropdown-menu">
+                            <% if (UsuarioTienePatente("ABM_USUARIO")) { %>
+                                <li><a class="dropdown-item" href="Usuarios.aspx">Usuarios</a></li>
+                            <% } %>
+                            <% if (UsuarioTienePatente("ABM_FAMILIA")) { %>
+                                <li><a class="dropdown-item" href="Familias.aspx">Familias</a></li>
+                            <% } %>
+                            <% if (UsuarioTienePatente("ABM_PATENTE")) { %>
+                                <li><a class="dropdown-item" href="Patentes.aspx">Patentes</a></li>
+                            <% } %>
+                            <% if (UsuarioTienePatente("VER_BITACORA")) { %>
+                                <li><a class="dropdown-item" href="Bitacora.aspx">Bitácora</a></li>
+                            <% } %>
+                            <% if (UsuarioTienePatente("WEBMASTER")) { %>
+                                <li><a class="dropdown-item" href="BackupRestore.aspx">Backup</a></li>
+                            <% } %>
+                        </ul>
+                    </li>
                     <% } %>
                 </ul>
                 <ul class="navbar-nav ms-auto">
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle" href="#" role="button"
                            data-bs-toggle="dropdown" aria-expanded="false">
-                            <%= Session["NombreUsuario"] ?? "Usuario" %>
+                            <%= NombreUsuario ?? "Usuario" %>
                         </a>
                         <ul class="dropdown-menu dropdown-menu-end">
                             <li><a class="dropdown-item" href="Logout.aspx">Salir</a></li>

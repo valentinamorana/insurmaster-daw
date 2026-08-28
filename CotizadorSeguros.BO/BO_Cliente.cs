@@ -55,8 +55,6 @@ namespace CotizadorSeguros.BO
         private static void ValidarCliente(Cliente c)
         {
             if (string.IsNullOrWhiteSpace(c.Dni)) throw new ExcepcionNegocio("DNI requerido");
-            if (!VerificadorDNI.Validar(c.Dni))
-                throw new ExcepcionNegocio("DNI invalido: el digito verificador no coincide (algoritmo Modulo 11)");
             if (string.IsNullOrWhiteSpace(c.Nombre)) throw new ExcepcionNegocio("Nombre requerido");
             if (string.IsNullOrWhiteSpace(c.Apellido)) throw new ExcepcionNegocio("Apellido requerido");
             if (c.Edad < 18) throw new ExcepcionNegocio("Cliente debe ser mayor de edad");

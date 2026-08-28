@@ -1,11 +1,18 @@
 namespace CotizadorSeguros.GUI {
     public partial class Usuarios {
+        protected global::System.Web.UI.WebControls.HiddenField HfId;
+        protected global::System.Web.UI.WebControls.Button BtnNuevo;
         protected global::System.Web.UI.WebControls.Panel PanelMensaje;
+        protected global::System.Web.UI.WebControls.GridView Grid;
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl tituloModal;
+        protected global::System.Web.UI.WebControls.Panel PanelErrorModal;
         protected global::System.Web.UI.WebControls.TextBox TxtUsuario;
         protected global::System.Web.UI.WebControls.TextBox TxtEmail;
         protected global::System.Web.UI.WebControls.TextBox TxtContrasena;
-        protected global::System.Web.UI.WebControls.DropDownList DdlFamilia;
-        protected global::System.Web.UI.WebControls.Button BtnAlta;
-        protected global::System.Web.UI.WebControls.GridView Grid;
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl ayudaContrasena;
+        protected global::System.Web.UI.WebControls.CustomValidator CvContrasena;
+        protected global::System.Web.UI.WebControls.CheckBoxList ChkFamilias;
+        protected global::System.Web.UI.WebControls.CheckBoxList ChkPatentes;
+        protected global::System.Web.UI.WebControls.Button BtnGuardar;
     }
 }

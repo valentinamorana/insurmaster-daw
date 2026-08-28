@@ -15,74 +15,53 @@ namespace CotizadorSeguros.BO
             SembrarTransacciones();
         }
 
-        // -------- Auth: permisos + familias + admin --------
+        // -------- Auth: patentes + familias + usuarios --------
         private static void SembrarAutenticacion()
         {
             var dalUsuario = new DAL_Usuario();
             if (dalUsuario.Listar(incluirInactivos: true).Any()) return;
 
-            var dalPermiso = new DAL_Permiso();
+            var dalPatente = new DAL_Patente();
 
-            var permisos = new[]
+            var patentes = new[]
             {
-                new Permiso("ABM_CLIENTE",     "Administracion de Clientes"),
-                new Permiso("ABM_VEHICULO",    "Administracion de Vehiculos"),
-                new Permiso("COTIZAR",         "Realizar Cotizaciones"),
-                new Permiso("EMITIR_POLIZA",   "Emitir Polizas"),
-                new Permiso("ENDOSAR_POLIZA",  "Realizar Endosos"),
-                new Permiso("ABM_COBERTURA",   "Administracion de Tipos de Cobertura"),
-                new Permiso("ABM_FACTOR",      "Administracion de Factores de Riesgo"),
-                new Permiso("ABM_PRODUCTO",    "Administracion de Productos"),
-                new Permiso("ABM_DESCUENTO",   "Administracion de Descuentos"),
-                new Permiso("ABM_USUARIO",     "Administracion de Usuarios"),
-                new Permiso("VER_BITACORA",    "Ver Bitacora del sistema"),
-                new Permiso("WEBMASTER",       "Acceso de emergencia con bypass de DV")
+                new Patente("ABM_CLIENTE",     "Administracion de Clientes"),
+                new Patente("ABM_VEHICULO",    "Administracion de Vehiculos"),
+                new Patente("COTIZAR",         "Realizar Cotizaciones"),
+                new Patente("EMITIR_POLIZA",   "Emitir Polizas"),
+                new Patente("ENDOSAR_POLIZA",  "Realizar Endosos"),
+                new Patente("ABM_COBERTURA",   "Administracion de Tipos de Cobertura"),
+                new Patente("ABM_FACTOR",      "Administracion de Factores de Riesgo"),
+                new Patente("ABM_PRODUCTO",    "Administracion de Productos"),
+                new Patente("ABM_DESCUENTO",   "Administracion de Descuentos"),
+                new Patente("ABM_USUARIO",     "Administracion de Usuarios"),
+                new Patente("ABM_FAMILIA",     "Administracion de Familias"),
+                new Patente("ABM_PATENTE",     "Administracion de Patentes"),
+                new Patente("VER_BITACORA",    "Ver Bitacora del sistema"),
+                new Patente("WEBMASTER",       "Acceso de emergencia con bypass de DV")
             };
-            foreach (var p in permisos)
+            foreach (var p in patentes)
             {
+                p.EsSistema = true;
                 Auditoria.AsignarCreacion(p);
-                dalPermiso.AltaPermiso(p);
+                dalPatente.AltaPatente(p);
+                // El DVH se calcula despues del INSERT para que incluya el Id real.
+                dalPatente.ActualizarDVH(p.Id, VerificadorIntegridad.CalcularDVH(p));
             }
 
-            var operador = new Familia("Operador");
-            Auditoria.AsignarCreacion(operador);
-            dalPermiso.AltaFamilia(operador);
-            foreach (var p in permisos.Where(x =>
-                x.Codigo == "ABM_CLIENTE" || x.Codigo == "ABM_VEHICULO" ||
-                x.Codigo == "COTIZAR"     || x.Codigo == "EMITIR_POLIZA"))
-            {
-                dalPermiso.AgregarHijoAFamilia(operador.Id, p.Id);
-            }
+            var operador = SembrarFamilia(dalPatente, "Operador", patentes,
+                "ABM_CLIENTE", "ABM_VEHICULO", "COTIZAR", "EMITIR_POLIZA");
 
-            var supervisor = new Familia("Supervisor");
-            Auditoria.AsignarCreacion(supervisor);
-            dalPermiso.AltaFamilia(supervisor);
-            foreach (var p in permisos.Where(x =>
-                x.Codigo == "ABM_CLIENTE" || x.Codigo == "ABM_VEHICULO" ||
-                x.Codigo == "COTIZAR"     || x.Codigo == "EMITIR_POLIZA" ||
-                x.Codigo == "ENDOSAR_POLIZA"))
-            {
-                dalPermiso.AgregarHijoAFamilia(supervisor.Id, p.Id);
-            }
+            var supervisor = SembrarFamilia(dalPatente, "Supervisor", patentes,
+                "ABM_CLIENTE", "ABM_VEHICULO", "COTIZAR", "EMITIR_POLIZA", "ENDOSAR_POLIZA");
 
-            var admin = new Familia("Administrador");
-            Auditoria.AsignarCreacion(admin);
-            dalPermiso.AltaFamilia(admin);
-            foreach (var p in permisos.Where(x => x.Codigo != "WEBMASTER"))
-            {
-                dalPermiso.AgregarHijoAFamilia(admin.Id, p.Id);
-            }
+            var admin = SembrarFamilia(dalPatente, "Administrador", patentes,
+                patentes.Where(x => x.Codigo != "WEBMASTER").Select(x => x.Codigo).ToArray());
 
             // Webmaster: solo gestion de backups y sistema (bitacora, mantenimiento,
             // restore, bypass de DV). No toca nada del negocio ni administra usuarios.
-            var webmaster = new Familia("Webmaster");
-            Auditoria.AsignarCreacion(webmaster);
-            dalPermiso.AltaFamilia(webmaster);
-            foreach (var p in permisos.Where(x =>
-                x.Codigo == "WEBMASTER" || x.Codigo == "VER_BITACORA"))
-            {
-                dalPermiso.AgregarHijoAFamilia(webmaster.Id, p.Id);
-            }
+            var webmaster = SembrarFamilia(dalPatente, "Webmaster", patentes,
+                "WEBMASTER", "VER_BITACORA");
 
             SembrarUsuario(dalUsuario, "webmaster",  "webmaster@cotizador.com",  "DemoWebmaster#26",  webmaster.Id);
             SembrarUsuario(dalUsuario, "admin",      "admin@cotizador.com",      "DemoAdmin#26",      admin.Id);
@@ -91,6 +70,23 @@ namespace CotizadorSeguros.BO
             SembrarUsuario(dalUsuario, "operador2",  "operador2@cotizador.com",  "DemoOperador#26",   operador.Id);
 
             VerificadorIntegridad.RecalcularDVVUsuario();
+            VerificadorIntegridad.RecalcularDVVSeguridad();
+        }
+
+        private static Familia SembrarFamilia(DAL_Patente dalPatente, string nombre,
+                                              Patente[] patentes, params string[] codigos)
+        {
+            var familia = new Familia(nombre) { EsSistema = true };
+            Auditoria.AsignarCreacion(familia);
+            dalPatente.AltaFamilia(familia);
+            dalPatente.ActualizarDVH(familia.Id, VerificadorIntegridad.CalcularDVH(familia));
+
+            foreach (var p in patentes.Where(x => codigos.Contains(x.Codigo)))
+            {
+                var vinculo = new FamiliaHijo { FamiliaId = familia.Id, HijoId = p.Id };
+                dalPatente.AgregarHijoAFamilia(familia.Id, p.Id, VerificadorIntegridad.CalcularDVH(vinculo));
+            }
+            return familia;
         }
 
         private static void SembrarUsuario(DAL_Usuario dalUsuario,
@@ -107,7 +103,10 @@ namespace CotizadorSeguros.BO
             };
             Auditoria.AsignarCreacion(u);
             dalUsuario.Alta(u);
-            dalUsuario.AsignarComponente(u.Id, familiaId);
+
+            var vinculo = new UsuarioComponente { UsuarioId = u.Id, ComponenteId = familiaId };
+            dalUsuario.AsignarComponente(u.Id, familiaId, VerificadorIntegridad.CalcularDVH(vinculo));
+
             // DVH lo calculamos despues del INSERT para que incluya el Id real.
             u.DVH = VerificadorIntegridad.CalcularDVH(u);
             dalUsuario.ActualizarDVH(u.Id, u.DVH);
@@ -126,7 +125,7 @@ namespace CotizadorSeguros.BO
             var boCotizacion = new BO_Cotizacion();
             var boPoliza = new BO_Poliza();
 
-            // -------- Clientes (DNIs validos por Modulo 11) --------
+            // -------- Clientes --------
             var c1 = new Cliente
             {
                 Dni = "304567899", Nombre = "Juan", Apellido = "Perez",

@@ -6,7 +6,7 @@ namespace CotizadorSeguros.GUI
 {
     public partial class BackupRestore : PaginaSegura
     {
-        protected override string[] PermisosRequeridos => new[] { "WEBMASTER" };
+        protected override string[] PatentesRequeridas => new[] { "WEBMASTER" };
 
         private readonly BO_Backup _bo = new BO_Backup();
         private readonly BO_Restore _boRestore = new BO_Restore();

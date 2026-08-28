@@ -115,6 +115,21 @@
     <Compile Include="PaginaSegura.cs">
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
+    <Compile Include="SesionSeguridad.cs" />
+    <Compile Include="Familias.aspx.cs">
+      <DependentUpon>Familias.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Familias.aspx.designer.cs">
+      <DependentUpon>Familias.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Patentes.aspx.cs">
+      <DependentUpon>Patentes.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Patentes.aspx.designer.cs">
+      <DependentUpon>Patentes.aspx</DependentUpon>
+    </Compile>
     <Compile Include="Default.aspx.cs">
       <DependentUpon>Default.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
@@ -246,6 +261,8 @@
     <Content Include="Cotizaciones.aspx" />
     <Content Include="PolizaDetalle.aspx" />
     <Content Include="Usuarios.aspx" />
+    <Content Include="Familias.aspx" />
+    <Content Include="Patentes.aspx" />
     <Content Include="Bitacora.aspx" />
     <Content Include="BackupRestore.aspx" />
     <Content Include="Mantenimiento.aspx" />

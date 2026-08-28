@@ -10,6 +10,7 @@ namespace CotizadorSeguros.BO
     public class BO_Usuario
     {
         private readonly DAL_Usuario _dal = new DAL_Usuario();
+        private readonly DAL_Patente _dalPatente = new DAL_Patente();
 
         public ResultadoAcceso IniciarSesion(string nombreUsuario, string password)
         {
@@ -38,7 +39,7 @@ namespace CotizadorSeguros.BO
             }
 
             var diferencias = VerificadorIntegridad.Verificar();
-            if (diferencias.Count > 0 && !TienePermiso(u, "WEBMASTER"))
+            if (diferencias.Count > 0 && !u.TienePatente("WEBMASTER"))
             {
                 BO_Bitacora.Log(TipoEventoBitacora.LoginFail, "Auth",
                     $"Login bloqueado por integridad comprometida ({diferencias.Count} dif). Usuario={u.NombreUsuario}",
@@ -85,12 +86,17 @@ namespace CotizadorSeguros.BO
                 BO_Bitacora.Log(TipoEventoBitacora.Logout, "Auth", "Logout de " + (nombre ?? "?"));
         }
 
-        public int Alta(string nombreUsuario, string email, string password)
+        // El alta crea al usuario y le deja el arbol de seguridad armado en la
+        // misma transaccion: un usuario sin componentes no puede hacer nada, asi
+        // que no tiene sentido dejarlo a medio configurar si algo falla.
+        public int Alta(string nombreUsuario, string email, string password, IEnumerable<int> componentesIds)
         {
             if (string.IsNullOrWhiteSpace(nombreUsuario))
                 throw new ExcepcionNegocio("Usuario requerido");
             ValidarPoliticaPassword(password);
             if (_dal.Existe(nombreUsuario)) throw new ExcepcionNegocio("Usuario ya existe");
+
+            var componentes = ValidarComponentes(componentesIds);
 
             var u = new Usuario
             {
@@ -99,25 +105,65 @@ namespace CotizadorSeguros.BO
                 PasswordHash = Hashing.Calcular(password)
             };
             Auditoria.AsignarCreacion(u);
-            var id = _dal.Alta(u);
-            u.DVH = VerificadorIntegridad.CalcularDVH(u);
-            _dal.ActualizarDVH(id, u.DVH);
-            VerificadorIntegridad.RecalcularDVVUsuario();
-            BO_Bitacora.LogAlta("Usuario", $"Alta Usuario #{id} {nombreUsuario} ({email})");
-            return id;
+
+            using (var uow = new UnidadDeTrabajo())
+            {
+                var id = _dal.Alta(u);
+                u.DVH = VerificadorIntegridad.CalcularDVH(u);
+                _dal.ActualizarDVH(id, u.DVH);
+                foreach (var componenteId in componentes.Select(c => c.Id))
+                    AsignarVinculo(id, componenteId);
+
+                VerificadorIntegridad.RecalcularDVVUsuario();
+                VerificadorIntegridad.RecalcularDVVUsuarioComponente();
+                uow.Confirmar();
+            }
+
+            VersionSeguridad.Marcar();
+            BO_Bitacora.LogAlta("Usuario",
+                $"Alta Usuario #{u.Id} {nombreUsuario} ({email}) con [{DescribirComponentes(componentes)}]");
+            return u.Id;
         }
 
-        public void CambiarPassword(int usuarioId, string passwordNueva)
+        // La edicion es una sola operacion: datos, contrasena (opcional) y arbol
+        // de seguridad viajan juntos. Partida en tres llamadas, un rechazo tardio
+        // -como el del ultimo administrador- dejaba el usuario a medio actualizar.
+        public void Modificar(int usuarioId, string email, string passwordNueva, IEnumerable<int> componentesIds)
         {
-            ValidarPoliticaPassword(passwordNueva);
             var u = _dal.ObtenerPorId(usuarioId);
             if (u == null) throw new ExcepcionNegocio("Usuario no existe");
-            u.PasswordHash = Hashing.Calcular(passwordNueva);
+
+            var cambiaPassword = !string.IsNullOrWhiteSpace(passwordNueva);
+            if (cambiaPassword) ValidarPoliticaPassword(passwordNueva);
+
+            var componentes = ValidarComponentes(componentesIds);
+            var deseados = componentes.Select(c => c.Id).ToList();
+            var actuales = u.Componentes.Select(c => c.Id).ToList();
+            var agregados = deseados.Except(actuales).ToList();
+            var quitados = actuales.Except(deseados).ToList();
+            if (quitados.Count > 0) ValidarQueNoSeaElUltimoAdministrador(usuarioId, deseados);
+
+            u.Email = email;
+            if (cambiaPassword) u.PasswordHash = Hashing.Calcular(passwordNueva);
             Auditoria.AsignarModificacion(u);
             u.DVH = VerificadorIntegridad.CalcularDVH(u);
-            _dal.Actualizar(u);
-            VerificadorIntegridad.RecalcularDVVUsuario();
-            BO_Bitacora.LogModificacion("Usuario", $"Cambio de password de Usuario #{usuarioId} {u.NombreUsuario}");
+
+            using (var uow = new UnidadDeTrabajo())
+            {
+                _dal.Actualizar(u);
+                foreach (var componenteId in quitados) _dal.QuitarComponente(usuarioId, componenteId);
+                foreach (var componenteId in agregados) AsignarVinculo(usuarioId, componenteId);
+                VerificadorIntegridad.RecalcularDVVUsuario();
+                VerificadorIntegridad.RecalcularDVVUsuarioComponente();
+                uow.Confirmar();
+            }
+
+            if (agregados.Count > 0 || quitados.Count > 0) VersionSeguridad.Marcar();
+
+            BO_Bitacora.LogModificacion("Usuario",
+                $"Modificacion Usuario #{usuarioId} {u.NombreUsuario} ({email})"
+                + (cambiaPassword ? " + cambio de contrasena" : "")
+                + $" con [{DescribirComponentes(componentes)}]");
         }
 
         public void Desbloquear(int usuarioId)
@@ -137,11 +183,76 @@ namespace CotizadorSeguros.BO
         {
             var u = _dal.ObtenerPorId(id);
             if (u == null) return;
+            if (id == Auditoria.UsuarioActual())
+                throw new ExcepcionNegocio("No podes darte de baja a vos mismo.");
+            ValidarQueNoSeaElUltimoAdministrador(id, new List<int>());
+
             u.Activo = false;
             u.DVH = VerificadorIntegridad.CalcularDVH(u);
-            _dal.Baja(id, Auditoria.UsuarioActual(), u.DVH);
-            VerificadorIntegridad.RecalcularDVVUsuario();
+
+            using (var uow = new UnidadDeTrabajo())
+            {
+                _dal.QuitarTodosLosComponentes(id);
+                _dal.Baja(id, Auditoria.UsuarioActual(), u.DVH);
+                VerificadorIntegridad.RecalcularDVVUsuario();
+                VerificadorIntegridad.RecalcularDVVUsuarioComponente();
+                uow.Confirmar();
+            }
+
+            VersionSeguridad.Marcar();
             BO_Bitacora.LogBaja("Usuario", $"Baja Usuario #{id} {u.NombreUsuario}");
+        }
+
+        // ---- Asignacion de componentes ----
+
+        private void AsignarVinculo(int usuarioId, int componenteId)
+        {
+            var vinculo = new UsuarioComponente { UsuarioId = usuarioId, ComponenteId = componenteId };
+            _dal.AsignarComponente(usuarioId, componenteId, VerificadorIntegridad.CalcularDVH(vinculo));
+        }
+
+        private List<Componente> ValidarComponentes(IEnumerable<int> componentesIds)
+        {
+            var ids = (componentesIds ?? Enumerable.Empty<int>()).Distinct().ToList();
+            if (ids.Count == 0)
+                throw new ExcepcionNegocio("Asignale al menos una familia o patente.");
+
+            var arbol = _dalPatente.ListarTodos();
+            var componentes = new List<Componente>();
+            foreach (var id in ids)
+            {
+                var componente = arbol.FirstOrDefault(c => c.Id == id);
+                if (componente == null)
+                    throw new ExcepcionNegocio("Alguno de los componentes seleccionados ya no esta disponible.");
+                componentes.Add(componente);
+            }
+            return componentes;
+        }
+
+        // Ultima red de seguridad del ABM: si esta operacion deja al sistema sin
+        // nadie que pueda administrar usuarios, no queda forma de volver atras
+        // desde la aplicacion.
+        private void ValidarQueNoSeaElUltimoAdministrador(int usuarioId, List<int> componentesQueQuedan)
+        {
+            const string patenteCritica = "ABM_USUARIO";
+
+            var arbol = _dalPatente.ListarTodos();
+            var seguiraTeniendola = componentesQueQuedan
+                .Select(id => arbol.FirstOrDefault(c => c.Id == id))
+                .Any(c => c != null && c.TienePatente(patenteCritica));
+            if (seguiraTeniendola) return;
+
+            var otros = _dal.Listar(cargarComponentes: true)
+                            .Where(o => o.Id != usuarioId && !o.Bloqueado)
+                            .ToList();
+            if (!otros.Exists(o => o.TienePatente(patenteCritica)))
+                throw new ExcepcionNegocio(
+                    "Es el unico usuario que puede administrar usuarios: asignale la patente a otro antes.");
+        }
+
+        private static string DescribirComponentes(List<Componente> componentes)
+        {
+            return string.Join(", ", componentes.Select(c => c.EsFamilia ? c.Nombre : c.Codigo));
         }
 
         private static void ValidarPoliticaPassword(string password)
@@ -160,26 +271,7 @@ namespace CotizadorSeguros.BO
                 throw new ExcepcionNegocio("La contrasena debe incluir mayuscula, minuscula, numero y caracter especial.");
         }
 
-        private static bool TienePermiso(Usuario u, string codigo)
-        {
-            if (u?.Permisos == null) return false;
-            return u.Permisos.Any(c => c.TienePermiso(codigo));
-        }
-
-        public void AsignarComponente(int usuarioId, int componenteId)
-        {
-            _dal.AsignarComponente(usuarioId, componenteId);
-            BO_Bitacora.Log(TipoEventoBitacora.CambioPermiso, "Usuario",
-                $"Asignar Componente #{componenteId} a Usuario #{usuarioId}");
-        }
-
-        public void QuitarComponente(int usuarioId, int componenteId)
-        {
-            _dal.QuitarComponente(usuarioId, componenteId);
-            BO_Bitacora.Log(TipoEventoBitacora.CambioPermiso, "Usuario",
-                $"Quitar Componente #{componenteId} a Usuario #{usuarioId}");
-        }
-        public List<Usuario> Listar() => _dal.Listar();
+        public List<Usuario> Listar() => _dal.Listar(cargarComponentes: true);
         public Usuario ObtenerPorId(int id) => _dal.ObtenerPorId(id);
     }
 }

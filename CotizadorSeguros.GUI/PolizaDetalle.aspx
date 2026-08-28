@@ -11,7 +11,7 @@
         <div class="col-md-6">
             <div class="card mb-3">
                 <div class="card-header"><h5 class="card-title mb-0">Información</h5></div>
-                <div class="card-body p-0">
+                <div class="card-body p-0 table-responsive">
                     <table class="table table-sm align-middle mb-0">
                         <tr><th class="ps-3" style="width: 40%;">Estado</th><td><asp:Literal ID="LitEstado" runat="server" /></td></tr>
                         <tr><th class="ps-3">Cliente</th><td><asp:Literal ID="LitCliente" runat="server" /></td></tr>
@@ -26,7 +26,7 @@
 
             <div class="card">
                 <div class="card-header"><h5 class="card-title mb-0">Vehiculos</h5></div>
-                <div class="card-body p-0">
+                <div class="card-body p-0 table-responsive">
                     <asp:GridView ID="GridVeh" runat="server" AutoGenerateColumns="false" CssClass="table table-sm table-striped align-middle mb-0"
                                   DataKeyNames="Id" OnRowCommand="GridVeh_RowCommand">
                         <Columns>
@@ -44,7 +44,7 @@
                             </asp:TemplateField>
                             <asp:TemplateField HeaderText="">
                                 <ItemTemplate>
-                                    <asp:LinkButton runat="server" CssClass="btn btn-sm btn-warning" CommandName="BajaVehiculo" CommandArgument='<%# Eval("Id") %>' Text="Dar de baja"
+                                    <asp:LinkButton runat="server" CssClass="btn btn-sm btn-warning" CommandName="BajaVehiculo" CausesValidation="false" CommandArgument='<%# Eval("Id") %>' Text="Dar de baja"
                                         Visible='<%# (object)Eval("FechaBaja") == null %>'
                                         OnClientClick="return confirm('Dar de baja este vehiculo de la flota?');" />
                                 </ItemTemplate>
@@ -78,7 +78,7 @@
                                     <asp:RequiredFieldValidator ID="RfvMotivoSusp" runat="server" ControlToValidate="TxtMotivoSusp"
                                         ErrorMessage="Indicá el motivo" CssClass="text-danger" Display="Dynamic"
                                         ValidationGroup="Suspender" /></div>
-                                <div class="d-flex gap-2">
+                                <div class="d-flex flex-wrap gap-2">
                                     <asp:Button ID="BtnSuspender" runat="server" Text="Suspender" CssClass="btn btn-warning" OnClick="BtnSuspender_Click" ValidationGroup="Suspender" />
                                     <asp:Button ID="BtnReactivar" runat="server" Text="Reactivar" CssClass="btn btn-success" OnClick="BtnReactivar_Click" CausesValidation="false" />
                                 </div>
@@ -180,7 +180,7 @@
 
     <div class="card mt-3">
         <div class="card-header"><h5 class="card-title mb-0">Historial de versiones</h5></div>
-        <div class="card-body p-0">
+        <div class="card-body p-0 table-responsive">
             <asp:GridView ID="GridVersiones" runat="server" AutoGenerateColumns="false" CssClass="table table-striped align-middle mb-0">
                 <Columns>
                     <asp:BoundField DataField="NumeroRevision" HeaderText="Rev" ItemStyle-CssClass="text-end" />
@@ -199,7 +199,7 @@
 
     <div class="card mt-3">
         <div class="card-header"><h5 class="card-title mb-0">Historial de endosos</h5></div>
-        <div class="card-body p-0">
+        <div class="card-body p-0 table-responsive">
             <asp:GridView ID="GridEndosos" runat="server" AutoGenerateColumns="false" CssClass="table table-striped align-middle mb-0">
                 <Columns>
                     <asp:BoundField DataField="FechaEndoso" HeaderText="Fecha" DataFormatString="{0:dd/MM/yyyy HH:mm}" />

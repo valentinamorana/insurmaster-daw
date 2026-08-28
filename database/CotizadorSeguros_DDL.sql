@@ -21,8 +21,9 @@
         Poliza, PolizaVehiculo, EndosoPoliza, PolizaVersion.
       - Tabla EventoBitacora (auditoria de eventos del sistema).
       - Tabla DigitoVerificador (DVV agregado por tabla protegida).
-      - Columna DVH en Usuario, Cliente, Vehiculo, Cotizacion, Poliza y
-        PolizaVersion (Digito Verificador Horizontal SHA-256 por fila).
+      - Columna DVH en Usuario, Cliente, Vehiculo, Cotizacion, Poliza,
+        PolizaVersion y en el arbol de seguridad (Componente, FamiliaHijo,
+        UsuarioComponente) (Digito Verificador Horizontal SHA-256 por fila).
       - Datos sensibles de Cliente cifrados con AES (columnas anchas para el
         texto cifrado en base64).
       - Indices, vistas y CHECK constraints.
@@ -49,7 +50,7 @@ USE CotizadorSeguros;
 GO
 
 -- =============================================================================
--- 1. SEGURIDAD - Usuario y Composite (Permiso/Familia)
+-- 1. SEGURIDAD - Usuario y Composite (Patente/Familia)
 -- =============================================================================
 
 CREATE TABLE Usuario (
@@ -73,27 +74,35 @@ CREATE TABLE Usuario (
 ALTER TABLE Usuario ADD CONSTRAINT FK_Usuario_CreadoPor       FOREIGN KEY (CreadoPor)     REFERENCES Usuario(Id);
 ALTER TABLE Usuario ADD CONSTRAINT FK_Usuario_ModificadoPor   FOREIGN KEY (ModificadoPor) REFERENCES Usuario(Id);
 
+-- Arbol de seguridad (patron Composite): un Componente es una Patente (hoja,
+-- un permiso concreto identificado por Codigo) o una Familia (compuesto, agrupa
+-- patentes y otras familias). El Usuario se cuelga de cualquiera de los dos.
 CREATE TABLE Componente (
     Id                 INT             IDENTITY(1,1) NOT NULL,
     Nombre             NVARCHAR(100)   NOT NULL,
     TipoComponente     NVARCHAR(20)    NOT NULL,
     Codigo             NVARCHAR(50)    NULL,
+    EsSistema          BIT             NOT NULL CONSTRAINT DF_Componente_EsSistema DEFAULT 0,
     FechaCreacion      DATETIME        NOT NULL CONSTRAINT DF_Componente_FechaCreacion DEFAULT GETDATE(),
     FechaModificacion  DATETIME        NULL,
     CreadoPor          INT             NULL,
     ModificadoPor      INT             NULL,
     Activo             BIT             NOT NULL CONSTRAINT DF_Componente_Activo DEFAULT 1,
+    DVH                NVARCHAR(64)    NULL,
     CONSTRAINT PK_Componente PRIMARY KEY (Id),
     CONSTRAINT FK_Componente_CreadoPor     FOREIGN KEY (CreadoPor)     REFERENCES Usuario(Id),
     CONSTRAINT FK_Componente_ModificadoPor FOREIGN KEY (ModificadoPor) REFERENCES Usuario(Id),
-    CONSTRAINT CK_Componente_TipoComponente CHECK (TipoComponente IN ('Permiso', 'Familia'))
+    CONSTRAINT CK_Componente_TipoComponente CHECK (TipoComponente IN ('Patente', 'Familia'))
 );
 
 CREATE UNIQUE INDEX UX_Componente_Codigo ON Componente(Codigo) WHERE Codigo IS NOT NULL;
 
+-- Aristas del arbol. Llevan DVH propio: sin el, un INSERT directo alcanzaria
+-- para regalarse permisos sin que el verificador de integridad lo detecte.
 CREATE TABLE FamiliaHijo (
     FamiliaId          INT             NOT NULL,
     HijoId             INT             NOT NULL,
+    DVH                NVARCHAR(64)    NULL,
     CONSTRAINT PK_FamiliaHijo PRIMARY KEY (FamiliaId, HijoId),
     CONSTRAINT FK_FamiliaHijo_Familia FOREIGN KEY (FamiliaId) REFERENCES Componente(Id),
     CONSTRAINT FK_FamiliaHijo_Hijo    FOREIGN KEY (HijoId)    REFERENCES Componente(Id)
@@ -102,6 +111,7 @@ CREATE TABLE FamiliaHijo (
 CREATE TABLE UsuarioComponente (
     UsuarioId          INT             NOT NULL,
     ComponenteId       INT             NOT NULL,
+    DVH                NVARCHAR(64)    NULL,
     CONSTRAINT PK_UsuarioComponente PRIMARY KEY (UsuarioId, ComponenteId),
     CONSTRAINT FK_UsuarioComponente_Usuario    FOREIGN KEY (UsuarioId)    REFERENCES Usuario(Id),
     CONSTRAINT FK_UsuarioComponente_Componente FOREIGN KEY (ComponenteId) REFERENCES Componente(Id)
@@ -500,5 +510,5 @@ FROM Poliza p
 WHERE p.Activo = 1 AND p.Estado IN (1, 6);
 GO
 
-PRINT 'CotizadorSeguros: schema creado. Ejecutar la app para sembrar usuarios, permisos y catalogos.';
+PRINT 'CotizadorSeguros: schema creado. Ejecutar la app para sembrar usuarios, patentes y catalogos.';
 GO

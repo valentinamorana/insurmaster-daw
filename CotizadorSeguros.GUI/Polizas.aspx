@@ -24,7 +24,7 @@
                     ValidationGroup="EmitirPoliza" />
             </div>
             <asp:HiddenField ID="HfCotId" runat="server" />
-            <div class="d-flex gap-2">
+            <div class="d-flex flex-wrap gap-2">
                 <asp:Button ID="BtnEmitir" runat="server" Text="Emitir póliza" CssClass="btn btn-warning" OnClick="BtnEmitir_Click" ValidationGroup="EmitirPoliza" />
                 <asp:LinkButton ID="BtnCancelarEmision" runat="server" Text="Cancelar" CssClass="btn btn-secondary" OnClick="BtnCancelarEmision_Click" CausesValidation="false" />
             </div>
@@ -33,7 +33,7 @@
 
     <div class="card">
         <div class="card-header"><h5 class="card-title mb-0">Listado</h5></div>
-        <div class="card-body p-0">
+        <div class="card-body p-0 table-responsive">
             <asp:GridView ID="Grid" runat="server" AutoGenerateColumns="false" CssClass="table table-striped table-hover align-middle mb-0"
                           DataKeyNames="Id" OnRowCommand="Grid_RowCommand">
                 <Columns>

@@ -1,4 +1,7 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Web;
 using System.Web.UI.WebControls;
 using CotizadorSeguros.BO;
 
@@ -6,44 +9,121 @@ namespace CotizadorSeguros.GUI
 {
     public partial class Usuarios : PaginaSegura
     {
-        protected override string[] PermisosRequeridos => new[] { "ABM_USUARIO" };
+        protected override string[] PatentesRequeridas => new[] { "ABM_USUARIO" };
+
+        private const string Modal = "modalUsuario";
 
         private readonly BO_Usuario _bo = new BO_Usuario();
-        private readonly BO_Permiso _boPermiso = new BO_Permiso();
+        private readonly BO_Patente _boPatente = new BO_Patente();
+
+        private bool EsAlta => HfId.Value == "0";
 
         protected void Page_Load(object sender, EventArgs e)
         {
-            if (!IsPostBack)
-            {
-                CargarFamilias();
-                Cargar();
-            }
+            if (!IsPostBack) Cargar();
         }
 
-        private void Cargar() { Grid.DataSource = _bo.Listar(); Grid.DataBind(); }
-
-        private void CargarFamilias()
+        protected void Grid_PageIndexChanging(object sender, GridViewPageEventArgs e)
         {
-            DdlFamilia.Items.Clear();
-            DdlFamilia.Items.Add(new ListItem("(sin asignar)", "0"));
-            foreach (var f in _boPermiso.ListarFamilias())
-                DdlFamilia.Items.Add(new ListItem(f.Nombre, f.Id.ToString()));
+            Grid.PageIndex = e.NewPageIndex;
+            Cargar();
         }
 
-        protected void BtnAlta_Click(object sender, EventArgs e)
+        private void Cargar()
         {
-            if (!Page.IsValid) return;
+            Grid.DataSource = _bo.Listar();
+            Grid.DataBind();
+        }
+
+        // Familias y patentes conviven en el mismo formulario: el usuario puede
+        // arrancar con un rol completo, con permisos sueltos, o con los dos.
+        private void CargarComponentes(List<int> seleccionados = null)
+        {
+            seleccionados = seleccionados ?? new List<int>();
+
+            ChkFamilias.Items.Clear();
+            foreach (var f in _boPatente.ListarFamilias())
+                ChkFamilias.Items.Add(new ListItem(f.Nombre, f.Id.ToString())
+                {
+                    Selected = seleccionados.Contains(f.Id)
+                });
+
+            ChkPatentes.Items.Clear();
+            foreach (var p in _boPatente.ListarPatentes())
+                ChkPatentes.Items.Add(new ListItem(p.Codigo, p.Id.ToString())
+                {
+                    Selected = seleccionados.Contains(p.Id)
+                });
+        }
+
+        // Familia y patente suelta se ven distinto a proposito: son las dos formas
+        // de colgar a un usuario del arbol, y en texto plano ("Operador,
+        // VER_BITACORA") no habia manera de saber cual era cual.
+        protected string ChipsAsignaciones(object componentes)
+        {
+            var lista = componentes as IEnumerable<CotizadorSeguros.Entity.Componente>;
+            if (lista == null) return "";
+
+            var chips = lista.Select(c => c.EsFamilia
+                ? "<span class=\"badge bg-primary-subtle text-primary-emphasis border border-primary-subtle me-1 mb-1\">" +
+                  HttpUtility.HtmlEncode(c.Nombre) + "</span>"
+                : "<span class=\"badge bg-light text-dark border me-1 mb-1\">" +
+                  HttpUtility.HtmlEncode(c.Codigo) + "</span>")
+                .ToList();
+
+            return chips.Count == 0
+                ? "<span class=\"text-muted small\">Sin asignar</span>"
+                : string.Join("", chips);
+        }
+
+        // ---- Abrir el dialogo ----
+
+        protected void BtnNuevo_Click(object sender, EventArgs e)
+        {
+            HfId.Value = "0";
+            TxtUsuario.Text = TxtEmail.Text = TxtContrasena.Text = "";
+            TxtUsuario.Enabled = true;
+            ayudaContrasena.InnerText = "Mínimo 8, con mayúscula, minúscula, número y símbolo.";
+            tituloModal.InnerText = "Nuevo usuario";
+            BtnGuardar.Text = "Crear usuario";
+            PanelErrorModal.Visible = false;
+            CargarComponentes();
+            AbrirModal(Modal);
+        }
+
+        // La contrasena solo es obligatoria al crear: al editar, dejarla vacia
+        // significa "no la toques".
+        protected void CvContrasena_Validate(object source, ServerValidateEventArgs args)
+        {
+            args.IsValid = !EsAlta || !string.IsNullOrWhiteSpace(args.Value);
+        }
+
+        protected void BtnGuardar_Click(object sender, EventArgs e)
+        {
+            if (!Page.IsValid) { AbrirModal(Modal, limpiarValidacion: false); return; }
+
             try
             {
-                int id = _bo.Alta(TxtUsuario.Text.Trim(), TxtEmail.Text.Trim(), TxtContrasena.Text);
-                int famId = int.Parse(DdlFamilia.SelectedValue);
-                if (famId > 0) _bo.AsignarComponente(id, famId);
+                var componentes = ComponentesSeleccionados();
+                int id = int.Parse(HfId.Value);
 
-                Mensaje("Usuario creado.", "alert-success");
-                TxtUsuario.Text = TxtEmail.Text = TxtContrasena.Text = "";
+                if (id > 0)
+                {
+                    _bo.Modificar(id, TxtEmail.Text.Trim(), TxtContrasena.Text, componentes);
+                    Mensaje("Usuario actualizado.", "alert-success");
+                }
+                else
+                {
+                    _bo.Alta(TxtUsuario.Text.Trim(), TxtEmail.Text.Trim(), TxtContrasena.Text, componentes);
+                    Mensaje("Usuario creado.", "alert-success");
+                }
                 Cargar();
             }
-            catch (Exception ex) { Mensaje(ex.Message, "alert-danger"); }
+            catch (Exception ex)
+            {
+                ErrorEnDialogo(ex.Message);
+                AbrirModal(Modal);
+            }
         }
 
         protected void Grid_RowCommand(object sender, GridViewCommandEventArgs e)
@@ -51,6 +131,24 @@ namespace CotizadorSeguros.GUI
             int id = int.Parse(e.CommandArgument.ToString());
             try
             {
+                if (e.CommandName == "Editar")
+                {
+                    var u = _bo.ObtenerPorId(id);
+                    if (u == null) return;
+                    HfId.Value = u.Id.ToString();
+                    TxtUsuario.Text = u.NombreUsuario;
+                    TxtUsuario.Enabled = false;     // el nombre de usuario es la identidad
+                    TxtEmail.Text = u.Email;
+                    TxtContrasena.Text = "";
+                    ayudaContrasena.InnerText = "Dejala vacía para no cambiarla.";
+                    tituloModal.InnerText = "Editar: " + u.NombreUsuario;
+                    BtnGuardar.Text = "Guardar cambios";
+                    PanelErrorModal.Visible = false;
+                    CargarComponentes(u.Componentes.Select(c => c.Id).ToList());
+                    AbrirModal(Modal);
+                    return;
+                }
+
                 if (e.CommandName == "Desbloquear")
                 {
                     _bo.Desbloquear(id);
@@ -66,11 +164,29 @@ namespace CotizadorSeguros.GUI
             catch (Exception ex) { Mensaje(ex.Message, "alert-danger"); }
         }
 
+        private List<int> ComponentesSeleccionados()
+        {
+            return ChkFamilias.Items.Cast<ListItem>()
+                   .Concat(ChkPatentes.Items.Cast<ListItem>())
+                   .Where(i => i.Selected)
+                   .Select(i => int.Parse(i.Value))
+                   .ToList();
+        }
+
+        // ---- Mensajes ----
+
+        private void ErrorEnDialogo(string texto)
+        {
+            PanelErrorModal.Visible = true;
+            PanelErrorModal.Controls.Clear();
+            PanelErrorModal.Controls.Add(new System.Web.UI.LiteralControl(HttpUtility.HtmlEncode(texto)));
+        }
+
         private void Mensaje(string texto, string css)
         {
             PanelMensaje.Visible = true; PanelMensaje.CssClass = "alert " + css;
             PanelMensaje.Controls.Clear();
-            PanelMensaje.Controls.Add(new System.Web.UI.LiteralControl(System.Web.HttpUtility.HtmlEncode(texto)));
+            PanelMensaje.Controls.Add(new System.Web.UI.LiteralControl(HttpUtility.HtmlEncode(texto)));
         }
     }
 }

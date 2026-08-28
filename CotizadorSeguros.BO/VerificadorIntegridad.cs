@@ -20,6 +20,7 @@ namespace CotizadorSeguros.BO
         private static readonly DAL_PolizaVersion _dalPolizaVersion = new DAL_PolizaVersion();
         private static readonly DAL_Cotizacion _dalCotizacion = new DAL_Cotizacion();
         private static readonly DAL_Vehiculo _dalVehiculo = new DAL_Vehiculo();
+        private static readonly DAL_Patente _dalPatente = new DAL_Patente();
 
         public const string TablaUsuario = "Usuario";
         public const string TablaCliente = "Cliente";
@@ -27,6 +28,9 @@ namespace CotizadorSeguros.BO
         public const string TablaPolizaVersion = "PolizaVersion";
         public const string TablaCotizacion = "Cotizacion";
         public const string TablaVehiculo = "Vehiculo";
+        public const string TablaComponente = "Componente";
+        public const string TablaFamiliaHijo = "FamiliaHijo";
+        public const string TablaUsuarioComponente = "UsuarioComponente";
 
         public static IReadOnlyList<DiferenciaIntegridad> UltimasDiferencias { get; private set; } = new List<DiferenciaIntegridad>();
 
@@ -58,6 +62,11 @@ namespace CotizadorSeguros.BO
                 return d.ToString("0.############################", CultureInfo.InvariantCulture);
             return campo.ToString();
         }
+
+        // Clave de orden de una tabla con Id numerico. Se rellena con ceros para
+        // que ordenar como texto de el mismo resultado que el ORDER BY Id del
+        // motor, que es contra lo que se compara el DVV agregado.
+        private static string Clave(int id) => id.ToString("D10");
 
         public static string CalcularDVV(IEnumerable<string> dvhs)
         {
@@ -115,6 +124,18 @@ namespace CotizadorSeguros.BO
             v.NumeroMotor, v.NumeroChasis, v.TipoVehiculo,
             v.ValorMercado, v.ValorAsegurado, v.Validado, v.Activo);
 
+        // El arbol de seguridad se protege en sus tres partes: la definicion de
+        // cada componente y las dos tablas de vinculos. Proteger solo Componente
+        // dejaria abierto el agujero real: no hace falta inventar una patente
+        // para escalar privilegios, alcanza con un INSERT en UsuarioComponente
+        // apuntando a la familia Webmaster que ya existe.
+        public static string CalcularDVH(Componente c) => CalcularDVH(
+            c.Id, c.Nombre, c.TipoComponente, c.Codigo, c.EsSistema, c.Activo);
+
+        public static string CalcularDVH(FamiliaHijo v) => CalcularDVH(v.FamiliaId, v.HijoId);
+
+        public static string CalcularDVH(UsuarioComponente v) => CalcularDVH(v.UsuarioId, v.ComponenteId);
+
         // ---- Refrescar el DVV agregado de una tabla ----
         public static void RecalcularDVVUsuario()    => RecalcularDVV(TablaUsuario,    () => _dalUsuario.ListarDVH());
         public static void RecalcularDVVCliente()    => RecalcularDVV(TablaCliente,    () => _dalCliente.ListarDVH());
@@ -122,6 +143,20 @@ namespace CotizadorSeguros.BO
         public static void RecalcularDVVPolizaVersion() => RecalcularDVV(TablaPolizaVersion, () => _dalPolizaVersion.ListarDVH());
         public static void RecalcularDVVCotizacion()    => RecalcularDVV(TablaCotizacion,    () => _dalCotizacion.ListarDVH());
         public static void RecalcularDVVVehiculo()   => RecalcularDVV(TablaVehiculo,   () => _dalVehiculo.ListarDVH());
+        public static void RecalcularDVVComponente() => RecalcularDVV(TablaComponente, () => _dalPatente.ListarDVH());
+        public static void RecalcularDVVFamiliaHijo() => RecalcularDVV(TablaFamiliaHijo,
+            () => _dalPatente.ListarVinculosFamilia().Select(v => v.DVH ?? "").ToList());
+        public static void RecalcularDVVUsuarioComponente() => RecalcularDVV(TablaUsuarioComponente,
+            () => _dalUsuario.ListarVinculosComponente().Select(v => v.DVH ?? "").ToList());
+
+        // Los tres vinculos del arbol de seguridad se recalculan juntos: cambiar
+        // una familia toca su definicion y sus aristas en la misma operacion.
+        public static void RecalcularDVVSeguridad()
+        {
+            RecalcularDVVComponente();
+            RecalcularDVVFamiliaHijo();
+            RecalcularDVVUsuarioComponente();
+        }
 
         private static void RecalcularDVV(string tabla, Func<List<string>> obtenerDvhs)
         {
@@ -160,6 +195,18 @@ namespace CotizadorSeguros.BO
                     _dalVehiculo.ActualizarDVH(v.Id, CalcularDVH(v));
                 RecalcularDVVVehiculo();
 
+                foreach (var c in _dalPatente.ListarTodos(incluirInactivos: true))
+                    _dalPatente.ActualizarDVH(c.Id, CalcularDVH(c));
+                RecalcularDVVComponente();
+
+                foreach (var v in _dalPatente.ListarVinculosFamilia())
+                    _dalPatente.ActualizarDVHVinculo(v.FamiliaId, v.HijoId, CalcularDVH(v));
+                RecalcularDVVFamiliaHijo();
+
+                foreach (var v in _dalUsuario.ListarVinculosComponente())
+                    _dalUsuario.ActualizarDVHVinculo(v.UsuarioId, v.ComponenteId, CalcularDVH(v));
+                RecalcularDVVUsuarioComponente();
+
                 Verificar();  // refresca UltimasDiferencias (deberia quedar vacia)
             }
             catch (SqlException ex) { Trace.TraceWarning("[VerificadorIntegridad.RecalcularTodo] " + ex.Message); }
@@ -177,6 +224,9 @@ namespace CotizadorSeguros.BO
             EnvolverEnTryCatch(() => VerificarPolizaVersiones(diffs), "VerificarPolizaVersiones");
             EnvolverEnTryCatch(() => VerificarCotizaciones(diffs),"VerificarCotizaciones");
             EnvolverEnTryCatch(() => VerificarVehiculos(diffs),   "VerificarVehiculos");
+            EnvolverEnTryCatch(() => VerificarComponentes(diffs), "VerificarComponentes");
+            EnvolverEnTryCatch(() => VerificarVinculosFamilia(diffs),  "VerificarVinculosFamilia");
+            EnvolverEnTryCatch(() => VerificarVinculosUsuario(diffs),  "VerificarVinculosUsuario");
             UltimasDiferencias = diffs.AsReadOnly();
             return diffs;
         }
@@ -196,7 +246,7 @@ namespace CotizadorSeguros.BO
                 calcularDVH:     usuario => CalcularDVH(usuario),
                 leerDVHGuardado: usuario => usuario.DVH,
                 describirFila:   usuario => $"#{usuario.Id} {usuario.NombreUsuario}",
-                leerId:          usuario => usuario.Id);
+                leerClaveOrden:  usuario => Clave(usuario.Id));
         }
 
         private static void VerificarClientes(List<DiferenciaIntegridad> diffs)
@@ -208,7 +258,7 @@ namespace CotizadorSeguros.BO
                 calcularDVH:     cliente => CalcularDVH(cliente),
                 leerDVHGuardado: cliente => cliente.DVH,
                 describirFila:   cliente => $"#{cliente.Id} {cliente.Dni}",
-                leerId:          cliente => cliente.Id);
+                leerClaveOrden:  cliente => Clave(cliente.Id));
         }
 
         private static void VerificarPolizas(List<DiferenciaIntegridad> diffs)
@@ -220,7 +270,7 @@ namespace CotizadorSeguros.BO
                 calcularDVH:     poliza => CalcularDVH(poliza),
                 leerDVHGuardado: poliza => poliza.DVH,
                 describirFila:   poliza => $"#{poliza.Id} {poliza.NumeroPoliza}",
-                leerId:          poliza => poliza.Id);
+                leerClaveOrden:  poliza => Clave(poliza.Id));
         }
 
         private static void VerificarPolizaVersiones(List<DiferenciaIntegridad> diffs)
@@ -232,7 +282,7 @@ namespace CotizadorSeguros.BO
                 calcularDVH:     version => CalcularDVH(version),
                 leerDVHGuardado: version => version.DVH,
                 describirFila:   version => $"#{version.Id} poliza {version.PolizaId} rev {version.NumeroRevision}",
-                leerId:          version => version.Id);
+                leerClaveOrden:  version => Clave(version.Id));
         }
 
         private static void VerificarCotizaciones(List<DiferenciaIntegridad> diffs)
@@ -244,7 +294,7 @@ namespace CotizadorSeguros.BO
                 calcularDVH:     cotizacion => CalcularDVH(cotizacion),
                 leerDVHGuardado: cotizacion => cotizacion.DVH,
                 describirFila:   cotizacion => $"#{cotizacion.Id} {cotizacion.NumeroCotizacion}",
-                leerId:          cotizacion => cotizacion.Id);
+                leerClaveOrden:  cotizacion => Clave(cotizacion.Id));
         }
 
         private static void VerificarVehiculos(List<DiferenciaIntegridad> diffs)
@@ -256,7 +306,43 @@ namespace CotizadorSeguros.BO
                 calcularDVH:     vehiculo => CalcularDVH(vehiculo),
                 leerDVHGuardado: vehiculo => vehiculo.DVH,
                 describirFila:   vehiculo => $"#{vehiculo.Id} {vehiculo.Patente}",
-                leerId:          vehiculo => vehiculo.Id);
+                leerClaveOrden:  vehiculo => Clave(vehiculo.Id));
+        }
+
+        private static void VerificarComponentes(List<DiferenciaIntegridad> diffs)
+        {
+            VerificarTabla(
+                tabla:           TablaComponente,
+                diffs:           diffs,
+                filas:           _dalPatente.ListarTodos(incluirInactivos: true),
+                calcularDVH:     componente => CalcularDVH(componente),
+                leerDVHGuardado: componente => componente.DVH,
+                describirFila:   componente => $"#{componente.Id} {componente.TipoComponente} {componente.Nombre}",
+                leerClaveOrden:  componente => Clave(componente.Id));
+        }
+
+        private static void VerificarVinculosFamilia(List<DiferenciaIntegridad> diffs)
+        {
+            VerificarTabla(
+                tabla:           TablaFamiliaHijo,
+                diffs:           diffs,
+                filas:           _dalPatente.ListarVinculosFamilia(),
+                calcularDVH:     vinculo => CalcularDVH(vinculo),
+                leerDVHGuardado: vinculo => vinculo.DVH,
+                describirFila:   vinculo => $"familia #{vinculo.FamiliaId} -> componente #{vinculo.HijoId}",
+                leerClaveOrden:  vinculo => vinculo.ClaveOrden);
+        }
+
+        private static void VerificarVinculosUsuario(List<DiferenciaIntegridad> diffs)
+        {
+            VerificarTabla(
+                tabla:           TablaUsuarioComponente,
+                diffs:           diffs,
+                filas:           _dalUsuario.ListarVinculosComponente(),
+                calcularDVH:     vinculo => CalcularDVH(vinculo),
+                leerDVHGuardado: vinculo => vinculo.DVH,
+                describirFila:   vinculo => $"usuario #{vinculo.UsuarioId} -> componente #{vinculo.ComponenteId}",
+                leerClaveOrden:  vinculo => vinculo.ClaveOrden);
         }
 
         // Verificacion generica de SOLO LECTURA: itera filas, compara DVH stored vs
@@ -275,14 +361,15 @@ namespace CotizadorSeguros.BO
             Func<T, string> calcularDVH,
             Func<T, string> leerDVHGuardado,
             Func<T, string> describirFila,
-            Func<T, int> leerId)
+            Func<T, string> leerClaveOrden)
         {
-            // Forzar orden por Id — coincide con DAL.ListarDVH() que tambien
-            // ordena por Id. Sin esto, los DAL.Listar() de cada entidad usan
-            // ORDER BY ad-hoc para la UI (NombreUsuario, Apellido, FechaInicio
-            // DESC, etc) y la concatenacion de DVHs sale en orden distinto al
-            // del agregado stored, dando DVV mismatch falso positivo.
-            filas = filas.OrderBy(leerId).ToList();
+            // Forzar el mismo orden que usa el DAL al leer los DVH almacenados
+            // (ORDER BY Id, o FamiliaId+HijoId en las tablas de vinculo). Sin
+            // esto, los DAL.Listar() de cada entidad usan ORDER BY ad-hoc para
+            // la UI (NombreUsuario, Apellido, FechaInicio DESC, etc) y la
+            // concatenacion de DVHs sale en orden distinto al del agregado
+            // stored, dando DVV mismatch falso positivo.
+            filas = filas.OrderBy(leerClaveOrden, StringComparer.Ordinal).ToList();
 
             var dvhsActuales = new List<string>();
 

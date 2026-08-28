@@ -8,7 +8,9 @@ namespace CotizadorSeguros.GUI
 {
     public partial class Coberturas : PaginaSegura
     {
-        protected override string[] PermisosRequeridos => new[] { "ABM_COBERTURA" };
+        protected override string[] PatentesRequeridas => new[] { "ABM_COBERTURA" };
+
+        private const string Modal = "modalCobertura";
 
         private readonly BO_TipoCobertura _bo = new BO_TipoCobertura();
 
@@ -21,7 +23,7 @@ namespace CotizadorSeguros.GUI
 
         protected void BtnGuardar_Click(object sender, EventArgs e)
         {
-            if (!Page.IsValid) return;
+            if (!Page.IsValid) { AbrirModal(Modal, limpiarValidacion: false); return; }
             try
             {
                 int id = int.Parse(HfId.Value);
@@ -36,12 +38,20 @@ namespace CotizadorSeguros.GUI
                 t.Descripcion = TxtDesc.Text;
                 if (t.Id == 0) _bo.Alta(t); else _bo.Modificar(t);
                 Mensaje("Cobertura guardada.", "alert-success");
-                Limpiar(); Cargar();
+                Cargar();
             }
-            catch (Exception ex) { Mensaje(ex.Message, "alert-danger"); }
+            catch (Exception ex)
+            {
+                ErrorEnDialogo(ex.Message);
+                AbrirModal(Modal);
+            }
         }
 
-        protected void BtnCancelar_Click(object sender, EventArgs e) => Limpiar();
+        protected void BtnNuevo_Click(object sender, EventArgs e)
+        {
+            Limpiar();
+            AbrirModal(Modal);
+        }
 
         protected void Grid_RowCommand(object sender, GridViewCommandEventArgs e)
         {
@@ -58,7 +68,7 @@ namespace CotizadorSeguros.GUI
                 TxtSuma.Text = t.SumaAsegurada.ToString("0.00", CultureInfo.InvariantCulture);
                 TxtPrima.Text = t.PrimaBase.ToString("0.00", CultureInfo.InvariantCulture);
                 TxtDesc.Text = t.Descripcion;
-                formTitulo.InnerText = "Editar cobertura #" + t.Id;
+                tituloModal.InnerText = "Editar cobertura #" + t.Id;
             }
             else if (e.CommandName == "Eliminar") { _bo.Baja(id); Mensaje("Cobertura dada de baja.", "alert-success"); Cargar(); }
         }
@@ -76,7 +86,17 @@ namespace CotizadorSeguros.GUI
             HfId.Value = "0";
             TxtNombre.Text = TxtPct.Text = TxtFranq.Text = TxtLimite.Text = TxtSuma.Text = TxtPrima.Text = TxtDesc.Text = "";
             DdlCategoria.SelectedIndex = 0;
-            formTitulo.InnerText = "Nueva cobertura";
+            tituloModal.InnerText = "Nueva cobertura";
+            BtnGuardar.Text = "Crear cobertura";
+            PanelErrorModal.Visible = false;
+        }
+
+        private void ErrorEnDialogo(string texto)
+        {
+            PanelErrorModal.Visible = true;
+            PanelErrorModal.Controls.Clear();
+            PanelErrorModal.Controls.Add(new System.Web.UI.LiteralControl(
+                System.Web.HttpUtility.HtmlEncode(texto)));
         }
 
         private void Mensaje(string texto, string css)

@@ -105,7 +105,6 @@
     <Compile Include="Auditoria.cs" />
     <Compile Include="BO_Bitacora.cs" />
     <Compile Include="MapaZonas.cs" />
-    <Compile Include="VerificadorDNI.cs" />
     <Compile Include="VerificadorIntegridad.cs" />
     <Compile Include="Hashing.cs" />
     <Compile Include="BO_Backup.cs" />
@@ -119,7 +118,8 @@
     <Compile Include="BO_Cotizacion.cs" />
     <Compile Include="BO_Poliza.cs" />
     <Compile Include="BO_Usuario.cs" />
-    <Compile Include="BO_Permiso.cs" />
+    <Compile Include="BO_Patente.cs" />
+    <Compile Include="VersionSeguridad.cs" />
     <Compile Include="DatosSemilla.cs" />
     <Compile Include="Builders\ClienteBuilder.cs" />
     <Compile Include="Builders\VehiculoBuilder.cs" />

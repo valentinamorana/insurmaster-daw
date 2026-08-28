@@ -36,7 +36,7 @@
                 <asp:Button ID="BtnActualizar" runat="server" Text="Refrescar"
                     CssClass="btn btn-sm btn-outline-secondary" CausesValidation="false" OnClick="BtnActualizar_Click" />
             </div>
-            <div class="card-body p-0">
+            <div class="card-body p-0 table-responsive">
                 <asp:GridView ID="GridBackups" runat="server" AutoGenerateColumns="false"
                               CssClass="table table-striped mb-0 align-middle"
                               DataKeyNames="Ruta" OnRowCommand="GridBackups_RowCommand">

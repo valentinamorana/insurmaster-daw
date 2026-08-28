@@ -61,10 +61,7 @@ namespace CotizadorSeguros.GUI
                 return;
             }
 
-            // creamos la session
-            Session["IdUsuario"] = resultado.Usuario.Id;
-            Session["NombreUsuario"] = resultado.Usuario.NombreUsuario;
-            Session["Permisos"] = resultado.Usuario.Permisos;
+            SesionSeguridad.Iniciar(resultado.Usuario);
 
             // Verificamos integridad al entrar: si esta comprometida, el chokepoint de
             // Global.asax mandara al usuario directo a Mantenimiento.aspx.

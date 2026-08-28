@@ -6,7 +6,7 @@ namespace CotizadorSeguros.GUI
 {
     public partial class Cotizaciones : PaginaSegura
     {
-        protected override string[] PermisosRequeridos => new[] { "COTIZAR" };
+        protected override string[] PatentesRequeridas => new[] { "COTIZAR" };
 
         private readonly BO_Cotizacion _boCot = new BO_Cotizacion();
 
@@ -46,7 +46,7 @@ namespace CotizadorSeguros.GUI
             var estado = (EstadoCotizacion)Convert.ToInt32(estadoObj);
             return estado == EstadoCotizacion.Activa
                    && Convert.ToDateTime(vigenteHastaObj).Date >= DateTime.Today
-                   && UsuarioTienePermiso("EMITIR_POLIZA");
+                   && UsuarioTienePatente("EMITIR_POLIZA");
         }
     }
 }

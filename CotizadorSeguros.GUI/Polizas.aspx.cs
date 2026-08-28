@@ -7,7 +7,7 @@ namespace CotizadorSeguros.GUI
 {
     public partial class Polizas : PaginaSegura
     {
-        protected override string[] PermisosRequeridos => new[] { "EMITIR_POLIZA", "ENDOSAR_POLIZA" };
+        protected override string[] PatentesRequeridas => new[] { "EMITIR_POLIZA", "ENDOSAR_POLIZA" };
 
         private readonly BO_Poliza _bo = new BO_Poliza();
         private readonly BO_Cotizacion _boCot = new BO_Cotizacion();

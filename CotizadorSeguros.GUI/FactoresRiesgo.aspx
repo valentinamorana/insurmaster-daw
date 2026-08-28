@@ -1,12 +1,20 @@
 <%@ Page Title="Factores de Riesgo" Language="C#" MasterPageFile="~/Site.Master" CodeBehind="FactoresRiesgo.aspx.cs" Inherits="CotizadorSeguros.GUI.FactoresRiesgo" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="MainContent" runat="server">
-    <h2 class="mb-3">Factores de Riesgo</h2>
-    <asp:Panel ID="PanelMensaje" runat="server" Visible="false" CssClass="alert"></asp:Panel>
-
     <form runat="server">
     <asp:HiddenField ID="HfTipoActivo" runat="server" Value="Edad" />
     <asp:HiddenField ID="HfId" runat="server" Value="0" />
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h2 class="mb-0">Factores de riesgo</h2>
+            <small class="text-muted">Multiplicadores que ajustan la prima</small>
+        </div>
+        <asp:Button ID="BtnNuevo" runat="server" Text="Nuevo factor" CssClass="btn btn-primary"
+            CausesValidation="false" OnClick="BtnNuevo_Click" />
+    </div>
+
+    <asp:Panel ID="PanelMensaje" runat="server" Visible="false" CssClass="alert"></asp:Panel>
 
     <ul class="nav nav-pills mb-3" id="tabsFactor">
         <li class="nav-item">
@@ -36,66 +44,11 @@
     </ul>
 
     <div class="row g-3">
-        <div class="col-md-5">
-            <div class="card">
-                <div class="card-header">
-                    <h5 class="card-title mb-0">
-                        Nuevo / editar &mdash; <asp:Literal ID="LitTipoFormulario" runat="server" />
-                    </h5>
-                </div>
-                <div class="card-body">
-                    <div class="mb-3">
-                        <label class="form-label">Clave</label>
-                        <asp:TextBox ID="TxtClave" runat="server" CssClass="form-control" />
-                        <asp:RequiredFieldValidator ID="RfvClave" runat="server" ControlToValidate="TxtClave"
-                            ErrorMessage="Clave requerida" CssClass="text-danger" Display="Dynamic"
-                            ValidationGroup="FactorForm" />
-                        <small class="text-muted d-block"><asp:Literal ID="LitHintClave" runat="server" /></small>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Multiplicador</label>
-                        <asp:TextBox ID="TxtMult" runat="server" CssClass="form-control" TextMode="Number" step="0.0001" />
-                        <asp:RequiredFieldValidator ID="RfvMult" runat="server" ControlToValidate="TxtMult"
-                            ErrorMessage="Multiplicador requerido" CssClass="text-danger" Display="Dynamic"
-                            ValidationGroup="FactorForm" />
-                        <asp:CompareValidator ID="CvMult" runat="server" ControlToValidate="TxtMult"
-                            Operator="DataTypeCheck" Type="Double" CultureInvariantValues="true"
-                            ErrorMessage="Debe ser un numero valido" CssClass="text-danger" Display="Dynamic"
-                            ValidationGroup="FactorForm" />
-                        <asp:RangeValidator ID="RvMult" runat="server" ControlToValidate="TxtMult"
-                            MinimumValue="0.0001" MaximumValue="9999.9999" Type="Double" CultureInvariantValues="true"
-                            ErrorMessage="Fuera de rango" CssClass="text-danger" Display="Dynamic"
-                            ValidationGroup="FactorForm" />
-                        <asp:RegularExpressionValidator ID="RevMult" runat="server" ControlToValidate="TxtMult"
-                            ValidationExpression="^\d+(\.\d{1,4})?$"
-                            ErrorMessage="Maximo 4 decimales" CssClass="text-danger" Display="Dynamic"
-                            ValidationGroup="FactorForm" />
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Descripcion</label>
-                        <asp:TextBox ID="TxtDesc" runat="server" CssClass="form-control" />
-                        <asp:RegularExpressionValidator ID="RevDesc" runat="server" ControlToValidate="TxtDesc"
-                            ValidationExpression="^[\s\S]{0,500}$"
-                            ErrorMessage="Maximo 500 caracteres" CssClass="text-danger" Display="Dynamic"
-                            ValidationGroup="FactorForm" />
-                    </div>
-                    <div class="d-flex gap-2">
-                        <asp:Button ID="BtnGuardar" runat="server" Text="Guardar"
-                            CssClass="btn btn-primary" OnClick="BtnGuardar_Click" ValidationGroup="FactorForm" />
-                        <asp:Button ID="BtnCancelar" runat="server" Text="Cancelar"
-                            CssClass="btn btn-secondary" CausesValidation="false" OnClick="BtnCancelar_Click" />
-                    </div>
-                </div>
-            </div>
+    <div class="card">
+        <div class="card-header">
+            <h6 class="card-title mb-0 text-muted">Factores de <asp:Literal ID="LitTipoGrilla" runat="server" /></h6>
         </div>
-        <div class="col-md-7">
-            <div class="card">
-                <div class="card-header">
-                    <h5 class="card-title mb-0">
-                        Factores &mdash; <asp:Literal ID="LitTipoGrilla" runat="server" />
-                    </h5>
-                </div>
-                <div class="card-body p-0">
+                <div class="card-body p-0 table-responsive">
                     <asp:GridView ID="Grid" runat="server" AutoGenerateColumns="false"
                                   CssClass="table table-striped table-hover align-middle mb-0"
                                   DataKeyNames="Id" OnRowCommand="Grid_RowCommand">
@@ -105,16 +58,70 @@
                             <asp:BoundField DataField="Descripcion" HeaderText="Descripcion" />
                             <asp:TemplateField HeaderText="">
                                 <ItemTemplate>
-                                    <asp:LinkButton runat="server" CssClass="btn btn-sm btn-info text-white"
-                                        CommandName="Editar" CommandArgument='<%# Eval("Id") %>' Text="Editar" />
-                                    <asp:LinkButton runat="server" CssClass="btn btn-sm btn-danger"
-                                        CommandName="Eliminar" CommandArgument='<%# Eval("Id") %>' Text="Baja"
-                                        OnClientClick="return confirm('Dar de baja?');" />
+                                    <asp:LinkButton runat="server" CssClass="btn btn-sm btn-outline-secondary"
+                                        CommandName="Editar" CausesValidation="false" CommandArgument='<%# Eval("Id") %>' Text="Editar" />
+                                    <asp:LinkButton runat="server" CssClass="btn btn-sm btn-outline-danger"
+                                        CommandName="Eliminar" CausesValidation="false" CommandArgument='<%# Eval("Id") %>' Text="Baja"
+                                        OnClientClick='<%# ConfirmarBaja(Eval("Clave")) %>' />
                                 </ItemTemplate>
                             </asp:TemplateField>
                         </Columns>
                         <EmptyDataTemplate><div class="p-3 text-muted">Sin factores registrados para este tipo.</div></EmptyDataTemplate>
                     </asp:GridView>
+        </div>
+    </div>
+
+    <%-- ---------- Alta y edicion ---------- --%>
+    <div class="modal fade" id="modalFactor" tabindex="-1" aria-labelledby="tituloModal" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="tituloModal" runat="server">Nuevo factor</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <asp:Panel ID="PanelErrorModal" runat="server" Visible="false" CssClass="alert alert-danger py-2"></asp:Panel>
+                    <p class="text-muted small">Tipo: <asp:Literal ID="LitTipoFormulario" runat="server" /></p>
+                    <div class="mb-3">
+                        <label class="form-label" for="<%= TxtClave.ClientID %>">Clave</label>
+                        <asp:TextBox ID="TxtClave" runat="server" CssClass="form-control" />
+                        <small class="text-muted d-block"><asp:Literal ID="LitHintClave" runat="server" /></small>
+                        <asp:RequiredFieldValidator ID="RfvClave" runat="server" ControlToValidate="TxtClave"
+                            ErrorMessage="Ingresá una clave" CssClass="text-danger small" Display="Dynamic"
+                            ValidationGroup="FactorForm" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="<%= TxtMult.ClientID %>">Multiplicador</label>
+                        <asp:TextBox ID="TxtMult" runat="server" CssClass="form-control" TextMode="Number" step="0.0001" />
+                        <asp:RequiredFieldValidator ID="RfvMult" runat="server" ControlToValidate="TxtMult"
+                            ErrorMessage="Ingresá un multiplicador" CssClass="text-danger small" Display="Dynamic"
+                            ValidationGroup="FactorForm" />
+                        <asp:CompareValidator ID="CvMult" runat="server" ControlToValidate="TxtMult"
+                            Operator="DataTypeCheck" Type="Double" CultureInvariantValues="true"
+                            ErrorMessage="Debe ser un número válido" CssClass="text-danger small" Display="Dynamic"
+                            ValidationGroup="FactorForm" />
+                        <asp:RangeValidator ID="RvMult" runat="server" ControlToValidate="TxtMult"
+                            MinimumValue="0.0001" MaximumValue="9999.9999" Type="Double" CultureInvariantValues="true"
+                            ErrorMessage="Fuera de rango" CssClass="text-danger small" Display="Dynamic"
+                            ValidationGroup="FactorForm" />
+                        <asp:RegularExpressionValidator ID="RevMult" runat="server" ControlToValidate="TxtMult"
+                            ValidationExpression="^\d+(\.\d{1,4})?$"
+                            ErrorMessage="Máximo 4 decimales" CssClass="text-danger small" Display="Dynamic"
+                            ValidationGroup="FactorForm" />
+                    </div>
+                    <div class="mb-0">
+                        <label class="form-label" for="<%= TxtDesc.ClientID %>">Descripción</label>
+                        <asp:TextBox ID="TxtDesc" runat="server" CssClass="form-control" />
+                        <asp:RegularExpressionValidator ID="RevDesc" runat="server" ControlToValidate="TxtDesc"
+                            ValidationExpression="^[\s\S]{0,500}$"
+                            ErrorMessage="Máximo 500 caracteres" CssClass="text-danger small" Display="Dynamic"
+                            ValidationGroup="FactorForm" />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-link text-secondary text-decoration-none" data-bs-dismiss="modal">Cancelar</button>
+                    <asp:Button ID="BtnGuardar" runat="server" Text="Crear factor" CssClass="btn btn-primary"
+                        OnClick="BtnGuardar_Click" ValidationGroup="FactorForm" />
                 </div>
             </div>
         </div>
@@ -132,7 +139,7 @@
                 <div class="col-md-3">
                     <div class="card">
                         <div class="card-header"><h6 class="mb-0">Leyenda</h6></div>
-                        <div class="card-body p-0">
+                        <div class="card-body p-0 table-responsive">
                             <ul id="leyendaZonas" class="list-group list-group-flush small"></ul>
                         </div>
                     </div>

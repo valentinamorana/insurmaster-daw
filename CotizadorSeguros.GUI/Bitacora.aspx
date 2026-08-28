@@ -72,7 +72,7 @@
             <h5 class="card-title mb-0">Eventos</h5>
             <small class="text-muted"><asp:Literal ID="LitTotal" runat="server" /></small>
         </div>
-        <div class="card-body p-0">
+        <div class="card-body p-0 table-responsive">
             <asp:GridView ID="GridEventos" runat="server" AutoGenerateColumns="false"
                           CssClass="table table-striped table-hover align-middle mb-0 small"
                           AllowPaging="true" PageSize="50"

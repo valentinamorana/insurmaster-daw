@@ -8,7 +8,9 @@ namespace CotizadorSeguros.GUI
 {
     public partial class Clientes : PaginaSegura
     {
-        protected override string[] PermisosRequeridos => new[] { "ABM_CLIENTE" };
+        protected override string[] PatentesRequeridas => new[] { "ABM_CLIENTE" };
+
+        private const string Modal = "modalCliente";
 
         private readonly BO_Cliente _bo = new BO_Cliente();
         private readonly BO_FactorRiesgo _boFactor = new BO_FactorRiesgo();
@@ -20,6 +22,12 @@ namespace CotizadorSeguros.GUI
                 CargarZonas();
                 Cargar();
             }
+        }
+
+        protected void GridClientes_PageIndexChanging(object sender, GridViewPageEventArgs e)
+        {
+            GridClientes.PageIndex = e.NewPageIndex;
+            Cargar();
         }
 
         private void CargarZonas()
@@ -56,7 +64,7 @@ namespace CotizadorSeguros.GUI
 
         protected void BtnGuardar_Click(object sender, EventArgs e)
         {
-            if (!Page.IsValid) return;
+            if (!Page.IsValid) { AbrirModal(Modal, limpiarValidacion: false); return; }
             try
             {
                 var c = int.Parse(HfId.Value) > 0
@@ -84,10 +92,18 @@ namespace CotizadorSeguros.GUI
                 LimpiarForm();
                 Cargar();
             }
-            catch (Exception ex) { Mensaje(ex.Message, "alert-danger"); }
+            catch (Exception ex)
+            {
+                ErrorEnDialogo(ex.Message);
+                AbrirModal(Modal);
+            }
         }
 
-        protected void BtnCancelar_Click(object sender, EventArgs e) => LimpiarForm();
+        protected void BtnNuevo_Click(object sender, EventArgs e)
+        {
+            LimpiarForm();
+            AbrirModal(Modal);
+        }
 
         protected void GridClientes_RowCommand(object sender, GridViewCommandEventArgs e)
         {
@@ -109,7 +125,7 @@ namespace CotizadorSeguros.GUI
                 TxtSiniestros.Text = c.CantidadSiniestros.ToString();
                 ChkAntecedentes.Checked = c.AntecedentesNegativos;
                 ChkAprobacionEspecial.Checked = c.RequiereAprobacionEspecial;
-                formTitulo.InnerText = "Editar cliente #" + c.Id;
+                tituloModal.InnerText = "Editar cliente #" + c.Id;
             }
             else if (e.CommandName == "EliminarCliente")
             {
@@ -126,7 +142,17 @@ namespace CotizadorSeguros.GUI
             if (DdlCp.Items.Count > 0) DdlCp.SelectedIndex = 0;
             TxtSiniestros.Text = "0";
             ChkAntecedentes.Checked = ChkAprobacionEspecial.Checked = false;
-            formTitulo.InnerText = "Nuevo cliente";
+            tituloModal.InnerText = "Nuevo cliente";
+            BtnGuardar.Text = "Crear cliente";
+            PanelErrorModal.Visible = false;
+        }
+
+        private void ErrorEnDialogo(string texto)
+        {
+            PanelErrorModal.Visible = true;
+            PanelErrorModal.Controls.Clear();
+            PanelErrorModal.Controls.Add(new System.Web.UI.LiteralControl(
+                System.Web.HttpUtility.HtmlEncode(texto)));
         }
 
         private void Mensaje(string texto, string css)

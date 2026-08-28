@@ -3,14 +3,14 @@
 <asp:Content ID="Content1" ContentPlaceHolderID="MainContent" runat="server">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h2 class="mb-0">Cotizaciones</h2>
-        <% if (UsuarioTienePermiso("COTIZAR")) { %>
+        <% if (UsuarioTienePatente("COTIZAR")) { %>
             <a href="Cotizar.aspx" class="btn btn-primary">Nueva cotización</a>
         <% } %>
     </div>
 
     <form runat="server">
     <div class="card">
-        <div class="card-body p-0">
+        <div class="card-body p-0 table-responsive">
             <asp:GridView ID="Grid" runat="server" AutoGenerateColumns="false"
                           CssClass="table table-striped table-hover align-middle mb-0" DataKeyNames="Id">
                 <Columns>
