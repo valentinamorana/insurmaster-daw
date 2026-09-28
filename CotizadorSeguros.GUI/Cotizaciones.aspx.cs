@@ -28,16 +28,16 @@ namespace CotizadorSeguros.GUI
             var vencida = Convert.ToDateTime(vigenteHastaObj).Date < DateTime.Today;
 
             string texto, css;
-            if (estado == EstadoCotizacion.Activa && vencida) { texto = "Vencida"; css = "bg-secondary"; }
+            if (estado == EstadoCotizacion.Activa && vencida) { texto = T("COTIZACIONES_EST_VENCIDA"); css = "bg-secondary"; }
             else switch (estado)
             {
-                case EstadoCotizacion.Activa:     texto = "Activa";     css = "bg-success"; break;
-                case EstadoCotizacion.Convertida: texto = "Convertida"; css = "bg-primary"; break;
-                case EstadoCotizacion.Vencida:    texto = "Vencida";    css = "bg-secondary"; break;
-                case EstadoCotizacion.Cancelada:  texto = "Cancelada";  css = "bg-dark"; break;
+                case EstadoCotizacion.Activa:     texto = T("COTIZACIONES_EST_ACTIVA"); css = "bg-success"; break;
+                case EstadoCotizacion.Convertida: texto = T("COTIZACIONES_EST_CONVERTIDA"); css = "bg-primary"; break;
+                case EstadoCotizacion.Vencida:    texto = T("COTIZACIONES_EST_VENCIDA"); css = "bg-secondary"; break;
+                case EstadoCotizacion.Cancelada:  texto = T("COTIZACIONES_EST_CANCELADA"); css = "bg-dark"; break;
                 default:                          texto = estado.ToString(); css = "bg-light text-dark"; break;
             }
-            return $"<span class=\"badge {css}\">{texto}</span>";
+            return $"<span class=\"badge {css}\">{System.Web.HttpUtility.HtmlEncode(texto)}</span>";
         }
 
         // Solo se ofrece emitir si sigue activa, no vencio, y el usuario puede emitir.

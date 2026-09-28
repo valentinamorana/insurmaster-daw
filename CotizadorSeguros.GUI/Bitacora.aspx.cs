@@ -50,7 +50,7 @@ namespace CotizadorSeguros.GUI
             var res = BO_Bitacora.Listar(filtro);
             GridEventos.DataSource = res.Eventos;
             GridEventos.DataBind();
-            LitTotal.Text = $"{res.TotalRegistros} evento(s) - pagina {GridEventos.PageIndex + 1}";
+            LitTotal.Text = T("BITACORA_LBL_TOTAL", res.TotalRegistros, GridEventos.PageIndex + 1);
         }
 
         protected void CvalRango_ServerValidate(object source, ServerValidateEventArgs args)
@@ -98,7 +98,9 @@ namespace CotizadorSeguros.GUI
         {
             var modulos = BO_Bitacora.ListarModulos();
             DdlModulo.Items.Clear();
-            DdlModulo.Items.Add(new ListItem("(todos)", ""));
+            var todos = new ListItem(T("BITACORA_LBL_TODOS"), "");
+            todos.Attributes[AtributoClave] = "BITACORA_LBL_TODOS";
+            DdlModulo.Items.Add(todos);
             foreach (var m in modulos.Where(x => !string.IsNullOrEmpty(x)))
                 DdlModulo.Items.Add(new ListItem(m, m));
         }

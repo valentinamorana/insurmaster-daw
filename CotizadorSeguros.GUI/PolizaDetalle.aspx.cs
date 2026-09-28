@@ -26,6 +26,7 @@ namespace CotizadorSeguros.GUI
 
         protected void Page_Load(object sender, EventArgs e)
         {
+            BtnCancelar.OnClientClick = Confirmar("POLIZADETALLE_CONFIRMAR_CANCELAR");
             if (PolizaId <= 0)
             {
                 Response.Redirect("Polizas.aspx", false);
@@ -86,7 +87,7 @@ namespace CotizadorSeguros.GUI
                 try
                 {
                     _bo.BajaVehiculoFlota(PolizaId, polizaVehiculoId, "Baja por endoso");
-                    Mensaje("Vehiculo dado de baja en la poliza.", "alert-success");
+                    Mensaje(T("POLIZADETALLE_MSG_VEH_BAJA"), "alert-success");
                     CargarTodo();
                 }
                 catch (Exception ex) { Mensaje(ex.Message, "alert-danger"); }
@@ -97,14 +98,14 @@ namespace CotizadorSeguros.GUI
         {
             if (!PuedeEndosar()) return;
             if (!Page.IsValid) return;
-            try { _bo.Suspender(PolizaId, TxtMotivoSusp.Text); Mensaje("Poliza suspendida.", "alert-success"); CargarTodo(); }
+            try { _bo.Suspender(PolizaId, TxtMotivoSusp.Text); Mensaje(T("POLIZADETALLE_MSG_SUSPENDIDA"), "alert-success"); CargarTodo(); }
             catch (Exception ex) { Mensaje(ex.Message, "alert-danger"); }
         }
 
         protected void BtnReactivar_Click(object sender, EventArgs e)
         {
             if (!PuedeEndosar()) return;
-            try { _bo.Reactivar(PolizaId); Mensaje("Poliza reactivada.", "alert-success"); CargarTodo(); }
+            try { _bo.Reactivar(PolizaId); Mensaje(T("POLIZADETALLE_MSG_REACTIVADA"), "alert-success"); CargarTodo(); }
             catch (Exception ex) { Mensaje(ex.Message, "alert-danger"); }
         }
 
@@ -112,7 +113,7 @@ namespace CotizadorSeguros.GUI
         {
             if (!PuedeEndosar()) return;
             if (!Page.IsValid) return;
-            try { _bo.Cancelar(PolizaId, TxtMotivoCanc.Text); Mensaje("Poliza cancelada.", "alert-success"); CargarTodo(); }
+            try { _bo.Cancelar(PolizaId, TxtMotivoCanc.Text); Mensaje(T("POLIZADETALLE_MSG_CANCELADA"), "alert-success"); CargarTodo(); }
             catch (Exception ex) { Mensaje(ex.Message, "alert-danger"); }
         }
 
@@ -124,7 +125,7 @@ namespace CotizadorSeguros.GUI
             {
                 int meses; int.TryParse(TxtMesesRenov.Text, out meses);
                 _bo.Renovar(PolizaId, meses);
-                Mensaje($"Poliza renovada por {meses} meses.", "alert-success");
+                Mensaje(T("POLIZADETALLE_MSG_RENOVADA", meses), "alert-success");
                 CargarTodo();
             }
             catch (Exception ex) { Mensaje(ex.Message, "alert-danger"); }
@@ -138,7 +139,7 @@ namespace CotizadorSeguros.GUI
             {
                 int nueva = int.Parse(DdlNuevaCobertura.SelectedValue);
                 _bo.CambiarCobertura(PolizaId, nueva);
-                Mensaje("Cobertura cambiada y prima recalculada.", "alert-success");
+                Mensaje(T("POLIZADETALLE_MSG_COB_CAMBIADA"), "alert-success");
                 CargarTodo();
             }
             catch (Exception ex) { Mensaje(ex.Message, "alert-danger"); }
@@ -153,7 +154,7 @@ namespace CotizadorSeguros.GUI
                 int vid = int.Parse(DdlVehiculoAlta.SelectedValue);
                 decimal prima = decimal.Parse(TxtPrimaAlta.Text, CultureInfo.InvariantCulture);
                 _bo.AltaVehiculoFlota(PolizaId, vid, prima);
-                Mensaje("Vehiculo agregado a la poliza.", "alert-success");
+                Mensaje(T("POLIZADETALLE_MSG_VEH_AGREGADO"), "alert-success");
                 CargarTodo();
             }
             catch (Exception ex) { Mensaje(ex.Message, "alert-danger"); }
@@ -178,7 +179,7 @@ namespace CotizadorSeguros.GUI
         private bool PuedeEndosar()
         {
             if (UsuarioTienePatente("ENDOSAR_POLIZA")) return true;
-            Mensaje("No tiene permiso para realizar endosos.", "alert-danger");
+            Mensaje(T("POLIZADETALLE_MSG_SIN_PERMISO"), "alert-danger");
             return false;
         }
 

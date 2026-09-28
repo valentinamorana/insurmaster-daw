@@ -32,7 +32,7 @@ namespace CotizadorSeguros.GUI
         private void PrepararEmision(int cotId)
         {
             var c = _boCot.ObtenerPorId(cotId);
-            if (c == null) { Mensaje("Cotización no encontrada", "alert-danger"); return; }
+            if (c == null) { Mensaje(T("POLIZAS_MSG_COT_NO_ENCONTRADA"), "alert-danger"); return; }
             HfCotId.Value = c.Id.ToString();
             LitNumeroCot.Text = c.NumeroCotizacion;
             LitClienteCot.Text = c.Cliente?.NombreCompleto ?? "-";
@@ -47,7 +47,7 @@ namespace CotizadorSeguros.GUI
             {
                 int cotId = int.Parse(HfCotId.Value);
                 var p = _bo.Emitir(cotId, DdlFormaPago.SelectedValue);
-                Mensaje($"Póliza {p.NumeroPoliza} emitida.", "alert-success");
+                Mensaje(T("POLIZAS_MSG_EMITIDA", p.NumeroPoliza), "alert-success");
                 PanelEmitir.Visible = false;
                 CargarListado();
             }

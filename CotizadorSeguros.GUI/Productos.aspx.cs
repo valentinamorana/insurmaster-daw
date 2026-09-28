@@ -44,8 +44,8 @@ namespace CotizadorSeguros.GUI
                 p.AnioMinimoVehiculo = int.Parse(TxtAnioMin.Text);
                 p.Descripcion = TxtDesc.Text;
 
-                if (p.Id == 0) { _bo.Alta(p); Mensaje("Producto creado.", "alert-success"); }
-                else { _bo.Modificar(p); Mensaje("Producto actualizado.", "alert-success"); }
+                if (p.Id == 0) { _bo.Alta(p); Mensaje(T("PRODUCTOS_MSG_CREADO"), "alert-success"); }
+                else { _bo.Modificar(p); Mensaje(T("PRODUCTOS_MSG_ACTUALIZADO"), "alert-success"); }
 
                 Cargar();
             }
@@ -73,15 +73,15 @@ namespace CotizadorSeguros.GUI
                     TxtEdadMax.Text = p.EdadMaxima.ToString();
                     TxtAnioMin.Text = p.AnioMinimoVehiculo.ToString();
                     TxtDesc.Text = p.Descripcion;
-                    tituloModal.InnerText = "Editar: " + p.Nombre;
-                    BtnGuardar.Text = "Guardar cambios";
+                    Etiquetar(tituloModal, "PRODUCTOS_TIT_EDITAR", p.Nombre);
+                    Etiquetar(BtnGuardar, "BTN_GUARDAR_CAMBIOS");
                     PanelErrorModal.Visible = false;
                     AbrirModal(Modal);
                 }
                 else if (e.CommandName == "Eliminar")
                 {
                     _bo.Baja(id);
-                    Mensaje("Producto dado de baja.", "alert-success");
+                    Mensaje(T("PRODUCTOS_MSG_BAJA"), "alert-success");
                     Cargar();
                 }
             }
@@ -94,8 +94,8 @@ namespace CotizadorSeguros.GUI
             TxtNombre.Text = TxtPrima.Text = TxtDesc.Text = "";
             TxtEdadMin.Text = "18"; TxtEdadMax.Text = "75"; TxtAnioMin.Text = "1990";
             DdlTipoSeguro.SelectedIndex = 0;
-            tituloModal.InnerText = "Nuevo producto";
-            BtnGuardar.Text = "Crear producto";
+            Etiquetar(tituloModal, "PRODUCTOS_TIT_NUEVO");
+            Etiquetar(BtnGuardar, "PRODUCTOS_BTN_CREAR");
             PanelErrorModal.Visible = false;
         }
 

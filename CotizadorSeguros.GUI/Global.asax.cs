@@ -98,7 +98,10 @@ namespace CotizadorSeguros.GUI
             catch { /* la bitacora puede no estar disponible */ }
 
             // Al usuario, solo un mensaje generico (sin internals).
-            Session["ErrorMessage"] = "Ocurrio un error inesperado. Por favor, intente nuevamente.";
+            Session["ErrorMessage"] = SujetoIdioma.Actual.Traducir("ERROR_MSG_INESPERADO");
+            // Mismo HttpContext: los observers registrados son los de la pagina que
+            // fallo. ErrorPage arranca con un sujeto limpio.
+            SujetoIdioma.Reiniciar();
             Server.Transfer("~/ErrorPage.aspx");
         }
 

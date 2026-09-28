@@ -37,7 +37,7 @@ namespace CotizadorSeguros.GUI
                 t.PrimaBase = ParseDec(TxtPrima.Text) ?? 0m;
                 t.Descripcion = TxtDesc.Text;
                 if (t.Id == 0) _bo.Alta(t); else _bo.Modificar(t);
-                Mensaje("Cobertura guardada.", "alert-success");
+                Mensaje(T("COBERTURAS_MSG_GUARDADA"), "alert-success");
                 Cargar();
             }
             catch (Exception ex)
@@ -68,9 +68,9 @@ namespace CotizadorSeguros.GUI
                 TxtSuma.Text = t.SumaAsegurada.ToString("0.00", CultureInfo.InvariantCulture);
                 TxtPrima.Text = t.PrimaBase.ToString("0.00", CultureInfo.InvariantCulture);
                 TxtDesc.Text = t.Descripcion;
-                tituloModal.InnerText = "Editar cobertura #" + t.Id;
+                Etiquetar(tituloModal, "COBERTURAS_TIT_EDITAR", t.Id);
             }
-            else if (e.CommandName == "Eliminar") { _bo.Baja(id); Mensaje("Cobertura dada de baja.", "alert-success"); Cargar(); }
+            else if (e.CommandName == "Eliminar") { _bo.Baja(id); Mensaje(T("COBERTURAS_MSG_BAJA"), "alert-success"); Cargar(); }
         }
 
         private static decimal? ParseDec(string s)
@@ -86,8 +86,8 @@ namespace CotizadorSeguros.GUI
             HfId.Value = "0";
             TxtNombre.Text = TxtPct.Text = TxtFranq.Text = TxtLimite.Text = TxtSuma.Text = TxtPrima.Text = TxtDesc.Text = "";
             DdlCategoria.SelectedIndex = 0;
-            tituloModal.InnerText = "Nueva cobertura";
-            BtnGuardar.Text = "Crear cobertura";
+            Etiquetar(tituloModal, "COBERTURAS_TIT_NUEVA");
+            Etiquetar(BtnGuardar, "COBERTURAS_BTN_CREAR");
             PanelErrorModal.Visible = false;
         }
 

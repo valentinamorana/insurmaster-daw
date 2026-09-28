@@ -58,6 +58,8 @@
     <Reference Include="System.Xml" />
     <Reference Include="System.Configuration" />
     <Reference Include="System.Web.Services" />
+    <Reference Include="System.Runtime.Serialization" />
+    <Reference Include="System.ServiceModel" />
     <Reference Include="System.EnterpriseServices" />
     <Reference Include="System.Web.Optimization, Version=1.1.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
       <HintPath>..\packages\Microsoft.AspNet.Web.Optimization.1.1.3\lib\net40\System.Web.Optimization.dll</HintPath>
@@ -112,6 +114,9 @@
     <Compile Include="Logout.aspx.designer.cs">
       <DependentUpon>Logout.aspx</DependentUpon>
     </Compile>
+    <Compile Include="PaginaTraducible.cs">
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
     <Compile Include="PaginaSegura.cs">
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
@@ -143,6 +148,15 @@
     </Compile>
     <Compile Include="ErrorPage.aspx.designer.cs">
       <DependentUpon>ErrorPage.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Connected Services\ServiceReference1\Reference.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>Reference.svcmap</DependentUpon>
+    </Compile>
+    <Compile Include="RenaperService.asmx.cs">
+      <DependentUpon>RenaperService.asmx</DependentUpon>
+      <SubType>Component</SubType>
     </Compile>
     <Compile Include="Clientes.aspx.cs">
       <DependentUpon>Clientes.aspx</DependentUpon>
@@ -242,6 +256,13 @@
     <Compile Include="Mantenimiento.aspx.designer.cs">
       <DependentUpon>Mantenimiento.aspx</DependentUpon>
     </Compile>
+    <Compile Include="Idiomas.aspx.cs">
+      <DependentUpon>Idiomas.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Idiomas.aspx.designer.cs">
+      <DependentUpon>Idiomas.aspx</DependentUpon>
+    </Compile>
   </ItemGroup>
   <ItemGroup>
     <Content Include="Global.asax" />
@@ -251,6 +272,10 @@
     <Content Include="Default.aspx" />
     <Content Include="ErrorPage.aspx" />
     <Content Include="Clientes.aspx" />
+    <Content Include="RenaperService.asmx" />
+    <Content Include="Connected Services\ServiceReference1\CotizadorSeguros.GUI.ServiceReference1.PersonaRenaper.datasource">
+      <DependentUpon>Reference.svcmap</DependentUpon>
+    </Content>
     <Content Include="Vehiculos.aspx" />
     <Content Include="Productos.aspx" />
     <Content Include="Coberturas.aspx" />
@@ -266,9 +291,17 @@
     <Content Include="Bitacora.aspx" />
     <Content Include="BackupRestore.aspx" />
     <Content Include="Mantenimiento.aspx" />
+    <Content Include="Idiomas.aspx" />
   </ItemGroup>
   <ItemGroup>
     <None Include="packages.config" />
+    <None Include="Connected Services\ServiceReference1\Reference.svcmap">
+      <Generator>WCF Proxy Generator</Generator>
+      <LastGenOutput>Reference.cs</LastGenOutput>
+    </None>
+    <None Include="Connected Services\ServiceReference1\RenaperService.disco" />
+    <None Include="Connected Services\ServiceReference1\RenaperService.wsdl" />
+    <None Include="Connected Services\ServiceReference1\configuration.svcinfo" />
     <None Include="Web.Debug.config">
       <DependentUpon>Web.config</DependentUpon>
     </None>
@@ -290,7 +323,12 @@
       <Name>CotizadorSeguros.BE</Name>
     </ProjectReference>
   </ItemGroup>
-  <ItemGroup />
+  <ItemGroup>
+    <WCFMetadata Include="Connected Services\" />
+  </ItemGroup>
+  <ItemGroup>
+    <WCFMetadataStorage Include="Connected Services\ServiceReference1\" />
+  </ItemGroup>
   <PropertyGroup>
     <VisualStudioVersion Condition="'$(VisualStudioVersion)' == ''">10.0</VisualStudioVersion>
     <VSToolsPath Condition="'$(VSToolsPath)' == ''">$(MSBuildExtensionsPath32)\Microsoft\VisualStudio\v$(VisualStudioVersion)</VSToolsPath>

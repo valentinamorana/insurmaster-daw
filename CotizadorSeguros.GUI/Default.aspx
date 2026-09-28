@@ -1,14 +1,14 @@
-<%@ Page Title="Dashboard" Language="C#" MasterPageFile="~/Site.Master" CodeBehind="Default.aspx.cs" Inherits="CotizadorSeguros.GUI.Default" %>
+<%@ Page Title="Dashboard" Language="C#" MasterPageFile="~/Site.Master" CodeBehind="Default.aspx.cs" Inherits="CotizadorSeguros.GUI.Default" ClaveTitulo="DASHBOARD_TIT" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="MainContent" runat="server">
-    <h2 class="mb-1">Dashboard</h2>
-    <p class="lead text-muted">Bienvenido, <strong><%= Session["NombreUsuario"] %></strong></p>
+    <h2 class="mb-1"><%: T("DASHBOARD_TIT") %></h2>
+    <p class="lead text-muted"><%: T("DASHBOARD_LBL_BIENVENIDO") %>, <strong><%= Session["NombreUsuario"] %></strong></p>
 
     <% if ((UsuarioTienePatente("VER_BITACORA") || UsuarioTienePatente("WEBMASTER")) && CotizadorSeguros.BO.VerificadorIntegridad.UltimasDiferencias.Count > 0) { %>
         <div class="alert alert-danger" role="alert">
-            <h5 class="alert-heading mb-2">Integridad comprometida</h5>
+            <h5 class="alert-heading mb-2"><%: T("DASHBOARD_LBL_INTEGRIDAD") %></h5>
             <table class="table table-sm table-borderless align-middle mb-2 small">
-                <thead><tr><th style="width: 38%;">Dónde</th><th>Qué pasó</th></tr></thead>
+                <thead><tr><th style="width: 38%;"><%: T("DASHBOARD_COL_DONDE") %></th><th><%: T("DASHBOARD_COL_QUE_PASO") %></th></tr></thead>
                 <tbody>
                 <% foreach (var diff in CotizadorSeguros.BO.VerificadorIntegridad.UltimasDiferencias) { %>
                     <tr>
@@ -19,7 +19,7 @@
                 </tbody>
             </table>
             <details class="mb-2 small">
-                <summary class="text-muted">Detalle técnico</summary>
+                <summary class="text-muted"><%: T("DASHBOARD_LBL_DETALLE") %></summary>
                 <ul class="mb-0 mt-1">
                     <% foreach (var diff in CotizadorSeguros.BO.VerificadorIntegridad.UltimasDiferencias) { %>
                         <li><code><%= System.Web.HttpUtility.HtmlEncode(diff.Descripcion) %></code></li>
@@ -27,11 +27,10 @@
                 </ul>
             </details>
             <form runat="server" id="FormReset" class="d-inline">
-                <a href="Bitacora.aspx?modulo=Integridad" class="btn btn-sm btn-outline-danger me-2">Bitacora</a>
+                <a href="Bitacora.aspx?modulo=Integridad" class="btn btn-sm btn-outline-danger me-2"><%: T("MENU_BITACORA") %></a>
                 <% if (UsuarioTienePatente("WEBMASTER")) { %>
-                    <asp:Button ID="BtnRestablecer" runat="server" Text="Aceptar cambios"
+                    <asp:Button ID="BtnRestablecer" runat="server" Text="Aceptar cambios" data-i18n="DASHBOARD_BTN_ACEPTAR"
                         CssClass="btn btn-sm btn-warning"
-                        OnClientClick="return confirm('Aceptar los datos actuales como correctos?');"
                         OnClick="BtnRestablecer_Click" />
                 <% } %>
             </form>
@@ -42,10 +41,10 @@
         <% if (UsuarioTienePatente("ABM_CLIENTE")) { %>
             <div class="col-md-4">
                 <div class="card border-info h-100">
-                    <div class="card-header bg-info text-white"><h5 class="card-title mb-0">Clientes</h5></div>
+                    <div class="card-header bg-info text-white"><h5 class="card-title mb-0"><%: T("MENU_CLIENTES") %></h5></div>
                     <div class="card-body text-center d-flex flex-column">
-                        <p class="flex-grow-1">ABM y consulta de clientes</p>
-                        <a href="Clientes.aspx" class="btn btn-info text-white">Administrar</a>
+                        <p class="flex-grow-1"><%: T("DASHBOARD_LBL_CLIENTES_DESC") %></p>
+                        <a href="Clientes.aspx" class="btn btn-info text-white"><%: T("BTN_ADMINISTRAR") %></a>
                     </div>
                 </div>
             </div>
@@ -54,10 +53,10 @@
         <% if (UsuarioTienePatente("COTIZAR")) { %>
             <div class="col-md-4">
                 <div class="card border-success h-100">
-                    <div class="card-header bg-success text-white"><h5 class="card-title mb-0">Cotizar</h5></div>
+                    <div class="card-header bg-success text-white"><h5 class="card-title mb-0"><%: T("MENU_COTIZAR") %></h5></div>
                     <div class="card-body text-center d-flex flex-column">
-                        <p class="flex-grow-1">Generar nueva cotización (individual o flota)</p>
-                        <a href="Cotizar.aspx" class="btn btn-success">Cotizar</a>
+                        <p class="flex-grow-1"><%: T("DASHBOARD_LBL_COTIZAR_DESC") %></p>
+                        <a href="Cotizar.aspx" class="btn btn-success"><%: T("MENU_COTIZAR") %></a>
                     </div>
                 </div>
             </div>
@@ -66,24 +65,24 @@
         <% if (UsuarioTienePatente("EMITIR_POLIZA") || UsuarioTienePatente("ENDOSAR_POLIZA")) { %>
             <div class="col-md-4">
                 <div class="card border-warning h-100">
-                    <div class="card-header bg-warning"><h5 class="card-title mb-0">Pólizas</h5></div>
+                    <div class="card-header bg-warning"><h5 class="card-title mb-0"><%: T("MENU_POLIZAS") %></h5></div>
                     <div class="card-body text-center d-flex flex-column">
-                        <p class="flex-grow-1">Emitir, endosar y consultar pólizas</p>
-                        <a href="Polizas.aspx" class="btn btn-warning">Pólizas</a>
+                        <p class="flex-grow-1"><%: T("DASHBOARD_LBL_POLIZAS_DESC") %></p>
+                        <a href="Polizas.aspx" class="btn btn-warning"><%: T("MENU_POLIZAS") %></a>
                     </div>
                 </div>
             </div>
         <% } %>
     </div>
 
-    <h5 class="mt-4 mb-2 text-muted">Catálogos</h5>
+    <h5 class="mt-4 mb-2 text-muted"><%: T("MENU_CATALOGOS") %></h5>
     <div class="row g-3">
         <% if (UsuarioTienePatente("ABM_PRODUCTO")) { %>
             <div class="col-md-3">
                 <div class="card h-100">
-                    <div class="card-header"><strong>Productos</strong></div>
+                    <div class="card-header"><strong><%: T("MENU_PRODUCTOS") %></strong></div>
                     <div class="card-body text-center">
-                        <a href="Productos.aspx" class="btn btn-secondary btn-sm">Administrar</a>
+                        <a href="Productos.aspx" class="btn btn-secondary btn-sm"><%: T("BTN_ADMINISTRAR") %></a>
                     </div>
                 </div>
             </div>
@@ -91,9 +90,9 @@
         <% if (UsuarioTienePatente("ABM_COBERTURA")) { %>
             <div class="col-md-3">
                 <div class="card h-100">
-                    <div class="card-header"><strong>Tipos de Cobertura</strong></div>
+                    <div class="card-header"><strong><%: T("MENU_COBERTURAS") %></strong></div>
                     <div class="card-body text-center">
-                        <a href="Coberturas.aspx" class="btn btn-secondary btn-sm">Administrar</a>
+                        <a href="Coberturas.aspx" class="btn btn-secondary btn-sm"><%: T("BTN_ADMINISTRAR") %></a>
                     </div>
                 </div>
             </div>
@@ -101,9 +100,9 @@
         <% if (UsuarioTienePatente("ABM_FACTOR")) { %>
             <div class="col-md-3">
                 <div class="card h-100">
-                    <div class="card-header"><strong>Factores de Riesgo</strong></div>
+                    <div class="card-header"><strong><%: T("MENU_FACTORES") %></strong></div>
                     <div class="card-body text-center">
-                        <a href="FactoresRiesgo.aspx" class="btn btn-secondary btn-sm">Administrar</a>
+                        <a href="FactoresRiesgo.aspx" class="btn btn-secondary btn-sm"><%: T("BTN_ADMINISTRAR") %></a>
                     </div>
                 </div>
             </div>
@@ -111,9 +110,9 @@
         <% if (UsuarioTienePatente("ABM_DESCUENTO")) { %>
             <div class="col-md-3">
                 <div class="card h-100">
-                    <div class="card-header"><strong>Descuentos</strong></div>
+                    <div class="card-header"><strong><%: T("MENU_DESCUENTOS") %></strong></div>
                     <div class="card-body text-center">
-                        <a href="Descuentos.aspx" class="btn btn-secondary btn-sm">Administrar</a>
+                        <a href="Descuentos.aspx" class="btn btn-secondary btn-sm"><%: T("BTN_ADMINISTRAR") %></a>
                     </div>
                 </div>
             </div>
@@ -121,9 +120,9 @@
         <% if (UsuarioTienePatente("ABM_USUARIO")) { %>
             <div class="col-md-3">
                 <div class="card h-100">
-                    <div class="card-header"><strong>Usuarios</strong></div>
+                    <div class="card-header"><strong><%: T("MENU_USUARIOS") %></strong></div>
                     <div class="card-body text-center">
-                        <a href="Usuarios.aspx" class="btn btn-secondary btn-sm">Administrar</a>
+                        <a href="Usuarios.aspx" class="btn btn-secondary btn-sm"><%: T("BTN_ADMINISTRAR") %></a>
                     </div>
                 </div>
             </div>

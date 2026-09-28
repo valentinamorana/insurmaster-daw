@@ -1,4 +1,4 @@
-<%@ Page Title="Patentes" Language="C#" MasterPageFile="~/Site.Master" CodeBehind="Patentes.aspx.cs" Inherits="CotizadorSeguros.GUI.Patentes" %>
+<%@ Page Title="Patentes" Language="C#" MasterPageFile="~/Site.Master" CodeBehind="Patentes.aspx.cs" Inherits="CotizadorSeguros.GUI.Patentes" ClaveTitulo="PATENTES_TIT" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="MainContent" runat="server">
     <form runat="server">
@@ -6,10 +6,10 @@
 
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
-            <h2 class="mb-0">Patentes</h2>
-            <small class="text-muted">Permisos que se asignan a familias y usuarios</small>
+            <h2 class="mb-0"><%: T("PATENTES_TIT") %></h2>
+            <small class="text-muted"><%: T("PATENTES_SUB") %></small>
         </div>
-        <asp:Button ID="BtnNueva" runat="server" Text="Nueva patente" CssClass="btn btn-primary"
+        <asp:Button ID="BtnNueva" runat="server" Text="Nueva patente" data-i18n="PATENTES_BTN_NUEVA" CssClass="btn btn-primary"
             CausesValidation="false" OnClick="BtnNueva_Click" />
     </div>
 
@@ -19,26 +19,26 @@
         <div class="card-body p-0 table-responsive">
             <asp:GridView ID="Grid" runat="server" AutoGenerateColumns="false" CssClass="table table-hover align-middle mb-0" DataKeyNames="Id" OnRowCommand="Grid_RowCommand">
                 <Columns>
-                    <asp:TemplateField HeaderText="Codigo">
+                    <asp:TemplateField HeaderText="Codigo" AccessibleHeaderText="COL_CODIGO">
                         <ItemTemplate><code><%# Eval("Codigo") %></code></ItemTemplate>
                     </asp:TemplateField>
-                    <asp:BoundField DataField="Nombre" HeaderText="Nombre" />
-                    <asp:TemplateField HeaderText="Origen">
+                    <asp:BoundField DataField="Nombre" HeaderText="Nombre" AccessibleHeaderText="COL_NOMBRE" />
+                    <asp:TemplateField HeaderText="Origen" AccessibleHeaderText="PATENTES_COL_ORIGEN">
                         <ItemTemplate>
                             <span class='<%# (bool)Eval("EsSistema") ? "badge bg-secondary" : "badge bg-light text-dark border" %>'>
-                                <%# (bool)Eval("EsSistema") ? "Sistema" : "Propia" %></span>
+                                <%# (bool)Eval("EsSistema") ? T("PATENTES_LBL_SISTEMA") : T("PATENTES_LBL_PROPIA") %></span>
                         </ItemTemplate>
                     </asp:TemplateField>
                     <asp:TemplateField HeaderText="" ItemStyle-CssClass="text-end">
                         <ItemTemplate>
-                            <asp:LinkButton runat="server" CssClass="btn btn-sm btn-outline-secondary" CommandName="Editar" CausesValidation="false" CommandArgument='<%# Eval("Id") %>' Text="Editar" />
-                            <asp:LinkButton runat="server" CssClass="btn btn-sm btn-outline-danger" CommandName="Baja" CausesValidation="false" CommandArgument='<%# Eval("Id") %>' Text="Baja"
+                            <asp:LinkButton runat="server" CssClass="btn btn-sm btn-outline-secondary" CommandName="Editar" CausesValidation="false" CommandArgument='<%# Eval("Id") %>' Text="Editar" data-i18n="BTN_EDITAR" />
+                            <asp:LinkButton runat="server" CssClass="btn btn-sm btn-outline-danger" CommandName="Baja" CausesValidation="false" CommandArgument='<%# Eval("Id") %>' Text="Baja" data-i18n="BTN_BAJA"
                                 Visible='<%# !(bool)Eval("EsSistema") %>'
                                 OnClientClick='<%# ConfirmarBaja(Eval("Codigo")) %>' />
                         </ItemTemplate>
                     </asp:TemplateField>
                 </Columns>
-                <EmptyDataTemplate><div class="p-4 text-center text-muted">Todavía no hay patentes.</div></EmptyDataTemplate>
+                <EmptyDataTemplate><div class="p-4 text-center text-muted"><%# T("PATENTES_VACIO") %></div></EmptyDataTemplate>
             </asp:GridView>
         </div>
     </div>
@@ -48,37 +48,37 @@
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="tituloModal" runat="server">Nueva patente</h5>
+                    <h5 class="modal-title" id="tituloModal" runat="server" data-i18n="PATENTES_TIT_NUEVA">Nueva patente</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                 </div>
                 <div class="modal-body">
                     <asp:Panel ID="PanelErrorModal" runat="server" Visible="false" CssClass="alert alert-danger py-2"></asp:Panel>
 
                     <div class="mb-3">
-                        <label class="form-label" for="<%= TxtCodigo.ClientID %>">Código</label>
+                        <label class="form-label" for="<%= TxtCodigo.ClientID %>"><%: T("COL_CODIGO") %></label>
                         <asp:TextBox ID="TxtCodigo" runat="server" CssClass="form-control text-uppercase" placeholder="ABM_REPORTE" />
-                        <asp:Label ID="LblCodigoFijo" runat="server" Visible="false" CssClass="form-text">
+                        <asp:Label ID="LblCodigoFijo" runat="server" Visible="false" CssClass="form-text" data-i18n="PATENTES_LBL_CODIGO_FIJO">
                             El código de una patente del sistema no se puede cambiar.</asp:Label>
                         <asp:RequiredFieldValidator ID="RfvCodigo" runat="server" ControlToValidate="TxtCodigo"
-                            ErrorMessage="Ingresá un código" CssClass="text-danger small" Display="Dynamic"
+                            ErrorMessage="Ingresá un código" data-i18n="PATENTES_VAL_CODIGO" CssClass="text-danger small" Display="Dynamic"
                             ValidationGroup="PatenteForm" />
                         <asp:RegularExpressionValidator ID="RevCodigo" runat="server" ControlToValidate="TxtCodigo"
                             ValidationExpression="^[A-Z][A-Z0-9_]{2,49}$"
-                            ErrorMessage="Empieza con letra. Sólo mayúsculas, números y guión bajo."
+                            ErrorMessage="Empieza con letra. Sólo mayúsculas, números y guión bajo." data-i18n="PATENTES_VAL_CODIGO_FORMATO"
                             CssClass="text-danger small" Display="Dynamic" ValidationGroup="PatenteForm" />
                     </div>
 
                     <div class="mb-0">
-                        <label class="form-label" for="<%= TxtNombre.ClientID %>">Nombre</label>
+                        <label class="form-label" for="<%= TxtNombre.ClientID %>"><%: T("COL_NOMBRE") %></label>
                         <asp:TextBox ID="TxtNombre" runat="server" CssClass="form-control" placeholder="Reporte mensual" />
                         <asp:RequiredFieldValidator ID="RfvNombre" runat="server" ControlToValidate="TxtNombre"
-                            ErrorMessage="Ingresá un nombre" CssClass="text-danger small" Display="Dynamic"
+                            ErrorMessage="Ingresá un nombre" data-i18n="PATENTES_VAL_NOMBRE" CssClass="text-danger small" Display="Dynamic"
                             ValidationGroup="PatenteForm" />
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-link text-secondary text-decoration-none" data-bs-dismiss="modal">Cancelar</button>
-                    <asp:Button ID="BtnGuardar" runat="server" Text="Crear patente" CssClass="btn btn-primary"
+                    <button type="button" class="btn btn-link text-secondary text-decoration-none" data-bs-dismiss="modal"><%: T("BTN_CANCELAR") %></button>
+                    <asp:Button ID="BtnGuardar" runat="server" Text="Crear patente" data-i18n="PATENTES_BTN_CREAR" CssClass="btn btn-primary"
                         OnClick="BtnGuardar_Click" ValidationGroup="PatenteForm" />
                 </div>
             </div>

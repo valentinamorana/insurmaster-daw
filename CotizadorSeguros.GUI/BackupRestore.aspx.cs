@@ -1,4 +1,5 @@
 using System;
+using System.Web;
 using System.Web.UI.WebControls;
 using CotizadorSeguros.BO;
 
@@ -13,6 +14,8 @@ namespace CotizadorSeguros.GUI
 
         protected void Page_Load(object sender, EventArgs e)
         {
+            BtnBackup.OnClientClick = "return confirm('" + HttpUtility.JavaScriptStringEncode(T("BACKUP_CONFIRMAR_BACKUP")) + "');";
+
             if (!IsPostBack)
             {
                 // Default del TextBox: la ruta default del SQL Server (sirve en
@@ -30,12 +33,12 @@ namespace CotizadorSeguros.GUI
             try
             {
                 var path = _bo.HacerBackupFull(TxtDirectorio.Text);
-                Mensaje("Backup OK en: " + path, "alert-success");
+                Mensaje(T("BACKUP_MSG_OK", path), "alert-success");
                 Cargar();
             }
             catch (Exception ex)
             {
-                Mensaje("Error: " + ex.Message, "alert-danger");
+                Mensaje(T("BACKUP_MSG_ERROR", ex.Message), "alert-danger");
             }
         }
 
@@ -50,13 +53,18 @@ namespace CotizadorSeguros.GUI
             try
             {
                 _boRestore.RestaurarFull(path);
-                Mensaje("Restore OK desde: " + path + ". Se recomienda cerrar sesion y volver a entrar.", "alert-success");
+                Mensaje(T("BACKUP_MSG_RESTORE_OK", path), "alert-success");
                 Cargar();
             }
             catch (Exception ex)
             {
-                Mensaje("Error en restore: " + ex.Message, "alert-danger");
+                Mensaje(T("BACKUP_MSG_RESTORE_ERROR", ex.Message), "alert-danger");
             }
+        }
+
+        protected string ConfirmarRestaurar()
+        {
+            return "return confirm('" + HttpUtility.JavaScriptStringEncode(T("BACKUP_CONFIRMAR_RESTORE")) + "');";
         }
 
         private void Cargar()
@@ -68,7 +76,7 @@ namespace CotizadorSeguros.GUI
             }
             catch (Exception ex)
             {
-                Mensaje("Error listando backups: " + ex.Message, "alert-warning");
+                Mensaje(T("BACKUP_MSG_LISTAR_ERROR", ex.Message), "alert-warning");
             }
         }
 

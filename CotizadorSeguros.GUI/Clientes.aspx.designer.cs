@@ -1,11 +1,14 @@
-namespace CotizadorSeguros.GUI {
+﻿namespace CotizadorSeguros.GUI {
     public partial class Clientes {
         protected global::System.Web.UI.WebControls.Panel PanelMensaje;
         protected global::System.Web.UI.WebControls.Button BtnNuevo;
         protected global::System.Web.UI.WebControls.Panel PanelErrorModal;
         protected global::System.Web.UI.HtmlControls.HtmlGenericControl tituloModal;
         protected global::System.Web.UI.WebControls.HiddenField HfId;
+        protected global::System.Web.UI.WebControls.HiddenField HfRenaper;
         protected global::System.Web.UI.WebControls.TextBox TxtDni;
+        protected global::System.Web.UI.WebControls.Button BtnRenaper;
+        protected global::System.Web.UI.WebControls.Label LblRenaper;
         protected global::System.Web.UI.WebControls.TextBox TxtNombre;
         protected global::System.Web.UI.WebControls.TextBox TxtApellido;
         protected global::System.Web.UI.WebControls.TextBox TxtFechaNac;

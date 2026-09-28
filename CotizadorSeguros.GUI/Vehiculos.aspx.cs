@@ -77,7 +77,7 @@ namespace CotizadorSeguros.GUI
                 if (v.Id == 0) _boVeh.Alta(v);
                 else _boVeh.Modificar(v);
 
-                Mensaje("Vehiculo guardado.", "alert-success");
+                Mensaje(T("VEHICULOS_MSG_GUARDADO"), "alert-success");
                 Limpiar();
                 Cargar();
             }
@@ -109,11 +109,12 @@ namespace CotizadorSeguros.GUI
                 TxtMotor.Text = v.NumeroMotor;
                 TxtChasis.Text = v.NumeroChasis;
                 TxtValorMercado.Text = v.ValorMercado?.ToString("0.00", CultureInfo.InvariantCulture);
-                tituloModal.InnerText = "Editar vehiculo #" + v.Id;
+                Etiquetar(tituloModal, "VEHICULOS_TIT_EDITAR", v.Id);
+                Etiquetar(BtnGuardar, "BTN_GUARDAR_CAMBIOS");
             }
             else if (e.CommandName == "Eliminar")
             {
-                _boVeh.Baja(id); Mensaje("Vehiculo dado de baja.", "alert-success"); Cargar();
+                _boVeh.Baja(id); Mensaje(T("VEHICULOS_MSG_BAJA"), "alert-success"); Cargar();
             }
         }
 
@@ -123,8 +124,8 @@ namespace CotizadorSeguros.GUI
             TxtPatente.Text = TxtMarca.Text = TxtModelo.Text = TxtAnio.Text = "";
             TxtMotor.Text = TxtChasis.Text = TxtValorMercado.Text = "";
             DdlTipo.SelectedValue = "SEDAN";
-            tituloModal.InnerText = "Nuevo vehiculo";
-            BtnGuardar.Text = "Crear vehículo";
+            Etiquetar(tituloModal, "VEHICULOS_TIT_NUEVO");
+            Etiquetar(BtnGuardar, "VEHICULOS_BTN_CREAR");
             PanelErrorModal.Visible = false;
         }
 

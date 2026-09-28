@@ -4,7 +4,7 @@ using CotizadorSeguros.Entity;
 
 namespace CotizadorSeguros.GUI
 {
-    public partial class Default : System.Web.UI.Page
+    public partial class Default : PaginaTraducible
     {
         protected void Page_Load(object sender, EventArgs e)
         {
@@ -14,6 +14,8 @@ namespace CotizadorSeguros.GUI
                 Context.ApplicationInstance.CompleteRequest();
                 return;
             }
+
+            BtnRestablecer.OnClientClick = "return confirm('" + System.Web.HttpUtility.JavaScriptStringEncode(T("DASHBOARD_CONFIRMAR_ACEPTAR")) + "');";
 
             // Cada vez que el admin carga el Dashboard recorremos las 5 tablas
             // protegidas y refrescamos VerificadorIntegridad.UltimasDiferencias.

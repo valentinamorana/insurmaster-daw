@@ -1,47 +1,47 @@
-<%@ Page Title="Cotizar" Language="C#" MasterPageFile="~/Site.Master" CodeBehind="Cotizar.aspx.cs" Inherits="CotizadorSeguros.GUI.Cotizar" %>
+<%@ Page Title="Cotizar" Language="C#" MasterPageFile="~/Site.Master" CodeBehind="Cotizar.aspx.cs" Inherits="CotizadorSeguros.GUI.Cotizar" ClaveTitulo="COTIZAR_TIT" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="MainContent" runat="server">
-    <h2 class="mb-3">Nueva cotización</h2>
+    <h2 class="mb-3"><%: T("COTIZACIONES_BTN_NUEVA") %></h2>
     <asp:Panel ID="PanelMensaje" runat="server" Visible="false" CssClass="alert"></asp:Panel>
 
     <form runat="server">
     <div class="row g-3">
         <div class="col-md-6">
             <div class="card">
-                <div class="card-header"><h5 class="card-title mb-0">Datos</h5></div>
+                <div class="card-header"><h5 class="card-title mb-0"><%: T("COTIZAR_LBL_DATOS") %></h5></div>
                 <div class="card-body">
-                    <div class="mb-3"><label class="form-label">Cliente</label>
+                    <div class="mb-3"><label class="form-label"><%: T("COTIZACIONES_COL_CLIENTE") %></label>
                         <asp:DropDownList ID="DdlCliente" runat="server" CssClass="form-select" AutoPostBack="true" OnSelectedIndexChanged="DdlCliente_SelectedIndexChanged" />
-                        <asp:RequiredFieldValidator ID="RfvCliente" runat="server" ControlToValidate="DdlCliente" InitialValue="0" ErrorMessage="Seleccione un cliente" CssClass="text-danger" Display="Dynamic" ValidationGroup="Cotizar" />
+                        <asp:RequiredFieldValidator ID="RfvCliente" runat="server" ControlToValidate="DdlCliente" InitialValue="0" ErrorMessage="Seleccione un cliente" data-i18n="COTIZAR_VAL_CLIENTE" CssClass="text-danger" Display="Dynamic" ValidationGroup="Cotizar" />
                     </div>
-                    <div class="mb-3"><label class="form-label">Producto</label>
+                    <div class="mb-3"><label class="form-label"><%: T("COTIZACIONES_COL_PRODUCTO") %></label>
                         <asp:DropDownList ID="DdlProducto" runat="server" CssClass="form-select" />
-                        <asp:RequiredFieldValidator ID="RfvProducto" runat="server" ControlToValidate="DdlProducto" InitialValue="0" ErrorMessage="Seleccione un producto" CssClass="text-danger" Display="Dynamic" ValidationGroup="Cotizar" />
+                        <asp:RequiredFieldValidator ID="RfvProducto" runat="server" ControlToValidate="DdlProducto" InitialValue="0" ErrorMessage="Seleccione un producto" data-i18n="COTIZAR_VAL_PRODUCTO" CssClass="text-danger" Display="Dynamic" ValidationGroup="Cotizar" />
                     </div>
-                    <div class="mb-3"><label class="form-label">Tipo de cobertura</label>
+                    <div class="mb-3"><label class="form-label"><%: T("COTIZAR_LBL_COBERTURA") %></label>
                         <asp:DropDownList ID="DdlCobertura" runat="server" CssClass="form-select" />
-                        <asp:RequiredFieldValidator ID="RfvCobertura" runat="server" ControlToValidate="DdlCobertura" InitialValue="0" ErrorMessage="Seleccione una cobertura" CssClass="text-danger" Display="Dynamic" ValidationGroup="Cotizar" />
+                        <asp:RequiredFieldValidator ID="RfvCobertura" runat="server" ControlToValidate="DdlCobertura" InitialValue="0" ErrorMessage="Seleccione una cobertura" data-i18n="COTIZAR_VAL_COBERTURA" CssClass="text-danger" Display="Dynamic" ValidationGroup="Cotizar" />
                     </div>
-                    <div class="mb-3"><label class="form-label">Vigencia (meses)</label>
+                    <div class="mb-3"><label class="form-label"><%: T("COTIZAR_LBL_VIGENCIA") %></label>
                         <asp:DropDownList ID="DdlVigencia" runat="server" CssClass="form-select">
-                            <asp:ListItem Value="6">6 meses</asp:ListItem>
-                            <asp:ListItem Value="12" Selected="True">12 meses</asp:ListItem>
-                            <asp:ListItem Value="24">24 meses</asp:ListItem>
+                            <asp:ListItem Value="6" data-i18n="COTIZAR_LBL_MESES" data-i18n-arg="6">6 meses</asp:ListItem>
+                            <asp:ListItem Value="12" Selected="True" data-i18n="COTIZAR_LBL_MESES" data-i18n-arg="12">12 meses</asp:ListItem>
+                            <asp:ListItem Value="24" data-i18n="COTIZAR_LBL_MESES" data-i18n-arg="24">24 meses</asp:ListItem>
                         </asp:DropDownList>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Vehiculos a asegurar (flota)</label>
+                        <label class="form-label"><%: T("COTIZAR_LBL_VEHICULOS") %></label>
                         <asp:Panel ID="PanelSinVehiculos" runat="server" CssClass="alert alert-warning" Visible="false">
-                            Este cliente no tiene vehiculos cargados. <asp:HyperLink ID="LinkVehiculos" runat="server" Text="Cargar vehiculos" />.
+                            <%: T("COTIZAR_LBL_SIN_VEHICULOS") %> <asp:HyperLink ID="LinkVehiculos" runat="server" Text="Cargar vehiculos" data-i18n="COTIZAR_BTN_CARGAR_VEHICULOS" />.
                         </asp:Panel>
                         <asp:CheckBoxList ID="ChkVehiculos" runat="server" CssClass="list-unstyled" />
-                        <asp:CustomValidator ID="CvalVehiculos" runat="server" OnServerValidate="CvalVehiculos_ServerValidate" ErrorMessage="Seleccione al menos un vehículo" CssClass="text-danger" Display="Dynamic" ValidationGroup="Cotizar" />
+                        <asp:CustomValidator ID="CvalVehiculos" runat="server" OnServerValidate="CvalVehiculos_ServerValidate" ErrorMessage="Seleccione al menos un vehículo" data-i18n="COTIZAR_VAL_VEHICULOS" CssClass="text-danger" Display="Dynamic" ValidationGroup="Cotizar" />
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Descuentos a aplicar (opcional)</label>
+                        <label class="form-label"><%: T("COTIZAR_LBL_DESCUENTOS") %></label>
                         <asp:CheckBoxList ID="ChkDescuentos" runat="server" CssClass="list-unstyled" />
                     </div>
-                    <asp:Button ID="BtnCotizar" runat="server" Text="Calcular cotización" CssClass="btn btn-success" OnClick="BtnCotizar_Click" ValidationGroup="Cotizar" />
+                    <asp:Button ID="BtnCotizar" runat="server" Text="Calcular cotización" data-i18n="COTIZAR_BTN_CALCULAR" CssClass="btn btn-success" OnClick="BtnCotizar_Click" ValidationGroup="Cotizar" />
                 </div>
             </div>
         </div>
@@ -49,60 +49,60 @@
             <asp:Panel ID="PanelResultado" runat="server" Visible="false">
                 <div class="card border-primary">
                     <div class="card-header bg-primary text-white">
-                        <h5 class="card-title mb-0">Cotización <asp:Literal ID="LitNumero" runat="server" /></h5>
+                        <h5 class="card-title mb-0"><%: T("POLIZAS_LBL_COTIZACION") %> <asp:Literal ID="LitNumero" runat="server" /></h5>
                     </div>
                     <div class="card-body">
-                        <p class="mb-1"><strong>Cliente:</strong> <asp:Literal ID="LitCliente" runat="server" /></p>
-                        <p class="mb-1"><strong>Producto:</strong> <asp:Literal ID="LitProducto" runat="server" /></p>
-                        <p class="mb-1"><strong>Cobertura:</strong> <asp:Literal ID="LitCobertura" runat="server" /></p>
-                        <p class="mb-3"><strong>Vigencia hasta:</strong> <asp:Literal ID="LitVigencia" runat="server" /></p>
+                        <p class="mb-1"><strong><%: T("COTIZACIONES_COL_CLIENTE") %>:</strong> <asp:Literal ID="LitCliente" runat="server" /></p>
+                        <p class="mb-1"><strong><%: T("COTIZACIONES_COL_PRODUCTO") %>:</strong> <asp:Literal ID="LitProducto" runat="server" /></p>
+                        <p class="mb-1"><strong><%: T("POLIZADETALLE_COL_COBERTURA") %>:</strong> <asp:Literal ID="LitCobertura" runat="server" /></p>
+                        <p class="mb-3"><strong><%: T("COTIZACIONES_COL_VIGENTE") %>:</strong> <asp:Literal ID="LitVigencia" runat="server" /></p>
 
-                        <h6 class="mt-3">Detalle por vehiculo</h6>
+                        <h6 class="mt-3"><%: T("COTIZAR_LBL_DETALLE_VEH") %></h6>
                         <asp:GridView ID="GridVeh" runat="server" AutoGenerateColumns="false" CssClass="table table-sm align-middle">
                             <Columns>
-                                <asp:TemplateField HeaderText="Patente">
+                                <asp:TemplateField HeaderText="Patente" AccessibleHeaderText="VEHICULOS_COL_PATENTE">
                                     <ItemTemplate><%# Eval("Vehiculo.Patente") %></ItemTemplate>
                                 </asp:TemplateField>
-                                <asp:TemplateField HeaderText="Vehiculo">
+                                <asp:TemplateField HeaderText="Vehiculo" AccessibleHeaderText="POLIZADETALLE_COL_VEHICULO">
                                     <ItemTemplate><%# Eval("Vehiculo.DescripcionCompleta") %></ItemTemplate>
                                 </asp:TemplateField>
-                                <asp:BoundField DataField="FactorAntiguedad" HeaderText="F.Antig" DataFormatString="{0:N4}" />
-                                <asp:BoundField DataField="FactorTipoVehiculo" HeaderText="F.Tipo" DataFormatString="{0:N4}" />
-                                <asp:BoundField DataField="FactorZona" HeaderText="F.Zona" DataFormatString="{0:N4}" />
-                                <asp:BoundField DataField="PrimaVehiculo" HeaderText="Prima" DataFormatString="{0:C2}" />
+                                <asp:BoundField DataField="FactorAntiguedad" HeaderText="F.Antig" AccessibleHeaderText="COTIZAR_COL_F_ANTIG" DataFormatString="{0:N4}" />
+                                <asp:BoundField DataField="FactorTipoVehiculo" HeaderText="F.Tipo" AccessibleHeaderText="COTIZAR_COL_F_TIPO" DataFormatString="{0:N4}" />
+                                <asp:BoundField DataField="FactorZona" HeaderText="F.Zona" AccessibleHeaderText="COTIZAR_COL_F_ZONA" DataFormatString="{0:N4}" />
+                                <asp:BoundField DataField="PrimaVehiculo" HeaderText="Prima" AccessibleHeaderText="POLIZAS_COL_PRIMA" DataFormatString="{0:C2}" />
                             </Columns>
                         </asp:GridView>
 
-                        <h6 class="mt-3">Factor cliente</h6>
+                        <h6 class="mt-3"><%: T("COTIZAR_LBL_FACTOR_CLIENTE") %></h6>
                         <p class="small">
-                            Edad: <asp:Literal ID="LitFEdad" runat="server" /> ·
-                            Antecedentes: <asp:Literal ID="LitFAntec" runat="server" /> ·
-                            Historial: <asp:Literal ID="LitFHist" runat="server" /> ·
-                            <strong>Total: <asp:Literal ID="LitFTotal" runat="server" /></strong>
+                            <%: T("CLIENTES_COL_EDAD") %>: <asp:Literal ID="LitFEdad" runat="server" /> ·
+                            <%: T("COTIZAR_LBL_ANTECEDENTES") %>: <asp:Literal ID="LitFAntec" runat="server" /> ·
+                            <%: T("COTIZAR_LBL_HISTORIAL") %>: <asp:Literal ID="LitFHist" runat="server" /> ·
+                            <strong><%: T("COTIZAR_LBL_TOTAL") %>: <asp:Literal ID="LitFTotal" runat="server" /></strong>
                         </p>
 
-                        <h6 class="mt-3">Descuentos aplicados</h6>
+                        <h6 class="mt-3"><%: T("COTIZAR_LBL_DESC_APLICADOS") %></h6>
                         <asp:GridView ID="GridDesc" runat="server" AutoGenerateColumns="false" CssClass="table table-sm align-middle">
                             <Columns>
-                                <asp:TemplateField HeaderText="Codigo">
+                                <asp:TemplateField HeaderText="Codigo" AccessibleHeaderText="COL_CODIGO">
                                     <ItemTemplate><%# Eval("Descuento.Codigo") %></ItemTemplate>
                                 </asp:TemplateField>
-                                <asp:TemplateField HeaderText="Nombre">
+                                <asp:TemplateField HeaderText="Nombre" AccessibleHeaderText="COL_NOMBRE">
                                     <ItemTemplate><%# Eval("Descuento.Nombre") %></ItemTemplate>
                                 </asp:TemplateField>
-                                <asp:BoundField DataField="MontoAplicado" HeaderText="Monto" DataFormatString="{0:C2}" />
+                                <asp:BoundField DataField="MontoAplicado" HeaderText="Monto" AccessibleHeaderText="COTIZAR_COL_MONTO" DataFormatString="{0:C2}" />
                             </Columns>
-                            <EmptyDataTemplate><span class="text-muted">Sin descuentos aplicados.</span></EmptyDataTemplate>
+                            <EmptyDataTemplate><span class="text-muted"><%# T("COTIZAR_DESC_VACIO") %></span></EmptyDataTemplate>
                         </asp:GridView>
 
                         <hr />
                         <h5 class="mb-1">
-                            Prima base: <asp:Literal ID="LitPB" runat="server" /><br />
-                            Total descuentos: <asp:Literal ID="LitDesc" runat="server" /><br />
-                            <strong>Prima final: <asp:Literal ID="LitPF" runat="server" /></strong>
+                            <%: T("COTIZAR_LBL_PRIMA_BASE") %>: <asp:Literal ID="LitPB" runat="server" /><br />
+                            <%: T("COTIZAR_LBL_TOTAL_DESC") %>: <asp:Literal ID="LitDesc" runat="server" /><br />
+                            <strong><%: T("COTIZAR_LBL_PRIMA_FINAL") %>: <asp:Literal ID="LitPF" runat="server" /></strong>
                         </h5>
                         <p class="mt-3 mb-0">
-                            <a id="LinkEmitir" runat="server" class="btn btn-warning">Emitir póliza desde esta cotización</a>
+                            <a id="LinkEmitir" runat="server" class="btn btn-warning" data-i18n="COTIZAR_BTN_EMITIR">Emitir póliza desde esta cotización</a>
                         </p>
                     </div>
                 </div>

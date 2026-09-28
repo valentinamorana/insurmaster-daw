@@ -1,15 +1,16 @@
-<%@ Page Title="Clientes" Language="C#" MasterPageFile="~/Site.Master" CodeBehind="Clientes.aspx.cs" Inherits="CotizadorSeguros.GUI.Clientes" %>
+﻿<%@ Page Title="Clientes" Language="C#" MasterPageFile="~/Site.Master" CodeBehind="Clientes.aspx.cs" Inherits="CotizadorSeguros.GUI.Clientes" ClaveTitulo="CLIENTES_TIT" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="MainContent" runat="server">
     <form runat="server">
     <asp:HiddenField ID="HfId" runat="server" Value="0" />
+    <asp:HiddenField ID="HfRenaper" runat="server" Value="" />
 
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
-            <h2 class="mb-0">Clientes</h2>
-            <small class="text-muted">Titulares de pólizas y cotizaciones</small>
+            <h2 class="mb-0"><%: T("CLIENTES_TIT") %></h2>
+            <small class="text-muted"><%: T("CLIENTES_SUB") %></small>
         </div>
-        <asp:Button ID="BtnNuevo" runat="server" Text="Nuevo cliente" CssClass="btn btn-primary"
+        <asp:Button ID="BtnNuevo" runat="server" Text="Nuevo cliente" data-i18n="CLIENTES_BTN_NUEVO" CssClass="btn btn-primary"
             CausesValidation="false" OnClick="BtnNuevo_Click" />
     </div>
 
@@ -22,23 +23,23 @@
                               AllowPaging="true" PageSize="15" OnPageIndexChanging="GridClientes_PageIndexChanging"
                               PagerStyle-CssClass="p-2" PagerSettings-Mode="NumericFirstLast">
                     <Columns>
-                        <asp:BoundField DataField="Dni" HeaderText="DNI" />
-                        <asp:BoundField DataField="NombreCompleto" HeaderText="Nombre" />
-                        <asp:BoundField DataField="Edad" HeaderText="Edad" />
-                        <asp:BoundField DataField="Email" HeaderText="Email" />
-                        <asp:TemplateField HeaderText="Acciones">
+                        <asp:BoundField DataField="Dni" HeaderText="DNI" AccessibleHeaderText="CLIENTES_COL_DNI" />
+                        <asp:BoundField DataField="NombreCompleto" HeaderText="Nombre" AccessibleHeaderText="COL_NOMBRE" />
+                        <asp:BoundField DataField="Edad" HeaderText="Edad" AccessibleHeaderText="CLIENTES_COL_EDAD" />
+                        <asp:BoundField DataField="Email" HeaderText="Email" AccessibleHeaderText="CLIENTES_COL_EMAIL" />
+                        <asp:TemplateField HeaderText="Acciones" AccessibleHeaderText="CLIENTES_COL_ACCIONES">
                             <ItemTemplate>
                                 <asp:LinkButton runat="server" CssClass="btn btn-sm btn-outline-secondary" CommandName="EditarCliente" CausesValidation="false"
-                                    CommandArgument='<%# Eval("Id") %>' Text="Editar" />
+                                    CommandArgument='<%# Eval("Id") %>' Text="Editar" data-i18n="BTN_EDITAR" />
                                 <asp:HyperLink runat="server" CssClass="btn btn-sm btn-outline-secondary"
-                                    NavigateUrl='<%# "Vehiculos.aspx?cliente=" + Eval("Id") %>' Text="Vehiculos" />
+                                    NavigateUrl='<%# "Vehiculos.aspx?cliente=" + Eval("Id") %>' Text="Vehiculos" data-i18n="CLIENTES_BTN_VEHICULOS" />
                                 <asp:LinkButton runat="server" CssClass="btn btn-sm btn-outline-danger" CommandName="EliminarCliente" CausesValidation="false"
-                                    CommandArgument='<%# Eval("Id") %>' Text="Baja"
+                                    CommandArgument='<%# Eval("Id") %>' Text="Baja" data-i18n="BTN_BAJA"
                                     OnClientClick='<%# ConfirmarBaja(Eval("NombreCompleto")) %>' />
                             </ItemTemplate>
                         </asp:TemplateField>
                     </Columns>
-                    <EmptyDataTemplate><div class="p-3 text-muted">Sin clientes registrados.</div></EmptyDataTemplate>
+                    <EmptyDataTemplate><div class="p-3 text-muted"><%# T("CLIENTES_VACIO") %></div></EmptyDataTemplate>
                 </asp:GridView>
         </div>
     </div>
@@ -48,94 +49,100 @@
         <div class="modal-dialog modal-dialog-centered modal-lg">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="tituloModal" runat="server">Nuevo cliente</h5>
+                    <h5 class="modal-title" id="tituloModal" runat="server" data-i18n="CLIENTES_TIT_NUEVO">Nuevo cliente</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                 </div>
                 <div class="modal-body">
                     <asp:Panel ID="PanelErrorModal" runat="server" Visible="false" CssClass="alert alert-danger py-2"></asp:Panel>
                     <div class="row g-3">
-                        <div class="col-md-6"><label class="form-label">DNI</label>
-                            <asp:TextBox ID="TxtDni" runat="server" CssClass="form-control" />
+                        <div class="col-md-6"><label class="form-label"><%: T("CLIENTES_COL_DNI") %></label>
+                            <div class="input-group">
+                                <asp:TextBox ID="TxtDni" runat="server" CssClass="form-control" />
+                                <asp:Button ID="BtnRenaper" runat="server" Text="Consultar RENAPER" data-i18n="CLIENTES_BTN_RENAPER"
+                                    CssClass="btn btn-outline-secondary" CausesValidation="false"
+                                    OnClick="BtnRenaper_Click" />
+                            </div>
                             <asp:RequiredFieldValidator ID="RfvDni" runat="server" ControlToValidate="TxtDni"
-                                ErrorMessage="DNI requerido" CssClass="text-danger small" Display="Dynamic"
+                                ErrorMessage="DNI requerido" data-i18n="CLIENTES_VAL_DNI" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CliForm" />
                             <asp:RegularExpressionValidator ID="RevDni" runat="server" ControlToValidate="TxtDni"
                                 ValidationExpression="^\d{8,10}$"
-                                ErrorMessage="DNI inválido" CssClass="text-danger small" Display="Dynamic"
+                                ErrorMessage="DNI inválido" data-i18n="CLIENTES_VAL_DNI_FORMATO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CliForm" />
+                            <asp:Label ID="LblRenaper" runat="server" CssClass="small" />
                         </div>
-                        <div class="col-md-6"><label class="form-label">Nombre</label>
+                        <div class="col-md-6"><label class="form-label"><%: T("COL_NOMBRE") %></label>
                             <asp:TextBox ID="TxtNombre" runat="server" CssClass="form-control" />
                             <asp:RequiredFieldValidator ID="RfvNombre" runat="server" ControlToValidate="TxtNombre"
-                                ErrorMessage="Nombre requerido" CssClass="text-danger small" Display="Dynamic"
+                                ErrorMessage="Nombre requerido" data-i18n="CLIENTES_VAL_NOMBRE" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CliForm" />
                             <asp:RegularExpressionValidator ID="RevNombre" runat="server" ControlToValidate="TxtNombre"
                                 ValidationExpression="^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$"
-                                ErrorMessage="Nombre inválido" CssClass="text-danger small" Display="Dynamic"
+                                ErrorMessage="Nombre inválido" data-i18n="CLIENTES_VAL_NOMBRE_FORMATO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CliForm" />
                         </div>
-                        <div class="col-md-6"><label class="form-label">Apellido</label>
+                        <div class="col-md-6"><label class="form-label"><%: T("CLIENTES_LBL_APELLIDO") %></label>
                             <asp:TextBox ID="TxtApellido" runat="server" CssClass="form-control" />
                             <asp:RequiredFieldValidator ID="RfvApellido" runat="server" ControlToValidate="TxtApellido"
-                                ErrorMessage="Apellido requerido" CssClass="text-danger small" Display="Dynamic"
+                                ErrorMessage="Apellido requerido" data-i18n="CLIENTES_VAL_APELLIDO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CliForm" />
                             <asp:RegularExpressionValidator ID="RevApellido" runat="server" ControlToValidate="TxtApellido"
                                 ValidationExpression="^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$"
-                                ErrorMessage="Apellido inválido" CssClass="text-danger small" Display="Dynamic"
+                                ErrorMessage="Apellido inválido" data-i18n="CLIENTES_VAL_APELLIDO_FORMATO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CliForm" />
                         </div>
-                        <div class="col-md-6"><label class="form-label">Fecha de nacimiento</label>
+                        <div class="col-md-6"><label class="form-label"><%: T("CLIENTES_LBL_FECHA_NAC") %></label>
                             <asp:TextBox ID="TxtFechaNac" runat="server" CssClass="form-control" TextMode="Date" />
                             <asp:RequiredFieldValidator ID="RfvFechaNac" runat="server" ControlToValidate="TxtFechaNac"
-                                ErrorMessage="Fecha requerida" CssClass="text-danger small" Display="Dynamic"
+                                ErrorMessage="Fecha requerida" data-i18n="CLIENTES_VAL_FECHA_NAC" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CliForm" />
                             <asp:CustomValidator ID="CvalFechaNac" runat="server" ControlToValidate="TxtFechaNac"
                                 OnServerValidate="CvalFechaNac_ServerValidate"
-                                ErrorMessage="Edad entre 18 y 120 años" CssClass="text-danger small" Display="Dynamic"
+                                ErrorMessage="Edad entre 18 y 120 años" data-i18n="CLIENTES_VAL_EDAD" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CliForm" />
                         </div>
-                        <div class="col-md-6"><label class="form-label">Email</label>
+                        <div class="col-md-6"><label class="form-label"><%: T("CLIENTES_COL_EMAIL") %></label>
                             <asp:TextBox ID="TxtEmail" runat="server" CssClass="form-control" />
                             <asp:RegularExpressionValidator ID="RevEmail" runat="server" ControlToValidate="TxtEmail"
                                 ValidationExpression="^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$"
-                                ErrorMessage="Email inválido" CssClass="text-danger small" Display="Dynamic"
+                                ErrorMessage="Email inválido" data-i18n="CLIENTES_VAL_EMAIL_FORMATO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CliForm" />
                         </div>
-                        <div class="col-md-6"><label class="form-label">Telefono</label>
+                        <div class="col-md-6"><label class="form-label"><%: T("CLIENTES_LBL_TELEFONO") %></label>
                             <asp:TextBox ID="TxtTelefono" runat="server" CssClass="form-control" />
                             <asp:RegularExpressionValidator ID="RevTelefono" runat="server" ControlToValidate="TxtTelefono"
                                 ValidationExpression="^[0-9+\-\s()]{6,20}$"
-                                ErrorMessage="Teléfono inválido" CssClass="text-danger small" Display="Dynamic"
+                                ErrorMessage="Teléfono inválido" data-i18n="CLIENTES_VAL_TELEFONO_FORMATO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CliForm" />
                         </div>
-                        <div class="col-md-6"><label class="form-label">Direccion</label>
+                        <div class="col-md-6"><label class="form-label"><%: T("CLIENTES_LBL_DIRECCION") %></label>
                             <asp:TextBox ID="TxtDireccion" runat="server" CssClass="form-control" /></div>
-                        <div class="col-md-6"><label class="form-label">Zona</label>
+                        <div class="col-md-6"><label class="form-label"><%: T("CLIENTES_LBL_ZONA") %></label>
                             <asp:DropDownList ID="DdlCp" runat="server" CssClass="form-select" />
                             <asp:RequiredFieldValidator ID="RfvCp" runat="server" ControlToValidate="DdlCp"
-                                InitialValue="" ErrorMessage="Seleccione una zona" CssClass="text-danger small" Display="Dynamic"
+                                InitialValue="" ErrorMessage="Seleccione una zona" data-i18n="CLIENTES_LBL_SELECCIONE_ZONA" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CliForm" />
                         </div>
-                        <div class="col-md-6"><label class="form-label">Cantidad de siniestros</label>
+                        <div class="col-md-6"><label class="form-label"><%: T("CLIENTES_LBL_SINIESTROS") %></label>
                             <asp:TextBox ID="TxtSiniestros" runat="server" CssClass="form-control" Text="0" />
                             <asp:RangeValidator ID="RvSiniestros" runat="server" ControlToValidate="TxtSiniestros"
                                 MinimumValue="0" MaximumValue="100" Type="Integer"
-                                ErrorMessage="Entre 0 y 100" CssClass="text-danger small" Display="Dynamic"
+                                ErrorMessage="Entre 0 y 100" data-i18n="CLIENTES_VAL_SINIESTROS" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CliForm" />
                         </div>
                         <div class="form-check mb-2">
                             <asp:CheckBox ID="ChkAntecedentes" runat="server" CssClass="form-check-input" />
-                            <label class="form-check-label" for="<%= ChkAntecedentes.ClientID %>">Antecedentes negativos</label>
+                            <label class="form-check-label" for="<%= ChkAntecedentes.ClientID %>"><%: T("CLIENTES_LBL_ANTECEDENTES") %></label>
                         </div>
                         <div class="col-md-6 form-check">
                             <asp:CheckBox ID="ChkAprobacionEspecial" runat="server" CssClass="form-check-input" />
-                            <label class="form-check-label" for="<%= ChkAprobacionEspecial.ClientID %>">Requiere aprobación especial</label>
+                            <label class="form-check-label" for="<%= ChkAprobacionEspecial.ClientID %>"><%: T("CLIENTES_LBL_APROBACION") %></label>
                         </div>
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-link text-secondary text-decoration-none" data-bs-dismiss="modal">Cancelar</button>
-                    <asp:Button ID="BtnGuardar" runat="server" Text="Crear cliente" CssClass="btn btn-primary"
+                    <button type="button" class="btn btn-link text-secondary text-decoration-none" data-bs-dismiss="modal"><%: T("BTN_CANCELAR") %></button>
+                    <asp:Button ID="BtnGuardar" runat="server" Text="Crear cliente" data-i18n="CLIENTES_BTN_CREAR" CssClass="btn btn-primary"
                         OnClick="BtnGuardar_Click" ValidationGroup="CliForm" />
                 </div>
             </div>
