@@ -18,24 +18,25 @@ namespace CotizadorSeguros.GUI
 
         public string ZonasJson { get; private set; } = "{}";
 
+        // Claves de traduccion de la etiqueta y de la ayuda de cada tipo.
         private static readonly Dictionary<string, string> EtiquetaPorTipo = new Dictionary<string, string>
         {
-            { "Edad",                "Edad" },
-            { "Zona",                "Zona" },
-            { "AntiguedadVehiculo",  "Antiguedad Vehiculo" },
-            { "TipoVehiculo",        "Tipo Vehiculo" },
-            { "Antecedentes",        "Antecedentes" },
-            { "Historial",           "Historial" }
+            { "Edad",                "FACTORES_LBL_EDAD" },
+            { "Zona",                "FACTORES_LBL_ZONA" },
+            { "AntiguedadVehiculo",  "FACTORES_LBL_ANTIGUEDAD" },
+            { "TipoVehiculo",        "FACTORES_LBL_TIPO_VEHICULO" },
+            { "Antecedentes",        "FACTORES_LBL_ANTECEDENTES" },
+            { "Historial",           "FACTORES_LBL_HISTORIAL" }
         };
 
         private static readonly Dictionary<string, string> HintPorTipo = new Dictionary<string, string>
         {
-            { "Edad",                "Rango en anos. Ej. \"18-25\", \"26-35\", \"66+\"." },
-            { "Zona",                "Codigo de zona. Ej. CABA, GBA, INTERIOR, RURAL." },
-            { "AntiguedadVehiculo",  "Rango en anos del vehiculo. Ej. \"0-3\", \"4-7\", \"16+\"." },
-            { "TipoVehiculo",        "Categoria del vehiculo en mayusculas. Ej. SEDAN, SUV, MOTO." },
-            { "Antecedentes",        "Cantidad de siniestros. Ej. \"0\", \"1\", \"2\", \"4+\"." },
-            { "Historial",           "Codigo de historial. \"LIMPIO\" o \"CON_OBS\"." }
+            { "Edad",                "FACTORES_AYUDA_EDAD" },
+            { "Zona",                "FACTORES_AYUDA_ZONA" },
+            { "AntiguedadVehiculo",  "FACTORES_AYUDA_ANTIGUEDAD" },
+            { "TipoVehiculo",        "FACTORES_AYUDA_TIPO_VEHICULO" },
+            { "Antecedentes",        "FACTORES_AYUDA_ANTECEDENTES" },
+            { "Historial",           "FACTORES_AYUDA_HISTORIAL" }
         };
 
         protected void Page_Load(object sender, EventArgs e)
@@ -87,7 +88,7 @@ namespace CotizadorSeguros.GUI
                 if (f.Id == 0) _bo.Alta(f);
                 else _bo.Modificar(f);
 
-                Mensaje(f.Id == 0 ? "Factor creado." : "Factor actualizado.", "alert-success");
+                Mensaje(f.Id == 0 ? T("FACTORES_MSG_CREADO") : T("FACTORES_MSG_ACTUALIZADO"), "alert-success");
                 CargarGrilla();
             }
             catch (Exception ex)
@@ -100,8 +101,8 @@ namespace CotizadorSeguros.GUI
         protected void BtnNuevo_Click(object sender, EventArgs e)
         {
             LimpiarForm();
-            tituloModal.InnerText = "Nuevo factor";
-            BtnGuardar.Text = "Crear factor";
+            Etiquetar(tituloModal, "FACTORES_TIT_NUEVO");
+            Etiquetar(BtnGuardar, "FACTORES_BTN_CREAR");
             PanelErrorModal.Visible = false;
             AbrirModal(Modal);
         }
@@ -117,14 +118,14 @@ namespace CotizadorSeguros.GUI
                 TxtClave.Text = f.Clave;
                 TxtMult.Text = f.Multiplicador.ToString(CultureInfo.InvariantCulture);
                 TxtDesc.Text = f.Descripcion;
-                tituloModal.InnerText = "Editar: " + f.Clave;
-                BtnGuardar.Text = "Guardar cambios";
+                Etiquetar(tituloModal, "FACTORES_TIT_EDITAR", f.Clave);
+                Etiquetar(BtnGuardar, "BTN_GUARDAR_CAMBIOS");
                 PanelErrorModal.Visible = false;
                 AbrirModal(Modal);
             }
             else if (e.CommandName == "Eliminar")
             {
-                try { _bo.Baja(id); Mensaje("Factor dado de baja.", "alert-success"); CargarGrilla(); }
+                try { _bo.Baja(id); Mensaje(T("FACTORES_MSG_BAJA"), "alert-success"); CargarGrilla(); }
                 catch (Exception ex) { Mensaje(ex.Message, "alert-danger"); }
             }
         }
@@ -147,9 +148,10 @@ namespace CotizadorSeguros.GUI
                 btn.CssClass = btn.CommandArgument == clave ? "nav-link active" : "nav-link";
             }
 
-            LitTipoFormulario.Text = EtiquetaPorTipo[clave];
-            LitTipoGrilla.Text = EtiquetaPorTipo[clave];
-            LitHintClave.Text = HintPorTipo.ContainsKey(clave) ? HintPorTipo[clave] : "";
+            var etiqueta = T(EtiquetaPorTipo[clave]);
+            LitTipoFormulario.Text = T("FACTORES_LBL_TIPO", etiqueta);
+            LitTipoGrilla.Text = T("FACTORES_TIT_GRILLA", etiqueta);
+            LitHintClave.Text = HintPorTipo.ContainsKey(clave) ? T(HintPorTipo[clave]) : "";
 
             bool esZona = clave == "Zona";
             PanelMapa.Visible = esZona;

@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<wsdl:definitions xmlns:s="http://www.w3.org/2001/XMLSchema" xmlns:soap12="http://schemas.xmlsoap.org/wsdl/soap12/" xmlns:http="http://schemas.xmlsoap.org/wsdl/http/" xmlns:mime="http://schemas.xmlsoap.org/wsdl/mime/" xmlns:tns="http://tempuri.org/" xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/" xmlns:tm="http://microsoft.com/wsdl/mime/textMatching/" xmlns:soapenc="http://schemas.xmlsoap.org/soap/encoding/" targetNamespace="http://tempuri.org/" xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/">
+  <wsdl:types>
+    <s:schema elementFormDefault="qualified" targetNamespace="http://tempuri.org/">
+      <s:element name="ConsultarPersona">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="0" maxOccurs="1" name="dni" type="s:string" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:element name="ConsultarPersonaResponse">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="0" maxOccurs="1" name="ConsultarPersonaResult" type="tns:PersonaRenaper" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:complexType name="PersonaRenaper">
+        <s:sequence>
+          <s:element minOccurs="1" maxOccurs="1" name="Encontrada" type="s:boolean" />
+          <s:element minOccurs="0" maxOccurs="1" name="Dni" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="Nombre" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="Apellido" type="s:string" />
+          <s:element minOccurs="1" maxOccurs="1" name="FechaNacimiento" type="s:dateTime" />
+          <s:element minOccurs="0" maxOccurs="1" name="Sexo" type="s:string" />
+          <s:element minOccurs="0" maxOccurs="1" name="Nacionalidad" type="s:string" />
+          <s:element minOccurs="1" maxOccurs="1" name="Fallecido" type="s:boolean" />
+          <s:element minOccurs="0" maxOccurs="1" name="Mensaje" type="s:string" />
+        </s:sequence>
+      </s:complexType>
+    </s:schema>
+  </wsdl:types>
+  <wsdl:message name="ConsultarPersonaSoapIn">
+    <wsdl:part name="parameters" element="tns:ConsultarPersona" />
+  </wsdl:message>
+  <wsdl:message name="ConsultarPersonaSoapOut">
+    <wsdl:part name="parameters" element="tns:ConsultarPersonaResponse" />
+  </wsdl:message>
+  <wsdl:portType name="RenaperServiceSoap">
+    <wsdl:operation name="ConsultarPersona">
+      <wsdl:documentation xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/">Devuelve los datos de identidad asociados a un numero de documento.</wsdl:documentation>
+      <wsdl:input message="tns:ConsultarPersonaSoapIn" />
+      <wsdl:output message="tns:ConsultarPersonaSoapOut" />
+    </wsdl:operation>
+  </wsdl:portType>
+  <wsdl:binding name="RenaperServiceSoap" type="tns:RenaperServiceSoap">
+    <soap:binding transport="http://schemas.xmlsoap.org/soap/http" />
+    <wsdl:operation name="ConsultarPersona">
+      <soap:operation soapAction="http://tempuri.org/ConsultarPersona" style="document" />
+      <wsdl:input>
+        <soap:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+  </wsdl:binding>
+  <wsdl:binding name="RenaperServiceSoap12" type="tns:RenaperServiceSoap">
+    <soap12:binding transport="http://schemas.xmlsoap.org/soap/http" />
+    <wsdl:operation name="ConsultarPersona">
+      <soap12:operation soapAction="http://tempuri.org/ConsultarPersona" style="document" />
+      <wsdl:input>
+        <soap12:body use="literal" />
+      </wsdl:input>
+      <wsdl:output>
+        <soap12:body use="literal" />
+      </wsdl:output>
+    </wsdl:operation>
+  </wsdl:binding>
+  <wsdl:service name="RenaperService">
+    <wsdl:port name="RenaperServiceSoap" binding="tns:RenaperServiceSoap">
+      <soap:address location="http://localhost:54680/RenaperService.asmx" />
+    </wsdl:port>
+    <wsdl:port name="RenaperServiceSoap12" binding="tns:RenaperServiceSoap12">
+      <soap12:address location="http://localhost:54680/RenaperService.asmx" />
+    </wsdl:port>
+  </wsdl:service>
+</wsdl:definitions>

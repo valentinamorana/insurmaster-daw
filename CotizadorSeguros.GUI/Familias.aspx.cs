@@ -33,8 +33,8 @@ namespace CotizadorSeguros.GUI
         {
             HfId.Value = "0";
             TxtNombre.Text = "";
-            tituloModal.InnerText = "Nueva familia";
-            BtnGuardar.Text = "Crear familia";
+            Etiquetar(tituloModal, "FAMILIAS_TIT_NUEVA");
+            Etiquetar(BtnGuardar, "FAMILIAS_BTN_CREAR");
             PanelContenido.Visible = false;   // sin familia todavia no hay que componer
             PanelErrorModal.Visible = false;
             AbrirModal(Modal);
@@ -49,8 +49,8 @@ namespace CotizadorSeguros.GUI
 
             HfId.Value = familia.Id.ToString();
             TxtNombre.Text = familia.Nombre;
-            tituloModal.InnerText = "Editar: " + familia.Nombre;
-            BtnGuardar.Text = "Guardar cambios";
+            Etiquetar(tituloModal, "FAMILIAS_TIT_EDITAR", familia.Nombre);
+            Etiquetar(BtnGuardar, "BTN_GUARDAR_CAMBIOS");
             PanelErrorModal.Visible = false;
             PanelContenido.Visible = true;
 
@@ -128,12 +128,12 @@ namespace CotizadorSeguros.GUI
                     // sola transaccion.
                     var seleccionados = Seleccionados(ChkPatentes).Concat(Seleccionados(ChkFamilias)).ToList();
                     _bo.GuardarFamilia(id, TxtNombre.Text, seleccionados);
-                    Mensaje("Familia actualizada.", "alert-success");
+                    Mensaje(T("FAMILIAS_MSG_ACTUALIZADA"), "alert-success");
                 }
                 else
                 {
                     _bo.CrearFamilia(TxtNombre.Text);
-                    Mensaje("Familia creada. Editala para asignarle permisos.", "alert-success");
+                    Mensaje(T("FAMILIAS_MSG_CREADA"), "alert-success");
                 }
                 Cargar();
             }
@@ -158,7 +158,7 @@ namespace CotizadorSeguros.GUI
                 else if (e.CommandName == "Baja")
                 {
                     _bo.Baja(id);
-                    Mensaje("Familia dada de baja.", "alert-success");
+                    Mensaje(T("FAMILIAS_MSG_BAJA"), "alert-success");
                     Cargar();
                 }
             }

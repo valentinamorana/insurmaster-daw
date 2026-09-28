@@ -16,7 +16,7 @@
 
   Incluye:
       - Tablas operativas: Usuario, Componente, FamiliaHijo, UsuarioComponente,
-        Producto, TipoCobertura, FactorRiesgo, Descuento, Cliente, Vehiculo,
+        Producto, TipoCobertura, FactorRiesgo, Descuento, Idioma, Traduccion, Cliente, Vehiculo,
         Cotizacion, CotizacionVehiculo, CotizacionDescuento, FactorRiesgoCliente,
         Poliza, PolizaVehiculo, EndosoPoliza, PolizaVersion.
       - Tabla EventoBitacora (auditoria de eventos del sistema).
@@ -482,6 +482,46 @@ CREATE TABLE DigitoVerificador (
     FechaCalculo  DATETIME        NOT NULL CONSTRAINT DF_DV_FechaCalculo DEFAULT GETDATE(),
     CONSTRAINT PK_DigitoVerificador PRIMARY KEY (Tabla)
 );
+
+-- =============================================================================
+-- 7b. MULTIIDIOMA - Idioma y Traduccion (catalogos, sin DVH)
+-- =============================================================================
+
+CREATE TABLE Idioma (
+    Id                  INT             IDENTITY(1,1) NOT NULL,
+    Codigo              NVARCHAR(5)     NOT NULL,
+    Nombre              NVARCHAR(50)    NOT NULL,
+    EsDefecto           BIT             NOT NULL CONSTRAINT DF_Idioma_EsDefecto DEFAULT 0,
+    FechaCreacion       DATETIME        NOT NULL CONSTRAINT DF_Idioma_FechaCreacion DEFAULT GETDATE(),
+    FechaModificacion   DATETIME        NULL,
+    CreadoPor           INT             NULL,
+    ModificadoPor       INT             NULL,
+    Activo              BIT             NOT NULL CONSTRAINT DF_Idioma_Activo DEFAULT 1,
+    CONSTRAINT PK_Idioma PRIMARY KEY (Id),
+    CONSTRAINT UQ_Idioma_Codigo UNIQUE (Codigo),
+    CONSTRAINT FK_Idioma_CreadoPor     FOREIGN KEY (CreadoPor)     REFERENCES Usuario(Id),
+    CONSTRAINT FK_Idioma_ModificadoPor FOREIGN KEY (ModificadoPor) REFERENCES Usuario(Id)
+);
+
+-- Clave unica por idioma; Modulo agrupa en el ABM. Se borra fisicamente.
+CREATE TABLE Traduccion (
+    Id                  INT             IDENTITY(1,1) NOT NULL,
+    IdiomaId            INT             NOT NULL,
+    Clave               NVARCHAR(100)   NOT NULL,
+    Texto               NVARCHAR(500)   NOT NULL,
+    Modulo              NVARCHAR(50)    NULL,
+    FechaCreacion       DATETIME        NOT NULL CONSTRAINT DF_Traduccion_FechaCreacion DEFAULT GETDATE(),
+    FechaModificacion   DATETIME        NULL,
+    CreadoPor           INT             NULL,
+    ModificadoPor       INT             NULL,
+    CONSTRAINT PK_Traduccion PRIMARY KEY (Id),
+    CONSTRAINT UQ_Traduccion_IdiomaClave UNIQUE (IdiomaId, Clave),
+    CONSTRAINT FK_Traduccion_Idioma        FOREIGN KEY (IdiomaId)      REFERENCES Idioma(Id),
+    CONSTRAINT FK_Traduccion_CreadoPor     FOREIGN KEY (CreadoPor)     REFERENCES Usuario(Id),
+    CONSTRAINT FK_Traduccion_ModificadoPor FOREIGN KEY (ModificadoPor) REFERENCES Usuario(Id)
+);
+
+CREATE INDEX IX_Traduccion_Idioma ON Traduccion(IdiomaId);
 
 -- =============================================================================
 -- 8. VISTAS

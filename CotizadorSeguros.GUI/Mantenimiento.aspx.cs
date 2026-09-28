@@ -11,7 +11,7 @@ namespace CotizadorSeguros.GUI
     // No usa Site.Master a proposito: sin menu ni navegacion. Lo unico accionable (y solo
     // para el webmaster) es restaurar un backup o recalcular el baseline. Cualquier otra
     // pagina queda bloqueada por el chokepoint de Global.asax mientras Comprometido sea true.
-    public partial class Mantenimiento : System.Web.UI.Page
+    public partial class Mantenimiento : PaginaTraducible
     {
         private readonly BO_Backup _boBackup = new BO_Backup();
         private readonly BO_Restore _boRestore = new BO_Restore();
@@ -35,6 +35,7 @@ namespace CotizadorSeguros.GUI
             PanelWebmaster.Visible = EsWebmaster();
             if (PanelWebmaster.Visible)
             {
+                BtnRecalcular.OnClientClick = "return confirm('" + System.Web.HttpUtility.JavaScriptStringEncode(T("MANTENIMIENTO_CONFIRMAR_RECALCULAR")) + "');";
                 CargarDetalle();
                 if (!IsPostBack) CargarBackups();
             }
@@ -47,7 +48,7 @@ namespace CotizadorSeguros.GUI
             BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Integridad",
                 "Webmaster restablecio el baseline de DVH/DVV desde mantenimiento.",
                 SeveridadBitacora.Warning);
-            VolverSiSano("Se recalculo el baseline pero aun hay inconsistencias.");
+            VolverSiSano(T("MANTENIMIENTO_MSG_RECALCULO_PENDIENTE"));
         }
 
         protected void GridBackups_RowCommand(object sender, GridViewCommandEventArgs e)
@@ -57,13 +58,18 @@ namespace CotizadorSeguros.GUI
             try
             {
                 _boRestore.RestaurarFull(path);
-                VolverSiSano("Restore ejecutado pero aun hay inconsistencias.");
+                VolverSiSano(T("MANTENIMIENTO_MSG_RESTORE_PENDIENTE"));
             }
             catch (Exception ex)
             {
-                Mensaje("Error en restore: " + ex.Message, "alert-danger");
+                Mensaje(T("MANTENIMIENTO_MSG_RESTORE_ERROR", ex.Message), "alert-danger");
                 CargarBackups();
             }
+        }
+
+        protected string ConfirmarRestaurar()
+        {
+            return "return confirm('" + System.Web.HttpUtility.JavaScriptStringEncode(T("MANTENIMIENTO_CONFIRMAR_RESTORE")) + "');";
         }
 
         // Re-verifica: si quedo sano vuelve al dashboard, si no informa y se queda.
@@ -89,7 +95,7 @@ namespace CotizadorSeguros.GUI
         private void CargarBackups()
         {
             try { GridBackups.DataSource = _boBackup.Listar(); GridBackups.DataBind(); }
-            catch (Exception ex) { Mensaje("No se pudieron listar los backups: " + ex.Message, "alert-warning"); }
+            catch (Exception ex) { Mensaje(T("MANTENIMIENTO_MSG_LISTAR_ERROR", ex.Message), "alert-warning"); }
         }
 
         private bool EsWebmaster() => SesionSeguridad.TienePatente("WEBMASTER");

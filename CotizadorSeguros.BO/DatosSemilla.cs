@@ -13,6 +13,7 @@ namespace CotizadorSeguros.BO
             SembrarAutenticacion();
             SembrarCatalogo();
             SembrarTransacciones();
+            SembrarIdiomas();
         }
 
         // -------- Auth: patentes + familias + usuarios --------
@@ -37,6 +38,7 @@ namespace CotizadorSeguros.BO
                 new Patente("ABM_USUARIO",     "Administracion de Usuarios"),
                 new Patente("ABM_FAMILIA",     "Administracion de Familias"),
                 new Patente("ABM_PATENTE",     "Administracion de Patentes"),
+                new Patente("ABM_IDIOMA",      "Administracion de Idiomas"),
                 new Patente("VER_BITACORA",    "Ver Bitacora del sistema"),
                 new Patente("WEBMASTER",       "Acceso de emergencia con bypass de DV")
             };
@@ -110,6 +112,74 @@ namespace CotizadorSeguros.BO
             // DVH lo calculamos despues del INSERT para que incluya el Id real.
             u.DVH = VerificadorIntegridad.CalcularDVH(u);
             dalUsuario.ActualizarDVH(u.Id, u.DVH);
+        }
+
+        // -------- Multiidioma: idiomas de fabrica, traducciones y patente --------
+        // A diferencia del resto, corre en CADA arranque: la guarda es por clave.
+        // Asi, cuando una pantalla nueva agrega claves a TraduccionesSemilla,
+        // aparecen solas en la base sin pisar lo que el ABM ya haya editado.
+        private static void SembrarIdiomas()
+        {
+            var dalIdioma = new DAL_Idioma();
+            var dalTraduccion = new DAL_Traduccion();
+            var existentes = dalIdioma.Listar(incluirInactivos: true);
+
+            foreach (var semilla in TraduccionesSemilla.Idiomas)
+            {
+                var idioma = existentes.FirstOrDefault(i => i.Codigo == semilla.Codigo);
+                if (idioma == null)
+                {
+                    idioma = new Idioma(semilla.Codigo, semilla.Nombre)
+                    {
+                        // El defecto de fabrica solo se aplica si nadie eligio otro desde el ABM.
+                        EsDefecto = semilla.EsDefecto && !existentes.Any(i => i.EsDefecto)
+                    };
+                    Auditoria.AsignarCreacion(idioma);
+                    dalIdioma.Alta(idioma);
+                    existentes.Add(idioma);
+                }
+
+                var claves = dalTraduccion.ListarClaves(idioma.Id);
+                var faltantes = TraduccionesSemilla.Entradas
+                    .Where(e => !claves.Contains(e.Clave))
+                    .Select(e => new Traduccion(idioma.Id, e.Clave, e.Texto(semilla.Codigo), e.Modulo))
+                    .ToList();
+                if (faltantes.Count > 0) dalTraduccion.AltaVarias(faltantes);
+            }
+
+            BO_Idioma.InvalidarCache();
+            SembrarPatenteIdioma();
+        }
+
+        // La patente del ABM de idiomas en una base que ya existia. Se hace desde
+        // aca (y no por SQL) para que Componente y FamiliaHijo queden con DVH y
+        // el verificador no reporte inconsistencia.
+        private static void SembrarPatenteIdioma()
+        {
+            var dalPatente = new DAL_Patente();
+            if (dalPatente.ObtenerPorCodigo("ABM_IDIOMA") != null) return;
+
+            var patente = new Patente("ABM_IDIOMA", "Administracion de Idiomas") { EsSistema = true };
+            Auditoria.AsignarCreacion(patente);
+
+            using (var uow = new UnidadDeTrabajo())
+            {
+                dalPatente.AltaPatente(patente);
+                dalPatente.ActualizarDVH(patente.Id, VerificadorIntegridad.CalcularDVH(patente));
+
+                var admin = dalPatente.ListarFamilias(incluirInactivos: true)
+                                      .FirstOrDefault(f => f.Nombre == "Administrador");
+                if (admin != null)
+                {
+                    var vinculo = new FamiliaHijo { FamiliaId = admin.Id, HijoId = patente.Id };
+                    dalPatente.AgregarHijoAFamilia(admin.Id, patente.Id, VerificadorIntegridad.CalcularDVH(vinculo));
+                }
+
+                VerificadorIntegridad.RecalcularDVVSeguridad();
+                uow.Confirmar();
+            }
+
+            VersionSeguridad.Marcar();
         }
 
         // -------- Datos transaccionales (clientes, vehiculos, cotizaciones, polizas) --------

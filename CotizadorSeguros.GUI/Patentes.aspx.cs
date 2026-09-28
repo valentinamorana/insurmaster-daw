@@ -38,8 +38,8 @@ namespace CotizadorSeguros.GUI
             TxtCodigo.Text = TxtNombre.Text = "";
             TxtCodigo.Enabled = true;
             LblCodigoFijo.Visible = false;
-            tituloModal.InnerText = "Nueva patente";
-            BtnGuardar.Text = "Crear patente";
+            Etiquetar(tituloModal, "PATENTES_TIT_NUEVA");
+            Etiquetar(BtnGuardar, "PATENTES_BTN_CREAR");
             PanelErrorModal.Visible = false;
         }
 
@@ -54,8 +54,8 @@ namespace CotizadorSeguros.GUI
             TxtCodigo.Enabled = !patente.EsSistema;
             LblCodigoFijo.Visible = patente.EsSistema;
 
-            tituloModal.InnerText = "Editar patente";
-            BtnGuardar.Text = "Guardar cambios";
+            Etiquetar(tituloModal, "PATENTES_TIT_EDITAR");
+            Etiquetar(BtnGuardar, "BTN_GUARDAR_CAMBIOS");
             PanelErrorModal.Visible = false;
         }
 
@@ -71,12 +71,12 @@ namespace CotizadorSeguros.GUI
                 if (id > 0)
                 {
                     _bo.ActualizarPatente(id, TxtCodigo.Text, TxtNombre.Text);
-                    Mensaje("Patente actualizada.", "alert-success");
+                    Mensaje(T("PATENTES_MSG_ACTUALIZADA"), "alert-success");
                 }
                 else
                 {
                     _bo.CrearPatente(TxtCodigo.Text, TxtNombre.Text);
-                    Mensaje("Patente creada.", "alert-success");
+                    Mensaje(T("PATENTES_MSG_CREADA"), "alert-success");
                 }
                 Cargar();   // el dialogo no se reabre: queda cerrado tras guardar
             }
@@ -107,7 +107,7 @@ namespace CotizadorSeguros.GUI
                 else if (e.CommandName == "Baja")
                 {
                     _bo.Baja(id);
-                    Mensaje("Patente dada de baja.", "alert-success");
+                    Mensaje(T("PATENTES_MSG_BAJA"), "alert-success");
                     Cargar();
                 }
             }

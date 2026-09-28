@@ -39,7 +39,7 @@ namespace CotizadorSeguros.GUI
                 d.RequiereAprobacion = ChkAprob.Checked;
                 d.Descripcion = TxtDesc.Text;
                 if (d.Id == 0) _bo.Alta(d); else _bo.Modificar(d);
-                Mensaje("Descuento guardado.", "alert-success");
+                Mensaje(T("DESCUENTOS_MSG_GUARDADO"), "alert-success");
                 Cargar();
             }
             catch (Exception ex)
@@ -72,9 +72,9 @@ namespace CotizadorSeguros.GUI
                 TxtFFin.Text = d.FechaFinVigencia?.ToString("yyyy-MM-dd");
                 ChkAprob.Checked = d.RequiereAprobacion;
                 TxtDesc.Text = d.Descripcion;
-                tituloModal.InnerText = "Editar descuento #" + d.Id;
+                Etiquetar(tituloModal, "DESCUENTOS_TIT_EDITAR", d.Id);
             }
-            else if (e.CommandName == "Eliminar") { _bo.Baja(id); Mensaje("Descuento dado de baja.", "alert-success"); Cargar(); }
+            else if (e.CommandName == "Eliminar") { _bo.Baja(id); Mensaje(T("DESCUENTOS_MSG_BAJA"), "alert-success"); Cargar(); }
         }
 
         protected void CvalVigencia_ServerValidate(object source, ServerValidateEventArgs args)
@@ -111,8 +111,8 @@ namespace CotizadorSeguros.GUI
             TxtCodigo.Text = TxtNombre.Text = TxtValor.Text = TxtValorExtra.Text = TxtMontoMin.Text = "";
             TxtFIni.Text = TxtFFin.Text = TxtDesc.Text = "";
             ChkAprob.Checked = false; DdlTipo.SelectedIndex = 0;
-            tituloModal.InnerText = "Nuevo descuento";
-            BtnGuardar.Text = "Crear descuento";
+            Etiquetar(tituloModal, "DESCUENTOS_TIT_NUEVO");
+            Etiquetar(BtnGuardar, "DESCUENTOS_BTN_CREAR");
             PanelErrorModal.Visible = false;
         }
 

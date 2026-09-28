@@ -1,8 +1,8 @@
-<%@ Page Language="C#" CodeBehind="ErrorPage.aspx.cs" Inherits="CotizadorSeguros.GUI.ErrorPage" %>
+<%@ Page Language="C#" CodeBehind="ErrorPage.aspx.cs" Inherits="CotizadorSeguros.GUI.ErrorPage" ClaveTitulo="ERROR_TIT" %>
 <%@ Import Namespace="System.Web.Optimization" %>
 
 <!DOCTYPE html>
-<html lang="es">
+<html lang="<%: CodigoIdioma %>">
 <head runat="server">
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -12,10 +12,10 @@
 <body class="bg-light">
     <div class="container" style="margin-top: 80px;">
         <div class="alert alert-danger">
-            <h4 class="alert-heading">Ha ocurrido un error</h4>
-            <p><%: Session["ErrorMessage"] ?? "Por favor, intente nuevamente." %></p>
+            <h4 class="alert-heading"><%: T("ERROR_LBL_TITULO") %></h4>
+            <p><%: Session["ErrorMessage"] ?? T("ERROR_MSG_DEFAULT") %></p>
             <hr/>
-            <a href="Default.aspx" class="btn btn-primary">Volver al inicio</a>
+            <a href="Default.aspx" class="btn btn-primary"><%: T("ERROR_BTN_INICIO") %></a>
         </div>
     </div>
 </body>

@@ -7,7 +7,7 @@ using CotizadorSeguros.Entity;
 
 namespace CotizadorSeguros.GUI
 {
-    public partial class Login : System.Web.UI.Page
+    public partial class Login : PaginaTraducible
     {
         private BO_Usuario _boUsuario = new BO_Usuario();
 

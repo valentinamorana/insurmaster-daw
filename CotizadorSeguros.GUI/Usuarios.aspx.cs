@@ -72,7 +72,7 @@ namespace CotizadorSeguros.GUI
                 .ToList();
 
             return chips.Count == 0
-                ? "<span class=\"text-muted small\">Sin asignar</span>"
+                ? "<span class=\"text-muted small\">" + HttpUtility.HtmlEncode(T("USUARIOS_LBL_SIN_ASIGNAR")) + "</span>"
                 : string.Join("", chips);
         }
 
@@ -83,9 +83,9 @@ namespace CotizadorSeguros.GUI
             HfId.Value = "0";
             TxtUsuario.Text = TxtEmail.Text = TxtContrasena.Text = "";
             TxtUsuario.Enabled = true;
-            ayudaContrasena.InnerText = "Mínimo 8, con mayúscula, minúscula, número y símbolo.";
-            tituloModal.InnerText = "Nuevo usuario";
-            BtnGuardar.Text = "Crear usuario";
+            Etiquetar(ayudaContrasena, "USUARIOS_LBL_AYUDA_CONTRASENA");
+            Etiquetar(tituloModal, "USUARIOS_TIT_NUEVO");
+            Etiquetar(BtnGuardar, "USUARIOS_BTN_CREAR");
             PanelErrorModal.Visible = false;
             CargarComponentes();
             AbrirModal(Modal);
@@ -110,12 +110,12 @@ namespace CotizadorSeguros.GUI
                 if (id > 0)
                 {
                     _bo.Modificar(id, TxtEmail.Text.Trim(), TxtContrasena.Text, componentes);
-                    Mensaje("Usuario actualizado.", "alert-success");
+                    Mensaje(T("USUARIOS_MSG_ACTUALIZADO"), "alert-success");
                 }
                 else
                 {
                     _bo.Alta(TxtUsuario.Text.Trim(), TxtEmail.Text.Trim(), TxtContrasena.Text, componentes);
-                    Mensaje("Usuario creado.", "alert-success");
+                    Mensaje(T("USUARIOS_MSG_CREADO"), "alert-success");
                 }
                 Cargar();
             }
@@ -140,9 +140,9 @@ namespace CotizadorSeguros.GUI
                     TxtUsuario.Enabled = false;     // el nombre de usuario es la identidad
                     TxtEmail.Text = u.Email;
                     TxtContrasena.Text = "";
-                    ayudaContrasena.InnerText = "Dejala vacía para no cambiarla.";
-                    tituloModal.InnerText = "Editar: " + u.NombreUsuario;
-                    BtnGuardar.Text = "Guardar cambios";
+                    Etiquetar(ayudaContrasena, "USUARIOS_LBL_AYUDA_CONTRASENA_EDITAR");
+                    Etiquetar(tituloModal, "USUARIOS_TIT_EDITAR", u.NombreUsuario);
+                    Etiquetar(BtnGuardar, "BTN_GUARDAR_CAMBIOS");
                     PanelErrorModal.Visible = false;
                     CargarComponentes(u.Componentes.Select(c => c.Id).ToList());
                     AbrirModal(Modal);
@@ -152,12 +152,12 @@ namespace CotizadorSeguros.GUI
                 if (e.CommandName == "Desbloquear")
                 {
                     _bo.Desbloquear(id);
-                    Mensaje("Usuario desbloqueado.", "alert-success");
+                    Mensaje(T("USUARIOS_MSG_DESBLOQUEADO"), "alert-success");
                 }
                 else if (e.CommandName == "Baja")
                 {
                     _bo.Baja(id);
-                    Mensaje("Usuario dado de baja.", "alert-success");
+                    Mensaje(T("USUARIOS_MSG_BAJA"), "alert-success");
                 }
                 Cargar();
             }

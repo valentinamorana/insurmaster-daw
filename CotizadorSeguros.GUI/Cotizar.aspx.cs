@@ -31,7 +31,7 @@ namespace CotizadorSeguros.GUI
         private void CargarClientes()
         {
             DdlCliente.Items.Clear();
-            DdlCliente.Items.Add(new ListItem("-- Seleccione --", "0"));
+            DdlCliente.Items.Add(ItemSeleccione());
             foreach (var c in _boCliente.Listar())
                 DdlCliente.Items.Add(new ListItem($"{c.NombreCompleto} (DNI {c.Dni})", c.Id.ToString()));
         }
@@ -39,15 +39,15 @@ namespace CotizadorSeguros.GUI
         private void CargarProductos()
         {
             DdlProducto.Items.Clear();
-            DdlProducto.Items.Add(new ListItem("-- Seleccione --", "0"));
+            DdlProducto.Items.Add(ItemSeleccione());
             foreach (var p in _boProd.Listar())
-                DdlProducto.Items.Add(new ListItem($"{p.Nombre} (Prima base: {p.PrimaBase:C0})", p.Id.ToString()));
+                DdlProducto.Items.Add(new ListItem($"{p.Nombre} ({T("COTIZAR_LBL_PRIMA_BASE")}: {p.PrimaBase:C0})", p.Id.ToString()));
         }
 
         private void CargarCoberturas()
         {
             DdlCobertura.Items.Clear();
-            DdlCobertura.Items.Add(new ListItem("-- Seleccione --", "0"));
+            DdlCobertura.Items.Add(ItemSeleccione());
             foreach (var t in _boTC.Listar())
                 DdlCobertura.Items.Add(new ListItem($"{t.Nombre} ({t.Tipo}, +{t.PorcentajePrima}%)", t.Id.ToString()));
         }
@@ -97,13 +97,13 @@ namespace CotizadorSeguros.GUI
                 int coberturaId = int.Parse(DdlCobertura.SelectedValue);
                 int vigencia = int.Parse(DdlVigencia.SelectedValue);
 
-                if (clienteId == 0) throw new ExcepcionNegocio("Seleccione un cliente");
-                if (productoId == 0) throw new ExcepcionNegocio("Seleccione un producto");
-                if (coberturaId == 0) throw new ExcepcionNegocio("Seleccione un tipo de cobertura");
+                if (clienteId == 0) throw new ExcepcionNegocio(T("COTIZAR_VAL_CLIENTE"));
+                if (productoId == 0) throw new ExcepcionNegocio(T("COTIZAR_VAL_PRODUCTO"));
+                if (coberturaId == 0) throw new ExcepcionNegocio(T("COTIZAR_VAL_COBERTURA"));
 
                 var vehIds = ChkVehiculos.Items.Cast<ListItem>()
                     .Where(li => li.Selected).Select(li => int.Parse(li.Value)).ToList();
-                if (vehIds.Count == 0) throw new ExcepcionNegocio("Seleccione al menos un vehiculo");
+                if (vehIds.Count == 0) throw new ExcepcionNegocio(T("COTIZAR_VAL_VEHICULOS"));
 
                 var descIds = ChkDescuentos.Items.Cast<ListItem>()
                     .Where(li => li.Selected).Select(li => int.Parse(li.Value)).ToList();
@@ -143,13 +143,20 @@ namespace CotizadorSeguros.GUI
             LinkEmitir.HRef = "Polizas.aspx?emitir=" + c.Id;
         }
 
-        private static string DescribirDescuento(Descuento d)
+        private ListItem ItemSeleccione()
+        {
+            var item = new ListItem(T("COTIZAR_LBL_SELECCIONE"), "0");
+            item.Attributes[AtributoClave] = "COTIZAR_LBL_SELECCIONE";
+            return item;
+        }
+
+        private string DescribirDescuento(Descuento d)
         {
             switch (d.Tipo)
             {
                 case TipoDescuento.Porcentaje: return $"{d.Valor}%";
                 case TipoDescuento.MontoFijo: return $"${d.Valor:N0}";
-                case TipoDescuento.Escalonado: return $"escalonado {d.Valor}%/{d.ValorExtra ?? 0m}%";
+                case TipoDescuento.Escalonado: return T("COTIZAR_LBL_ESCALONADO", d.Valor, d.ValorExtra ?? 0m);
                 default: return d.Tipo.ToString();
             }
         }

@@ -24,6 +24,14 @@ namespace CotizadorSeguros.GUI
 
         public static int? IdUsuario => Sesion?[ClaveId] as int?;
 
+        // Idioma elegido por el usuario. La clave es la que lee SujetoIdioma (BO);
+        // se expone aca para que la GUI siga teniendo un unico punto de acceso.
+        public static int? IdiomaId
+        {
+            get => Sesion?[SujetoIdioma.ClaveSesion] as int?;
+            set { var s = Sesion; if (s != null) s[SujetoIdioma.ClaveSesion] = value; }
+        }
+
         public static string NombreUsuario => Sesion?[ClaveNombre] as string;
 
         public static bool HaySesion => IdUsuario.HasValue;

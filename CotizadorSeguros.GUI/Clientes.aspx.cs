@@ -1,5 +1,6 @@
-using System;
+﻿using System;
 using System.Linq;
+using System.ServiceModel;
 using System.Web.UI.WebControls;
 using CotizadorSeguros.BO;
 using CotizadorSeguros.Entity;
@@ -33,7 +34,9 @@ namespace CotizadorSeguros.GUI
         private void CargarZonas()
         {
             DdlCp.Items.Clear();
-            DdlCp.Items.Add(new ListItem("Seleccione una zona", ""));
+            var seleccione = new ListItem(T("CLIENTES_LBL_SELECCIONE_ZONA"), "");
+            seleccione.Attributes[AtributoClave] = "CLIENTES_LBL_SELECCIONE_ZONA";
+            DdlCp.Items.Add(seleccione);
             foreach (var z in _boFactor.ListarPorTipo(TipoFactor.Zona).OrderBy(x => x.Clave))
             {
                 var label = $"{z.Clave} (x{z.Multiplicador:0.00})";
@@ -83,12 +86,13 @@ namespace CotizadorSeguros.GUI
                 c.CantidadSiniestros = Math.Max(0, siniestros);
                 c.AntecedentesNegativos = ChkAntecedentes.Checked;
                 c.RequiereAprobacionEspecial = ChkAprobacionEspecial.Checked;
-                c.Validado = true;
+                if (HfRenaper.Value == "OK") c.Validado = true;
+                else if (HfRenaper.Value == "NO") c.Validado = false;
 
                 if (c.Id == 0) _bo.Alta(c);
                 else _bo.Modificar(c);
 
-                Mensaje("Cliente guardado.", "alert-success");
+                Mensaje(T("CLIENTES_MSG_GUARDADO"), "alert-success");
                 LimpiarForm();
                 Cargar();
             }
@@ -97,6 +101,82 @@ namespace CotizadorSeguros.GUI
                 ErrorEnDialogo(ex.Message);
                 AbrirModal(Modal);
             }
+        }
+
+        protected void BtnRenaper_Click(object sender, EventArgs e)
+        {
+            var dni = TxtDni.Text.Trim();
+            if (dni.Length == 0)
+            {
+                EstadoRenaper("CLIENTES_MSG_RENAPER_SIN_DNI", "text-muted");
+                AbrirModal(Modal);
+                return;
+            }
+
+            try
+            {
+                var persona = ConsultarPadron(dni);
+
+                if (!persona.Encontrada)
+                {
+                    HfRenaper.Value = "NO";
+                    EstadoRenaper("CLIENTES_MSG_RENAPER_NO_ENCONTRADO", "text-danger");
+                }
+                else
+                {
+                    TxtNombre.Text = persona.Nombre;
+                    TxtApellido.Text = persona.Apellido;
+                    TxtFechaNac.Text = persona.FechaNacimiento.ToString("yyyy-MM-dd");
+
+                    if (persona.Fallecido)
+                    {
+                        HfRenaper.Value = "NO";
+                        EstadoRenaper("CLIENTES_MSG_RENAPER_FALLECIDO", "text-danger");
+                    }
+                    else
+                    {
+                        HfRenaper.Value = "OK";
+                        EstadoRenaper("CLIENTES_MSG_RENAPER_VERIFICADO", "text-success");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError("[RENAPER] " + ex.GetType().Name + ": " + ex.Message);
+                HfRenaper.Value = "";
+                EstadoRenaper("CLIENTES_MSG_RENAPER_NO_DISPONIBLE", "text-warning");
+            }
+
+            AbrirModal(Modal);
+        }
+
+        private ServiceReference1.PersonaRenaper ConsultarPadron(string dni)
+        {
+            var cliente = new ServiceReference1.RenaperServiceSoapClient();
+
+            cliente.Endpoint.Address = new EndpointAddress(
+                new Uri(Request.Url, ResolveUrl("~/RenaperService.asmx")));
+
+            try
+            {
+                var persona = cliente.ConsultarPersona(dni);
+                cliente.Close();
+                return persona;
+            }
+            catch
+            {
+                cliente.Abort();
+                throw;
+            }
+        }
+
+        // Recibe la clave del texto: la etiqueta se traduce en PreRender y el
+        // Text queda como texto de respaldo.
+        private void EstadoRenaper(string clave, string css)
+        {
+            Etiquetar(LblRenaper, clave);
+            LblRenaper.Text = System.Web.HttpUtility.HtmlEncode(T(clave));
+            LblRenaper.CssClass = "small " + css;
         }
 
         protected void BtnNuevo_Click(object sender, EventArgs e)
@@ -125,11 +205,15 @@ namespace CotizadorSeguros.GUI
                 TxtSiniestros.Text = c.CantidadSiniestros.ToString();
                 ChkAntecedentes.Checked = c.AntecedentesNegativos;
                 ChkAprobacionEspecial.Checked = c.RequiereAprobacionEspecial;
-                tituloModal.InnerText = "Editar cliente #" + c.Id;
+                Etiquetar(tituloModal, "CLIENTES_TIT_EDITAR", c.Id);
+                Etiquetar(BtnGuardar, "BTN_GUARDAR_CAMBIOS");
+                PanelErrorModal.Visible = false;
+                LimpiarEstadoRenaper();
+                AbrirModal(Modal);
             }
             else if (e.CommandName == "EliminarCliente")
             {
-                try { _bo.Baja(id); Mensaje("Cliente dado de baja.", "alert-success"); Cargar(); }
+                try { _bo.Baja(id); Mensaje(T("CLIENTES_MSG_BAJA"), "alert-success"); Cargar(); }
                 catch (Exception ex) { Mensaje(ex.Message, "alert-danger"); }
             }
         }
@@ -142,9 +226,18 @@ namespace CotizadorSeguros.GUI
             if (DdlCp.Items.Count > 0) DdlCp.SelectedIndex = 0;
             TxtSiniestros.Text = "0";
             ChkAntecedentes.Checked = ChkAprobacionEspecial.Checked = false;
-            tituloModal.InnerText = "Nuevo cliente";
-            BtnGuardar.Text = "Crear cliente";
+            Etiquetar(tituloModal, "CLIENTES_TIT_NUEVO");
+            Etiquetar(BtnGuardar, "CLIENTES_BTN_CREAR");
             PanelErrorModal.Visible = false;
+            LimpiarEstadoRenaper();
+        }
+
+        private void LimpiarEstadoRenaper()
+        {
+            HfRenaper.Value = "";
+            LblRenaper.Attributes.Remove(AtributoClave);
+            LblRenaper.Text = "";
+            LblRenaper.CssClass = "small";
         }
 
         private void ErrorEnDialogo(string texto)

@@ -1,52 +1,52 @@
-<%@ Page Title="Detalle de Póliza" Language="C#" MasterPageFile="~/Site.Master" CodeBehind="PolizaDetalle.aspx.cs" Inherits="CotizadorSeguros.GUI.PolizaDetalle" %>
+<%@ Page Title="Detalle de Póliza" Language="C#" MasterPageFile="~/Site.Master" CodeBehind="PolizaDetalle.aspx.cs" Inherits="CotizadorSeguros.GUI.PolizaDetalle" ClaveTitulo="POLIZADETALLE_TIT" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="MainContent" runat="server">
-    <h2 class="mb-1">Póliza <asp:Literal ID="LitNumero" runat="server" /></h2>
+    <h2 class="mb-1"><%: T("POLIZADETALLE_LBL_POLIZA") %> <asp:Literal ID="LitNumero" runat="server" /></h2>
     <asp:Panel ID="PanelMensaje" runat="server" Visible="false" CssClass="alert"></asp:Panel>
 
-    <p><a href="Polizas.aspx" class="btn btn-secondary btn-sm">&laquo; Volver</a></p>
+    <p><a href="Polizas.aspx" class="btn btn-secondary btn-sm">&laquo; <%: T("BTN_VOLVER") %></a></p>
 
     <form runat="server">
     <div class="row g-3">
         <div class="col-md-6">
             <div class="card mb-3">
-                <div class="card-header"><h5 class="card-title mb-0">Información</h5></div>
+                <div class="card-header"><h5 class="card-title mb-0"><%: T("POLIZADETALLE_LBL_INFORMACION") %></h5></div>
                 <div class="card-body p-0 table-responsive">
                     <table class="table table-sm align-middle mb-0">
-                        <tr><th class="ps-3" style="width: 40%;">Estado</th><td><asp:Literal ID="LitEstado" runat="server" /></td></tr>
-                        <tr><th class="ps-3">Cliente</th><td><asp:Literal ID="LitCliente" runat="server" /></td></tr>
-                        <tr><th class="ps-3">Producto</th><td><asp:Literal ID="LitProducto" runat="server" /></td></tr>
-                        <tr><th class="ps-3">Cobertura</th><td><asp:Literal ID="LitCobertura" runat="server" /></td></tr>
-                        <tr><th class="ps-3">Vigencia</th><td><asp:Literal ID="LitVigencia" runat="server" /></td></tr>
-                        <tr><th class="ps-3">Prima</th><td><asp:Literal ID="LitPrima" runat="server" /></td></tr>
-                        <tr><th class="ps-3">Forma de pago</th><td><asp:Literal ID="LitFormaPago" runat="server" /></td></tr>
+                        <tr><th class="ps-3" style="width: 40%;"><%: T("COL_ESTADO") %></th><td><asp:Literal ID="LitEstado" runat="server" /></td></tr>
+                        <tr><th class="ps-3"><%: T("POLIZAS_COL_CLIENTE") %></th><td><asp:Literal ID="LitCliente" runat="server" /></td></tr>
+                        <tr><th class="ps-3"><%: T("POLIZAS_COL_PRODUCTO") %></th><td><asp:Literal ID="LitProducto" runat="server" /></td></tr>
+                        <tr><th class="ps-3"><%: T("POLIZADETALLE_COL_COBERTURA") %></th><td><asp:Literal ID="LitCobertura" runat="server" /></td></tr>
+                        <tr><th class="ps-3"><%: T("POLIZADETALLE_COL_VIGENCIA") %></th><td><asp:Literal ID="LitVigencia" runat="server" /></td></tr>
+                        <tr><th class="ps-3"><%: T("POLIZAS_COL_PRIMA") %></th><td><asp:Literal ID="LitPrima" runat="server" /></td></tr>
+                        <tr><th class="ps-3"><%: T("POLIZAS_LBL_FORMA_PAGO") %></th><td><asp:Literal ID="LitFormaPago" runat="server" /></td></tr>
                     </table>
                 </div>
             </div>
 
             <div class="card">
-                <div class="card-header"><h5 class="card-title mb-0">Vehiculos</h5></div>
+                <div class="card-header"><h5 class="card-title mb-0"><%: T("CLIENTES_BTN_VEHICULOS") %></h5></div>
                 <div class="card-body p-0 table-responsive">
                     <asp:GridView ID="GridVeh" runat="server" AutoGenerateColumns="false" CssClass="table table-sm table-striped align-middle mb-0"
                                   DataKeyNames="Id" OnRowCommand="GridVeh_RowCommand">
                         <Columns>
-                            <asp:TemplateField HeaderText="Patente">
+                            <asp:TemplateField HeaderText="Patente" AccessibleHeaderText="VEHICULOS_COL_PATENTE">
                                 <ItemTemplate><%# Eval("Vehiculo.Patente") %></ItemTemplate>
                             </asp:TemplateField>
-                            <asp:TemplateField HeaderText="Vehiculo">
+                            <asp:TemplateField HeaderText="Vehiculo" AccessibleHeaderText="POLIZADETALLE_COL_VEHICULO">
                                 <ItemTemplate><%# Eval("Vehiculo.DescripcionCompleta") %></ItemTemplate>
                             </asp:TemplateField>
-                            <asp:BoundField DataField="PrimaVehiculo" HeaderText="Prima" DataFormatString="{0:C2}" />
-                            <asp:TemplateField HeaderText="Estado">
+                            <asp:BoundField DataField="PrimaVehiculo" HeaderText="Prima" AccessibleHeaderText="POLIZAS_COL_PRIMA" DataFormatString="{0:C2}" />
+                            <asp:TemplateField HeaderText="Estado" AccessibleHeaderText="COL_ESTADO">
                                 <ItemTemplate>
-                                    <%# (object)Eval("FechaBaja") == null ? "ACTIVO" : "BAJA " + Eval("FechaBaja", "{0:dd/MM/yy}") %>
+                                    <%# (object)Eval("FechaBaja") == null ? T("POLIZADETALLE_LBL_VEH_ACTIVO") : T("POLIZADETALLE_LBL_VEH_BAJA", Eval("FechaBaja", "{0:dd/MM/yy}")) %>
                                 </ItemTemplate>
                             </asp:TemplateField>
                             <asp:TemplateField HeaderText="">
                                 <ItemTemplate>
-                                    <asp:LinkButton runat="server" CssClass="btn btn-sm btn-warning" CommandName="BajaVehiculo" CausesValidation="false" CommandArgument='<%# Eval("Id") %>' Text="Dar de baja"
+                                    <asp:LinkButton runat="server" CssClass="btn btn-sm btn-warning" CommandName="BajaVehiculo" CausesValidation="false" CommandArgument='<%# Eval("Id") %>' Text="Dar de baja" data-i18n="POLIZADETALLE_BTN_BAJA_VEH"
                                         Visible='<%# (object)Eval("FechaBaja") == null %>'
-                                        OnClientClick="return confirm('Dar de baja este vehiculo de la flota?');" />
+                                        OnClientClick='<%# Confirmar("POLIZADETALLE_CONFIRMAR_BAJA_VEH") %>' />
                                 </ItemTemplate>
                             </asp:TemplateField>
                         </Columns>
@@ -57,9 +57,9 @@
 
         <div class="col-md-6">
             <div class="card mb-3">
-                <div class="card-header"><h5 class="card-title mb-0">Documento</h5></div>
+                <div class="card-header"><h5 class="card-title mb-0"><%: T("POLIZADETALLE_LBL_DOCUMENTO") %></h5></div>
                 <div class="card-body">
-                    <asp:Button ID="BtnPdf" runat="server" Text="Descargar PDF" CssClass="btn btn-secondary" OnClick="BtnPdf_Click" CausesValidation="false" />
+                    <asp:Button ID="BtnPdf" runat="server" Text="Descargar PDF" data-i18n="POLIZADETALLE_BTN_PDF" CssClass="btn btn-secondary" OnClick="BtnPdf_Click" CausesValidation="false" />
                 </div>
             </div>
 
@@ -68,19 +68,19 @@
                     <div class="accordion-item">
                         <h2 class="accordion-header">
                             <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#endSusp">
-                                Suspender / Reactivar
+                                <%: T("POLIZADETALLE_END_SUSPENDER") %>
                             </button>
                         </h2>
                         <div id="endSusp" class="accordion-collapse collapse" data-bs-parent="#accEndosos">
                             <div class="accordion-body">
-                                <div class="mb-3"><label class="form-label">Motivo (suspensión)</label>
+                                <div class="mb-3"><label class="form-label"><%: T("POLIZADETALLE_LBL_MOTIVO_SUSP") %></label>
                                     <asp:TextBox ID="TxtMotivoSusp" runat="server" CssClass="form-control" />
                                     <asp:RequiredFieldValidator ID="RfvMotivoSusp" runat="server" ControlToValidate="TxtMotivoSusp"
-                                        ErrorMessage="Indicá el motivo" CssClass="text-danger" Display="Dynamic"
+                                        ErrorMessage="Indicá el motivo" data-i18n="POLIZADETALLE_VAL_MOTIVO" CssClass="text-danger" Display="Dynamic"
                                         ValidationGroup="Suspender" /></div>
                                 <div class="d-flex flex-wrap gap-2">
-                                    <asp:Button ID="BtnSuspender" runat="server" Text="Suspender" CssClass="btn btn-warning" OnClick="BtnSuspender_Click" ValidationGroup="Suspender" />
-                                    <asp:Button ID="BtnReactivar" runat="server" Text="Reactivar" CssClass="btn btn-success" OnClick="BtnReactivar_Click" CausesValidation="false" />
+                                    <asp:Button ID="BtnSuspender" runat="server" Text="Suspender" data-i18n="POLIZADETALLE_BTN_SUSPENDER" CssClass="btn btn-warning" OnClick="BtnSuspender_Click" ValidationGroup="Suspender" />
+                                    <asp:Button ID="BtnReactivar" runat="server" Text="Reactivar" data-i18n="POLIZADETALLE_BTN_REACTIVAR" CssClass="btn btn-success" OnClick="BtnReactivar_Click" CausesValidation="false" />
                                 </div>
                             </div>
                         </div>
@@ -88,7 +88,7 @@
                     <div class="accordion-item">
                         <h2 class="accordion-header">
                             <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#endCob">
-                                Cambiar cobertura
+                                <%: T("POLIZADETALLE_BTN_CAMBIAR_COB") %>
                             </button>
                         </h2>
                         <div id="endCob" class="accordion-collapse collapse" data-bs-parent="#accEndosos">
@@ -96,38 +96,38 @@
                                 <div class="mb-3">
                                     <asp:DropDownList ID="DdlNuevaCobertura" runat="server" CssClass="form-select" />
                                     <asp:RequiredFieldValidator ID="RfvNuevaCobertura" runat="server" ControlToValidate="DdlNuevaCobertura"
-                                        InitialValue="" ErrorMessage="Seleccioná una cobertura" CssClass="text-danger" Display="Dynamic"
+                                        InitialValue="" ErrorMessage="Seleccioná una cobertura" data-i18n="POLIZADETALLE_VAL_COBERTURA" CssClass="text-danger" Display="Dynamic"
                                         ValidationGroup="CambiarCobertura" />
                                 </div>
-                                <asp:Button ID="BtnCambiarCob" runat="server" Text="Cambiar cobertura" CssClass="btn btn-info text-white" OnClick="BtnCambiarCob_Click" ValidationGroup="CambiarCobertura" />
+                                <asp:Button ID="BtnCambiarCob" runat="server" Text="Cambiar cobertura" data-i18n="POLIZADETALLE_BTN_CAMBIAR_COB" CssClass="btn btn-info text-white" OnClick="BtnCambiarCob_Click" ValidationGroup="CambiarCobertura" />
                             </div>
                         </div>
                     </div>
                     <div class="accordion-item">
                         <h2 class="accordion-header">
                             <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#endRen">
-                                Renovar
+                                <%: T("POLIZADETALLE_BTN_RENOVAR") %>
                             </button>
                         </h2>
                         <div id="endRen" class="accordion-collapse collapse" data-bs-parent="#accEndosos">
                             <div class="accordion-body">
-                                <div class="mb-3"><label class="form-label">Meses adicionales</label>
+                                <div class="mb-3"><label class="form-label"><%: T("POLIZADETALLE_LBL_MESES") %></label>
                                     <asp:TextBox ID="TxtMesesRenov" runat="server" CssClass="form-control" Text="12" TextMode="Number" />
                                     <asp:RequiredFieldValidator ID="RfvMesesRenov" runat="server" ControlToValidate="TxtMesesRenov"
-                                        ErrorMessage="Ingresá los meses" CssClass="text-danger" Display="Dynamic"
+                                        ErrorMessage="Ingresá los meses" data-i18n="POLIZADETALLE_VAL_MESES" CssClass="text-danger" Display="Dynamic"
                                         ValidationGroup="Renovar" />
                                     <asp:RangeValidator ID="RvMesesRenov" runat="server" ControlToValidate="TxtMesesRenov"
                                         Type="Integer" MinimumValue="1" MaximumValue="60"
-                                        ErrorMessage="Entre 1 y 60 meses" CssClass="text-danger" Display="Dynamic"
+                                        ErrorMessage="Entre 1 y 60 meses" data-i18n="POLIZADETALLE_VAL_MESES_RANGO" CssClass="text-danger" Display="Dynamic"
                                         ValidationGroup="Renovar" /></div>
-                                <asp:Button ID="BtnRenovar" runat="server" Text="Renovar" CssClass="btn btn-primary" OnClick="BtnRenovar_Click" ValidationGroup="Renovar" />
+                                <asp:Button ID="BtnRenovar" runat="server" Text="Renovar" data-i18n="POLIZADETALLE_BTN_RENOVAR" CssClass="btn btn-primary" OnClick="BtnRenovar_Click" ValidationGroup="Renovar" />
                             </div>
                         </div>
                     </div>
                     <div class="accordion-item">
                         <h2 class="accordion-header">
                             <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#endAlta">
-                                Alta de vehículo en flota
+                                <%: T("POLIZADETALLE_END_ALTA_VEH") %>
                             </button>
                         </h2>
                         <div id="endAlta" class="accordion-collapse collapse" data-bs-parent="#accEndosos">
@@ -135,41 +135,40 @@
                                 <div class="mb-3">
                                     <asp:DropDownList ID="DdlVehiculoAlta" runat="server" CssClass="form-select" />
                                     <asp:RequiredFieldValidator ID="RfvVehiculoAlta" runat="server" ControlToValidate="DdlVehiculoAlta"
-                                        InitialValue="" ErrorMessage="Seleccioná un vehículo" CssClass="text-danger" Display="Dynamic"
+                                        InitialValue="" ErrorMessage="Seleccioná un vehículo" data-i18n="POLIZADETALLE_VAL_VEHICULO" CssClass="text-danger" Display="Dynamic"
                                         ValidationGroup="AltaVehiculo" />
                                 </div>
-                                <div class="mb-3"><label class="form-label">Prima del vehículo</label>
+                                <div class="mb-3"><label class="form-label"><%: T("POLIZADETALLE_LBL_PRIMA_VEH") %></label>
                                     <asp:TextBox ID="TxtPrimaAlta" runat="server" CssClass="form-control" />
                                     <asp:RequiredFieldValidator ID="RfvPrimaAlta" runat="server" ControlToValidate="TxtPrimaAlta"
-                                        ErrorMessage="Ingresá la prima" CssClass="text-danger" Display="Dynamic"
+                                        ErrorMessage="Ingresá la prima" data-i18n="POLIZADETALLE_VAL_PRIMA" CssClass="text-danger" Display="Dynamic"
                                         ValidationGroup="AltaVehiculo" />
                                     <asp:CompareValidator ID="CvPrimaAlta" runat="server" ControlToValidate="TxtPrimaAlta"
                                         Operator="DataTypeCheck" Type="Double" CultureInvariantValues="true"
-                                        ErrorMessage="Debe ser un número válido" CssClass="text-danger" Display="Dynamic"
+                                        ErrorMessage="Debe ser un número válido" data-i18n="POLIZADETALLE_VAL_PRIMA_NUMERO" CssClass="text-danger" Display="Dynamic"
                                         ValidationGroup="AltaVehiculo" />
                                     <asp:RangeValidator ID="RvPrimaAlta" runat="server" ControlToValidate="TxtPrimaAlta"
                                         Type="Double" CultureInvariantValues="true" MinimumValue="0.01" MaximumValue="999999999"
-                                        ErrorMessage="Debe ser mayor a 0" CssClass="text-danger" Display="Dynamic"
+                                        ErrorMessage="Debe ser mayor a 0" data-i18n="VEHICULOS_VAL_VALOR_MAYOR" CssClass="text-danger" Display="Dynamic"
                                         ValidationGroup="AltaVehiculo" /></div>
-                                <asp:Button ID="BtnAltaVeh" runat="server" Text="Agregar vehículo" CssClass="btn btn-info text-white" OnClick="BtnAltaVeh_Click" ValidationGroup="AltaVehiculo" />
+                                <asp:Button ID="BtnAltaVeh" runat="server" Text="Agregar vehículo" data-i18n="POLIZADETALLE_BTN_AGREGAR_VEH" CssClass="btn btn-info text-white" OnClick="BtnAltaVeh_Click" ValidationGroup="AltaVehiculo" />
                             </div>
                         </div>
                     </div>
                     <div class="accordion-item">
                         <h2 class="accordion-header">
                             <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#endCanc">
-                                Cancelar póliza
+                                <%: T("POLIZADETALLE_BTN_CANCELAR_POL") %>
                             </button>
                         </h2>
                         <div id="endCanc" class="accordion-collapse collapse" data-bs-parent="#accEndosos">
                             <div class="accordion-body">
-                                <div class="mb-3"><label class="form-label">Motivo (obligatorio)</label>
+                                <div class="mb-3"><label class="form-label"><%: T("POLIZADETALLE_LBL_MOTIVO_CANC") %></label>
                                     <asp:TextBox ID="TxtMotivoCanc" runat="server" CssClass="form-control" />
                                     <asp:RequiredFieldValidator ID="RfvMotivoCanc" runat="server" ControlToValidate="TxtMotivoCanc"
-                                        ErrorMessage="Indicá el motivo" CssClass="text-danger" Display="Dynamic"
+                                        ErrorMessage="Indicá el motivo" data-i18n="POLIZADETALLE_VAL_MOTIVO" CssClass="text-danger" Display="Dynamic"
                                         ValidationGroup="CancelarPoliza" /></div>
-                                <asp:Button ID="BtnCancelar" runat="server" Text="Cancelar póliza" CssClass="btn btn-danger" OnClick="BtnCancelar_Click" ValidationGroup="CancelarPoliza"
-                                    OnClientClick="return confirm('Confirma cancelar definitivamente esta poliza?');" />
+                                <asp:Button ID="BtnCancelar" runat="server" Text="Cancelar póliza" data-i18n="POLIZADETALLE_BTN_CANCELAR_POL" CssClass="btn btn-danger" OnClick="BtnCancelar_Click" ValidationGroup="CancelarPoliza" />
                             </div>
                         </div>
                     </div>
@@ -179,37 +178,37 @@
     </div>
 
     <div class="card mt-3">
-        <div class="card-header"><h5 class="card-title mb-0">Historial de versiones</h5></div>
+        <div class="card-header"><h5 class="card-title mb-0"><%: T("POLIZADETALLE_LBL_VERSIONES") %></h5></div>
         <div class="card-body p-0 table-responsive">
             <asp:GridView ID="GridVersiones" runat="server" AutoGenerateColumns="false" CssClass="table table-striped align-middle mb-0">
                 <Columns>
-                    <asp:BoundField DataField="NumeroRevision" HeaderText="Rev" ItemStyle-CssClass="text-end" />
-                    <asp:BoundField DataField="NumeroEndoso" HeaderText="Endoso" />
-                    <asp:BoundField DataField="FechaVigencia" HeaderText="Vigencia" DataFormatString="{0:dd/MM/yyyy}" />
-                    <asp:BoundField DataField="TipoEndoso" HeaderText="Tipo" />
-                    <asp:BoundField DataField="NombreCobertura" HeaderText="Cobertura" />
-                    <asp:BoundField DataField="Prima" HeaderText="Prima" DataFormatString="{0:C2}" ItemStyle-CssClass="text-end" />
-                    <asp:BoundField DataField="PrimaAjuste" HeaderText="Ajuste" DataFormatString="{0:C2}" ItemStyle-CssClass="text-end" />
-                    <asp:BoundField DataField="Motivo" HeaderText="Motivo" />
+                    <asp:BoundField DataField="NumeroRevision" HeaderText="Rev" AccessibleHeaderText="POLIZADETALLE_COL_REV" ItemStyle-CssClass="text-end" />
+                    <asp:BoundField DataField="NumeroEndoso" HeaderText="Endoso" AccessibleHeaderText="POLIZADETALLE_COL_ENDOSO" />
+                    <asp:BoundField DataField="FechaVigencia" HeaderText="Vigencia" AccessibleHeaderText="POLIZADETALLE_COL_VIGENCIA" DataFormatString="{0:dd/MM/yyyy}" />
+                    <asp:BoundField DataField="TipoEndoso" HeaderText="Tipo" AccessibleHeaderText="VEHICULOS_COL_TIPO" />
+                    <asp:BoundField DataField="NombreCobertura" HeaderText="Cobertura" AccessibleHeaderText="POLIZADETALLE_COL_COBERTURA" />
+                    <asp:BoundField DataField="Prima" HeaderText="Prima" AccessibleHeaderText="POLIZAS_COL_PRIMA" DataFormatString="{0:C2}" ItemStyle-CssClass="text-end" />
+                    <asp:BoundField DataField="PrimaAjuste" HeaderText="Ajuste" AccessibleHeaderText="POLIZADETALLE_COL_AJUSTE" DataFormatString="{0:C2}" ItemStyle-CssClass="text-end" />
+                    <asp:BoundField DataField="Motivo" HeaderText="Motivo" AccessibleHeaderText="POLIZADETALLE_COL_MOTIVO" />
                 </Columns>
-                <EmptyDataTemplate><div class="p-3 text-muted">Sin versiones.</div></EmptyDataTemplate>
+                <EmptyDataTemplate><div class="p-3 text-muted"><%# T("POLIZADETALLE_VERSIONES_VACIO") %></div></EmptyDataTemplate>
             </asp:GridView>
         </div>
     </div>
 
     <div class="card mt-3">
-        <div class="card-header"><h5 class="card-title mb-0">Historial de endosos</h5></div>
+        <div class="card-header"><h5 class="card-title mb-0"><%: T("POLIZADETALLE_LBL_ENDOSOS") %></h5></div>
         <div class="card-body p-0 table-responsive">
             <asp:GridView ID="GridEndosos" runat="server" AutoGenerateColumns="false" CssClass="table table-striped align-middle mb-0">
                 <Columns>
-                    <asp:BoundField DataField="FechaEndoso" HeaderText="Fecha" DataFormatString="{0:dd/MM/yyyy HH:mm}" />
-                    <asp:BoundField DataField="TipoEndoso" HeaderText="Tipo" />
-                    <asp:BoundField DataField="Motivo" HeaderText="Motivo" />
-                    <asp:BoundField DataField="DatosAnteriores" HeaderText="Antes" />
-                    <asp:BoundField DataField="DatosNuevos" HeaderText="Despues" />
-                    <asp:CheckBoxField DataField="Revertido" HeaderText="Revertido" />
+                    <asp:BoundField DataField="FechaEndoso" HeaderText="Fecha" AccessibleHeaderText="COL_FECHA" DataFormatString="{0:dd/MM/yyyy HH:mm}" />
+                    <asp:BoundField DataField="TipoEndoso" HeaderText="Tipo" AccessibleHeaderText="VEHICULOS_COL_TIPO" />
+                    <asp:BoundField DataField="Motivo" HeaderText="Motivo" AccessibleHeaderText="POLIZADETALLE_COL_MOTIVO" />
+                    <asp:BoundField DataField="DatosAnteriores" HeaderText="Antes" AccessibleHeaderText="POLIZADETALLE_COL_ANTES" />
+                    <asp:BoundField DataField="DatosNuevos" HeaderText="Despues" AccessibleHeaderText="POLIZADETALLE_COL_DESPUES" />
+                    <asp:CheckBoxField DataField="Revertido" HeaderText="Revertido" AccessibleHeaderText="POLIZADETALLE_COL_REVERTIDO" />
                 </Columns>
-                <EmptyDataTemplate><div class="p-3 text-muted">Sin endosos registrados.</div></EmptyDataTemplate>
+                <EmptyDataTemplate><div class="p-3 text-muted"><%# T("POLIZADETALLE_ENDOSOS_VACIO") %></div></EmptyDataTemplate>
             </asp:GridView>
         </div>
     </div>

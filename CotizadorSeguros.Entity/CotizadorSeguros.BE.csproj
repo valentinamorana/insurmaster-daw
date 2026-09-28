@@ -63,6 +63,8 @@
     <Compile Include="UsuarioComponente.cs" />
     <Compile Include="Excepciones.cs" />
     <Compile Include="EventoBitacora.cs" />
+    <Compile Include="Idioma.cs" />
+    <Compile Include="Traduccion.cs" />
   </ItemGroup>
   <ItemGroup />
   <ItemGroup>
