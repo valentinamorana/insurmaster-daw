@@ -99,6 +99,7 @@
       <HintPath>..\packages\System.Threading.Tasks.Extensions.4.5.4\lib\net461\System.Threading.Tasks.Extensions.dll</HintPath>
     </Reference>
     <Reference Include="System.Web" />
+    <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Properties\AssemblyInfo.cs" />
@@ -110,6 +111,7 @@
     <Compile Include="BO_Backup.cs" />
     <Compile Include="BO_Restore.cs" />
     <Compile Include="BO_Cliente.cs" />
+    <Compile Include="ClienteXml.cs" />
     <Compile Include="BO_Vehiculo.cs" />
     <Compile Include="BO_TipoCobertura.cs" />
     <Compile Include="BO_Producto.cs" />

@@ -10,8 +10,13 @@
             <h2 class="mb-0"><%: T("CLIENTES_TIT") %></h2>
             <small class="text-muted"><%: T("CLIENTES_SUB") %></small>
         </div>
-        <asp:Button ID="BtnNuevo" runat="server" Text="Nuevo cliente" data-i18n="CLIENTES_BTN_NUEVO" CssClass="btn btn-primary"
-            CausesValidation="false" OnClick="BtnNuevo_Click" />
+        <div class="d-flex gap-2">
+            <asp:Button ID="BtnExportar" runat="server" Text="Exportar XML" data-i18n="CLIENTES_BTN_EXPORTAR" CssClass="btn btn-outline-secondary"
+                CausesValidation="false" OnClick="BtnExportar_Click" />
+            <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#modalImportar"><%: T("CLIENTES_BTN_IMPORTAR") %></button>
+            <asp:Button ID="BtnNuevo" runat="server" Text="Nuevo cliente" data-i18n="CLIENTES_BTN_NUEVO" CssClass="btn btn-primary"
+                CausesValidation="false" OnClick="BtnNuevo_Click" />
+        </div>
     </div>
 
     <asp:Panel ID="PanelMensaje" runat="server" Visible="false" CssClass="alert"></asp:Panel>
@@ -144,6 +149,28 @@
                     <button type="button" class="btn btn-link text-secondary text-decoration-none" data-bs-dismiss="modal"><%: T("BTN_CANCELAR") %></button>
                     <asp:Button ID="BtnGuardar" runat="server" Text="Crear cliente" data-i18n="CLIENTES_BTN_CREAR" CssClass="btn btn-primary"
                         OnClick="BtnGuardar_Click" ValidationGroup="CliForm" />
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <%-- ---------- Importacion XML ---------- --%>
+    <div class="modal fade" id="modalImportar" tabindex="-1" aria-labelledby="tituloImportar" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="tituloImportar"><%: T("CLIENTES_TIT_IMPORTAR") %></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <asp:Panel ID="PanelErrorImportar" runat="server" Visible="false" CssClass="alert alert-danger py-2"></asp:Panel>
+                    <label class="form-label"><%: T("CLIENTES_LBL_ARCHIVO_XML") %></label>
+                    <asp:FileUpload ID="FileXml" runat="server" CssClass="form-control" accept=".xml" />
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-link text-secondary text-decoration-none" data-bs-dismiss="modal"><%: T("BTN_CANCELAR") %></button>
+                    <asp:Button ID="BtnImportar" runat="server" Text="Importar" data-i18n="CLIENTES_BTN_CONFIRMAR_IMPORTAR" CssClass="btn btn-primary"
+                        CausesValidation="false" OnClick="BtnImportar_Click" />
                 </div>
             </div>
         </div>
