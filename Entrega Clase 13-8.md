@@ -59,9 +59,23 @@ totales, el cálculo de primas y las claves foráneas.
 Las columnas cifradas son `VARBINARY(MAX)`.
 
 **Búsquedas sobre datos cifrados.** `ENCRYPTBYKEY` no es determinista: el mismo DNI
-cifrado dos veces da resultados distintos. Por eso no se compara cifrado contra cifrado,
-sino que se descifra en el motor (`WHERE DECRYPTBYKEYAUTOCERT(...) = @Dni`). Con el volumen
-de una cartera de clientes esto alcanza. La unicidad del DNI la controla `BO_Cliente`.
+cifrado dos veces da resultados distintos. Por eso no se puede comparar cifrado contra
+cifrado ni poner un `UNIQUE` sobre la columna `Dni`.
+
+La búsqueda y la unicidad del DNI van por una columna aparte, `Cliente.DniHash`, con el
+índice `UQ_Cliente_DniHash`:
+
+```sql
+-- dbo.fn_HashDni
+HASHBYTES('SHA2_256', SIGNBYCERT(CERT_ID('CertInsurMaster'), @Dni))
+```
+
+- **Por qué la firma y no un SHA-256 simple:** un DNI tiene unos 10^8 valores posibles, así que un hash sin clave se revierte por fuerza bruta en minutos. La firma con el certificado es determinista (el mismo DNI da siempre el mismo hash), pero calcularla requiere la clave privada del certificado, que está protegida por la Database Master Key.
+- **No agrega ninguna clave al código:** usa el mismo certificado del cifrado.
+- **Búsqueda rápida:** `ObtenerPorDni` calcula el hash una vez y busca por el índice, en vez de descifrar todos los DNI de la tabla.
+- **Si dos altas con el mismo DNI se cruzan,** la base rechaza la segunda y `BO_Cliente` la informa como "DNI ya registrado".
+- **Protegido por la verificación de integridad:** `DniHash` no forma parte del DVH (se deriva del DNI), así que el verificador controla aparte que cada `DniHash` corresponda a su DNI. Si alguien lo cambiara a mano para que una búsqueda devuelva otro cliente, se detecta como una diferencia de integridad.
+- **Consecuencia:** si se regenera el certificado `CertInsurMaster`, hay que recalcular `DniHash` de todos los clientes.
 
 ### 1.3 Descifrar desde SQL
 
@@ -88,6 +102,12 @@ datos de `Cliente`, que estaban cifrados con la clave de C#, se renombran a `*_L
 arrancar, la app (`DAL/MigracionCifrado.cs`) los descifra con la clave vieja, los re-cifra
 con la del motor y borra las columnas legadas.
 
+El 006 también crea la función `dbo.fn_HashDni` y agrega `Cliente.DniHash` vacía (`NULL`).
+Después de migrar los clientes, la app la completa y controla que no haya DNI repetidos.
+Si los hay, informa los Id de los clientes y no crea el índice (se reintenta en el próximo
+arranque). Si no, pasa la columna a `NOT NULL` y crea el `UNIQUE`, que reemplaza al viejo
+`UQ_Cliente_Dni`.
+
 **Orden:** primero correr el script 006 y después levantar la app.
 
 > Si la base se restaura en **otra instancia**, la Database Master Key hay que reabrirla
@@ -113,6 +133,27 @@ Cada escritura (alta, modificación o baja) vuelve a sellar el DVH de la fila y 
 la tabla. Al arrancar la app se verifican todas las tablas. Si hay diferencias, el sistema
 entra en modo mantenimiento: solo el Webmaster puede entrar a `Mantenimiento.aspx`, donde
 ve las diferencias y elige entre restaurar un backup o recalcular los dígitos.
+
+**Concurrencia.** Cada escritura en una tabla con DVH genérico (la fila, su DVH y el DVV
+de la tabla) es una sola transacción, serializada por tabla con `sp_getapplock`: el lock
+se toma antes de escribir y se libera en el commit (`BaseDAL.EscribirSellado`). El
+verificador lee las filas y el DVV con el mismo lock en modo compartido. Antes, un login
+podía caer justo entre el `INSERT` y el sellado de una fila de la bitácora, ver la fila
+sin DVH y rechazar el ingreso con "El sistema no está disponible" (lo reprodujimos).
+Ahora el login espera a que termine la escritura. El lock por tabla también evita
+deadlocks entre dos transacciones que escriben en la misma tabla.
+
+**Verificación en el login.** La verificación completa recorre todas las tablas y crece
+con la bitácora: con 30.000 eventos, un login tardaba unos 6,5 s, porque además la
+verificación se hacía dos veces por login. Ahora el login y el dashboard reutilizan la
+última verificación si tiene menos de 60 segundos; si llegan varios logins juntos,
+comparten una sola. El arranque, `Mantenimiento.aspx` y el recálculo del webmaster siguen
+verificando todo. Las escrituras de la app mantienen los dígitos al día, así que lo único
+que se demora es detectar una manipulación hecha por fuera de la app: como mucho 60 s.
+Si alguna tabla no se pudo verificar (por un error de la base o porque el lock tardó
+demasiado), ese resultado no se reutiliza y el próximo login vuelve a verificar.
+
+Medido sobre la base de prueba con 30.000 eventos: el login pasó de ~6,5 s a ~1,7 s.
 
 ---
 
@@ -160,6 +201,13 @@ Backup y Bitácora, y el resto de las páginas lo redirige a Inicio.
 
 - **Import XML todo-o-nada:** antes, si fallaba el cliente 5 de 10, los 4 primeros quedaban grabados. Ahora el import corre dentro de una `UnidadDeTrabajo` (transacción): o entran todos o no entra ninguno.
 - **Vehiculos.aspx:** la página fallaba siempre, porque al markup le faltaban controles que el code-behind usaba (`HfClienteId`, `LblCliente`, `HfVehId`). Ya funciona.
+
+Arreglos que salieron de una auditoría del código:
+
+- **DNI duplicado al modificar:** al editar un cliente se podía poner el DNI de otro. Ahora se controla, igual que en el alta.
+- **Import XML y DVV:** si fallaba el recálculo del DVV durante el import, el error se ignoraba y los clientes se grababan con el DVV desactualizado. Ahora el error deshace el import completo.
+- **Migración de clientes legados:** si un dato viejo no se puede descifrar, el error dice qué cliente y qué campo fallaron, la migración se deshace entera (las columnas `*_Legado` quedan intactas para corregir el dato) y la app arranca igual en vez de caerse.
+- **`VW_PolizaActiva`:** es un `SELECT p.*` y, después de que el 006 recrea una columna de `Poliza`, devolvía columnas corridas. El 006 ahora la refresca con `sp_refreshview`.
 
 ---
 

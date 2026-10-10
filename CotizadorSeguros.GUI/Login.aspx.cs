@@ -63,9 +63,8 @@ namespace CotizadorSeguros.GUI
 
             SesionSeguridad.Iniciar(resultado.Usuario);
 
-            // Verificamos integridad al entrar: si esta comprometida, el chokepoint de
-            // Global.asax mandara al usuario directo a Mantenimiento.aspx.
-            VerificadorIntegridad.Verificar();
+            // La integridad ya la verifico BO_Usuario.Login (si esta comprometida, el
+            // chokepoint de Global.asax manda al webmaster a Mantenimiento.aspx).
 
             Response.Redirect("Default.aspx", false);
             Context.ApplicationInstance.CompleteRequest();

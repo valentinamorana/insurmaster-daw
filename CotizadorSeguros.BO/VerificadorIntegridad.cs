@@ -224,25 +224,53 @@ namespace CotizadorSeguros.BO
         public static List<DiferenciaIntegridad> Verificar()
         {
             var diffs = new List<DiferenciaIntegridad>();
-            EnvolverEnTryCatch(() => VerificarUsuarios(diffs),    "VerificarUsuarios");
-            EnvolverEnTryCatch(() => VerificarClientes(diffs),    "VerificarClientes");
-            EnvolverEnTryCatch(() => VerificarPolizas(diffs),     "VerificarPolizas");
-            EnvolverEnTryCatch(() => VerificarPolizaVersiones(diffs), "VerificarPolizaVersiones");
-            EnvolverEnTryCatch(() => VerificarCotizaciones(diffs),"VerificarCotizaciones");
-            EnvolverEnTryCatch(() => VerificarVehiculos(diffs),   "VerificarVehiculos");
-            EnvolverEnTryCatch(() => VerificarComponentes(diffs), "VerificarComponentes");
-            EnvolverEnTryCatch(() => VerificarVinculosFamilia(diffs),  "VerificarVinculosFamilia");
-            EnvolverEnTryCatch(() => VerificarVinculosUsuario(diffs),  "VerificarVinculosUsuario");
+            var completa = true;
+            completa &= EnvolverEnTryCatch(() => VerificarUsuarios(diffs),    "VerificarUsuarios");
+            completa &= EnvolverEnTryCatch(() => VerificarClientes(diffs),    "VerificarClientes");
+            completa &= EnvolverEnTryCatch(() => VerificarPolizas(diffs),     "VerificarPolizas");
+            completa &= EnvolverEnTryCatch(() => VerificarPolizaVersiones(diffs), "VerificarPolizaVersiones");
+            completa &= EnvolverEnTryCatch(() => VerificarCotizaciones(diffs),"VerificarCotizaciones");
+            completa &= EnvolverEnTryCatch(() => VerificarVehiculos(diffs),   "VerificarVehiculos");
+            completa &= EnvolverEnTryCatch(() => VerificarComponentes(diffs), "VerificarComponentes");
+            completa &= EnvolverEnTryCatch(() => VerificarVinculosFamilia(diffs),  "VerificarVinculosFamilia");
+            completa &= EnvolverEnTryCatch(() => VerificarVinculosUsuario(diffs),  "VerificarVinculosUsuario");
             foreach (var tabla in DigitoVerificadorFila.TablasSelladas)
-                EnvolverEnTryCatch(() => VerificarTablaSellada(tabla, diffs), "Verificar" + tabla);
+                completa &= EnvolverEnTryCatch(() => VerificarTablaSellada(tabla, diffs), "Verificar" + tabla);
             UltimasDiferencias = diffs.AsReadOnly();
+            // Si alguna tabla no se pudo verificar (error SQL, timeout del lock) el
+            // resultado no se reutiliza: el proximo login vuelve a verificar.
+            _ultimaVerificacion = completa ? DateTime.UtcNow : DateTime.MinValue;
             return diffs;
         }
 
-        private static void EnvolverEnTryCatch(Action accion, string contexto)
+        // ---- Verificacion en los puntos de paso frecuentes (login, dashboard) ----
+        // La verificacion completa recorre todas las tablas y crece con la bitacora
+        // (con 30.000 eventos, cada login tardaba ~6 s). En el login y el dashboard se
+        // reutiliza la ultima verificacion si tiene menos de VigenciaVerificacion; si
+        // vencio, se rehace, y si llegan varios logins juntos comparten una sola.
+        // Las escrituras de la app mantienen DVH/DVV al dia, asi que lo que esto demora
+        // es solo la deteccion de una manipulacion por fuera de la app (como mucho
+        // VigenciaVerificacion). El arranque, Mantenimiento y RecalcularTodo siguen
+        // llamando a Verificar() completo.
+        public static readonly TimeSpan VigenciaVerificacion = TimeSpan.FromSeconds(60);
+        private static readonly object _lockVerificacion = new object();
+        private static DateTime _ultimaVerificacion = DateTime.MinValue;
+
+        public static IReadOnlyList<DiferenciaIntegridad> VerificarSiVencida()
         {
-            try { accion(); }
-            catch (SqlException ex) { Trace.TraceWarning($"[VerificadorIntegridad.{contexto}] " + ex.Message); }
+            lock (_lockVerificacion)
+            {
+                if (DateTime.UtcNow - _ultimaVerificacion < VigenciaVerificacion)
+                    return UltimasDiferencias;
+                return Verificar();
+            }
+        }
+
+        // Devuelve false si la verificacion de esa tabla no se pudo completar.
+        private static bool EnvolverEnTryCatch(Action accion, string contexto)
+        {
+            try { accion(); return true; }
+            catch (SqlException ex) { Trace.TraceWarning($"[VerificadorIntegridad.{contexto}] " + ex.Message); return false; }
         }
 
         private static void VerificarUsuarios(List<DiferenciaIntegridad> diffs)
@@ -267,6 +295,16 @@ namespace CotizadorSeguros.BO
                 leerDVHGuardado: cliente => cliente.DVH,
                 describirFila:   cliente => $"#{cliente.Id} {cliente.Dni}",
                 leerClaveOrden:  cliente => Clave(cliente.Id));
+
+            // DniHash no entra al DVH (no es un dato de la entidad, se deriva del DNI):
+            // se controla que corresponda al DNI. Si alguien lo cambiara, la busqueda por
+            // DNI devolveria otro cliente.
+            foreach (var id in _dalCliente.ListarIdsConDniHashInvalido())
+                diffs.Add(new DiferenciaIntegridad
+                {
+                    Tabla = TablaCliente, Fila = $"#{id} DniHash",
+                    Clase = ClaseDiferencia.DvhDistinto
+                });
         }
 
         private static void VerificarPolizas(List<DiferenciaIntegridad> diffs)

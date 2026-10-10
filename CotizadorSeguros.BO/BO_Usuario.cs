@@ -38,7 +38,7 @@ namespace CotizadorSeguros.BO
                 return ResultadoAcceso.Fallido("Usuario bloqueado por demasiados intentos");
             }
 
-            var diferencias = VerificadorIntegridad.Verificar();
+            var diferencias = VerificadorIntegridad.VerificarSiVencida();
             if (diferencias.Count > 0 && !u.TienePatente("WEBMASTER"))
             {
                 BO_Bitacora.Log(TipoEventoBitacora.LoginFail, "Auth",
