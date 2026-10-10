@@ -15,9 +15,40 @@
 
     <asp:Panel ID="PanelMensaje" runat="server" Visible="false" CssClass="alert"></asp:Panel>
 
+    <%-- ---------- Filtros ---------- --%>
+    <asp:Panel ID="PanelFiltros" runat="server" DefaultButton="BtnBuscar" CssClass="card mb-3">
+        <div class="card-body">
+            <div class="row g-2 align-items-end">
+                <div class="col-md-5">
+                    <label class="form-label small mb-1" for="<%= TxtBuscar.ClientID %>"><%: T("LBL_BUSCAR") %></label>
+                    <asp:TextBox ID="TxtBuscar" runat="server" CssClass="form-control form-control-sm"
+                        placeholder="Código, nombre o descripción" data-i18n-placeholder="DESCUENTOS_PH_BUSCAR" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small mb-1" for="<%= DdlFiltroTipo.ClientID %>"><%: T("DESCUENTOS_COL_TIPO") %></label>
+                    <asp:DropDownList ID="DdlFiltroTipo" runat="server" CssClass="form-select form-select-sm">
+                        <asp:ListItem Value="" Text="Todos" data-i18n="LBL_TODOS" />
+                        <asp:ListItem Value="1" Text="Porcentaje" data-i18n="DESCUENTOS_LBL_PORCENTAJE" />
+                        <asp:ListItem Value="2" Text="Monto fijo" data-i18n="DESCUENTOS_LBL_MONTO_FIJO" />
+                        <asp:ListItem Value="3" Text="Escalonado" data-i18n="DESCUENTOS_LBL_ESCALONADO" />
+                    </asp:DropDownList>
+                </div>
+                <div class="col-md-4 d-flex gap-2">
+                    <asp:Button ID="BtnBuscar" runat="server" Text="Buscar" data-i18n="BTN_BUSCAR" CssClass="btn btn-sm btn-outline-primary"
+                        CausesValidation="false" OnClick="BtnBuscar_Click" />
+                    <asp:Button ID="BtnLimpiar" runat="server" Text="Limpiar" data-i18n="BTN_LIMPIAR" CssClass="btn btn-sm btn-outline-secondary"
+                        CausesValidation="false" OnClick="BtnLimpiar_Click" />
+                </div>
+            </div>
+        </div>
+    </asp:Panel>
+
     <div class="card">
+        <div class="card-header text-end py-1"><small class="text-muted"><asp:Literal ID="LitTotal" runat="server" /></small></div>
         <div class="card-body p-0 table-responsive">
-<asp:GridView ID="Grid" runat="server" AutoGenerateColumns="false" CssClass="table table-striped table-hover align-middle mb-0" DataKeyNames="Id" OnRowCommand="Grid_RowCommand">
+<asp:GridView ID="Grid" runat="server" AutoGenerateColumns="false" CssClass="table table-striped table-hover align-middle mb-0" DataKeyNames="Id" OnRowCommand="Grid_RowCommand"
+                AllowPaging="true" PageSize="10" OnPageIndexChanging="Grid_PageIndexChanging"
+                PagerStyle-CssClass="p-2" PagerSettings-Mode="NumericFirstLast">
                     <Columns>
                         <asp:BoundField DataField="Codigo" HeaderText="Codigo" AccessibleHeaderText="COL_CODIGO" />
                         <asp:BoundField DataField="Nombre" HeaderText="Nombre" AccessibleHeaderText="COL_NOMBRE" />

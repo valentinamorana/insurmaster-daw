@@ -78,6 +78,29 @@ namespace CotizadorSeguros.GUI
                 DdlVehiculoAlta.Items.Add(new ListItem($"{v.Patente} - {v.Marca} {v.Modelo}", v.Id.ToString()));
         }
 
+        // Paginado de las grillas: solo se re-enlaza la grilla que cambia de pagina,
+        // asi no se pierden las selecciones de los formularios de endoso.
+        protected void GridVeh_PageIndexChanging(object sender, GridViewPageEventArgs e)
+        {
+            GridVeh.PageIndex = e.NewPageIndex;
+            GridVeh.DataSource = _bo.ObtenerPorId(PolizaId)?.Vehiculos;
+            GridVeh.DataBind();
+        }
+
+        protected void GridVersiones_PageIndexChanging(object sender, GridViewPageEventArgs e)
+        {
+            GridVersiones.PageIndex = e.NewPageIndex;
+            GridVersiones.DataSource = _bo.ListarVersiones(PolizaId);
+            GridVersiones.DataBind();
+        }
+
+        protected void GridEndosos_PageIndexChanging(object sender, GridViewPageEventArgs e)
+        {
+            GridEndosos.PageIndex = e.NewPageIndex;
+            GridEndosos.DataSource = _bo.ListarEndosos(PolizaId);
+            GridEndosos.DataBind();
+        }
+
         protected void GridVeh_RowCommand(object sender, GridViewCommandEventArgs e)
         {
             if (e.CommandName == "BajaVehiculo")

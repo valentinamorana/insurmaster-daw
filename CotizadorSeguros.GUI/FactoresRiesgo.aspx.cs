@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Web.UI.WebControls;
@@ -59,6 +60,8 @@ namespace CotizadorSeguros.GUI
         {
             var btn = (LinkButton)sender;
             HfTipoActivo.Value = btn.CommandArgument;
+            TxtBuscar.Text = "";
+            Grid.PageIndex = 0;
             LimpiarForm();
             AjustarUiSegunTipo();
             CargarGrilla();
@@ -109,6 +112,7 @@ namespace CotizadorSeguros.GUI
 
         protected void Grid_RowCommand(object sender, GridViewCommandEventArgs e)
         {
+            if (e.CommandName == "Page") return;   // paginado: lo maneja PageIndexChanging
             int id = int.Parse(e.CommandArgument.ToString());
             if (e.CommandName == "Editar")
             {
@@ -133,9 +137,38 @@ namespace CotizadorSeguros.GUI
         private void CargarGrilla()
         {
             var tipo = ParseTipo(HfTipoActivo.Value);
-            Grid.DataSource = _bo.ListarPorTipo(tipo);
+            var texto = TxtBuscar.Text.Trim();
+            var lista = _bo.ListarPorTipo(tipo)
+                .Where(f => Contiene(texto, f.Clave, f.Descripcion))
+                .ToList();
+            Grid.DataSource = lista;
             Grid.DataBind();
+            LitTotal.Text = T("LBL_RESULTADOS", lista.Count);
         }
+
+        protected void BtnBuscar_Click(object sender, EventArgs e)
+        {
+            Grid.PageIndex = 0;
+            CargarGrilla();
+        }
+
+        protected void BtnLimpiar_Click(object sender, EventArgs e)
+        {
+            TxtBuscar.Text = "";
+            Grid.PageIndex = 0;
+            CargarGrilla();
+        }
+
+        protected void Grid_PageIndexChanging(object sender, GridViewPageEventArgs e)
+        {
+            Grid.PageIndex = e.NewPageIndex;
+            CargarGrilla();
+        }
+
+        // Busqueda de texto libre: el termino tiene que aparecer en alguno de los campos.
+        private static bool Contiene(string termino, params string[] campos) =>
+            termino.Length == 0
+            || campos.Any(c => c != null && c.IndexOf(termino, StringComparison.OrdinalIgnoreCase) >= 0);
 
         private void AjustarUiSegunTipo()
         {

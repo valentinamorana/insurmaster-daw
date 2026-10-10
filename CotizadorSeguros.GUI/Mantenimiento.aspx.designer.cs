@@ -4,7 +4,8 @@ namespace CotizadorSeguros.GUI
     {
         protected global::System.Web.UI.WebControls.Panel PanelMensaje;
         protected global::System.Web.UI.WebControls.Panel PanelWebmaster;
-        protected global::System.Web.UI.WebControls.Repeater RepDetalle;
+        protected global::System.Web.UI.WebControls.GridView GridDetalle;
+        protected global::System.Web.UI.WebControls.Literal LitTotal;
         protected global::System.Web.UI.WebControls.Button BtnRecalcular;
         protected global::System.Web.UI.WebControls.GridView GridBackups;
     }

@@ -1,4 +1,6 @@
 using System;
+using System.Linq;
+using System.Web.UI.WebControls;
 using CotizadorSeguros.BO;
 using CotizadorSeguros.Entity;
 
@@ -12,12 +14,51 @@ namespace CotizadorSeguros.GUI
 
         protected void Page_Load(object sender, EventArgs e)
         {
-            if (!IsPostBack)
-            {
-                Grid.DataSource = _boCot.Listar();
-                Grid.DataBind();
-            }
+            if (!IsPostBack) Cargar();
         }
+
+        private void Cargar()
+        {
+            var texto = TxtBuscar.Text.Trim();
+            var estado = DdlFiltroEstado.SelectedValue;
+            var lista = _boCot.Listar()
+                .Where(c => Contiene(texto, c.NumeroCotizacion, c.Cliente?.NombreCompleto, c.Cliente?.Dni, c.Producto?.Nombre))
+                .Where(c => estado == "" || EstadoEfectivo(c.Estado, c.VigenteHasta).ToString() == estado)
+                .ToList();
+            Grid.DataSource = lista;
+            Grid.DataBind();
+            LitTotal.Text = T("LBL_RESULTADOS", lista.Count);
+        }
+
+        protected void BtnBuscar_Click(object sender, EventArgs e)
+        {
+            Grid.PageIndex = 0;
+            Cargar();
+        }
+
+        protected void BtnLimpiar_Click(object sender, EventArgs e)
+        {
+            TxtBuscar.Text = "";
+            DdlFiltroEstado.SelectedIndex = 0;
+            Grid.PageIndex = 0;
+            Cargar();
+        }
+
+        protected void Grid_PageIndexChanging(object sender, GridViewPageEventArgs e)
+        {
+            Grid.PageIndex = e.NewPageIndex;
+            Cargar();
+        }
+
+        // Busqueda de texto libre: el termino tiene que aparecer en alguno de los campos.
+        private static bool Contiene(string termino, params string[] campos) =>
+            termino.Length == 0
+            || campos.Any(c => c != null && c.IndexOf(termino, StringComparison.OrdinalIgnoreCase) >= 0);
+
+        // Estado de negocio que ve el usuario: una cotizacion Activa con la vigencia
+        // vencida se muestra (y se filtra) como Vencida. Ver BadgeEstado.
+        private static EstadoCotizacion EstadoEfectivo(EstadoCotizacion estado, DateTime vigenteHasta) =>
+            estado == EstadoCotizacion.Activa && vigenteHasta.Date < DateTime.Today ? EstadoCotizacion.Vencida : estado;
 
         // La cotizacion nunca se marca Vencida automaticamente (no hay proceso que lo
         // haga), asi que aca se muestra "Vencida" cuando sigue Activa pero la vigencia

@@ -47,9 +47,35 @@ namespace CotizadorSeguros.GUI
 
         private void Cargar()
         {
-            GridClientes.DataSource = _bo.Listar();
+            var texto = TxtBuscar.Text.Trim();
+            var validado = DdlFiltroValidado.SelectedValue;
+            var lista = _bo.Listar()
+                .Where(c => Contiene(texto, c.Apellido, c.Nombre, c.Dni, c.Email))
+                .Where(c => validado == "" || c.Validado == (validado == "1"))
+                .ToList();
+            GridClientes.DataSource = lista;
             GridClientes.DataBind();
+            LitTotal.Text = T("LBL_RESULTADOS", lista.Count);
         }
+
+        protected void BtnBuscar_Click(object sender, EventArgs e)
+        {
+            GridClientes.PageIndex = 0;
+            Cargar();
+        }
+
+        protected void BtnLimpiar_Click(object sender, EventArgs e)
+        {
+            TxtBuscar.Text = "";
+            DdlFiltroValidado.SelectedIndex = 0;
+            GridClientes.PageIndex = 0;
+            Cargar();
+        }
+
+        // Busqueda de texto libre: el termino tiene que aparecer en alguno de los campos.
+        private static bool Contiene(string termino, params string[] campos) =>
+            termino.Length == 0
+            || campos.Any(c => c != null && c.IndexOf(termino, StringComparison.OrdinalIgnoreCase) >= 0);
 
         protected void CvalFechaNac_ServerValidate(object source, ServerValidateEventArgs args)
         {
@@ -225,6 +251,7 @@ namespace CotizadorSeguros.GUI
 
         protected void GridClientes_RowCommand(object sender, GridViewCommandEventArgs e)
         {
+            if (e.CommandName == "Page") return;   // paginado: lo maneja PageIndexChanging
             int id = int.Parse(e.CommandArgument.ToString());
             if (e.CommandName == "EditarCliente")
             {

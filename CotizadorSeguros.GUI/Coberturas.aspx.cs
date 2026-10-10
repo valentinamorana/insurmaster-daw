@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Globalization;
 using System.Web.UI.WebControls;
 using CotizadorSeguros.BO;
@@ -19,7 +20,43 @@ namespace CotizadorSeguros.GUI
             if (!IsPostBack) Cargar();
         }
 
-        private void Cargar() { Grid.DataSource = _bo.Listar(); Grid.DataBind(); }
+        private void Cargar()
+        {
+            var texto = TxtBuscar.Text.Trim();
+            var categoria = DdlFiltroCategoria.SelectedValue;
+            var lista = _bo.Listar()
+                .Where(t => Contiene(texto, t.Nombre, t.Descripcion))
+                .Where(t => categoria == "" || ((int)t.Tipo).ToString() == categoria)
+                .ToList();
+            Grid.DataSource = lista;
+            Grid.DataBind();
+            LitTotal.Text = T("LBL_RESULTADOS", lista.Count);
+        }
+
+        protected void BtnBuscar_Click(object sender, EventArgs e)
+        {
+            Grid.PageIndex = 0;
+            Cargar();
+        }
+
+        protected void BtnLimpiar_Click(object sender, EventArgs e)
+        {
+            TxtBuscar.Text = "";
+            DdlFiltroCategoria.SelectedIndex = 0;
+            Grid.PageIndex = 0;
+            Cargar();
+        }
+
+        protected void Grid_PageIndexChanging(object sender, GridViewPageEventArgs e)
+        {
+            Grid.PageIndex = e.NewPageIndex;
+            Cargar();
+        }
+
+        // Busqueda de texto libre: el termino tiene que aparecer en alguno de los campos.
+        private static bool Contiene(string termino, params string[] campos) =>
+            termino.Length == 0
+            || campos.Any(c => c != null && c.IndexOf(termino, StringComparison.OrdinalIgnoreCase) >= 0);
 
         protected void BtnGuardar_Click(object sender, EventArgs e)
         {
@@ -55,6 +92,7 @@ namespace CotizadorSeguros.GUI
 
         protected void Grid_RowCommand(object sender, GridViewCommandEventArgs e)
         {
+            if (e.CommandName == "Page") return;   // paginado: lo maneja PageIndexChanging
             int id = int.Parse(e.CommandArgument.ToString());
             if (e.CommandName == "Editar")
             {

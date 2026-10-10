@@ -88,8 +88,22 @@ namespace CotizadorSeguros.GUI
 
         private void CargarDetalle()
         {
-            RepDetalle.DataSource = VerificadorIntegridad.UltimasDiferencias;
-            RepDetalle.DataBind();
+            var diferencias = VerificadorIntegridad.UltimasDiferencias;
+            GridDetalle.DataSource = diferencias;
+            GridDetalle.DataBind();
+            LitTotal.Text = T("LBL_RESULTADOS", diferencias.Count);
+        }
+
+        protected void GridDetalle_PageIndexChanging(object sender, GridViewPageEventArgs e)
+        {
+            GridDetalle.PageIndex = e.NewPageIndex;
+            CargarDetalle();
+        }
+
+        protected void GridBackups_PageIndexChanging(object sender, GridViewPageEventArgs e)
+        {
+            GridBackups.PageIndex = e.NewPageIndex;
+            CargarBackups();
         }
 
         private void CargarBackups()

@@ -20,25 +20,24 @@
 
             <asp:Panel ID="PanelWebmaster" runat="server" Visible="false">
                 <div class="card mb-3">
-                    <div class="card-header"><%: T("MANTENIMIENTO_LBL_DETECTADO") %></div>
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <span><%: T("MANTENIMIENTO_LBL_DETECTADO") %></span>
+                        <small class="text-muted"><asp:Literal ID="LitTotal" runat="server" /></small>
+                    </div>
                     <div class="card-body p-0 table-responsive">
-                        <asp:Repeater ID="RepDetalle" runat="server">
-                            <HeaderTemplate>
-                                <table class="table table-sm mb-0 align-middle">
-                                    <thead><tr><th style="width: 40%;"><%# T("MANTENIMIENTO_COL_DONDE") %></th><th><%# T("MANTENIMIENTO_COL_QUE_PASO") %></th></tr></thead>
-                                    <tbody>
-                            </HeaderTemplate>
-                            <ItemTemplate>
-                                <tr>
-                                    <td class="text-nowrap"><strong><%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("Ubicacion"))) %></strong></td>
-                                    <td><%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("Problema"))) %></td>
-                                </tr>
-                            </ItemTemplate>
-                            <FooterTemplate>
-                                    </tbody>
-                                </table>
-                            </FooterTemplate>
-                        </asp:Repeater>
+                        <%-- Paginada: tras un cambio de esquema o una manipulacion masiva la lista puede ser larga --%>
+                        <asp:GridView ID="GridDetalle" runat="server" AutoGenerateColumns="false" CssClass="table table-sm mb-0 align-middle"
+                            AllowPaging="true" PageSize="15" OnPageIndexChanging="GridDetalle_PageIndexChanging"
+                            PagerStyle-CssClass="p-2" PagerSettings-Mode="NumericFirstLast">
+                            <Columns>
+                                <asp:TemplateField HeaderText="Donde" AccessibleHeaderText="MANTENIMIENTO_COL_DONDE" HeaderStyle-Width="40%" ItemStyle-CssClass="text-nowrap">
+                                    <ItemTemplate><strong><%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("Ubicacion"))) %></strong></ItemTemplate>
+                                </asp:TemplateField>
+                                <asp:TemplateField HeaderText="Que paso" AccessibleHeaderText="MANTENIMIENTO_COL_QUE_PASO">
+                                    <ItemTemplate><%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("Problema"))) %></ItemTemplate>
+                                </asp:TemplateField>
+                            </Columns>
+                        </asp:GridView>
                     </div>
                 </div>
 
@@ -59,7 +58,9 @@
                     <div class="card-body p-0 table-responsive">
                         <asp:GridView ID="GridBackups" runat="server" AutoGenerateColumns="false"
                                       CssClass="table table-striped mb-0 align-middle"
-                                      DataKeyNames="Ruta" OnRowCommand="GridBackups_RowCommand">
+                                      DataKeyNames="Ruta" OnRowCommand="GridBackups_RowCommand"
+                                      AllowPaging="true" PageSize="10" OnPageIndexChanging="GridBackups_PageIndexChanging"
+                                      PagerStyle-CssClass="p-2" PagerSettings-Mode="NumericFirstLast">
                             <Columns>
                                 <asp:BoundField DataField="FechaBackup"       HeaderText="Fecha" AccessibleHeaderText="COL_FECHA" DataFormatString="{0:dd/MM/yyyy HH:mm}" />
                                 <asp:BoundField DataField="EtiquetaTipo"      HeaderText="Tipo" AccessibleHeaderText="MANTENIMIENTO_COL_TIPO" />

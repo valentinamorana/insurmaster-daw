@@ -1,7 +1,9 @@
 using System;
+using System.Linq;
 using System.Web.UI.WebControls;
 using CotizadorSeguros.BO;
 using CotizadorSeguros.BO.Documentos;
+using CotizadorSeguros.Entity;
 
 namespace CotizadorSeguros.GUI
 {
@@ -16,6 +18,7 @@ namespace CotizadorSeguros.GUI
         {
             if (!IsPostBack)
             {
+                CargarEstadosFiltro();
                 CargarListado();
                 int cotId;
                 if (int.TryParse(Request.QueryString["emitir"], out cotId) && cotId > 0)
@@ -25,9 +28,53 @@ namespace CotizadorSeguros.GUI
 
         private void CargarListado()
         {
-            Grid.DataSource = _bo.Listar();
+            var texto = TxtBuscar.Text.Trim();
+            var estado = DdlFiltroEstado.SelectedValue;
+            var vigenteAl = DateTime.TryParse(TxtFiltroDesde.Text, out var fecha) ? fecha.Date : (DateTime?)null;
+            var lista = _bo.Listar()
+                .Where(p => Contiene(texto, p.NumeroPoliza, p.Cliente?.NombreCompleto, p.Cliente?.Dni, p.Producto?.Nombre))
+                .Where(p => estado == "" || p.Estado.ToString() == estado)
+                .Where(p => vigenteAl == null || (p.FechaInicio.Date <= vigenteAl && p.FechaFin.Date >= vigenteAl))
+                .ToList();
+            Grid.DataSource = lista;
             Grid.DataBind();
+            LitTotal.Text = T("LBL_RESULTADOS", lista.Count);
         }
+
+        private void CargarEstadosFiltro()
+        {
+            DdlFiltroEstado.Items.Clear();
+            var todos = new ListItem(T("LBL_TODOS"), "");
+            todos.Attributes[AtributoClave] = "LBL_TODOS";
+            DdlFiltroEstado.Items.Add(todos);
+            foreach (var nombre in Enum.GetNames(typeof(EstadoPoliza)))
+                DdlFiltroEstado.Items.Add(new ListItem(nombre, nombre));
+        }
+
+        protected void BtnBuscar_Click(object sender, EventArgs e)
+        {
+            Grid.PageIndex = 0;
+            CargarListado();
+        }
+
+        protected void BtnLimpiar_Click(object sender, EventArgs e)
+        {
+            TxtBuscar.Text = TxtFiltroDesde.Text = "";
+            DdlFiltroEstado.SelectedIndex = 0;
+            Grid.PageIndex = 0;
+            CargarListado();
+        }
+
+        protected void Grid_PageIndexChanging(object sender, GridViewPageEventArgs e)
+        {
+            Grid.PageIndex = e.NewPageIndex;
+            CargarListado();
+        }
+
+        // Busqueda de texto libre: el termino tiene que aparecer en alguno de los campos.
+        private static bool Contiene(string termino, params string[] campos) =>
+            termino.Length == 0
+            || campos.Any(c => c != null && c.IndexOf(termino, StringComparison.OrdinalIgnoreCase) >= 0);
 
         private void PrepararEmision(int cotId)
         {
@@ -58,6 +105,7 @@ namespace CotizadorSeguros.GUI
 
         protected void Grid_RowCommand(object sender, GridViewCommandEventArgs e)
         {
+            if (e.CommandName == "Page") return;   // paginado: lo maneja PageIndexChanging
             int id = int.Parse(e.CommandArgument.ToString());
             if (e.CommandName == "DescargarPdf")
             {

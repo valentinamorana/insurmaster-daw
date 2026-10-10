@@ -1,5 +1,10 @@
 namespace CotizadorSeguros.GUI {
     public partial class FactoresRiesgo {
+        protected global::System.Web.UI.WebControls.Panel PanelFiltros;
+        protected global::System.Web.UI.WebControls.TextBox TxtBuscar;
+        protected global::System.Web.UI.WebControls.Button BtnBuscar;
+        protected global::System.Web.UI.WebControls.Button BtnLimpiar;
+        protected global::System.Web.UI.WebControls.Literal LitTotal;
         protected global::System.Web.UI.WebControls.Panel PanelMensaje;
         protected global::System.Web.UI.WebControls.Button BtnNuevo;
         protected global::System.Web.UI.WebControls.Panel PanelErrorModal;
