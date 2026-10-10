@@ -22,6 +22,9 @@ namespace CotizadorSeguros.DAL
         private bool _rollbackForzado;
         private bool _finalizada;
 
+        // Hay una unidad de trabajo abierta en este hilo.
+        public static bool Activa => BaseDAL.AmbitoActual != null;
+
         internal SqlConnection Conexion => _conexion;
         internal SqlTransaction Transaccion => _transaccion;
 

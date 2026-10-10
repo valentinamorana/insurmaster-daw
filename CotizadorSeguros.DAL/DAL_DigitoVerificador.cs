@@ -52,10 +52,25 @@ namespace CotizadorSeguros.DAL
             return filas;
         }
 
+        // Filas + DVV leidos juntos, con el lock compartido de la tabla: la verificacion
+        // ve la tabla entre dos escrituras selladas, nunca a mitad de una.
+        public List<FilaIntegridad> ListarFilas(string tabla, out string dvv)
+        {
+            string dvvLeido = null;
+            var filas = ConLockDeTabla(tabla, "Shared", () =>
+            {
+                var resultado = ListarFilas(tabla);
+                dvvLeido = ObtenerDVV(tabla);
+                return resultado;
+            });
+            dvv = dvvLeido;
+            return filas;
+        }
+
         // Re-sella toda la tabla (baseline). Lo usa RecalcularTodo del webmaster.
         public void SellarTabla(string tabla)
         {
-            SellarTablaCompleta(tabla);
+            EscribirSellado(tabla, () => SellarTablaCompleta(tabla));
         }
     }
 }

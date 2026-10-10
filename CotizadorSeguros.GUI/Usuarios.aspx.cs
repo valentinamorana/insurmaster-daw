@@ -73,11 +73,6 @@ namespace CotizadorSeguros.GUI
             Cargar();
         }
 
-        // Busqueda de texto libre: el termino tiene que aparecer en alguno de los campos.
-        private static bool Contiene(string termino, params string[] campos) =>
-            termino.Length == 0
-            || campos.Any(c => c != null && c.IndexOf(termino, StringComparison.OrdinalIgnoreCase) >= 0);
-
         // Familias y patentes conviven en el mismo formulario: el usuario puede
         // arrancar con un rol completo, con permisos sueltos, o con los dos.
         private void CargarComponentes(List<int> seleccionados = null)

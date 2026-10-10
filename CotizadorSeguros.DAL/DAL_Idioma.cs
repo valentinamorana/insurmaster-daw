@@ -43,7 +43,7 @@ namespace CotizadorSeguros.DAL
             return tabla.Rows.Count == 0 ? null : Mapear(tabla.Rows[0]);
         }
 
-        public int Alta(Idioma i)
+        public int Alta(Idioma i) => EscribirSellado(Tabla, () =>
         {
             var sql = @"
                 INSERT INTO Idioma (Codigo, Nombre, EsDefecto, FechaCreacion, CreadoPor, Activo)
@@ -60,9 +60,9 @@ namespace CotizadorSeguros.DAL
             i.Id = id;
             SellarFila(Tabla, id);
             return id;
-        }
+        });
 
-        public void Modificar(Idioma i)
+        public void Modificar(Idioma i) => EscribirSellado(Tabla, () =>
         {
             var sql = @"
                 UPDATE Idioma SET
@@ -79,9 +79,9 @@ namespace CotizadorSeguros.DAL
                 Parametro("@Id", i.Id)
             });
             SellarFila(Tabla, i.Id);
-        }
+        });
 
-        public void Baja(int id, int? usuario)
+        public void Baja(int id, int? usuario) => EscribirSellado(Tabla, () =>
         {
             Escribir("UPDATE Idioma SET Activo = 0, FechaModificacion = @F, ModificadoPor = @U WHERE Id = @Id",
                 new[] {
@@ -90,11 +90,11 @@ namespace CotizadorSeguros.DAL
                     Parametro("@U", (object)usuario ?? DBNull.Value)
                 });
             SellarFila(Tabla, id);
-        }
+        });
 
         // Un solo idioma puede ser el defecto: se apagan todos y se prende el
         // elegido en la misma transaccion.
-        public void EstablecerDefecto(int id, int? usuario)
+        public void EstablecerDefecto(int id, int? usuario) => EscribirSellado(Tabla, () =>
         {
             IniciarTransaccion();
             try
@@ -115,7 +115,7 @@ namespace CotizadorSeguros.DAL
                 Deshacer();
                 throw;
             }
-        }
+        });
 
         // Cantidad de traducciones (total, pendientes con "*") por idioma, para la grilla del ABM.
         public Dictionary<int, KeyValuePair<int, int>> ContarTraducciones()

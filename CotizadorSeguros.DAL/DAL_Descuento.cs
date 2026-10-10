@@ -46,7 +46,7 @@ namespace CotizadorSeguros.DAL
             return tabla.Rows.Count == 0 ? null : Mapear(tabla.Rows[0]);
         }
 
-        public int Alta(Descuento d)
+        public int Alta(Descuento d) => EscribirSellado(Tabla, () =>
         {
             var sql = @"
                 INSERT INTO Descuento
@@ -59,9 +59,9 @@ namespace CotizadorSeguros.DAL
             d.Id = id;
             SellarFila(Tabla, id);
             return id;
-        }
+        });
 
-        public void Modificar(Descuento d)
+        public void Modificar(Descuento d) => EscribirSellado(Tabla, () =>
         {
             var sql = @"
                 UPDATE Descuento SET
@@ -73,14 +73,14 @@ namespace CotizadorSeguros.DAL
                 WHERE Id = @Id";
             Escribir(sql, P(d, true, false));
             SellarFila(Tabla, d.Id);
-        }
+        });
 
-        public void Baja(int id, int? usuario)
+        public void Baja(int id, int? usuario) => EscribirSellado(Tabla, () =>
         {
             Escribir("UPDATE Descuento SET Activo = 0, FechaModificacion = @F, ModificadoPor = @U WHERE Id = @Id",
                 new[] { Parametro("@Id", id), Parametro("@F", DateTime.Now), Parametro("@U", (object)usuario ?? DBNull.Value) });
             SellarFila(Tabla, id);
-        }
+        });
 
         private static string TipoToDb(TipoDescuento t)
         {

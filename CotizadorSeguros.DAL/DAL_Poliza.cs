@@ -140,7 +140,7 @@ namespace CotizadorSeguros.DAL
             return lista;
         }
 
-        public void InsertarVehiculo(PolizaVehiculo pv)
+        public void InsertarVehiculo(PolizaVehiculo pv) => EscribirSellado(TablaVehiculos, () =>
         {
             var sql = @"
                 INSERT INTO PolizaVehiculo (PolizaId, VehiculoId, PrimaVehiculo, FechaBaja, MotivoBaja)
@@ -155,9 +155,9 @@ namespace CotizadorSeguros.DAL
                 Parametro("@MB", (object)pv.MotivoBaja ?? DBNull.Value)
             });
             SellarFila(TablaVehiculos, pv.Id);
-        }
+        });
 
-        public void DarBajaVehiculo(int polizaVehiculoId, string motivo)
+        public void DarBajaVehiculo(int polizaVehiculoId, string motivo) => EscribirSellado(TablaVehiculos, () =>
         {
             Escribir(@"UPDATE PolizaVehiculo SET FechaBaja = @F, MotivoBaja = " + Cifrar("@M") + " WHERE Id = @Id",
                 new[]
@@ -167,19 +167,19 @@ namespace CotizadorSeguros.DAL
                     Parametro("@Id", polizaVehiculoId)
                 });
             SellarFila(TablaVehiculos, polizaVehiculoId);
-        }
+        });
 
-        public void RestaurarVehiculo(int polizaVehiculoId)
+        public void RestaurarVehiculo(int polizaVehiculoId) => EscribirSellado(TablaVehiculos, () =>
         {
             Escribir(@"UPDATE PolizaVehiculo SET FechaBaja = NULL, MotivoBaja = NULL WHERE Id = @Id",
                 new[] { Parametro("@Id", polizaVehiculoId) });
             SellarFila(TablaVehiculos, polizaVehiculoId);
-        }
+        });
 
         // Re-alta de un vehiculo que ya estuvo en la flota: reactiva la fila historica
         // (en vez de insertar una nueva, que chocaria contra UQ_PolizaVehiculo) y le fija
         // la prima del nuevo endoso.
-        public void ReactivarVehiculo(int polizaVehiculoId, decimal primaVehiculo)
+        public void ReactivarVehiculo(int polizaVehiculoId, decimal primaVehiculo) => EscribirSellado(TablaVehiculos, () =>
         {
             Escribir(@"UPDATE PolizaVehiculo SET FechaBaja = NULL, MotivoBaja = NULL, PrimaVehiculo = @Prima WHERE Id = @Id",
                 new[]
@@ -188,7 +188,7 @@ namespace CotizadorSeguros.DAL
                     Parametro("@Id", polizaVehiculoId)
                 });
             SellarFila(TablaVehiculos, polizaVehiculoId);
-        }
+        });
 
         // Numero de una poliza con cobertura vigente (Vigente/Renovada), distinta de la excluida,
         // donde el vehiculo ya esta activo (sin baja). NULL si no esta asegurado en ninguna otra.

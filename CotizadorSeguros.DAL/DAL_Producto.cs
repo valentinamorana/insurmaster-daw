@@ -32,7 +32,7 @@ namespace CotizadorSeguros.DAL
             return tabla.Rows.Count == 0 ? null : Mapear(tabla.Rows[0]);
         }
 
-        public int Alta(Producto p)
+        public int Alta(Producto p) => EscribirSellado(Tabla, () =>
         {
             var sql = @"
                 INSERT INTO Producto
@@ -44,9 +44,9 @@ namespace CotizadorSeguros.DAL
             p.Id = id;
             SellarFila(Tabla, id);
             return id;
-        }
+        });
 
-        public void Modificar(Producto p)
+        public void Modificar(Producto p) => EscribirSellado(Tabla, () =>
         {
             var sql = @"
                 UPDATE Producto SET
@@ -56,9 +56,9 @@ namespace CotizadorSeguros.DAL
                 WHERE Id = @Id";
             Escribir(sql, ParametrosBase(p, true, false));
             SellarFila(Tabla, p.Id);
-        }
+        });
 
-        public void Baja(int id, int? usuario)
+        public void Baja(int id, int? usuario) => EscribirSellado(Tabla, () =>
         {
             Escribir("UPDATE Producto SET Activo = 0, FechaModificacion = @F, ModificadoPor = @U WHERE Id = @Id",
                 new[] {
@@ -67,7 +67,7 @@ namespace CotizadorSeguros.DAL
                     Parametro("@U", (object)usuario ?? DBNull.Value)
                 });
             SellarFila(Tabla, id);
-        }
+        });
 
         private static IEnumerable<SqlParameter> ParametrosBase(Producto p, bool incluirId, bool esAlta)
         {

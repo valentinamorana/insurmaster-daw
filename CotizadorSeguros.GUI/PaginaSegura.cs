@@ -10,6 +10,12 @@ namespace CotizadorSeguros.GUI
         // Patentes que habilitan esta pagina. Alcanza con tener una.
         protected abstract string[] PatentesRequeridas { get; }
 
+        // Filtros de los listados: el termino de busqueda tiene que aparecer en alguno
+        // de los campos (sin distinguir mayusculas). Termino vacio = sin filtro.
+        protected static bool Contiene(string termino, params string[] campos) =>
+            termino.Length == 0
+            || campos.Any(c => c != null && c.IndexOf(termino, StringComparison.OrdinalIgnoreCase) >= 0);
+
         protected override void VerificarAcceso()
         {
             if (!SesionSeguridad.HaySesion)

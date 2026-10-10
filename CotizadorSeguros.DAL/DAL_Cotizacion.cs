@@ -140,7 +140,7 @@ namespace CotizadorSeguros.DAL
             return lista;
         }
 
-        private void InsertarVehiculo(CotizacionVehiculo cv)
+        private void InsertarVehiculo(CotizacionVehiculo cv) => EscribirSellado("CotizacionVehiculo", () =>
         {
             var sql = @"
                 INSERT INTO CotizacionVehiculo
@@ -158,9 +158,9 @@ namespace CotizadorSeguros.DAL
                 Parametro("@TT", cv.FactorVehiculoTotal)
             });
             SellarFila("CotizacionVehiculo", cv.Id);
-        }
+        });
 
-        private void InsertarFactorCliente(FactorRiesgoCliente f)
+        private void InsertarFactorCliente(FactorRiesgoCliente f) => EscribirSellado("FactorRiesgoCliente", () =>
         {
             var sql = @"
                 INSERT INTO FactorRiesgoCliente (CotizacionId, FactorEdad, FactorAntecedentes, FactorHistorial, FactorTotal)
@@ -175,9 +175,9 @@ namespace CotizadorSeguros.DAL
                 Parametro("@T", f.FactorTotal)
             });
             SellarFila("FactorRiesgoCliente", f.Id);
-        }
+        });
 
-        private void InsertarDescuento(CotizacionDescuento cd)
+        private void InsertarDescuento(CotizacionDescuento cd) => EscribirSellado("CotizacionDescuento", () =>
         {
             var sql = @"
                 INSERT INTO CotizacionDescuento (CotizacionId, DescuentoId, MontoAplicado)
@@ -189,7 +189,7 @@ namespace CotizadorSeguros.DAL
                 Parametro("@M", cd.MontoAplicado)
             });
             SellarFila("CotizacionDescuento", cd.Id);
-        }
+        });
 
         private void CargarRelaciones(Cotizacion cot)
         {
