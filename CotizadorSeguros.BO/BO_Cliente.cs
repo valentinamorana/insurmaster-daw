@@ -29,7 +29,7 @@ namespace CotizadorSeguros.BO
             if (_dal.ObtenerPorDni(cliente.Dni) != null)
                 throw new ExcepcionNegocio("DNI ya registrado");
             Auditoria.AsignarCreacion(cliente);
-            var id = _dal.Alta(cliente);
+            var id = ControlarDniDuplicado(() => _dal.Alta(cliente));
             cliente.DVH = VerificadorIntegridad.CalcularDVH(cliente);
             _dal.ActualizarDVH(id, cliente.DVH);
             VerificadorIntegridad.RecalcularDVVCliente();
@@ -47,7 +47,7 @@ namespace CotizadorSeguros.BO
                 throw new ExcepcionNegocio("DNI ya registrado");
             Auditoria.AsignarModificacion(cliente);
             cliente.DVH = VerificadorIntegridad.CalcularDVH(cliente);
-            _dal.Modificar(cliente);
+            ControlarDniDuplicado(() => { _dal.Modificar(cliente); return 0; });
             VerificadorIntegridad.RecalcularDVVCliente();
             BO_Bitacora.LogModificacion("Cliente", $"Modificacion Cliente #{cliente.Id} {cliente.Dni}");
         }
@@ -61,6 +61,17 @@ namespace CotizadorSeguros.BO
             _dal.Baja(id, Auditoria.UsuarioActual(), c.DVH);
             VerificadorIntegridad.RecalcularDVVCliente();
             BO_Bitacora.LogBaja("Cliente", $"Baja Cliente #{id}");
+        }
+
+        // Si dos altas con el mismo DNI se cruzan, el control previo pasa en las dos y la
+        // segunda la rechaza el indice UNIQUE de DniHash: se informa como error de negocio.
+        private static T ControlarDniDuplicado<T>(Func<T> escritura)
+        {
+            try { return escritura(); }
+            catch (System.Data.SqlClient.SqlException ex) when (ex.Number == 2627 || ex.Number == 2601)
+            {
+                throw new ExcepcionNegocio("DNI ya registrado");
+            }
         }
 
         // ---------- Export / import XML ----------
@@ -140,7 +151,7 @@ namespace CotizadorSeguros.BO
                 foreach (var c in clientes)
                 {
                     Auditoria.AsignarCreacion(c);
-                    var id = _dal.Alta(c);
+                    var id = ControlarDniDuplicado(() => _dal.Alta(c));
                     c.DVH = VerificadorIntegridad.CalcularDVH(c);
                     _dal.ActualizarDVH(id, c.DVH);
                 }

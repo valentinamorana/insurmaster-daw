@@ -17,13 +17,12 @@ namespace CotizadorSeguros.GUI
 
             BtnRestablecer.OnClientClick = "return confirm('" + System.Web.HttpUtility.JavaScriptStringEncode(T("DASHBOARD_CONFIRMAR_ACEPTAR")) + "');";
 
-            // Cada vez que el admin carga el Dashboard recorremos las 5 tablas
-            // protegidas y refrescamos VerificadorIntegridad.UltimasDiferencias.
-            // Es barato (5 SELECTs + hashes en memoria) y elimina la necesidad
-            // de reiniciar la app para detectar tampering en vivo.
+            // Cuando el admin carga el Dashboard se refresca la verificacion de
+            // integridad (si la ultima tiene mas de VigenciaVerificacion): detecta
+            // tampering en vivo sin reiniciar la app.
             if (UsuarioTienePatente("VER_BITACORA") || UsuarioTienePatente("WEBMASTER"))
             {
-                VerificadorIntegridad.Verificar();
+                VerificadorIntegridad.VerificarSiVencida();
             }
         }
 

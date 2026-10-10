@@ -60,7 +60,7 @@ GO
 -- La app cifra con ENCRYPTBYKEY y descifra con DECRYPTBYKEYAUTOCERT; ninguna
 -- clave vive en el codigo. Como la DMK tambien queda protegida por la SMK, el
 -- motor la abre solo y los datos se pueden descifrar con una consulta SQL (ver
--- 007_consultas_descifrado.sql). El password de la DMK solo hace falta para
+-- VW_ClienteCompleto). El password de la DMK solo hace falta para
 -- restaurar la base en OTRA instancia (OPEN MASTER KEY ... + ADD ENCRYPTION BY
 -- SERVICE MASTER KEY).
 -- ============================================================================
@@ -68,6 +68,16 @@ CREATE MASTER KEY ENCRYPTION BY PASSWORD = 'Cambiar#DMK-Local1!';
 CREATE CERTIFICATE CertInsurMaster WITH SUBJECT = 'InsurMaster - cifrado de columnas';
 CREATE SYMMETRIC KEY ClaveInsurMaster WITH ALGORITHM = AES_256
     ENCRYPTION BY CERTIFICATE CertInsurMaster;
+GO
+
+-- Hash del DNI para buscar y garantizar unicidad sobre un dato cifrado (el cifrado no
+-- es determinista, no se puede indexar). Es SHA-256 de la FIRMA del DNI con la clave
+-- privada del certificado: determinista, pero sin la clave privada no se puede
+-- recalcular, asi que no permite averiguar un DNI probando los ~10^8 posibles.
+CREATE FUNCTION dbo.fn_HashDni (@Dni NVARCHAR(50)) RETURNS VARBINARY(32) AS
+BEGIN
+    RETURN HASHBYTES('SHA2_256', SIGNBYCERT(CERT_ID('CertInsurMaster'), @Dni));
+END
 GO
 
 -- =============================================================================
@@ -239,9 +249,10 @@ CREATE TABLE Descuento (
 CREATE TABLE Cliente (
     Id                          INT             IDENTITY(1,1) NOT NULL,
     -- Datos sensibles cifrados en el motor con ClaveInsurMaster (ENCRYPTBYKEY). El
-    -- cifrado no es determinista: la busqueda por DNI compara descifrando en el motor,
-    -- y la unicidad del DNI la controla BO_Cliente.
+    -- cifrado no es determinista: la busqueda y la unicidad del DNI van por DniHash
+    -- (dbo.fn_HashDni), con indice UNIQUE.
     Dni                         VARBINARY(MAX)  NOT NULL,  -- cifrado
+    DniHash                     VARBINARY(32)   NOT NULL,  -- dbo.fn_HashDni(Dni)
     Nombre                      VARBINARY(MAX)  NOT NULL,  -- cifrado
     Apellido                    VARBINARY(MAX)  NOT NULL,  -- cifrado
     FechaNacimiento             DATE            NOT NULL,
@@ -260,7 +271,8 @@ CREATE TABLE Cliente (
     Activo                      BIT             NOT NULL CONSTRAINT DF_Cliente_Activo DEFAULT 1,
     DVH                         NVARCHAR(64)    NULL,
     CONSTRAINT PK_Cliente PRIMARY KEY (Id),
-    CONSTRAINT FK_Cliente_CreadoPor     FOREIGN KEY (CreadoPor)     REFERENCES Usuario(Id),
+    CONSTRAINT UQ_Cliente_DniHash UNIQUE (DniHash),
+    CONSTRAINT FK_Cliente_CreadoPor    FOREIGN KEY (CreadoPor)     REFERENCES Usuario(Id),
     CONSTRAINT FK_Cliente_ModificadoPor FOREIGN KEY (ModificadoPor) REFERENCES Usuario(Id),
     CONSTRAINT CK_Cliente_Siniestros CHECK (CantidadSiniestros >= 0)
 );

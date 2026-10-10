@@ -15,6 +15,8 @@
        SQL Server no conoce. Las columnas viejas se renombran a *_Legado y la app,
        al arrancar, las re-cifra con la clave del motor y las borra
        (DAL_MigracionCifrado). Por eso: CORRER ESTE SCRIPT Y DESPUES LEVANTAR LA APP.
+       Tambien agrega Cliente.DniHash (dbo.fn_HashDni): la app lo completa y le pone
+       el indice UNIQUE, que reemplaza al viejo UQ_Cliente_Dni.
     4. Agrega la columna DVH a las 12 tablas que no la tenian y marca su DVV como
        'PENDIENTE': la app hace el baseline (calcula los DVH) en el primer arranque.
     5. Recrea la vista VW_ClienteCompleto para que descifre.
@@ -127,6 +129,20 @@ BEGIN
     ALTER TABLE Cliente ALTER COLUMN Nombre_Legado   NVARCHAR(512) NULL;
     ALTER TABLE Cliente ALTER COLUMN Apellido_Legado NVARCHAR(512) NULL;
 END
+GO
+
+-- Hash del DNI (busqueda + unicidad sobre el DNI cifrado). Ver el DDL consolidado.
+CREATE OR ALTER FUNCTION dbo.fn_HashDni (@Dni NVARCHAR(50)) RETURNS VARBINARY(32) AS
+BEGIN
+    RETURN HASHBYTES('SHA2_256', SIGNBYCERT(CERT_ID('CertInsurMaster'), @Dni));
+END
+GO
+
+-- NULL por ahora: la app lo calcula al migrar los clientes y despues lo pasa a
+-- NOT NULL con el indice UNIQUE (MigracionCifrado.CompletarDniHash).
+IF NOT EXISTS (SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS
+               WHERE TABLE_NAME = 'Cliente' AND COLUMN_NAME = 'DniHash')
+    ALTER TABLE Cliente ADD DniHash VARBINARY(32) NULL;
 GO
 
 -- ---------------------------------------------------------------------------

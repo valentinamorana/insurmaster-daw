@@ -41,8 +41,10 @@ namespace CotizadorSeguros.DAL
         {
             // ENCRYPTBYKEY usa un vector aleatorio por valor: el mismo DNI cifrado dos
             // veces da distinto, asi que no se puede comparar cifrado contra cifrado.
-            // Se compara descifrando en el motor (para el volumen de la cartera alcanza).
-            var sql = "SELECT " + ColumnasSelect + " FROM Cliente WHERE " + Descifrar("Dni") + " = @Dni";
+            // Se busca por DniHash (determinista, con indice UNIQUE). El hash se calcula
+            // una vez en una variable para que el motor haga un seek por el indice.
+            var sql = "DECLARE @Hash VARBINARY(32) = dbo.fn_HashDni(@Dni); "
+                    + "SELECT " + ColumnasSelect + " FROM Cliente WHERE DniHash = @Hash";
             var tabla = Leer(sql, new[] { Parametro("@Dni", dni) });
             return tabla.Rows.Count == 0 ? null : Mapear(tabla.Rows[0]);
         }
@@ -51,11 +53,11 @@ namespace CotizadorSeguros.DAL
         {
             var sql = @"
                 INSERT INTO Cliente
-                    (Dni, Nombre, Apellido, FechaNacimiento, Email, Telefono, Direccion, CodigoPostal,
+                    (Dni, DniHash, Nombre, Apellido, FechaNacimiento, Email, Telefono, Direccion, CodigoPostal,
                      AntecedentesNegativos, CantidadSiniestros, Validado, RequiereAprobacionEspecial,
                      FechaCreacion, CreadoPor, Activo, DVH)
                 OUTPUT INSERTED.Id
-                VALUES (" + Cifrar("@Dni") + ", " + Cifrar("@Nombre") + ", " + Cifrar("@Apellido") + @", @FechaNacimiento,
+                VALUES (" + Cifrar("@Dni") + ", dbo.fn_HashDni(@Dni), " + Cifrar("@Nombre") + ", " + Cifrar("@Apellido") + @", @FechaNacimiento,
                         " + Cifrar("@Email") + ", " + Cifrar("@Telefono") + ", " + Cifrar("@Direccion") + ", " + Cifrar("@CodigoPostal") + @",
                         @Antecedentes, @Siniestros, @Validado, @AprobEspecial,
                         @FechaCreacion, @CreadoPor, 1, @DVH)";
@@ -68,7 +70,7 @@ namespace CotizadorSeguros.DAL
         {
             var sql = @"
                 UPDATE Cliente SET
-                    Dni = " + Cifrar("@Dni") + ", Nombre = " + Cifrar("@Nombre") + ", Apellido = " + Cifrar("@Apellido") + @",
+                    Dni = " + Cifrar("@Dni") + ", DniHash = dbo.fn_HashDni(@Dni), Nombre = " + Cifrar("@Nombre") + ", Apellido = " + Cifrar("@Apellido") + @",
                     FechaNacimiento = @FechaNacimiento,
                     Email = " + Cifrar("@Email") + ", Telefono = " + Cifrar("@Telefono") + @",
                     Direccion = " + Cifrar("@Direccion") + ", CodigoPostal = " + Cifrar("@CodigoPostal") + @",
@@ -99,6 +101,17 @@ namespace CotizadorSeguros.DAL
         {
             Escribir("UPDATE Cliente SET DVH = @DVH WHERE Id = @Id",
                 new[] { Parametro("@DVH", (object)dvh ?? DBNull.Value), Parametro("@Id", id) });
+        }
+
+        // Clientes cuyo DniHash no corresponde a su DNI (o falta): lo usa la verificacion
+        // de integridad, porque DniHash no forma parte del DVH.
+        public List<int> ListarIdsConDniHashInvalido()
+        {
+            var tabla = Leer("SELECT Id FROM Cliente WHERE DniHash IS NULL OR DniHash <> ISNULL(dbo.fn_HashDni("
+                             + Descifrar("Dni") + "), 0x) ORDER BY Id");
+            var ids = new List<int>();
+            foreach (DataRow r in tabla.Rows) ids.Add(Convert.ToInt32(r["Id"]));
+            return ids;
         }
 
         public List<string> ListarDVH(bool incluirInactivos = true)

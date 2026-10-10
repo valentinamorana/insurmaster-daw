@@ -24,6 +24,50 @@ namespace CotizadorSeguros.DAL
             return r != null && r != DBNull.Value;
         }
 
+        // Paso final de la migracion del DNI: calcula DniHash donde falte, lo pasa a
+        // NOT NULL y crea el indice UNIQUE (reemplaza al UQ_Cliente_Dni que el 006 tuvo
+        // que borrar). En una base nueva el DDL ya lo trae y no hace nada.
+        // Devuelve true si aplico el cambio.
+        public bool CompletarDniHash()
+        {
+            if (EscribirEscalar("SELECT OBJECT_ID('UQ_Cliente_DniHash', 'UQ')") is int) return false;
+            if (HayClientesLegados()) return false;   // primero hay que migrar los datos
+
+            IniciarTransaccion();
+            try
+            {
+                Escribir("UPDATE Cliente SET DniHash = dbo.fn_HashDni(" + Descifrar("Dni") + ") WHERE DniHash IS NULL");
+
+                // Hash NULL = el motor no pudo descifrar el DNI o firmar (tipicamente, base
+                // restaurada en otra instancia sin re-proteger la Database Master Key).
+                if (EscribirEscalar("SELECT COUNT(*) FROM Cliente WHERE DniHash IS NULL") is int sinHash && sinHash > 0)
+                    throw new InvalidOperationException(
+                        "Migracion del DNI: no se pudo calcular DniHash de " + sinHash + " clientes. "
+                        + "Si la base se restauro en otra instancia, abrir la master key y protegerla con la "
+                        + "service master key (ver el encabezado de claves en database/CotizadorSeguros_DDL.sql).");
+
+                var repetidos = Leer(@"
+                    SELECT STRING_AGG(CAST(Id AS VARCHAR(10)), ',') AS Ids FROM Cliente
+                    WHERE DniHash IN (SELECT DniHash FROM Cliente GROUP BY DniHash HAVING COUNT(*) > 1)");
+                var ids = repetidos.Rows[0]["Ids"];
+                if (ids != DBNull.Value)
+                    throw new InvalidOperationException(
+                        "Migracion del DNI: hay clientes con el mismo DNI (Id " + ids + "). "
+                        + "Corregirlos y reiniciar la app para crear el indice UNIQUE.");
+
+                Escribir(@"
+                    ALTER TABLE Cliente ALTER COLUMN DniHash VARBINARY(32) NOT NULL;
+                    ALTER TABLE Cliente ADD CONSTRAINT UQ_Cliente_DniHash UNIQUE (DniHash);");
+                Confirmar();
+                return true;
+            }
+            catch
+            {
+                Deshacer();
+                throw;
+            }
+        }
+
         // Devuelve la cantidad de clientes migrados (0 si no habia nada que migrar).
         public int MigrarClientesLegados()
         {
@@ -38,7 +82,7 @@ namespace CotizadorSeguros.DAL
                 {
                     Escribir(@"
                         UPDATE Cliente SET
-                            Dni = " + Cifrar("@Dni") + ", Nombre = " + Cifrar("@Nombre") + ", Apellido = " + Cifrar("@Apellido") + @",
+                            Dni = " + Cifrar("@Dni") + ", DniHash = dbo.fn_HashDni(@Dni), Nombre = " + Cifrar("@Nombre") + ", Apellido = " + Cifrar("@Apellido") + @",
                             Email = " + Cifrar("@Email") + ", Telefono = " + Cifrar("@Telefono") + @",
                             Direccion = " + Cifrar("@Direccion") + ", CodigoPostal = " + Cifrar("@CodigoPostal") + @"
                         WHERE Id = @Id", new[]
