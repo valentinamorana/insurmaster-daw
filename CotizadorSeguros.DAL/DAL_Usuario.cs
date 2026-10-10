@@ -8,8 +8,8 @@ namespace CotizadorSeguros.DAL
 {
     public class DAL_Usuario : BaseDAL
     {
-        private const string Columnas = @"
-            Id, NombreUsuario, Email, PasswordHash, Bloqueado, IntentosFallidos, UltimoAcceso,
+        private static readonly string Columnas = @"
+            Id, NombreUsuario, " + ColumnaDescifrada("Email") + @", PasswordHash, Bloqueado, IntentosFallidos, UltimoAcceso,
             FechaCreacion, FechaModificacion, CreadoPor, ModificadoPor, Activo, DVH";
 
         private readonly DAL_Patente _patenteDal = new DAL_Patente();
@@ -55,7 +55,7 @@ namespace CotizadorSeguros.DAL
                     (NombreUsuario, Email, PasswordHash, Bloqueado, IntentosFallidos, UltimoAcceso,
                      FechaCreacion, CreadoPor, Activo, DVH)
                 OUTPUT INSERTED.Id
-                VALUES (@N, @E, @P, @B, @IF, @UA, @FC, @CP, 1, @DVH)";
+                VALUES (@N, " + Cifrar("@E") + @", @P, @B, @IF, @UA, @FC, @CP, 1, @DVH)";
             var id = (int)EscribirEscalar(sql, new[]
             {
                 Parametro("@N", u.NombreUsuario),
@@ -77,7 +77,7 @@ namespace CotizadorSeguros.DAL
             var actualizaPwd = !string.IsNullOrEmpty(u.PasswordHash);
             var sql = @"
                 UPDATE Usuario SET
-                    Email = @E, Bloqueado = @B, IntentosFallidos = @IF, UltimoAcceso = @UA,
+                    Email = " + Cifrar("@E") + @", Bloqueado = @B, IntentosFallidos = @IF, UltimoAcceso = @UA,
                     " + (actualizaPwd ? "PasswordHash = @P," : "") + @"
                     DVH = @DVH,
                     FechaModificacion = @FM, ModificadoPor = @MP

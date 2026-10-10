@@ -5,22 +5,15 @@ using System.Text;
 
 namespace CotizadorSeguros.DAL
 {
-    // Cifrado REVERSIBLE (AES-256) para datos sensibles at-rest (tabla Cliente).
-    // A diferencia del hashing (irreversible, una via), aca el dato se recupera con la
-    // clave. Vive en la capa DAL porque el cifrado de columnas es una preocupacion de
-    // persistencia (el DAL no puede depender del BO).
+    // LEGADO. Hasta la version anterior los datos de Cliente se cifraban en C# con
+    // AES-256 y la clave embebida aca. Ahora el cifrado lo hace SQL Server (ver
+    // BaseDAL.Cifrar/Descifrar) y esta clase solo sirve para LEER esos valores viejos
+    // una unica vez, en DAL_MigracionCifrado. Cuando todas las bases esten migradas
+    // se puede borrar el archivo (y con el, la clave).
     //
-    // Dos modos:
-    //  - Cifrar/Descifrar: IV aleatorio por valor (no determinista). Mas seguro; para
-    //    campos de texto libre que no se buscan ni agrupan (Nombre, Apellido, etc.).
-    //  - CifrarDeterminista: IV fijo. El mismo texto siempre da el mismo cifrado, asi se
-    //    preservan '=' y GROUP BY en BD (Dni, CodigoPostal). Filtra igualdad entre
-    //    valores, por eso solo se usa donde hace falta.
-    //
-    // Cada salida lleva prefijo ("enc:" / "encd:") para que Descifrar sepa el modo y
-    // deje pasar tal cual los valores sin prefijo (registros legados en texto plano).
-    // La clave va embebida como constante, misma decision que la connection string.
-    public static class CifradoAes
+    // Formatos que entiende: "enc:" + base64(IV aleatorio + cifrado) y
+    // "encd:" + base64(cifrado con IV fijo). Sin prefijo = texto plano.
+    internal static class CifradoAes
     {
         private const string PrefijoAleatorio    = "enc:";
         private const string PrefijoDeterminista = "encd:";
@@ -32,33 +25,6 @@ namespace CotizadorSeguros.DAL
         private static readonly byte[] Clave = Convert.FromBase64String(ClaveBase64);
         private static readonly byte[] IvDeterminista = Convert.FromBase64String(IvDeterministaBase64);
 
-        public static string Cifrar(string texto)
-        {
-            if (texto == null) return null;
-            using (var aes = CrearAes())
-            {
-                aes.GenerateIV();
-                var cifrado = Transformar(aes.CreateEncryptor(), Encoding.UTF8.GetBytes(texto));
-                // [IV (16 bytes)][cifrado] -> base64
-                var salida = new byte[aes.IV.Length + cifrado.Length];
-                Buffer.BlockCopy(aes.IV, 0, salida, 0, aes.IV.Length);
-                Buffer.BlockCopy(cifrado, 0, salida, aes.IV.Length, cifrado.Length);
-                return PrefijoAleatorio + Convert.ToBase64String(salida);
-            }
-        }
-
-        public static string CifrarDeterminista(string texto)
-        {
-            if (texto == null) return null;
-            using (var aes = CrearAes())
-            {
-                aes.IV = IvDeterminista;
-                var cifrado = Transformar(aes.CreateEncryptor(), Encoding.UTF8.GetBytes(texto));
-                return PrefijoDeterminista + Convert.ToBase64String(cifrado);
-            }
-        }
-
-        // Reversa ambos modos. Si no tiene prefijo conocido, asume texto plano legado.
         public static string Descifrar(string valor)
         {
             if (string.IsNullOrEmpty(valor)) return valor;
@@ -87,7 +53,7 @@ namespace CotizadorSeguros.DAL
                 }
             }
 
-            // Sin prefijo: registro viejo en texto plano. Se cifra al re-guardarse.
+            // Sin prefijo: registro viejo en texto plano.
             return valor;
         }
 

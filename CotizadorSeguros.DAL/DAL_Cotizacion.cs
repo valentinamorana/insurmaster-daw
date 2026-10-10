@@ -157,6 +157,7 @@ namespace CotizadorSeguros.DAL
                 Parametro("@Z", cv.FactorZona),
                 Parametro("@TT", cv.FactorVehiculoTotal)
             });
+            SellarFila("CotizacionVehiculo", cv.Id);
         }
 
         private void InsertarFactorCliente(FactorRiesgoCliente f)
@@ -173,6 +174,7 @@ namespace CotizadorSeguros.DAL
                 Parametro("@H", f.FactorHistorial),
                 Parametro("@T", f.FactorTotal)
             });
+            SellarFila("FactorRiesgoCliente", f.Id);
         }
 
         private void InsertarDescuento(CotizacionDescuento cd)
@@ -186,6 +188,7 @@ namespace CotizadorSeguros.DAL
                 Parametro("@D", cd.DescuentoId),
                 Parametro("@M", cd.MontoAplicado)
             });
+            SellarFila("CotizacionDescuento", cd.Id);
         }
 
         private void CargarRelaciones(Cotizacion cot)
@@ -211,7 +214,8 @@ namespace CotizadorSeguros.DAL
                 SELECT cv.Id, cv.CotizacionId, cv.VehiculoId, cv.PrimaVehiculo,
                        cv.FactorAntiguedad, cv.FactorTipoVehiculo, cv.FactorZona, cv.FactorVehiculoTotal,
                        v.Id AS V_Id, v.ClienteId, v.Patente, v.Marca, v.Modelo, v.AnioFabricacion,
-                       v.NumeroMotor, v.NumeroChasis, v.TipoVehiculo, v.ValorMercado, v.ValorAsegurado,
+                       " + ColumnaDescifrada("v.NumeroMotor") + ", " + ColumnaDescifrada("v.NumeroChasis") + @",
+                       v.TipoVehiculo, v.ValorMercado, v.ValorAsegurado,
                        v.Validado, v.FechaCreacion, v.FechaModificacion, v.CreadoPor, v.ModificadoPor, v.Activo
                 FROM CotizacionVehiculo cv
                 INNER JOIN Vehiculo v ON v.Id = cv.VehiculoId
@@ -244,7 +248,7 @@ namespace CotizadorSeguros.DAL
             var sql = @"
                 SELECT cd.Id, cd.CotizacionId, cd.DescuentoId, cd.MontoAplicado,
                        d.Id AS D_Id, d.Codigo, d.Nombre, d.Tipo, d.Valor, d.ValorExtra, d.MontoMinimo,
-                       d.FechaInicioVigencia, d.FechaFinVigencia, d.RequiereAprobacion, d.Descripcion,
+                       d.FechaInicioVigencia, d.FechaFinVigencia, d.RequiereAprobacion, " + ColumnaDescifrada("d.Descripcion") + @",
                        d.FechaCreacion, d.FechaModificacion, d.CreadoPor, d.ModificadoPor, d.Activo
                 FROM CotizacionDescuento cd
                 INNER JOIN Descuento d ON d.Id = cd.DescuentoId

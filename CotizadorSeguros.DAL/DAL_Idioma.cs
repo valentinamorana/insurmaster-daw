@@ -7,6 +7,8 @@ namespace CotizadorSeguros.DAL
 {
     public class DAL_Idioma : BaseDAL
     {
+        private const string Tabla = "Idioma";
+
         private const string Cols = @"
             Id, Codigo, Nombre, EsDefecto,
             FechaCreacion, FechaModificacion, CreadoPor, ModificadoPor, Activo";
@@ -56,6 +58,7 @@ namespace CotizadorSeguros.DAL
                 Parametro("@Activo", i.Activo)
             });
             i.Id = id;
+            SellarFila(Tabla, id);
             return id;
         }
 
@@ -75,6 +78,7 @@ namespace CotizadorSeguros.DAL
                 Parametro("@MP", (object)i.ModificadoPor ?? DBNull.Value),
                 Parametro("@Id", i.Id)
             });
+            SellarFila(Tabla, i.Id);
         }
 
         public void Baja(int id, int? usuario)
@@ -85,6 +89,7 @@ namespace CotizadorSeguros.DAL
                     Parametro("@F", DateTime.Now),
                     Parametro("@U", (object)usuario ?? DBNull.Value)
                 });
+            SellarFila(Tabla, id);
         }
 
         // Un solo idioma puede ser el defecto: se apagan todos y se prende el
@@ -101,6 +106,8 @@ namespace CotizadorSeguros.DAL
                         Parametro("@F", DateTime.Now),
                         Parametro("@U", (object)usuario ?? DBNull.Value)
                     });
+                // Cambiaron dos filas como minimo (el defecto viejo y el nuevo).
+                Sellar(Tabla, "1 = 1");
                 Confirmar();
             }
             catch

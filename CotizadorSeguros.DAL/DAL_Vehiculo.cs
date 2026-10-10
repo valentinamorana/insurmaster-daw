@@ -8,8 +8,9 @@ namespace CotizadorSeguros.DAL
 {
     public class DAL_Vehiculo : BaseDAL
     {
-        private const string ColumnasSelect = @"
-            Id, ClienteId, Patente, Marca, Modelo, AnioFabricacion, NumeroMotor, NumeroChasis,
+        private static readonly string ColumnasSelect = @"
+            Id, ClienteId, Patente, Marca, Modelo, AnioFabricacion, "
+            + ColumnaDescifrada("NumeroMotor") + ", " + ColumnaDescifrada("NumeroChasis") + @",
             TipoVehiculo, ValorMercado, ValorAsegurado, Validado,
             FechaCreacion, FechaModificacion, CreadoPor, ModificadoPor, Activo, DVH";
 
@@ -54,7 +55,7 @@ namespace CotizadorSeguros.DAL
                      TipoVehiculo, ValorMercado, ValorAsegurado, Validado,
                      FechaCreacion, CreadoPor, Activo, DVH)
                 OUTPUT INSERTED.Id
-                VALUES (@ClienteId, @Patente, @Marca, @Modelo, @Anio, @NMotor, @NChasis,
+                VALUES (@ClienteId, @Patente, @Marca, @Modelo, @Anio, " + Cifrar("@NMotor") + ", " + Cifrar("@NChasis") + @",
                         @TipoVehiculo, @ValorMercado, @ValorAsegurado, @Validado,
                         @FechaCreacion, @CreadoPor, 1, @DVH)";
             var id = (int)EscribirEscalar(sql, Parametros(v, false, true));
@@ -67,7 +68,7 @@ namespace CotizadorSeguros.DAL
             var sql = @"
                 UPDATE Vehiculo SET
                     ClienteId = @ClienteId, Patente = @Patente, Marca = @Marca, Modelo = @Modelo,
-                    AnioFabricacion = @Anio, NumeroMotor = @NMotor, NumeroChasis = @NChasis,
+                    AnioFabricacion = @Anio, NumeroMotor = " + Cifrar("@NMotor") + ", NumeroChasis = " + Cifrar("@NChasis") + @",
                     TipoVehiculo = @TipoVehiculo, ValorMercado = @ValorMercado, ValorAsegurado = @ValorAsegurado,
                     Validado = @Validado, DVH = @DVH,
                     FechaModificacion = @FechaModificacion, ModificadoPor = @ModificadoPor

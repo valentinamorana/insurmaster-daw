@@ -12,7 +12,7 @@
       Catalogos (productos, coberturas, factores, descuentos), usuarios
       iniciales y datos transaccionales de ejemplo los crea
       DatosSemilla.Inicializar() desde la app al arrancar (hashea passwords con
-      PBKDF2 y cifra los datos de Cliente con AES, por eso es codigo y no SQL).
+      PBKDF2 y calcula los digitos verificadores, por eso es codigo y no SQL).
 
   Incluye:
       - Tablas operativas: Usuario, Componente, FamiliaHijo, UsuarioComponente,
@@ -21,11 +21,13 @@
         Poliza, PolizaVehiculo, EndosoPoliza, PolizaVersion.
       - Tabla EventoBitacora (auditoria de eventos del sistema).
       - Tabla DigitoVerificador (DVV agregado por tabla protegida).
-      - Columna DVH en Usuario, Cliente, Vehiculo, Cotizacion, Poliza,
-        PolizaVersion y en el arbol de seguridad (Componente, FamiliaHijo,
-        UsuarioComponente) (Digito Verificador Horizontal SHA-256 por fila).
-      - Datos sensibles de Cliente cifrados con AES (columnas anchas para el
-        texto cifrado en base64).
+      - Columna DVH (Digito Verificador Horizontal SHA-256 por fila) en TODAS las
+        tablas con datos: las de negocio y seguridad con DVH propio del BO, y
+        catalogos, detalle, bitacora e idiomas con DVH generico (DAL).
+      - Cifrado de columnas con claves de SQL Server (master key + certificado +
+        clave simetrica AES-256): datos personales del cliente, email de usuario,
+        motor/chasis, descripciones, motivos y el detalle de la bitacora. Las
+        columnas cifradas son VARBINARY(MAX).
       - Indices, vistas y CHECK constraints.
 ================================================================================
 */
@@ -49,6 +51,25 @@ GO
 USE CotizadorSeguros;
 GO
 
+-- ============================================================================
+-- Cifrado de columnas: jerarquia de claves de SQL Server
+--   Service Master Key (instancia)
+--     -> Database Master Key   (protegida por password y por la SMK)
+--       -> Certificado CertInsurMaster
+--         -> Clave simetrica ClaveInsurMaster (AES-256)
+-- La app cifra con ENCRYPTBYKEY y descifra con DECRYPTBYKEYAUTOCERT; ninguna
+-- clave vive en el codigo. Como la DMK tambien queda protegida por la SMK, el
+-- motor la abre solo y los datos se pueden descifrar con una consulta SQL (ver
+-- 007_consultas_descifrado.sql). El password de la DMK solo hace falta para
+-- restaurar la base en OTRA instancia (OPEN MASTER KEY ... + ADD ENCRYPTION BY
+-- SERVICE MASTER KEY).
+-- ============================================================================
+CREATE MASTER KEY ENCRYPTION BY PASSWORD = 'Cambiar#DMK-Local1!';
+CREATE CERTIFICATE CertInsurMaster WITH SUBJECT = 'InsurMaster - cifrado de columnas';
+CREATE SYMMETRIC KEY ClaveInsurMaster WITH ALGORITHM = AES_256
+    ENCRYPTION BY CERTIFICATE CertInsurMaster;
+GO
+
 -- =============================================================================
 -- 1. SEGURIDAD - Usuario y Composite (Patente/Familia)
 -- =============================================================================
@@ -56,7 +77,7 @@ GO
 CREATE TABLE Usuario (
     Id                 INT             IDENTITY(1,1) NOT NULL,
     NombreUsuario      NVARCHAR(50)    NOT NULL,
-    Email              NVARCHAR(150)   NULL,
+    Email              VARBINARY(MAX)  NULL,      -- cifrado (ENCRYPTBYKEY)
     PasswordHash       NVARCHAR(200)   NOT NULL,
     Bloqueado          BIT             NOT NULL CONSTRAINT DF_Usuario_Bloqueado DEFAULT 0,
     IntentosFallidos   INT             NOT NULL CONSTRAINT DF_Usuario_IntentosFallidos DEFAULT 0,
@@ -129,12 +150,13 @@ CREATE TABLE Producto (
     EdadMinima          INT             NOT NULL CONSTRAINT DF_Producto_EdadMinima       DEFAULT 18,
     EdadMaxima          INT             NOT NULL CONSTRAINT DF_Producto_EdadMaxima       DEFAULT 75,
     AnioMinimoVehiculo  INT             NOT NULL CONSTRAINT DF_Producto_AnioMinVehiculo DEFAULT 1990,
-    Descripcion         NVARCHAR(500)   NULL,
+    Descripcion         VARBINARY(MAX)  NULL,      -- cifrado
     FechaCreacion       DATETIME        NOT NULL CONSTRAINT DF_Producto_FechaCreacion DEFAULT GETDATE(),
     FechaModificacion   DATETIME        NULL,
     CreadoPor           INT             NULL,
     ModificadoPor       INT             NULL,
     Activo              BIT             NOT NULL CONSTRAINT DF_Producto_Activo DEFAULT 1,
+    DVH                 NVARCHAR(64)    NULL,
     CONSTRAINT PK_Producto PRIMARY KEY (Id),
     CONSTRAINT UQ_Producto_Nombre UNIQUE (Nombre),
     CONSTRAINT FK_Producto_CreadoPor     FOREIGN KEY (CreadoPor)     REFERENCES Usuario(Id),
@@ -153,12 +175,13 @@ CREATE TABLE TipoCobertura (
     LimiteCobertura     DECIMAL(18,2)   NULL,
     SumaAsegurada       DECIMAL(18,2)   NOT NULL CONSTRAINT DF_TipoCob_SumaAseg DEFAULT 0,
     PrimaBase           DECIMAL(18,2)   NOT NULL CONSTRAINT DF_TipoCob_PrimaBase DEFAULT 0,
-    Descripcion         NVARCHAR(500)   NULL,
+    Descripcion         VARBINARY(MAX)  NULL,      -- cifrado
     FechaCreacion       DATETIME        NOT NULL CONSTRAINT DF_TipoCob_FechaCreacion DEFAULT GETDATE(),
     FechaModificacion   DATETIME        NULL,
     CreadoPor           INT             NULL,
     ModificadoPor       INT             NULL,
     Activo              BIT             NOT NULL CONSTRAINT DF_TipoCob_Activo DEFAULT 1,
+    DVH                 NVARCHAR(64)    NULL,
     CONSTRAINT PK_TipoCobertura PRIMARY KEY (Id),
     CONSTRAINT UQ_TipoCobertura_Nombre UNIQUE (Nombre),
     CONSTRAINT FK_TipoCobertura_CreadoPor     FOREIGN KEY (CreadoPor)     REFERENCES Usuario(Id),
@@ -170,12 +193,13 @@ CREATE TABLE FactorRiesgo (
     Tipo                INT             NOT NULL,
     Clave               NVARCHAR(50)    NOT NULL,
     Multiplicador       DECIMAL(10,4)   NOT NULL,
-    Descripcion         NVARCHAR(200)   NULL,
+    Descripcion         VARBINARY(MAX)  NULL,      -- cifrado
     FechaCreacion       DATETIME        NOT NULL CONSTRAINT DF_FactorRiesgo_FechaCreacion DEFAULT GETDATE(),
     FechaModificacion   DATETIME        NULL,
     CreadoPor           INT             NULL,
     ModificadoPor       INT             NULL,
     Activo              BIT             NOT NULL CONSTRAINT DF_FactorRiesgo_Activo DEFAULT 1,
+    DVH                 NVARCHAR(64)    NULL,
     CONSTRAINT PK_FactorRiesgo PRIMARY KEY (Id),
     CONSTRAINT UQ_FactorRiesgo_TipoClave UNIQUE (Tipo, Clave),
     CONSTRAINT FK_FactorRiesgo_CreadoPor     FOREIGN KEY (CreadoPor)     REFERENCES Usuario(Id),
@@ -194,12 +218,13 @@ CREATE TABLE Descuento (
     FechaInicioVigencia   DATE            NULL,
     FechaFinVigencia      DATE            NULL,
     RequiereAprobacion    BIT             NOT NULL CONSTRAINT DF_Descuento_RequiereAprobacion DEFAULT 0,
-    Descripcion           NVARCHAR(500)   NULL,
+    Descripcion           VARBINARY(MAX)  NULL,    -- cifrado
     FechaCreacion         DATETIME        NOT NULL CONSTRAINT DF_Descuento_FechaCreacion DEFAULT GETDATE(),
     FechaModificacion     DATETIME        NULL,
     CreadoPor             INT             NULL,
     ModificadoPor         INT             NULL,
     Activo                BIT             NOT NULL CONSTRAINT DF_Descuento_Activo DEFAULT 1,
+    DVH                   NVARCHAR(64)    NULL,
     CONSTRAINT PK_Descuento PRIMARY KEY (Id),
     CONSTRAINT UQ_Descuento_Codigo UNIQUE (Codigo),
     CONSTRAINT FK_Descuento_CreadoPor     FOREIGN KEY (CreadoPor)     REFERENCES Usuario(Id),
@@ -213,16 +238,17 @@ CREATE TABLE Descuento (
 
 CREATE TABLE Cliente (
     Id                          INT             IDENTITY(1,1) NOT NULL,
-    -- Datos sensibles cifrados con AES (CifradoAes en DAL). Los anchos contemplan el
-    -- texto cifrado en base64, mas largo que el plano. Dni/CodigoPostal: determinista.
-    Dni                         NVARCHAR(200)   NOT NULL,
-    Nombre                      NVARCHAR(512)   NOT NULL,
-    Apellido                    NVARCHAR(512)   NOT NULL,
+    -- Datos sensibles cifrados en el motor con ClaveInsurMaster (ENCRYPTBYKEY). El
+    -- cifrado no es determinista: la busqueda por DNI compara descifrando en el motor,
+    -- y la unicidad del DNI la controla BO_Cliente.
+    Dni                         VARBINARY(MAX)  NOT NULL,  -- cifrado
+    Nombre                      VARBINARY(MAX)  NOT NULL,  -- cifrado
+    Apellido                    VARBINARY(MAX)  NOT NULL,  -- cifrado
     FechaNacimiento             DATE            NOT NULL,
-    Email                       NVARCHAR(512)   NULL,
-    Telefono                    NVARCHAR(256)   NULL,
-    Direccion                   NVARCHAR(MAX)   NULL,
-    CodigoPostal                NVARCHAR(200)   NULL,
+    Email                       VARBINARY(MAX)  NULL,      -- cifrado
+    Telefono                    VARBINARY(MAX)  NULL,      -- cifrado
+    Direccion                   VARBINARY(MAX)  NULL,      -- cifrado
+    CodigoPostal                VARBINARY(MAX)  NULL,      -- cifrado
     AntecedentesNegativos       BIT             NOT NULL CONSTRAINT DF_Cliente_Antecedentes DEFAULT 0,
     CantidadSiniestros          INT             NOT NULL CONSTRAINT DF_Cliente_Siniestros DEFAULT 0,
     Validado                    BIT             NOT NULL CONSTRAINT DF_Cliente_Validado DEFAULT 1,
@@ -234,7 +260,6 @@ CREATE TABLE Cliente (
     Activo                      BIT             NOT NULL CONSTRAINT DF_Cliente_Activo DEFAULT 1,
     DVH                         NVARCHAR(64)    NULL,
     CONSTRAINT PK_Cliente PRIMARY KEY (Id),
-    CONSTRAINT UQ_Cliente_Dni UNIQUE (Dni),
     CONSTRAINT FK_Cliente_CreadoPor     FOREIGN KEY (CreadoPor)     REFERENCES Usuario(Id),
     CONSTRAINT FK_Cliente_ModificadoPor FOREIGN KEY (ModificadoPor) REFERENCES Usuario(Id),
     CONSTRAINT CK_Cliente_Siniestros CHECK (CantidadSiniestros >= 0)
@@ -250,8 +275,8 @@ CREATE TABLE Vehiculo (
     Marca               NVARCHAR(50)    NOT NULL,
     Modelo              NVARCHAR(50)    NOT NULL,
     AnioFabricacion     INT             NOT NULL,
-    NumeroMotor         NVARCHAR(50)    NULL,
-    NumeroChasis        NVARCHAR(50)    NULL,
+    NumeroMotor         VARBINARY(MAX)  NULL,      -- cifrado
+    NumeroChasis        VARBINARY(MAX)  NULL,      -- cifrado
     TipoVehiculo        NVARCHAR(30)    NOT NULL CONSTRAINT DF_Vehiculo_Tipo DEFAULT 'SEDAN',
     ValorMercado        DECIMAL(18,2)   NULL,
     ValorAsegurado      DECIMAL(18,2)   NULL,
@@ -317,6 +342,7 @@ CREATE TABLE CotizacionVehiculo (
     FactorTipoVehiculo      DECIMAL(10,4)   NOT NULL CONSTRAINT DF_CotVeh_FactorTipo  DEFAULT 1,
     FactorZona              DECIMAL(10,4)   NOT NULL CONSTRAINT DF_CotVeh_FactorZona  DEFAULT 1,
     FactorVehiculoTotal     DECIMAL(10,4)   NOT NULL CONSTRAINT DF_CotVeh_FactorTotal DEFAULT 1,
+    DVH                     NVARCHAR(64)    NULL,
     CONSTRAINT PK_CotizacionVehiculo PRIMARY KEY (Id),
     CONSTRAINT UQ_CotizacionVehiculo UNIQUE (CotizacionId, VehiculoId),
     CONSTRAINT FK_CotizacionVehiculo_Cotizacion FOREIGN KEY (CotizacionId) REFERENCES Cotizacion(Id) ON DELETE CASCADE,
@@ -328,6 +354,7 @@ CREATE TABLE CotizacionDescuento (
     CotizacionId    INT             NOT NULL,
     DescuentoId     INT             NOT NULL,
     MontoAplicado   DECIMAL(18,2)   NOT NULL,
+    DVH             NVARCHAR(64)    NULL,
     CONSTRAINT PK_CotizacionDescuento PRIMARY KEY (Id),
     CONSTRAINT UQ_CotizacionDescuento UNIQUE (CotizacionId, DescuentoId),
     CONSTRAINT FK_CotizacionDescuento_Cotizacion FOREIGN KEY (CotizacionId) REFERENCES Cotizacion(Id) ON DELETE CASCADE,
@@ -341,6 +368,7 @@ CREATE TABLE FactorRiesgoCliente (
     FactorAntecedentes  DECIMAL(10,4)   NOT NULL CONSTRAINT DF_FRC_Antecedentes DEFAULT 1,
     FactorHistorial     DECIMAL(10,4)   NOT NULL CONSTRAINT DF_FRC_Historial DEFAULT 1,
     FactorTotal         DECIMAL(10,4)   NOT NULL CONSTRAINT DF_FRC_Total DEFAULT 1,
+    DVH                 NVARCHAR(64)    NULL,
     CONSTRAINT PK_FactorRiesgoCliente PRIMARY KEY (Id),
     CONSTRAINT UQ_FactorRiesgoCliente_Cotizacion UNIQUE (CotizacionId),
     CONSTRAINT FK_FactorRiesgoCliente_Cotizacion FOREIGN KEY (CotizacionId) REFERENCES Cotizacion(Id) ON DELETE CASCADE
@@ -366,7 +394,7 @@ CREATE TABLE Poliza (
     FechaActivacion      DATETIME        NULL,
     FechaSuspension      DATETIME        NULL,
     FechaCancelacion     DATETIME        NULL,
-    MotivoCancelacion    NVARCHAR(500)   NULL,
+    MotivoCancelacion    VARBINARY(MAX)  NULL,      -- cifrado
     FechaCreacion        DATETIME        NOT NULL CONSTRAINT DF_Poliza_FechaCreacion DEFAULT GETDATE(),
     FechaModificacion    DATETIME        NULL,
     CreadoPor            INT             NULL,
@@ -393,7 +421,8 @@ CREATE TABLE PolizaVehiculo (
     VehiculoId      INT             NOT NULL,
     PrimaVehiculo   DECIMAL(18,2)   NOT NULL,
     FechaBaja       DATETIME        NULL,
-    MotivoBaja      NVARCHAR(500)   NULL,
+    MotivoBaja      VARBINARY(MAX)  NULL,          -- cifrado
+    DVH             NVARCHAR(64)    NULL,
     CONSTRAINT PK_PolizaVehiculo PRIMARY KEY (Id),
     CONSTRAINT UQ_PolizaVehiculo UNIQUE (PolizaId, VehiculoId),
     CONSTRAINT FK_PolizaVehiculo_Poliza   FOREIGN KEY (PolizaId)   REFERENCES Poliza(Id) ON DELETE CASCADE,
@@ -406,11 +435,12 @@ CREATE TABLE EndosoPoliza (
     TipoEndoso           NVARCHAR(50)    NOT NULL,
     FechaEndoso          DATETIME        NOT NULL CONSTRAINT DF_Endoso_Fecha DEFAULT GETDATE(),
     EmitidoPor           INT             NULL,
-    Motivo               NVARCHAR(500)   NULL,
+    Motivo               VARBINARY(MAX)  NULL,      -- cifrado
     DatosAnteriores      NVARCHAR(MAX)   NULL,
     DatosNuevos          NVARCHAR(MAX)   NULL,
     Revertido            BIT             NOT NULL CONSTRAINT DF_Endoso_Revertido DEFAULT 0,
     FechaReversion       DATETIME        NULL,
+    DVH                  NVARCHAR(64)    NULL,
     CONSTRAINT PK_EndosoPoliza PRIMARY KEY (Id),
     CONSTRAINT FK_EndosoPoliza_Poliza   FOREIGN KEY (PolizaId)    REFERENCES Poliza(Id),
     CONSTRAINT FK_EndosoPoliza_Usuario  FOREIGN KEY (EmitidoPor)  REFERENCES Usuario(Id)
@@ -435,7 +465,7 @@ CREATE TABLE PolizaVersion (
     FechaInicio          DATE            NOT NULL,
     FechaFin             DATE            NOT NULL,
     SnapshotVehiculos    NVARCHAR(MAX)   NULL,
-    Motivo               NVARCHAR(500)   NULL,
+    Motivo               VARBINARY(MAX)  NULL,      -- cifrado
     EmitidoPor           INT             NULL,
     FechaCreacion        DATETIME        NOT NULL CONSTRAINT DF_PolizaVersion_FechaCreacion DEFAULT GETDATE(),
     DVH                  NVARCHAR(64)    NULL,
@@ -460,9 +490,10 @@ CREATE TABLE EventoBitacora (
     NombreUsuario   NVARCHAR(50)    NULL,
     TipoEvento      NVARCHAR(40)    NOT NULL,
     Modulo          NVARCHAR(40)    NOT NULL,
-    Descripcion     NVARCHAR(1000)  NOT NULL,
+    Descripcion     VARBINARY(MAX)  NOT NULL,      -- cifrado
     Severidad       NVARCHAR(20)    NOT NULL CONSTRAINT DF_EventoBitacora_Severidad DEFAULT 'Info',
-    IpAddress       NVARCHAR(45)    NULL,
+    IpAddress       VARBINARY(MAX)  NULL,          -- cifrado
+    DVH             NVARCHAR(64)    NULL,
     CONSTRAINT PK_EventoBitacora PRIMARY KEY (Id),
     CONSTRAINT FK_EventoBitacora_Usuario FOREIGN KEY (UsuarioId) REFERENCES Usuario(Id),
     CONSTRAINT CK_EventoBitacora_Severidad CHECK (Severidad IN ('Info', 'Warning', 'Error', 'Critical'))
@@ -497,6 +528,7 @@ CREATE TABLE Idioma (
     CreadoPor           INT             NULL,
     ModificadoPor       INT             NULL,
     Activo              BIT             NOT NULL CONSTRAINT DF_Idioma_Activo DEFAULT 1,
+    DVH                 NVARCHAR(64)    NULL,
     CONSTRAINT PK_Idioma PRIMARY KEY (Id),
     CONSTRAINT UQ_Idioma_Codigo UNIQUE (Codigo),
     CONSTRAINT FK_Idioma_CreadoPor     FOREIGN KEY (CreadoPor)     REFERENCES Usuario(Id),
@@ -514,6 +546,7 @@ CREATE TABLE Traduccion (
     FechaModificacion   DATETIME        NULL,
     CreadoPor           INT             NULL,
     ModificadoPor       INT             NULL,
+    DVH                 NVARCHAR(64)    NULL,
     CONSTRAINT PK_Traduccion PRIMARY KEY (Id),
     CONSTRAINT UQ_Traduccion_IdiomaClave UNIQUE (IdiomaId, Clave),
     CONSTRAINT FK_Traduccion_Idioma        FOREIGN KEY (IdiomaId)      REFERENCES Idioma(Id),
@@ -528,14 +561,22 @@ CREATE INDEX IX_Traduccion_Idioma ON Traduccion(IdiomaId);
 -- =============================================================================
 GO
 
+-- La vista descifra en el motor: un SELECT sobre ella devuelve los datos legibles.
 CREATE VIEW VW_ClienteCompleto AS
 SELECT
-    c.Id, c.Dni, c.Nombre, c.Apellido, c.FechaNacimiento,
+    c.Id,
+    CONVERT(NVARCHAR(MAX), DECRYPTBYKEYAUTOCERT(CERT_ID('CertInsurMaster'), NULL, c.Dni))      AS Dni,
+    CONVERT(NVARCHAR(MAX), DECRYPTBYKEYAUTOCERT(CERT_ID('CertInsurMaster'), NULL, c.Nombre))   AS Nombre,
+    CONVERT(NVARCHAR(MAX), DECRYPTBYKEYAUTOCERT(CERT_ID('CertInsurMaster'), NULL, c.Apellido)) AS Apellido,
+    c.FechaNacimiento,
     DATEDIFF(YEAR, c.FechaNacimiento, GETDATE())
         - CASE WHEN MONTH(c.FechaNacimiento) > MONTH(GETDATE())
                  OR (MONTH(c.FechaNacimiento) = MONTH(GETDATE()) AND DAY(c.FechaNacimiento) > DAY(GETDATE()))
                THEN 1 ELSE 0 END                                          AS Edad,
-    c.Email, c.Telefono, c.Direccion, c.CodigoPostal,
+    CONVERT(NVARCHAR(MAX), DECRYPTBYKEYAUTOCERT(CERT_ID('CertInsurMaster'), NULL, c.Email))        AS Email,
+    CONVERT(NVARCHAR(MAX), DECRYPTBYKEYAUTOCERT(CERT_ID('CertInsurMaster'), NULL, c.Telefono))     AS Telefono,
+    CONVERT(NVARCHAR(MAX), DECRYPTBYKEYAUTOCERT(CERT_ID('CertInsurMaster'), NULL, c.Direccion))    AS Direccion,
+    CONVERT(NVARCHAR(MAX), DECRYPTBYKEYAUTOCERT(CERT_ID('CertInsurMaster'), NULL, c.CodigoPostal)) AS CodigoPostal,
     c.AntecedentesNegativos, c.CantidadSiniestros, c.Validado,
     (SELECT COUNT(1) FROM Vehiculo v WHERE v.ClienteId = c.Id AND v.Activo = 1)            AS CantidadVehiculos,
     (SELECT COUNT(1) FROM Poliza p   WHERE p.ClienteId = c.Id AND p.Activo = 1 AND p.Estado = 1) AS PolizasVigentes,

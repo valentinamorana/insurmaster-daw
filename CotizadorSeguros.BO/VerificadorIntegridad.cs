@@ -207,6 +207,10 @@ namespace CotizadorSeguros.BO
                     _dalUsuario.ActualizarDVHVinculo(v.UsuarioId, v.ComponenteId, CalcularDVH(v));
                 RecalcularDVVUsuarioComponente();
 
+                // Tablas con DVH generico (catalogos, detalle, bitacora, idiomas).
+                foreach (var tabla in DigitoVerificadorFila.TablasSelladas)
+                    _dalDV.SellarTabla(tabla);
+
                 Verificar();  // refresca UltimasDiferencias (deberia quedar vacia)
             }
             catch (SqlException ex) { Trace.TraceWarning("[VerificadorIntegridad.RecalcularTodo] " + ex.Message); }
@@ -227,6 +231,8 @@ namespace CotizadorSeguros.BO
             EnvolverEnTryCatch(() => VerificarComponentes(diffs), "VerificarComponentes");
             EnvolverEnTryCatch(() => VerificarVinculosFamilia(diffs),  "VerificarVinculosFamilia");
             EnvolverEnTryCatch(() => VerificarVinculosUsuario(diffs),  "VerificarVinculosUsuario");
+            foreach (var tabla in DigitoVerificadorFila.TablasSelladas)
+                EnvolverEnTryCatch(() => VerificarTablaSellada(tabla, diffs), "Verificar" + tabla);
             UltimasDiferencias = diffs.AsReadOnly();
             return diffs;
         }
@@ -343,6 +349,20 @@ namespace CotizadorSeguros.BO
                 leerDVHGuardado: vinculo => vinculo.DVH,
                 describirFila:   vinculo => $"usuario #{vinculo.UsuarioId} -> componente #{vinculo.ComponenteId}",
                 leerClaveOrden:  vinculo => vinculo.ClaveOrden);
+        }
+
+        // Tablas con DVH generico: el DAL ya devuelve, por fila, el DVH guardado y el
+        // recalculado sobre los datos actuales (ver DigitoVerificadorFila).
+        private static void VerificarTablaSellada(string tabla, List<DiferenciaIntegridad> diffs)
+        {
+            VerificarTabla(
+                tabla:           tabla,
+                diffs:           diffs,
+                filas:           _dalDV.ListarFilas(tabla),
+                calcularDVH:     fila => fila.DvhCalculado,
+                leerDVHGuardado: fila => fila.DvhGuardado,
+                describirFila:   fila => $"#{fila.Id}",
+                leerClaveOrden:  fila => Clave(fila.Id));
         }
 
         // Verificacion generica de SOLO LECTURA: itera filas, compara DVH stored vs

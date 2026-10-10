@@ -8,9 +8,12 @@ namespace CotizadorSeguros.DAL
 {
     public class DAL_Descuento : BaseDAL
     {
-        private const string Cols = @"
+        private const string Tabla = "Descuento";
+
+        private static readonly string Cols = @"
             Id, Codigo, Nombre, Tipo, Valor, ValorExtra, MontoMinimo,
-            FechaInicioVigencia, FechaFinVigencia, RequiereAprobacion, Descripcion,
+            FechaInicioVigencia, FechaFinVigencia, RequiereAprobacion, "
+            + ColumnaDescifrada("Descripcion") + @",
             FechaCreacion, FechaModificacion, CreadoPor, ModificadoPor, Activo";
 
         public List<Descuento> Listar(bool incluirInactivos = false)
@@ -51,9 +54,10 @@ namespace CotizadorSeguros.DAL
                      FechaInicioVigencia, FechaFinVigencia, RequiereAprobacion, Descripcion,
                      FechaCreacion, CreadoPor, Activo)
                 OUTPUT INSERTED.Id
-                VALUES (@Cod, @Nom, @Tipo, @Val, @VExt, @MMin, @FIni, @FFin, @ReqAp, @Desc, @FC, @CP, 1)";
+                VALUES (@Cod, @Nom, @Tipo, @Val, @VExt, @MMin, @FIni, @FFin, @ReqAp, " + Cifrar("@Desc") + @", @FC, @CP, 1)";
             var id = (int)EscribirEscalar(sql, P(d, false, true));
             d.Id = id;
+            SellarFila(Tabla, id);
             return id;
         }
 
@@ -64,16 +68,18 @@ namespace CotizadorSeguros.DAL
                     Codigo = @Cod, Nombre = @Nom, Tipo = @Tipo, Valor = @Val,
                     ValorExtra = @VExt, MontoMinimo = @MMin,
                     FechaInicioVigencia = @FIni, FechaFinVigencia = @FFin,
-                    RequiereAprobacion = @ReqAp, Descripcion = @Desc,
+                    RequiereAprobacion = @ReqAp, Descripcion = " + Cifrar("@Desc") + @",
                     FechaModificacion = @FM, ModificadoPor = @MP
                 WHERE Id = @Id";
             Escribir(sql, P(d, true, false));
+            SellarFila(Tabla, d.Id);
         }
 
         public void Baja(int id, int? usuario)
         {
             Escribir("UPDATE Descuento SET Activo = 0, FechaModificacion = @F, ModificadoPor = @U WHERE Id = @Id",
                 new[] { Parametro("@Id", id), Parametro("@F", DateTime.Now), Parametro("@U", (object)usuario ?? DBNull.Value) });
+            SellarFila(Tabla, id);
         }
 
         private static string TipoToDb(TipoDescuento t)

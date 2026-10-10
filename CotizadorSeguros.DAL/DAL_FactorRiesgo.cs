@@ -8,8 +8,10 @@ namespace CotizadorSeguros.DAL
 {
     public class DAL_FactorRiesgo : BaseDAL
     {
-        private const string Cols = @"
-            Id, Tipo, Clave, Multiplicador, Descripcion,
+        private const string Tabla = "FactorRiesgo";
+
+        private static readonly string Cols = @"
+            Id, Tipo, Clave, Multiplicador, " + ColumnaDescifrada("Descripcion") + @",
             FechaCreacion, FechaModificacion, CreadoPor, ModificadoPor, Activo";
 
         public List<FactorRiesgo> Listar(bool incluirInactivos = false)
@@ -50,7 +52,7 @@ namespace CotizadorSeguros.DAL
             var sql = @"
                 INSERT INTO FactorRiesgo (Tipo, Clave, Multiplicador, Descripcion, FechaCreacion, CreadoPor, Activo)
                 OUTPUT INSERTED.Id
-                VALUES (@Tipo, @Clave, @Mult, @Desc, @FC, @CP, 1)";
+                VALUES (@Tipo, @Clave, @Mult, " + Cifrar("@Desc") + @", @FC, @CP, 1)";
             var id = (int)EscribirEscalar(sql, new[]
             {
                 Parametro("@Tipo", (int)f.Tipo),
@@ -61,6 +63,7 @@ namespace CotizadorSeguros.DAL
                 Parametro("@CP", (object)f.CreadoPor ?? DBNull.Value)
             });
             f.Id = id;
+            SellarFila(Tabla, id);
             return id;
         }
 
@@ -68,7 +71,7 @@ namespace CotizadorSeguros.DAL
         {
             var sql = @"
                 UPDATE FactorRiesgo SET
-                    Tipo = @Tipo, Clave = @Clave, Multiplicador = @Mult, Descripcion = @Desc,
+                    Tipo = @Tipo, Clave = @Clave, Multiplicador = @Mult, Descripcion = " + Cifrar("@Desc") + @",
                     FechaModificacion = @FM, ModificadoPor = @MP
                 WHERE Id = @Id";
             Escribir(sql, new[]
@@ -81,12 +84,14 @@ namespace CotizadorSeguros.DAL
                 Parametro("@MP", (object)f.ModificadoPor ?? DBNull.Value),
                 Parametro("@Id", f.Id)
             });
+            SellarFila(Tabla, f.Id);
         }
 
         public void Baja(int id, int? usuario)
         {
             Escribir("UPDATE FactorRiesgo SET Activo = 0, FechaModificacion = @F, ModificadoPor = @U WHERE Id = @Id",
                 new[] { Parametro("@Id", id), Parametro("@F", DateTime.Now), Parametro("@U", (object)usuario ?? DBNull.Value) });
+            SellarFila(Tabla, id);
         }
 
         internal static FactorRiesgo Mapear(DataRow r)

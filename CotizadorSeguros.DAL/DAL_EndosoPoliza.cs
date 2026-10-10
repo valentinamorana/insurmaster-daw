@@ -7,8 +7,10 @@ namespace CotizadorSeguros.DAL
 {
     public class DAL_EndosoPoliza : BaseDAL
     {
-        private const string Cols = @"
-            Id, PolizaId, TipoEndoso, FechaEndoso, EmitidoPor, Motivo,
+        private const string Tabla = "EndosoPoliza";
+
+        private static readonly string Cols = @"
+            Id, PolizaId, TipoEndoso, FechaEndoso, EmitidoPor, " + ColumnaDescifrada("Motivo") + @",
             DatosAnteriores, DatosNuevos, Revertido, FechaReversion";
 
         public List<EndosoPoliza> ListarPorPoliza(int polizaId)
@@ -41,7 +43,7 @@ namespace CotizadorSeguros.DAL
                     (PolizaId, TipoEndoso, FechaEndoso, EmitidoPor, Motivo,
                      DatosAnteriores, DatosNuevos, Revertido, FechaReversion)
                 OUTPUT INSERTED.Id
-                VALUES (@P, @T, @F, @U, @M, @DA, @DN, @R, @FR)";
+                VALUES (@P, @T, @F, @U, " + Cifrar("@M") + ", @DA, @DN, @R, @FR)";
             var id = (int)EscribirEscalar(sql, new[]
             {
                 Parametro("@P", e.PolizaId),
@@ -55,6 +57,7 @@ namespace CotizadorSeguros.DAL
                 Parametro("@FR", (object)e.FechaReversion ?? DBNull.Value)
             });
             e.Id = id;
+            SellarFila(Tabla, id);
             return id;
         }
 
@@ -62,6 +65,7 @@ namespace CotizadorSeguros.DAL
         {
             Escribir("UPDATE EndosoPoliza SET Revertido = 1, FechaReversion = @F WHERE Id = @Id",
                 new[] { Parametro("@F", DateTime.Now), Parametro("@Id", endosoId) });
+            SellarFila(Tabla, endosoId);
         }
 
         internal static EndosoPoliza Mapear(DataRow r)

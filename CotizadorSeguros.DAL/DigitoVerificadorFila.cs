@@ -1,0 +1,80 @@
+using System;
+using System.Collections.Generic;
+using System.Data;
+using System.Globalization;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
+
+namespace CotizadorSeguros.DAL
+{
+    // DVH generico: SHA-256 de todas las columnas de la fila (menos el propio DVH),
+    // en el orden de la tabla y tal como estan guardadas. Las columnas cifradas
+    // entran como su texto cifrado (base64): cualquier cambio por fuera de la app,
+    // incluso sobre un dato cifrado, cambia el DVH.
+    //
+    // Se usa en las tablas que no tienen un DVH "a medida" en el BO (catalogos,
+    // tablas de detalle, bitacora, idiomas). Las tablas que ya lo tenian (Usuario,
+    // Cliente, Poliza, ...) siguen con su calculo propio en VerificadorIntegridad.
+    public static class DigitoVerificadorFila
+    {
+        // Tablas protegidas con DVH generico. Ademas de documentar la cobertura, es
+        // la lista blanca de nombres que se concatenan en SQL (nunca vienen de input).
+        public static readonly IReadOnlyList<string> TablasSelladas = new[]
+        {
+            "Producto", "TipoCobertura", "FactorRiesgo", "Descuento",
+            "CotizacionVehiculo", "CotizacionDescuento", "FactorRiesgoCliente",
+            "PolizaVehiculo", "EndosoPoliza", "EventoBitacora", "Idioma", "Traduccion"
+        };
+
+        internal static void ValidarTabla(string tabla)
+        {
+            if (!TablasSelladas.Contains(tabla))
+                throw new ArgumentException("Tabla sin DVH generico: " + tabla);
+        }
+
+        public static string Calcular(DataRow fila)
+        {
+            var sb = new StringBuilder();
+            foreach (DataColumn col in fila.Table.Columns)
+            {
+                if (string.Equals(col.ColumnName, "DVH", StringComparison.OrdinalIgnoreCase)) continue;
+                sb.Append(Serializar(fila[col]));
+                sb.Append('|');
+            }
+            return Sha256Hex(sb.ToString());
+        }
+
+        // Formato estable e independiente de la cultura del servidor: el DVH tiene
+        // que dar igual al sellar y al verificar, aunque cambie el idioma del proceso.
+        private static string Serializar(object valor)
+        {
+            if (valor == null || valor == DBNull.Value) return "";
+            if (valor is byte[] bytes) return Convert.ToBase64String(bytes);
+            if (valor is decimal d) return d.ToString("0.############################", CultureInfo.InvariantCulture);
+            if (valor is DateTime f) return f.ToString("yyyyMMddHHmmssfff", CultureInfo.InvariantCulture);
+            if (valor is bool b) return b ? "1" : "0";
+            return Convert.ToString(valor, CultureInfo.InvariantCulture);
+        }
+
+        internal static string Sha256Hex(string texto)
+        {
+            using (var sha = SHA256.Create())
+            {
+                var hash = sha.ComputeHash(Encoding.UTF8.GetBytes(texto ?? string.Empty));
+                var hex = new StringBuilder(hash.Length * 2);
+                foreach (var b in hash) hex.Append(b.ToString("x2"));
+                return hex.ToString();
+            }
+        }
+    }
+
+    // Una fila de una tabla sellada, lista para comparar: el DVH guardado contra el
+    // que da recalcularlo sobre los datos actuales.
+    public class FilaIntegridad
+    {
+        public int Id { get; set; }
+        public string DvhGuardado { get; set; }
+        public string DvhCalculado { get; set; }
+    }
+}
