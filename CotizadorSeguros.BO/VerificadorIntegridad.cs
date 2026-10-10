@@ -180,6 +180,9 @@ namespace CotizadorSeguros.BO
                 foreach (var c in _dalCliente.Listar(incluirInactivos: true))
                     _dalCliente.ActualizarDVH(c.Id, CalcularDVH(c));
                 RecalcularDVVCliente();
+                // DniHash se deriva del DNI con el certificado: si se regenero el
+                // certificado (o se toco a mano), se vuelve a calcular.
+                _dalCliente.RecalcularDniHash();
 
                 foreach (var p in _dalPoliza.Listar(incluirRelaciones: false))
                     _dalPoliza.ActualizarDVH(p.Id, CalcularDVH(p));
@@ -472,7 +475,11 @@ namespace CotizadorSeguros.BO
                 return;
             }
 
-            var dvvActual = CalcularDVV(dvhsActuales);
+            // Las tablas con DVH generico guardan el DVV encadenado ("v2:..."); las demas,
+            // y una tabla generica todavia sin convertir, el SHA-256 de los DVH concatenados.
+            var dvvActual = DigitoVerificadorFila.EsEncadenado(dvvStored)
+                ? DigitoVerificadorFila.DvvEncadenado(dvhsActuales)
+                : CalcularDVV(dvhsActuales);
             if (dvvStored != dvvActual)
                 diffs.Add(new DiferenciaIntegridad
                 {

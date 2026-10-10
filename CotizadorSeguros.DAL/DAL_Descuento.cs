@@ -57,7 +57,7 @@ namespace CotizadorSeguros.DAL
                 VALUES (@Cod, @Nom, @Tipo, @Val, @VExt, @MMin, @FIni, @FFin, @ReqAp, " + Cifrar("@Desc") + @", @FC, @CP, 1)";
             var id = (int)EscribirEscalar(sql, P(d, false, true));
             d.Id = id;
-            SellarFila(Tabla, id);
+            SellarAlta(Tabla, id);
             return id;
         });
 

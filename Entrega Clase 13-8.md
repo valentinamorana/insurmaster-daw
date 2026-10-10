@@ -119,7 +119,7 @@ arranque). Si no, pasa la columna a `NOT NULL` y crea el `UNIQUE`, que reemplaza
 ## 2. Dígitos verificadores (DVH / DVV) en todas las tablas
 
 - **DVH (horizontal):** un hash SHA-256 de los campos de cada fila, guardado en la columna `DVH`. Si alguien modifica una fila por fuera de la aplicación, el DVH deja de coincidir.
-- **DVV (vertical):** un SHA-256 de todos los DVH de la tabla, en orden de `Id`, guardado en la tabla `DigitoVerificador`. Detecta altas y bajas de filas hechas por fuera de la aplicación.
+- **DVV (vertical):** un SHA-256 de todos los DVH de la tabla, en orden de `Id`, guardado en la tabla `DigitoVerificador`. Detecta altas y bajas de filas hechas por fuera de la aplicación. En las tablas con DVH genérico el DVV es **encadenado**: `DVV = SHA-256(DVV anterior + DVH de la fila)`, recorriendo las filas en orden de `Id` (se guarda con el prefijo `v2:`). Así, agregar una fila actualiza el DVV en tiempo constante, sin releer la tabla.
 
 Cobertura: **21 tablas**.
 
@@ -137,7 +137,9 @@ ve las diferencias y elige entre restaurar un backup o recalcular los dígitos.
 **Concurrencia.** Cada escritura en una tabla con DVH genérico (la fila, su DVH y el DVV
 de la tabla) es una sola transacción, serializada por tabla con `sp_getapplock`: el lock
 se toma antes de escribir y se libera en el commit (`BaseDAL.EscribirSellado`). El
-verificador lee las filas y el DVV con el mismo lock en modo compartido. Antes, un login
+verificador lee las filas y el DVV en una transacción **snapshot**: una foto de lo ya
+confirmado, que no frena a las escrituras (si la base no tiene snapshot habilitado, usa el
+mismo lock en modo compartido). Antes, un login
 podía caer justo entre el `INSERT` y el sellado de una fila de la bitácora, ver la fila
 sin DVH y rechazar el ingreso con "El sistema no está disponible" (lo reprodujimos).
 Ahora el login espera a que termine la escritura. El lock por tabla también evita
@@ -153,7 +155,13 @@ que se demora es detectar una manipulación hecha por fuera de la app: como much
 Si alguna tabla no se pudo verificar (por un error de la base o porque el lock tardó
 demasiado), ese resultado no se reutiliza y el próximo login vuelve a verificar.
 
-Medido sobre la base de prueba con 30.000 eventos: el login pasó de ~6,5 s a ~1,7 s.
+Medido sobre la base de prueba con 30.000 eventos:
+
+| Operación | Antes | Ahora |
+| --- | --- | --- |
+| Login | ~6,5 s | ~1,7 s |
+| Escribir un evento en la bitácora | ~570 ms (recalculaba el DVV leyendo la tabla entera) | ~19 ms (DVV encadenado) |
+| Verificación con una escritura en curso | esperaba a la escritura (~5 s) | 0,6 s (snapshot) |
 
 ---
 

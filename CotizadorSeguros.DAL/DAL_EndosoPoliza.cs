@@ -57,7 +57,7 @@ namespace CotizadorSeguros.DAL
                 Parametro("@FR", (object)e.FechaReversion ?? DBNull.Value)
             });
             e.Id = id;
-            SellarFila(Tabla, id);
+            SellarAlta(Tabla, id);
             return id;
         });
 

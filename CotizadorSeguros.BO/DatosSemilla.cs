@@ -27,14 +27,20 @@ namespace CotizadorSeguros.BO
             // Primero todo lo que escribe y despues la bitacora: escribir en la
             // bitacora sella EventoBitacora, y si eso pasara antes del baseline
             // pisaria su marca 'PENDIENTE' y las filas viejas quedarian sin DVH.
+            migracion.AmpliarColumnaDvv();
             var clientes = migracion.MigrarClientesLegados();
             var indiceDni = migracion.CompletarDniHash();
             var selladas = migracion.SellarTablasPendientes();
+            var encadenadas = migracion.ConvertirDvvEncadenado();
 
             if (clientes > 0)
                 BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Integridad",
                     $"Migracion de cifrado: {clientes} clientes re-cifrados con la clave de SQL Server",
                     SeveridadBitacora.Warning);
+            if (encadenadas.Count > 0)
+                BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Integridad",
+                    "DVV encadenado en: " + string.Join(", ", encadenadas),
+                    SeveridadBitacora.Info);
             if (indiceDni)
                 BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Integridad",
                     "Migracion del DNI: DniHash calculado e indice UNIQUE creado",

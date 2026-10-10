@@ -6,10 +6,10 @@ using System.Text;
 namespace CotizadorSeguros.DAL
 {
     // LEGADO. Hasta la version anterior los datos de Cliente se cifraban en C# con
-    // AES-256 y la clave embebida aca. Ahora el cifrado lo hace SQL Server (ver
+    // AES-256 y una clave embebida en el codigo. Ahora el cifrado lo hace SQL Server (ver
     // BaseDAL.Cifrar/Descifrar) y esta clase solo sirve para LEER esos valores viejos
     // una unica vez, en DAL_MigracionCifrado. Cuando todas las bases esten migradas
-    // se puede borrar el archivo (y con el, la clave).
+    // se puede borrar el archivo.
     //
     // Formatos que entiende: "enc:" + base64(IV aleatorio + cifrado) y
     // "encd:" + base64(cifrado con IV fijo). Sin prefijo = texto plano.
@@ -18,12 +18,26 @@ namespace CotizadorSeguros.DAL
         private const string PrefijoAleatorio    = "enc:";
         private const string PrefijoDeterminista = "encd:";
 
-        // Clave AES-256 (32 bytes) e IV determinista (16 bytes), en base64.
-        private const string ClaveBase64 = "+cR5ULXZtBSrsw2arxo8orWOFhrRFc6eFSyOOQfvOrU=";
-        private const string IvDeterministaBase64 = "fHxsGfTIPpaBlLohD0evtw==";
+        // La clave vieja ya no esta en el codigo: produccion esta migrada y solo hace
+        // falta para migrar una base que todavia tenga columnas *_Legado. En ese caso se
+        // pasa por la variable de entorno INSURMASTER_AES_LEGADO = "<clave base64>:<iv base64>"
+        // (la clave AES-256 de 32 bytes y el IV determinista de 16 que usaba la version
+        // anterior; estan en el historial de git, en CifradoAes.cs antes de este cambio).
+        public const string VariableClave = "INSURMASTER_AES_LEGADO";
 
-        private static readonly byte[] Clave = Convert.FromBase64String(ClaveBase64);
-        private static readonly byte[] IvDeterminista = Convert.FromBase64String(IvDeterministaBase64);
+        private static readonly Lazy<Tuple<byte[], byte[]>> ClaveEIv = new Lazy<Tuple<byte[], byte[]>>(() =>
+        {
+            var valor = Environment.GetEnvironmentVariable(VariableClave);
+            var partes = valor?.Split(':');
+            if (partes == null || partes.Length != 2)
+                throw new InvalidOperationException(
+                    "Hay clientes con el cifrado viejo de C# y falta la variable de entorno "
+                    + VariableClave + " (formato <clave base64>:<iv base64>) para migrarlos.");
+            return Tuple.Create(Convert.FromBase64String(partes[0]), Convert.FromBase64String(partes[1]));
+        });
+
+        private static byte[] Clave => ClaveEIv.Value.Item1;
+        private static byte[] IvDeterminista => ClaveEIv.Value.Item2;
 
         public static string Descifrar(string valor)
         {

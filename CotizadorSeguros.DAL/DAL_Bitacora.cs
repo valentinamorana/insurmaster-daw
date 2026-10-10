@@ -56,7 +56,7 @@ namespace CotizadorSeguros.DAL
                 Parametro("@IpAddress", (object)ev.IpAddress ?? DBNull.Value)
             });
             ev.Id = id;
-            SellarFila(Tabla, id);
+            SellarAlta(Tabla, id);
             return id;
         });
 

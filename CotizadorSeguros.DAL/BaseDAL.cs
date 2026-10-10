@@ -7,10 +7,17 @@ namespace CotizadorSeguros.DAL
 {
     public abstract class BaseDAL
     {
-        // Cadena de conexion embebida como constante (decision del proyecto):
-        // unica fuente de la cadena para todo el assembly DAL.
-        internal const string CadenaConexion =
-            "Server=servidor.example.com,1433;Database=CotizadorSeguros;User Id=sa;Password=<PASSWORD>;TrustServerCertificate=True;Encrypt=False";
+        // Cadena de conexion: unica fuente para todo el assembly DAL (la conexion sigue
+        // encapsulada en la DAL, no en Web.config). Las credenciales NO van en el codigo:
+        // se leen de la variable de entorno INSURMASTER_DB (en produccion la carga el
+        // deploy en el app pool de IIS, desde el secret del repo). Sin la variable, se usa
+        // la base local de desarrollo.
+        public const string VariableConexion = "INSURMASTER_DB";
+        private const string CadenaDesarrollo =
+            @"Server=(localdb)\MSSQLLocalDB;Database=CotizadorSeguros;Integrated Security=True";
+
+        internal static readonly string CadenaConexion =
+            Environment.GetEnvironmentVariable(VariableConexion) ?? CadenaDesarrollo;
 
         // Unidad de trabajo ambiental (por hilo): si esta seteada, TODOS los DAL del
         // hilo comparten su conexion + transaccion, haciendo atomica una operacion de
@@ -273,22 +280,43 @@ namespace CotizadorSeguros.DAL
             Sellar(tabla, "Id = @IdSellar", Parametro("@IdSellar", id));
         }
 
+        // Sella una fila RECIEN INSERTADA. Como la escritura tiene el lock exclusivo de la
+        // tabla desde antes del INSERT, esa fila es la de Id mayor y el DVV encadenado se
+        // actualiza en O(1) (DigitoVerificadorFila.Encadenar), sin leer la tabla entera.
+        // Si no se dan las condiciones (DVV en otro formato o pendiente, o la fila no es
+        // la ultima) se recalcula completo.
+        protected void SellarAlta(string tabla, int id)
+        {
+            var dvh = SellarFilas(tabla, "Id = @IdSellar", Parametro("@IdSellar", id));
+            var dvvAnterior = EscribirEscalar("SELECT DVV FROM DigitoVerificador WHERE Tabla = @T",
+                new[] { Parametro("@T", tabla) }) as string;
+            var esUltima = Convert.ToInt32(EscribirEscalar("SELECT MAX(Id) FROM " + tabla)) == id;
+            if (esUltima && DigitoVerificadorFila.EsEncadenado(dvvAnterior) && dvh.TryGetValue(id, out var dvhNuevo))
+                GuardarDVV(tabla, DigitoVerificadorFila.Encadenar(dvvAnterior, dvhNuevo), false);
+            else
+                RecalcularDVV(tabla, false);
+        }
+
         protected void Sellar(string tabla, string filtro, params SqlParameter[] parametros)
         {
-            SellarFiltrado(tabla, filtro, false, parametros);
+            SellarFilas(tabla, filtro, parametros);
+            RecalcularDVV(tabla, false);
         }
 
         // Re-sella la tabla entera y fuerza el DVV aunque este marcado 'PENDIENTE'.
         // Es el baseline: lo usan la migracion 006 y el RecalcularTodo del webmaster.
         protected void SellarTablaCompleta(string tabla)
         {
-            SellarFiltrado(tabla, "1 = 1", true);
+            SellarFilas(tabla, "1 = 1");
+            RecalcularDVV(tabla, true);
         }
 
-        private void SellarFiltrado(string tabla, string filtro, bool forzarDVV, params SqlParameter[] parametros)
+        // Calcula y graba el DVH de las filas del filtro. Devuelve Id -> DVH.
+        private Dictionary<int, string> SellarFilas(string tabla, string filtro, params SqlParameter[] parametros)
         {
             DigitoVerificadorFila.ValidarTabla(tabla);
             var filas = Leer("SELECT * FROM " + tabla + " WHERE " + filtro, parametros);
+            var dvhs = new Dictionary<int, string>(filas.Rows.Count);
 
             // Los DVH se graban de a lotes (un UPDATE ... FROM (VALUES ...) por cada 500
             // filas) para que sellar cientos de filas, como el seed de traducciones o
@@ -303,14 +331,16 @@ namespace CotizadorSeguros.DAL
                 {
                     var fila = filas.Rows[i];
                     var n = i - desde;
+                    var dvh = DigitoVerificadorFila.Calcular(fila);
+                    dvhs[Convert.ToInt32(fila["Id"])] = dvh;
                     valores.Add("(@I" + n + ", @D" + n + ")");
                     ps.Add(Parametro("@I" + n, fila["Id"]));
-                    ps.Add(Parametro("@D" + n, DigitoVerificadorFila.Calcular(fila)));
+                    ps.Add(Parametro("@D" + n, dvh));
                 }
                 Escribir("UPDATE t SET DVH = v.DVH FROM " + tabla + " t INNER JOIN (VALUES "
                          + string.Join(", ", valores) + ") AS v(Id, DVH) ON t.Id = v.Id", ps);
             }
-            RecalcularDVV(tabla, forzarDVV);
+            return dvhs;
         }
 
         // Sella un conjunto de Ids ya conocidos (ej. los devueltos por OUTPUT INSERTED.Id).
@@ -322,33 +352,36 @@ namespace CotizadorSeguros.DAL
             Sellar(tabla, "Id IN (" + string.Join(",", lista) + ")");
         }
 
-        // El DVV se calcula en el motor, en una sola sentencia, con la misma formula
-        // que VerificadorIntegridad.CalcularDVV: SHA-256 de los DVH concatenados en
-        // orden de Id. Al ser una sola sentencia no hay ventana entre leer y guardar.
+        // DVV encadenado completo: lee solo la columna DVH (en orden de Id) y encadena en
+        // C#. Lo usan las modificaciones, bajas y altas que no son la ultima fila.
         protected void RecalcularDVV(string tabla)
         {
             RecalcularDVV(tabla, false);
         }
 
-        // Mientras la tabla espera su baseline (DVV = 'PENDIENTE', ver migracion 006)
-        // una escritura comun no pisa la marca: si lo hiciera, el baseline no se
-        // haria y las filas viejas (sin DVH) bloquearian el sistema.
         private void RecalcularDVV(string tabla, bool forzar)
         {
             DigitoVerificadorFila.ValidarTabla(tabla);
+            var dt = Leer("SELECT ISNULL(DVH, '') AS DVH FROM " + tabla + " ORDER BY Id");
+            var dvhs = new List<string>(dt.Rows.Count);
+            foreach (DataRow r in dt.Rows) dvhs.Add((string)r["DVH"]);
+            GuardarDVV(tabla, DigitoVerificadorFila.DvvEncadenado(dvhs), forzar);
+        }
+
+        // Mientras la tabla espera su baseline (DVV = 'PENDIENTE', ver migracion 006)
+        // una escritura comun no pisa la marca: si lo hiciera, el baseline no se
+        // haria y las filas viejas (sin DVH) bloquearian el sistema.
+        protected void GuardarDVV(string tabla, string dvv, bool forzar)
+        {
             Escribir(@"
                 MERGE DigitoVerificador AS d
-                USING (SELECT @T AS Tabla,
-                              LOWER(CONVERT(VARCHAR(64), HASHBYTES('SHA2_256', ISNULL(
-                                  (SELECT STRING_AGG(CONVERT(VARCHAR(MAX), ISNULL(DVH, '')), '')
-                                          WITHIN GROUP (ORDER BY Id)
-                                   FROM " + tabla + @"), '')), 2)) AS DVV) AS s
+                USING (SELECT @T AS Tabla, @V AS DVV) AS s
                 ON d.Tabla = s.Tabla
                 WHEN MATCHED AND (@Forzar = 1 OR d.DVV <> 'PENDIENTE') THEN
                     UPDATE SET DVV = s.DVV, FechaCalculo = GETDATE()
                 WHEN NOT MATCHED THEN
                     INSERT (Tabla, DVV) VALUES (s.Tabla, s.DVV);",
-                new[] { Parametro("@T", tabla), Parametro("@Forzar", forzar) });
+                new[] { Parametro("@T", tabla), Parametro("@V", dvv), Parametro("@Forzar", forzar) });
         }
     }
 }
