@@ -31,8 +31,9 @@ por patentes y familias, dígitos verificadores de integridad y política de bac
 | Servicios | **ASMX/SOAP** (servicio propio) consumido con **WCF** (referencia de servicio) |
 | Negocio | C# (biblioteca de clases) |
 | Acceso a datos | **ADO.NET puro** (`SqlConnection`/`SqlCommand`/`SqlDataAdapter`), sin ORM |
-| Base de datos | **SQL Server** 2019+ |
-| Seguridad | PBKDF2 (HMAC-SHA256), AES-256, SHA-256 (dígitos verificadores) |
+| Base de datos | **SQL Server** 2019+ (producción: Azure SQL Edge) |
+| Seguridad | PBKDF2 (HMAC-SHA256), cifrado AES-256 en el motor (`ENCRYPTBYKEY`), SHA-256 (dígitos verificadores) |
+| Deploy | GitHub Actions con runner propio → IIS ([insurmaster.example.com](https://insurmaster.example.com)) |
 
 ---
 
@@ -45,7 +46,7 @@ CotizadorSeguros.GUI     → Presentación (páginas .aspx, Master Page, PaginaS
 CotizadorSeguros.BO      → Lógica de negocio (BO_*, patrones, seguridad)
 CotizadorSeguros.DAL     → Acceso a datos (DAL_*, BaseDAL, cifrado, transacciones)
 CotizadorSeguros.Entity  → Entidades de dominio (POCOs, enums, excepciones)
-database/                → Scripts SQL (DDL consolidado + jobs de backup)
+database/                → Scripts SQL (DDL consolidado, migraciones, jobs de backup)
 ```
 
 **Patrones de diseño** (en `CotizadorSeguros.BO`):
@@ -96,7 +97,19 @@ database/                → Scripts SQL (DDL consolidado + jobs de backup)
 | **Servicio web SOAP** de consulta de identidad (RENAPER simulado), consumido desde el ABM de clientes | `GUI/RenaperService.asmx(.cs)`, `GUI/Connected Services/ServiceReference1` |
 | **Multiidioma con patrón Observer** + ABM de idiomas y traducciones | `BO/SujetoIdioma.cs`, `BO/BO_Idioma.cs`, `GUI/PaginaTraducible.cs`, `GUI/Idiomas.aspx` · §7 |
 
-> El detalle de la evolución entre entregas está en `../informe/Historial_de_Revision.md`.
+### 🔹 Tercera entrega (Clase 13/8)
+
+| Pedido | Implementación |
+|--------|----------------|
+| **Encriptación de todas las tablas** | Clave AES-256 del motor (master key → certificado `CertInsurMaster` → clave `ClaveInsurMaster`); 20 columnas sensibles en 12 tablas · `DAL/BaseDAL.cs` (`Cifrar`/`Descifrar`) |
+| **Decrypt con SQL** | `DECRYPTBYKEYAUTOCERT` desde SSMS y la vista `VW_ClienteCompleto` · `database/CotizadorSeguros_DDL.sql` |
+| **DVH/DVV en todas las tablas** | 21 tablas; cada escritura (fila + DVH + DVV) es atómica y serializada por tabla · `DAL/DigitoVerificadorFila.cs`, `BaseDAL.EscribirSellado` |
+| **Filtros y paginación en todas las páginas** | Barra de filtros + `GridView` paginado en todos los listados · `GUI/*.aspx` |
+| **Probar familia-patente** | Herencia anidada, ciclos y revocación sin re-login, probados |
+| **XML (import/export de una tabla)** | Clientes; el import es todo o nada (`UnidadDeTrabajo`) · `BO/BO_Cliente.cs` |
+| Mejoras | DNI único garantizado por la base (`Cliente.DniHash`); verificación de integridad reutilizada 60 s en el login |
+
+> El detalle (técnico y el marco teórico de Scrum/XP y CORBA) está en `Entrega Clase 13-8.md`.
 
 ---
 
@@ -105,11 +118,13 @@ database/                → Scripts SQL (DDL consolidado + jobs de backup)
 - **Contraseñas:** hash **PBKDF2** (irreversible) con sal por usuario; mínimo 8 caracteres con
   mayúscula, minúscula, número y carácter especial; **3 intentos** fallidos → bloqueo; desbloqueo
   solo por Administrador/Webmaster.
-- **Datos sensibles del cliente:** cifrado **AES-256** reversible (DNI/CP determinista para
-  búsquedas; nombre, email, etc. con IV aleatorio).
-- **Integridad:** **DVH** (SHA-256 por fila) y **DVV** (SHA-256 por tabla) detectan manipulación
-  directa de la BD; el sistema entra en modo mantenimiento. Cubre también el árbol de seguridad
-  (`Componente`, `FamiliaHijo`, `UsuarioComponente`), así un `INSERT` a mano no regala permisos.
+- **Datos sensibles:** cifrados **en el motor** con AES-256 (`ENCRYPTBYKEY`); se pueden descifrar
+  desde SQL con permiso sobre el certificado. El DNI se busca y se mantiene único por `DniHash`
+  (SHA-256 de su firma con el certificado, índice `UNIQUE`), sin agregar claves al código.
+- **Integridad:** **DVH** (SHA-256 por fila) y **DVV** (SHA-256 por tabla) en las 21 tablas
+  detectan manipulación directa de la BD; el sistema entra en modo mantenimiento. Cubre también el
+  árbol de seguridad (`Componente`, `FamiliaHijo`, `UsuarioComponente`), así un `INSERT` a mano no
+  regala permisos. El login y el dashboard reutilizan la última verificación durante 60 s.
 - **Acceso:** autorización **server-side** por patentes (Composite) en `PaginaSegura` — no alcanza
   con conocer la URL. Los cambios del ABM impactan en la sesión abierta, sin re-login.
 - **Auditoría:** toda operación significativa queda en la **bitácora** (`EventoBitacora`).
@@ -171,12 +186,19 @@ Convención: `PANTALLA_TIPO_NOMBRE` (`CLIENTES_BTN_NUEVO`); las claves `COMUN` (
 
 1. **Base de datos:** ejecutar `database/CotizadorSeguros_DDL.sql` en SQL Server (crea la base
    `CotizadorSeguros` y todas las tablas). Opcional: `database/003_backup_jobs.sql` para los jobs
-   de respaldo (SQL Server Agent). Sobre una base existente, correr `database/005_idioma_traduccion.sql`
-   (crea `Idioma` y `Traduccion`; los datos los siembra la app).
+   de respaldo (SQL Server Agent). Sobre una base existente, correr en orden las migraciones que
+   falten: `005_idioma_traduccion.sql` (crea `Idioma` y `Traduccion`) y
+   `006_cifrado_sql_y_dvh.sql` (cifrado en el motor y DVH en todas las tablas). Después del 006
+   **hay que levantar la app**: al arrancar re-cifra los clientes, crea el índice único del DNI y
+   calcula los dígitos verificadores. Correr `sqlcmd` con `-I` (sin eso falla por `QUOTED_IDENTIFIER`).
 2. **Cadena de conexión:** definida en `CotizadorSeguros.DAL/BaseDAL.cs`. Ajustar al servidor local.
 3. **Compilar y ejecutar** `CotizadorSeguros.sln` con Visual Studio (IIS Express). Al primer
    arranque, `Global.asax` siembra los datos iniciales con `DatosSemilla.Inicializar()` (solo si la
    base está vacía).
+
+**Producción.** Cada push a `master` compila, publica en el IIS del servidor y hace un smoke test
+(`.github/workflows/deploy.yml`, runner self-hosted). Si el runner está apagado, el deploy queda en
+cola hasta que vuelva.
 
 ### Usuarios sembrados (demo)
 
@@ -197,7 +219,9 @@ insurmaster-daw/
 ├─ CotizadorSeguros.BO/       # lógica de negocio + patrones + seguridad
 ├─ CotizadorSeguros.DAL/      # acceso a datos (ADO.NET), cifrado, transacciones
 ├─ CotizadorSeguros.Entity/   # entidades de dominio
-├─ database/                  # DDL consolidado + jobs de backup
+├─ database/                  # DDL consolidado, migraciones 003–006, jobs de backup
+├─ .github/workflows/         # build y deploy a IIS
+├─ Entrega Clase 13-8.md      # detalle de la tercera entrega + marco teórico
 └─ CotizadorSeguros.sln
 ```
 
