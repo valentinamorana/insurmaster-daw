@@ -8,9 +8,11 @@ namespace CotizadorSeguros.DAL
 {
     public class DAL_TipoCobertura : BaseDAL
     {
-        private const string Cols = @"
+        private const string Tabla = "TipoCobertura";
+
+        private static readonly string Cols = @"
             Id, Nombre, Tipo, PorcentajePrima, MontoFijo, Franquicia, LimiteCobertura,
-            SumaAsegurada, PrimaBase, Descripcion,
+            SumaAsegurada, PrimaBase, " + ColumnaDescifrada("Descripcion") + @",
             FechaCreacion, FechaModificacion, CreadoPor, ModificadoPor, Activo";
 
         public List<TipoCobertura> Listar(bool incluirInactivos = false)
@@ -38,9 +40,10 @@ namespace CotizadorSeguros.DAL
                      SumaAsegurada, PrimaBase, Descripcion,
                      FechaCreacion, CreadoPor, Activo)
                 OUTPUT INSERTED.Id
-                VALUES (@Nombre, @Tipo, @PorcPrima, @MFijo, @Franq, @Limite, @SumaA, @Prima, @Desc, @FC, @CP, 1)";
+                VALUES (@Nombre, @Tipo, @PorcPrima, @MFijo, @Franq, @Limite, @SumaA, @Prima, " + Cifrar("@Desc") + @", @FC, @CP, 1)";
             var id = (int)EscribirEscalar(sql, P(t, false, true));
             t.Id = id;
+            SellarFila(Tabla, id);
             return id;
         }
 
@@ -50,10 +53,11 @@ namespace CotizadorSeguros.DAL
                 UPDATE TipoCobertura SET
                     Nombre = @Nombre, Tipo = @Tipo, PorcentajePrima = @PorcPrima,
                     MontoFijo = @MFijo, Franquicia = @Franq, LimiteCobertura = @Limite,
-                    SumaAsegurada = @SumaA, PrimaBase = @Prima, Descripcion = @Desc,
+                    SumaAsegurada = @SumaA, PrimaBase = @Prima, Descripcion = " + Cifrar("@Desc") + @",
                     FechaModificacion = @FM, ModificadoPor = @MP
                 WHERE Id = @Id";
             Escribir(sql, P(t, true, false));
+            SellarFila(Tabla, t.Id);
         }
 
         public void Baja(int id, int? usuario)
@@ -64,6 +68,7 @@ namespace CotizadorSeguros.DAL
                     Parametro("@F", DateTime.Now),
                     Parametro("@U", (object)usuario ?? DBNull.Value)
                 });
+            SellarFila(Tabla, id);
         }
 
         private static IEnumerable<SqlParameter> P(TipoCobertura t, bool incluirId, bool esAlta)

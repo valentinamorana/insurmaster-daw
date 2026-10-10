@@ -8,8 +8,11 @@ namespace CotizadorSeguros.DAL
 {
     public class DAL_Producto : BaseDAL
     {
-        private const string Columnas = @"
-            Id, Nombre, TipoSeguro, PrimaBase, EdadMinima, EdadMaxima, AnioMinimoVehiculo, Descripcion,
+        private const string Tabla = "Producto";
+
+        private static readonly string Columnas = @"
+            Id, Nombre, TipoSeguro, PrimaBase, EdadMinima, EdadMaxima, AnioMinimoVehiculo, "
+            + ColumnaDescifrada("Descripcion") + @",
             FechaCreacion, FechaModificacion, CreadoPor, ModificadoPor, Activo";
 
         public List<Producto> Listar(bool incluirInactivos = false)
@@ -36,9 +39,10 @@ namespace CotizadorSeguros.DAL
                     (Nombre, TipoSeguro, PrimaBase, EdadMinima, EdadMaxima, AnioMinimoVehiculo,
                      Descripcion, FechaCreacion, CreadoPor, Activo)
                 OUTPUT INSERTED.Id
-                VALUES (@Nombre, @Tipo, @Prima, @EdMin, @EdMax, @AnioMin, @Desc, @FC, @CP, 1)";
+                VALUES (@Nombre, @Tipo, @Prima, @EdMin, @EdMax, @AnioMin, " + Cifrar("@Desc") + @", @FC, @CP, 1)";
             var id = (int)EscribirEscalar(sql, ParametrosBase(p, false, true));
             p.Id = id;
+            SellarFila(Tabla, id);
             return id;
         }
 
@@ -48,9 +52,10 @@ namespace CotizadorSeguros.DAL
                 UPDATE Producto SET
                     Nombre = @Nombre, TipoSeguro = @Tipo, PrimaBase = @Prima,
                     EdadMinima = @EdMin, EdadMaxima = @EdMax, AnioMinimoVehiculo = @AnioMin,
-                    Descripcion = @Desc, FechaModificacion = @FM, ModificadoPor = @MP
+                    Descripcion = " + Cifrar("@Desc") + @", FechaModificacion = @FM, ModificadoPor = @MP
                 WHERE Id = @Id";
             Escribir(sql, ParametrosBase(p, true, false));
+            SellarFila(Tabla, p.Id);
         }
 
         public void Baja(int id, int? usuario)
@@ -61,6 +66,7 @@ namespace CotizadorSeguros.DAL
                     Parametro("@F", DateTime.Now),
                     Parametro("@U", (object)usuario ?? DBNull.Value)
                 });
+            SellarFila(Tabla, id);
         }
 
         private static IEnumerable<SqlParameter> ParametrosBase(Producto p, bool incluirId, bool esAlta)

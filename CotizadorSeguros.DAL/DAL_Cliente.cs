@@ -8,8 +8,14 @@ namespace CotizadorSeguros.DAL
 {
     public class DAL_Cliente : BaseDAL
     {
-        private const string ColumnasSelect = @"
-            Id, Dni, Nombre, Apellido, FechaNacimiento, Email, Telefono, Direccion, CodigoPostal,
+        // Datos personales cifrados en el motor (ver BaseDAL.Cifrar/Descifrar). La
+        // integridad (DVH/DVV) se calcula sobre el texto plano en el BO, asi que el
+        // cifrado es transparente para el verificador.
+        private static readonly string ColumnasSelect = @"
+            Id, " + ColumnaDescifrada("Dni") + ", " + ColumnaDescifrada("Nombre") + ", "
+            + ColumnaDescifrada("Apellido") + @", FechaNacimiento, "
+            + ColumnaDescifrada("Email") + ", " + ColumnaDescifrada("Telefono") + ", "
+            + ColumnaDescifrada("Direccion") + ", " + ColumnaDescifrada("CodigoPostal") + @",
             AntecedentesNegativos, CantidadSiniestros, Validado, RequiereAprobacionEspecial,
             FechaCreacion, FechaModificacion, CreadoPor, ModificadoPor, Activo, DVH";
 
@@ -33,9 +39,11 @@ namespace CotizadorSeguros.DAL
 
         public Cliente ObtenerPorDni(string dni)
         {
-            // Dni se guarda cifrado determinista: ciframos el valor buscado para igualar.
-            var sql = "SELECT " + ColumnasSelect + " FROM Cliente WHERE Dni = @Dni";
-            var tabla = Leer(sql, new[] { Parametro("@Dni", CifradoAes.CifrarDeterminista(dni)) });
+            // ENCRYPTBYKEY usa un vector aleatorio por valor: el mismo DNI cifrado dos
+            // veces da distinto, asi que no se puede comparar cifrado contra cifrado.
+            // Se compara descifrando en el motor (para el volumen de la cartera alcanza).
+            var sql = "SELECT " + ColumnasSelect + " FROM Cliente WHERE " + Descifrar("Dni") + " = @Dni";
+            var tabla = Leer(sql, new[] { Parametro("@Dni", dni) });
             return tabla.Rows.Count == 0 ? null : Mapear(tabla.Rows[0]);
         }
 
@@ -47,7 +55,8 @@ namespace CotizadorSeguros.DAL
                      AntecedentesNegativos, CantidadSiniestros, Validado, RequiereAprobacionEspecial,
                      FechaCreacion, CreadoPor, Activo, DVH)
                 OUTPUT INSERTED.Id
-                VALUES (@Dni, @Nombre, @Apellido, @FechaNacimiento, @Email, @Telefono, @Direccion, @CodigoPostal,
+                VALUES (" + Cifrar("@Dni") + ", " + Cifrar("@Nombre") + ", " + Cifrar("@Apellido") + @", @FechaNacimiento,
+                        " + Cifrar("@Email") + ", " + Cifrar("@Telefono") + ", " + Cifrar("@Direccion") + ", " + Cifrar("@CodigoPostal") + @",
                         @Antecedentes, @Siniestros, @Validado, @AprobEspecial,
                         @FechaCreacion, @CreadoPor, 1, @DVH)";
             var id = (int)EscribirEscalar(sql, ParametrosCliente(cliente, incluirId: false, esAlta: true));
@@ -59,8 +68,10 @@ namespace CotizadorSeguros.DAL
         {
             var sql = @"
                 UPDATE Cliente SET
-                    Dni = @Dni, Nombre = @Nombre, Apellido = @Apellido, FechaNacimiento = @FechaNacimiento,
-                    Email = @Email, Telefono = @Telefono, Direccion = @Direccion, CodigoPostal = @CodigoPostal,
+                    Dni = " + Cifrar("@Dni") + ", Nombre = " + Cifrar("@Nombre") + ", Apellido = " + Cifrar("@Apellido") + @",
+                    FechaNacimiento = @FechaNacimiento,
+                    Email = " + Cifrar("@Email") + ", Telefono = " + Cifrar("@Telefono") + @",
+                    Direccion = " + Cifrar("@Direccion") + ", CodigoPostal = " + Cifrar("@CodigoPostal") + @",
                     AntecedentesNegativos = @Antecedentes, CantidadSiniestros = @Siniestros,
                     Validado = @Validado, RequiereAprobacionEspecial = @AprobEspecial,
                     DVH = @DVH,
@@ -102,20 +113,17 @@ namespace CotizadorSeguros.DAL
 
         private static IEnumerable<SqlParameter> ParametrosCliente(Cliente c, bool incluirId, bool esAlta)
         {
-            // Datos sensibles cifrados con AES at-rest. Determinista en Dni y CodigoPostal
-            // para preservar la busqueda por DNI y el GROUP BY de zonas; IV aleatorio en
-            // el resto. La integridad (DVH/DVV) se calcula sobre el texto plano en el BO,
-            // asi que el cifrado es transparente para el verificador.
+            // Van en texto plano: el cifrado lo hace el motor en la misma sentencia.
             var ps = new List<SqlParameter>
             {
-                Parametro("@Dni", CifradoAes.CifrarDeterminista(c.Dni)),
-                Parametro("@Nombre", CifradoAes.Cifrar(c.Nombre)),
-                Parametro("@Apellido", CifradoAes.Cifrar(c.Apellido)),
+                Parametro("@Dni", c.Dni),
+                Parametro("@Nombre", c.Nombre),
+                Parametro("@Apellido", c.Apellido),
                 Parametro("@FechaNacimiento", c.FechaNacimiento),
-                Parametro("@Email", (object)CifradoAes.Cifrar(c.Email) ?? DBNull.Value),
-                Parametro("@Telefono", (object)CifradoAes.Cifrar(c.Telefono) ?? DBNull.Value),
-                Parametro("@Direccion", (object)CifradoAes.Cifrar(c.Direccion) ?? DBNull.Value),
-                Parametro("@CodigoPostal", (object)CifradoAes.CifrarDeterminista(c.CodigoPostal) ?? DBNull.Value),
+                Parametro("@Email", (object)c.Email ?? DBNull.Value),
+                Parametro("@Telefono", (object)c.Telefono ?? DBNull.Value),
+                Parametro("@Direccion", (object)c.Direccion ?? DBNull.Value),
+                Parametro("@CodigoPostal", (object)c.CodigoPostal ?? DBNull.Value),
                 Parametro("@Antecedentes", c.AntecedentesNegativos),
                 Parametro("@Siniestros", c.CantidadSiniestros),
                 Parametro("@Validado", c.Validado),
@@ -138,18 +146,17 @@ namespace CotizadorSeguros.DAL
 
         public Dictionary<string, int> ConteoPorZona()
         {
+            // Se agrupa por el codigo postal ya descifrado en el motor: el cifrado es
+            // aleatorio, agrupar por la columna cifrada daria un grupo por cliente.
             var sql = @"
-                SELECT ISNULL(CodigoPostal, '(sin asignar)') AS Zona, COUNT(*) AS Total
-                FROM Cliente
-                WHERE Activo = 1
-                GROUP BY CodigoPostal";
+                SELECT ISNULL(z.Zona, '(sin asignar)') AS Zona, COUNT(*) AS Total
+                FROM (SELECT " + Descifrar("CodigoPostal") + @" AS Zona
+                      FROM Cliente WHERE Activo = 1) z
+                GROUP BY z.Zona";
             var tabla = Leer(sql);
-            // CodigoPostal viene cifrado determinista: la clave del GROUP BY es el cifrado,
-            // hay que descifrarla para que coincida con las claves de zona (CABA, GBA, ...).
-            // El literal '(sin asignar)' no tiene prefijo y Descifrar lo deja igual.
             var res = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             foreach (DataRow row in tabla.Rows)
-                res[CifradoAes.Descifrar((string)row["Zona"])] = Convert.ToInt32(row["Total"]);
+                res[(string)row["Zona"]] = Convert.ToInt32(row["Total"]);
             return res;
         }
 
@@ -158,14 +165,14 @@ namespace CotizadorSeguros.DAL
             return new Cliente
             {
                 Id = Convert.ToInt32(row["Id"]),
-                Dni = CifradoAes.Descifrar(row["Dni"].ToString()),
-                Nombre = CifradoAes.Descifrar(row["Nombre"].ToString()),
-                Apellido = CifradoAes.Descifrar(row["Apellido"].ToString()),
+                Dni = row["Dni"].ToString(),
+                Nombre = row["Nombre"].ToString(),
+                Apellido = row["Apellido"].ToString(),
                 FechaNacimiento = Convert.ToDateTime(row["FechaNacimiento"]),
-                Email = row["Email"] == DBNull.Value ? null : CifradoAes.Descifrar(row["Email"].ToString()),
-                Telefono = row["Telefono"] == DBNull.Value ? null : CifradoAes.Descifrar(row["Telefono"].ToString()),
-                Direccion = row["Direccion"] == DBNull.Value ? null : CifradoAes.Descifrar(row["Direccion"].ToString()),
-                CodigoPostal = row["CodigoPostal"] == DBNull.Value ? null : CifradoAes.Descifrar(row["CodigoPostal"].ToString()),
+                Email = row["Email"] == DBNull.Value ? null : row["Email"].ToString(),
+                Telefono = row["Telefono"] == DBNull.Value ? null : row["Telefono"].ToString(),
+                Direccion = row["Direccion"] == DBNull.Value ? null : row["Direccion"].ToString(),
+                CodigoPostal = row["CodigoPostal"] == DBNull.Value ? null : row["CodigoPostal"].ToString(),
                 AntecedentesNegativos = Convert.ToBoolean(row["AntecedentesNegativos"]),
                 CantidadSiniestros = Convert.ToInt32(row["CantidadSiniestros"]),
                 Validado = Convert.ToBoolean(row["Validado"]),

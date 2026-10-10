@@ -10,10 +10,34 @@ namespace CotizadorSeguros.BO
     {
         public static void Inicializar()
         {
+            MigrarBaseExistente();
             SembrarAutenticacion();
             SembrarCatalogo();
             SembrarTransacciones();
             SembrarIdiomas();
+        }
+
+        // -------- Migracion de una base existente (script 006) --------
+        // Corre antes de sembrar para que lo que se siembre ya caiga sobre el esquema
+        // nuevo. En una base creada con el DDL consolidado no hay nada pendiente.
+        private static void MigrarBaseExistente()
+        {
+            var migracion = new DAL_MigracionCifrado();
+
+            // Primero todo lo que escribe y despues la bitacora: escribir en la
+            // bitacora sella EventoBitacora, y si eso pasara antes del baseline
+            // pisaria su marca 'PENDIENTE' y las filas viejas quedarian sin DVH.
+            var clientes = migracion.MigrarClientesLegados();
+            var selladas = migracion.SellarTablasPendientes();
+
+            if (clientes > 0)
+                BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Integridad",
+                    $"Migracion de cifrado: {clientes} clientes re-cifrados con la clave de SQL Server",
+                    SeveridadBitacora.Warning);
+            if (selladas.Count > 0)
+                BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Integridad",
+                    "Baseline inicial de DVH/DVV en: " + string.Join(", ", selladas),
+                    SeveridadBitacora.Warning);
         }
 
         // -------- Auth: patentes + familias + usuarios --------

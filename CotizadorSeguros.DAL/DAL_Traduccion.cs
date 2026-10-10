@@ -7,6 +7,8 @@ namespace CotizadorSeguros.DAL
 {
     public class DAL_Traduccion : BaseDAL
     {
+        private const string Tabla = "Traduccion";
+
         private const string Cols = @"
             Id, IdiomaId, Clave, Texto, Modulo,
             FechaCreacion, FechaModificacion, CreadoPor, ModificadoPor";
@@ -76,6 +78,7 @@ namespace CotizadorSeguros.DAL
                 Parametro("@CP", (object)t.CreadoPor ?? DBNull.Value)
             });
             t.Id = id;
+            SellarFila(Tabla, id);
             return id;
         }
 
@@ -102,8 +105,11 @@ namespace CotizadorSeguros.DAL
                     parametros.Add(Parametro("@F" + n, t.FechaCreacion));
                     parametros.Add(Parametro("@U" + n, (object)t.CreadoPor ?? DBNull.Value));
                 }
-                Escribir("INSERT INTO Traduccion (IdiomaId, Clave, Texto, Modulo, FechaCreacion, CreadoPor) VALUES "
-                         + string.Join(", ", valores), parametros);
+                var insertadas = Leer("INSERT INTO Traduccion (IdiomaId, Clave, Texto, Modulo, FechaCreacion, CreadoPor) "
+                         + "OUTPUT INSERTED.Id VALUES " + string.Join(", ", valores), parametros);
+                var ids = new List<int>(insertadas.Rows.Count);
+                foreach (DataRow r in insertadas.Rows) ids.Add(Convert.ToInt32(r["Id"]));
+                SellarIds(Tabla, ids);
             }
         }
 
@@ -122,16 +128,20 @@ namespace CotizadorSeguros.DAL
                 Parametro("@MP", (object)t.ModificadoPor ?? DBNull.Value),
                 Parametro("@Id", t.Id)
             });
+            SellarFila(Tabla, t.Id);
         }
 
+        // Al borrar no hay fila que sellar, pero el DVV de la tabla cambia.
         public void Eliminar(int id)
         {
             Escribir("DELETE FROM Traduccion WHERE Id = @Id", new[] { Parametro("@Id", id) });
+            RecalcularDVV(Tabla);
         }
 
         public void EliminarPorIdioma(int idiomaId)
         {
             Escribir("DELETE FROM Traduccion WHERE IdiomaId = @IdiomaId", new[] { Parametro("@IdiomaId", idiomaId) });
+            RecalcularDVV(Tabla);
         }
 
         internal static Traduccion Mapear(DataRow r)

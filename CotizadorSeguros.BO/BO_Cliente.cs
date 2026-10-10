@@ -125,14 +125,20 @@ namespace CotizadorSeguros.BO
             if (errores.Count > 0)
                 throw new ExcepcionNegocio("No se importo ningun cliente. " + string.Join(" | ", errores));
 
-            foreach (var c in clientes)
+            // Todo el lote en una sola transaccion: si falla una alta (o el DVV), no
+            // queda ningun cliente del archivo a medio importar.
+            using (var uow = new UnidadDeTrabajo())
             {
-                Auditoria.AsignarCreacion(c);
-                var id = _dal.Alta(c);
-                c.DVH = VerificadorIntegridad.CalcularDVH(c);
-                _dal.ActualizarDVH(id, c.DVH);
+                foreach (var c in clientes)
+                {
+                    Auditoria.AsignarCreacion(c);
+                    var id = _dal.Alta(c);
+                    c.DVH = VerificadorIntegridad.CalcularDVH(c);
+                    _dal.ActualizarDVH(id, c.DVH);
+                }
+                VerificadorIntegridad.RecalcularDVVCliente();
+                uow.Confirmar();
             }
-            VerificadorIntegridad.RecalcularDVVCliente();
             BO_Bitacora.LogAlta("Cliente", $"Import XML de {clientes.Count} clientes");
             return clientes.Count;
         }

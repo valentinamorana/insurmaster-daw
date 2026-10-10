@@ -1,3 +1,7 @@
+using System;
+using System.Collections.Generic;
+using System.Data;
+
 namespace CotizadorSeguros.DAL
 {
     // Persiste el DVV agregado por tabla. El DVH por fila vive en la columna
@@ -25,6 +29,33 @@ namespace CotizadorSeguros.DAL
                     Parametro("@T", tabla),
                     Parametro("@V", dvv)
                 });
+        }
+
+        // ---- Tablas con DVH generico (DigitoVerificadorFila.TablasSelladas) ----
+
+        // Lee la tabla completa en orden de Id y devuelve, por fila, el DVH guardado y
+        // el recalculado. No escribe nada: la verificacion es de solo lectura.
+        public List<FilaIntegridad> ListarFilas(string tabla)
+        {
+            DigitoVerificadorFila.ValidarTabla(tabla);
+            var dt = Leer("SELECT * FROM " + tabla + " ORDER BY Id");
+            var filas = new List<FilaIntegridad>();
+            foreach (DataRow r in dt.Rows)
+            {
+                filas.Add(new FilaIntegridad
+                {
+                    Id = Convert.ToInt32(r["Id"]),
+                    DvhGuardado = r["DVH"] == DBNull.Value ? null : r["DVH"].ToString(),
+                    DvhCalculado = DigitoVerificadorFila.Calcular(r)
+                });
+            }
+            return filas;
+        }
+
+        // Re-sella toda la tabla (baseline). Lo usa RecalcularTodo del webmaster.
+        public void SellarTabla(string tabla)
+        {
+            SellarTablaCompleta(tabla);
         }
     }
 }

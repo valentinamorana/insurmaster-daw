@@ -28,15 +28,21 @@ namespace CotizadorSeguros.DAL
 
     public class DAL_Bitacora : BaseDAL
     {
-        private const string ColumnasSelect = @"
-            Id, Fecha, UsuarioId, NombreUsuario, TipoEvento, Modulo, Descripcion, Severidad, IpAddress";
+        private const string Tabla = "EventoBitacora";
+
+        // Descripcion e IP van cifradas: el detalle de un evento puede incluir datos
+        // del negocio (DNI importados, motivos, errores) y la IP es dato personal.
+        private static readonly string ColumnasSelect = @"
+            Id, Fecha, UsuarioId, NombreUsuario, TipoEvento, Modulo, "
+            + ColumnaDescifrada("Descripcion") + ", Severidad, " + ColumnaDescifrada("IpAddress");
 
         public int Alta(EventoBitacora ev)
         {
-            const string sql = @"
+            var sql = @"
                 INSERT INTO EventoBitacora (Fecha, UsuarioId, NombreUsuario, TipoEvento, Modulo, Descripcion, Severidad, IpAddress)
                 OUTPUT INSERTED.Id
-                VALUES (@Fecha, @UsuarioId, @NombreUsuario, @TipoEvento, @Modulo, @Descripcion, @Severidad, @IpAddress)";
+                VALUES (@Fecha, @UsuarioId, @NombreUsuario, @TipoEvento, @Modulo, "
+                + Cifrar("@Descripcion") + ", @Severidad, " + Cifrar("@IpAddress") + ")";
 
             var id = (int)EscribirEscalar(sql, new[]
             {
@@ -50,6 +56,7 @@ namespace CotizadorSeguros.DAL
                 Parametro("@IpAddress", (object)ev.IpAddress ?? DBNull.Value)
             });
             ev.Id = id;
+            SellarFila(Tabla, id);
             return id;
         }
 
@@ -137,7 +144,7 @@ namespace CotizadorSeguros.DAL
                 NombreUsuario = row["NombreUsuario"] == DBNull.Value ? null : (string)row["NombreUsuario"],
                 TipoEvento = tipo,
                 Modulo = (string)row["Modulo"],
-                Descripcion = (string)row["Descripcion"],
+                Descripcion = row["Descripcion"] as string ?? string.Empty,
                 Severidad = sev,
                 IpAddress = row["IpAddress"] == DBNull.Value ? null : (string)row["IpAddress"]
             };

@@ -58,6 +58,8 @@
     <Compile Include="DAL_Patente.cs" />
     <Compile Include="DAL_Bitacora.cs" />
     <Compile Include="DAL_DigitoVerificador.cs" />
+    <Compile Include="DigitoVerificadorFila.cs" />
+    <Compile Include="MigracionCifrado.cs" />
     <Compile Include="DAL_Backup.cs" />
     <Compile Include="DAL_Restore.cs" />
     <Compile Include="DAL_Idioma.cs" />

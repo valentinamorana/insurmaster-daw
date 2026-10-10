@@ -7,10 +7,10 @@ namespace CotizadorSeguros.DAL
 {
     public class DAL_PolizaVersion : BaseDAL
     {
-        private const string Cols = @"
+        private static readonly string Cols = @"
             Id, PolizaId, NumeroRevision, NumeroEndoso, EndosoId, TipoEndoso,
             FechaVigencia, TipoCoberturaId, Prima, PrimaAjuste, Estado,
-            FechaInicio, FechaFin, SnapshotVehiculos, Motivo, EmitidoPor,
+            FechaInicio, FechaFin, SnapshotVehiculos, " + ColumnaDescifrada("Motivo") + @", EmitidoPor,
             FechaCreacion, DVH";
 
         public List<PolizaVersion> ListarPorPoliza(int polizaId)
@@ -19,7 +19,7 @@ namespace CotizadorSeguros.DAL
             var sql = @"
                 SELECT v.Id, v.PolizaId, v.NumeroRevision, v.NumeroEndoso, v.EndosoId, v.TipoEndoso,
                        v.FechaVigencia, v.TipoCoberturaId, v.Prima, v.PrimaAjuste, v.Estado,
-                       v.FechaInicio, v.FechaFin, v.SnapshotVehiculos, v.Motivo, v.EmitidoPor,
+                       v.FechaInicio, v.FechaFin, v.SnapshotVehiculos, " + ColumnaDescifrada("v.Motivo") + @", v.EmitidoPor,
                        v.FechaCreacion, v.DVH, tc.Nombre AS NombreCobertura
                 FROM PolizaVersion v
                 LEFT JOIN TipoCobertura tc ON tc.Id = v.TipoCoberturaId
@@ -54,7 +54,7 @@ namespace CotizadorSeguros.DAL
                      FechaCreacion, DVH)
                 OUTPUT INSERTED.Id
                 VALUES (@P, @Rev, @NE, @EID, @T, @FV, @TC, @Prima, @Aj, @Est,
-                        @FI, @FF, @SV, @M, @U, @FC, @DVH)";
+                        @FI, @FF, @SV, " + Cifrar("@M") + ", @U, @FC, @DVH)";
             var id = (int)EscribirEscalar(sql, new[]
             {
                 Parametro("@P", v.PolizaId),

@@ -7,10 +7,12 @@ namespace CotizadorSeguros.DAL
 {
     public class DAL_Poliza : BaseDAL
     {
-        private const string Cols = @"
+        private const string TablaVehiculos = "PolizaVehiculo";
+
+        private static readonly string Cols = @"
             Id, NumeroPoliza, CotizacionId, ClienteId, ProductoId, TipoCoberturaId,
             FechaInicio, FechaFin, Prima, Estado, FormaPago, EstadoPago,
-            FechaActivacion, FechaSuspension, FechaCancelacion, MotivoCancelacion,
+            FechaActivacion, FechaSuspension, FechaCancelacion, " + ColumnaDescifrada("MotivoCancelacion") + @",
             FechaCreacion, FechaModificacion, CreadoPor, ModificadoPor, Activo, DVH";
 
         public List<Poliza> Listar(bool incluirRelaciones = true)
@@ -101,7 +103,7 @@ namespace CotizadorSeguros.DAL
                     Estado = @Est, FechaFin = @FF, Prima = @Prima,
                     TipoCoberturaId = @TC, FormaPago = @FP, EstadoPago = @EP,
                     FechaActivacion = @FA, FechaSuspension = @FS, FechaCancelacion = @FCAN,
-                    MotivoCancelacion = @MC,
+                    MotivoCancelacion = " + Cifrar("@MC") + @",
                     DVH = @DVH,
                     FechaModificacion = @FM, ModificadoPor = @MP
                 WHERE Id = @Id";
@@ -143,7 +145,7 @@ namespace CotizadorSeguros.DAL
             var sql = @"
                 INSERT INTO PolizaVehiculo (PolizaId, VehiculoId, PrimaVehiculo, FechaBaja, MotivoBaja)
                 OUTPUT INSERTED.Id
-                VALUES (@P, @V, @Prima, @FB, @MB)";
+                VALUES (@P, @V, @Prima, @FB, " + Cifrar("@MB") + ")";
             pv.Id = (int)EscribirEscalar(sql, new[]
             {
                 Parametro("@P", pv.PolizaId),
@@ -152,23 +154,26 @@ namespace CotizadorSeguros.DAL
                 Parametro("@FB", (object)pv.FechaBaja ?? DBNull.Value),
                 Parametro("@MB", (object)pv.MotivoBaja ?? DBNull.Value)
             });
+            SellarFila(TablaVehiculos, pv.Id);
         }
 
         public void DarBajaVehiculo(int polizaVehiculoId, string motivo)
         {
-            Escribir(@"UPDATE PolizaVehiculo SET FechaBaja = @F, MotivoBaja = @M WHERE Id = @Id",
+            Escribir(@"UPDATE PolizaVehiculo SET FechaBaja = @F, MotivoBaja = " + Cifrar("@M") + " WHERE Id = @Id",
                 new[]
                 {
                     Parametro("@F", DateTime.Now),
                     Parametro("@M", (object)motivo ?? DBNull.Value),
                     Parametro("@Id", polizaVehiculoId)
                 });
+            SellarFila(TablaVehiculos, polizaVehiculoId);
         }
 
         public void RestaurarVehiculo(int polizaVehiculoId)
         {
             Escribir(@"UPDATE PolizaVehiculo SET FechaBaja = NULL, MotivoBaja = NULL WHERE Id = @Id",
                 new[] { Parametro("@Id", polizaVehiculoId) });
+            SellarFila(TablaVehiculos, polizaVehiculoId);
         }
 
         // Re-alta de un vehiculo que ya estuvo en la flota: reactiva la fila historica
@@ -182,6 +187,7 @@ namespace CotizadorSeguros.DAL
                     Parametro("@Prima", primaVehiculo),
                     Parametro("@Id", polizaVehiculoId)
                 });
+            SellarFila(TablaVehiculos, polizaVehiculoId);
         }
 
         // Numero de una poliza con cobertura vigente (Vigente/Renovada), distinta de la excluida,
@@ -219,9 +225,9 @@ namespace CotizadorSeguros.DAL
         private List<PolizaVehiculo> LeerVehiculos(int polizaId)
         {
             var sql = @"
-                SELECT pv.Id, pv.PolizaId, pv.VehiculoId, pv.PrimaVehiculo, pv.FechaBaja, pv.MotivoBaja,
+                SELECT pv.Id, pv.PolizaId, pv.VehiculoId, pv.PrimaVehiculo, pv.FechaBaja, " + ColumnaDescifrada("pv.MotivoBaja") + @",
                        v.Id AS V_Id, v.ClienteId, v.Patente, v.Marca, v.Modelo, v.AnioFabricacion,
-                       v.NumeroMotor, v.NumeroChasis, v.TipoVehiculo, v.ValorMercado, v.ValorAsegurado,
+                       " + ColumnaDescifrada("v.NumeroMotor") + ", " + ColumnaDescifrada("v.NumeroChasis") + @", v.TipoVehiculo, v.ValorMercado, v.ValorAsegurado,
                        v.Validado, v.FechaCreacion, v.FechaModificacion, v.CreadoPor, v.ModificadoPor, v.Activo
                 FROM PolizaVehiculo pv
                 INNER JOIN Vehiculo v ON v.Id = pv.VehiculoId
