@@ -31,11 +31,43 @@
         </div>
     </asp:Panel>
 
+    <%-- ---------- Filtros ---------- --%>
+    <asp:Panel ID="PanelFiltros" runat="server" DefaultButton="BtnBuscar" CssClass="card mb-3">
+        <div class="card-body">
+            <div class="row g-2 align-items-end">
+                <div class="col-md-4">
+                    <label class="form-label small mb-1" for="<%= TxtBuscar.ClientID %>"><%: T("LBL_BUSCAR") %></label>
+                    <asp:TextBox ID="TxtBuscar" runat="server" CssClass="form-control form-control-sm"
+                        placeholder="Número, cliente o producto" data-i18n-placeholder="POLIZAS_PH_BUSCAR" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small mb-1" for="<%= DdlFiltroEstado.ClientID %>"><%: T("COL_ESTADO") %></label>
+                    <asp:DropDownList ID="DdlFiltroEstado" runat="server" CssClass="form-select form-select-sm" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small mb-1" for="<%= TxtFiltroDesde.ClientID %>"><%: T("POLIZAS_LBL_FILTRO_VIGENTE_AL") %></label>
+                    <asp:TextBox ID="TxtFiltroDesde" runat="server" CssClass="form-control form-control-sm" TextMode="Date" />
+                </div>
+                <div class="col-md-3 d-flex gap-2">
+                    <asp:Button ID="BtnBuscar" runat="server" Text="Buscar" data-i18n="BTN_BUSCAR" CssClass="btn btn-sm btn-outline-primary"
+                        CausesValidation="false" OnClick="BtnBuscar_Click" />
+                    <asp:Button ID="BtnLimpiar" runat="server" Text="Limpiar" data-i18n="BTN_LIMPIAR" CssClass="btn btn-sm btn-outline-secondary"
+                        CausesValidation="false" OnClick="BtnLimpiar_Click" />
+                </div>
+            </div>
+        </div>
+    </asp:Panel>
+
     <div class="card">
-        <div class="card-header"><h5 class="card-title mb-0"><%: T("POLIZAS_LBL_LISTADO") %></h5></div>
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="card-title mb-0"><%: T("POLIZAS_LBL_LISTADO") %></h5>
+            <small class="text-muted"><asp:Literal ID="LitTotal" runat="server" /></small>
+        </div>
         <div class="card-body p-0 table-responsive">
             <asp:GridView ID="Grid" runat="server" AutoGenerateColumns="false" CssClass="table table-striped table-hover align-middle mb-0"
-                          DataKeyNames="Id" OnRowCommand="Grid_RowCommand">
+                          DataKeyNames="Id" OnRowCommand="Grid_RowCommand"
+                          AllowPaging="true" PageSize="15" OnPageIndexChanging="Grid_PageIndexChanging"
+                          PagerStyle-CssClass="p-2" PagerSettings-Mode="NumericFirstLast">
                 <Columns>
                     <asp:BoundField DataField="NumeroPoliza" HeaderText="Numero" AccessibleHeaderText="POLIZAS_COL_NUMERO" />
                     <asp:TemplateField HeaderText="Cliente" AccessibleHeaderText="POLIZAS_COL_CLIENTE">

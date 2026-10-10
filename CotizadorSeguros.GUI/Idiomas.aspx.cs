@@ -230,6 +230,7 @@ namespace CotizadorSeguros.GUI
 
         protected void GridTraducciones_RowCommand(object sender, GridViewCommandEventArgs e)
         {
+            if (e.CommandName == "Page") return;   // paginado: lo maneja PageIndexChanging
             var id = int.Parse(e.CommandArgument.ToString());
             if (e.CommandName == "Editar")
             {

@@ -38,7 +38,9 @@
             <div class="card-body p-0 table-responsive">
                 <asp:GridView ID="GridBackups" runat="server" AutoGenerateColumns="false"
                               CssClass="table table-striped mb-0 align-middle"
-                              DataKeyNames="Ruta" OnRowCommand="GridBackups_RowCommand">
+                              DataKeyNames="Ruta" OnRowCommand="GridBackups_RowCommand"
+                              AllowPaging="true" PageSize="10" OnPageIndexChanging="GridBackups_PageIndexChanging"
+                              PagerStyle-CssClass="p-2" PagerSettings-Mode="NumericFirstLast">
                     <Columns>
                         <asp:BoundField DataField="FechaBackup"   HeaderText="Fecha"   AccessibleHeaderText="COL_FECHA" DataFormatString="{0:dd/MM/yyyy HH:mm}" />
                         <asp:BoundField DataField="EtiquetaTipo"  HeaderText="Tipo" AccessibleHeaderText="BACKUP_COL_TIPO" />

@@ -103,6 +103,8 @@ namespace CotizadorSeguros.BO
             A(M, "CONFIRMAR_BAJA", "¿Dar de baja este registro?", "Deactivate this record?");
             A(M, "CONFIRMAR_BAJA_DE", "¿Dar de baja {0}?", "Deactivate {0}?");
             A(M, "VAL_REQUERIDO", "Campo requerido", "Required field");
+            A(M, "LBL_RESULTADOS", "{0} resultado(s)", "{0} result(s)");
+            A(M, "LBL_BUSCAR", "Buscar", "Search");
         }
 
         private static void Menu()
@@ -164,6 +166,7 @@ namespace CotizadorSeguros.BO
             A(M, "PATENTES_MSG_CREADA", "Patente creada.", "Permission created.");
             A(M, "PATENTES_MSG_ACTUALIZADA", "Patente actualizada.", "Permission updated.");
             A(M, "PATENTES_MSG_BAJA", "Patente dada de baja.", "Permission deactivated.");
+            A(M, "PATENTES_PH_BUSCAR", "Código o nombre", "Code or name");
         }
 
         private static void PantallaIdiomas()
@@ -247,6 +250,7 @@ namespace CotizadorSeguros.BO
             A(M, "COBERTURAS_VAL_DESC", "Descripcion requerida", "Description is required");
             A(M, "COBERTURAS_MSG_GUARDADA", "Cobertura guardada.", "Coverage saved.");
             A(M, "COBERTURAS_MSG_BAJA", "Cobertura dada de baja.", "Coverage deactivated.");
+            A(M, "COBERTURAS_PH_BUSCAR", "Nombre o descripción", "Name or description");
         }
 
         private static void Productos()
@@ -282,6 +286,7 @@ namespace CotizadorSeguros.BO
             A(M, "PRODUCTOS_MSG_CREADO", "Producto creado.", "Product created.");
             A(M, "PRODUCTOS_MSG_ACTUALIZADO", "Producto actualizado.", "Product updated.");
             A(M, "PRODUCTOS_MSG_BAJA", "Producto dado de baja.", "Product deactivated.");
+            A(M, "PRODUCTOS_PH_BUSCAR", "Nombre o descripción", "Name or description");
         }
 
         private static void Factores()
@@ -326,6 +331,7 @@ namespace CotizadorSeguros.BO
             A(M, "FACTORES_MSG_CREADO", "Factor creado.", "Factor created.");
             A(M, "FACTORES_MSG_ACTUALIZADO", "Factor actualizado.", "Factor updated.");
             A(M, "FACTORES_MSG_BAJA", "Factor dado de baja.", "Factor deactivated.");
+            A(M, "FACTORES_PH_BUSCAR", "Clave o descripción", "Key or description");
         }
 
         private static void Descuentos()
@@ -362,6 +368,7 @@ namespace CotizadorSeguros.BO
             A(M, "DESCUENTOS_VAL_DESC_LARGO", "Maximo 500 caracteres", "Up to 500 characters");
             A(M, "DESCUENTOS_MSG_GUARDADO", "Descuento guardado.", "Discount saved.");
             A(M, "DESCUENTOS_MSG_BAJA", "Descuento dado de baja.", "Discount deactivated.");
+            A(M, "DESCUENTOS_PH_BUSCAR", "Código, nombre o descripción", "Code, name or description");
         }
 
         private static void Usuarios()
@@ -396,6 +403,8 @@ namespace CotizadorSeguros.BO
             A(M, "USUARIOS_MSG_CREADO", "Usuario creado.", "User created.");
             A(M, "USUARIOS_MSG_DESBLOQUEADO", "Usuario desbloqueado.", "User unlocked.");
             A(M, "USUARIOS_MSG_BAJA", "Usuario dado de baja.", "User deactivated.");
+            A(M, "USUARIOS_PH_BUSCAR", "Usuario o email", "Username or email");
+            A(M, "USUARIOS_LBL_FILTRO_FAMILIA", "Familia asignada", "Assigned family");
         }
 
         private static void Familias()
@@ -423,6 +432,7 @@ namespace CotizadorSeguros.BO
             A(M, "FAMILIAS_MSG_ACTUALIZADA", "Familia actualizada.", "Family updated.");
             A(M, "FAMILIAS_MSG_CREADA", "Familia creada. Editala para asignarle permisos.", "Family created. Edit it to assign permissions.");
             A(M, "FAMILIAS_MSG_BAJA", "Familia dada de baja.", "Family deactivated.");
+            A(M, "FAMILIAS_PH_BUSCAR", "Nombre de familia o código de permiso", "Family name or permission code");
         }
 
         private static void Bitacora()
@@ -576,6 +586,8 @@ namespace CotizadorSeguros.BO
             A(M, "CLIENTES_MSG_RENAPER_FALLECIDO", "El titular figura como fallecido.", "The holder is registered as deceased.");
             A(M, "CLIENTES_MSG_RENAPER_VERIFICADO", "Identidad verificada.", "Identity verified.");
             A(M, "CLIENTES_MSG_RENAPER_NO_DISPONIBLE", "El servicio de consulta no está disponible.", "The lookup service is not available.");
+            A(M, "CLIENTES_PH_BUSCAR", "Apellido, nombre, DNI o email", "Last name, first name, ID or email");
+            A(M, "CLIENTES_LBL_FILTRO_VALIDADO", "Validado RENAPER", "RENAPER validated");
         }
 
         private static void Vehiculos()
@@ -613,6 +625,7 @@ namespace CotizadorSeguros.BO
             A(M, "VEHICULOS_VAL_VALOR_MAYOR", "Debe ser mayor a 0", "Must be greater than 0");
             A(M, "VEHICULOS_MSG_GUARDADO", "Vehiculo guardado.", "Vehicle saved.");
             A(M, "VEHICULOS_MSG_BAJA", "Vehiculo dado de baja.", "Vehicle deactivated.");
+            A(M, "VEHICULOS_PH_BUSCAR", "Patente, marca, modelo, motor o chasis", "Plate, make, model, engine or chassis");
         }
 
         private static void Cotizaciones()
@@ -631,6 +644,7 @@ namespace CotizadorSeguros.BO
             A(M, "COTIZACIONES_EST_CONVERTIDA", "Convertida", "Converted");
             A(M, "COTIZACIONES_EST_VENCIDA", "Vencida", "Expired");
             A(M, "COTIZACIONES_EST_CANCELADA", "Cancelada", "Cancelled");
+            A(M, "COTIZACIONES_PH_BUSCAR", "Número, cliente o producto", "Number, customer or product");
         }
 
         private static void Polizas()
@@ -653,6 +667,8 @@ namespace CotizadorSeguros.BO
             A(M, "POLIZAS_VACIO", "Sin pólizas emitidas.", "No policies issued.");
             A(M, "POLIZAS_MSG_COT_NO_ENCONTRADA", "Cotización no encontrada", "Quote not found");
             A(M, "POLIZAS_MSG_EMITIDA", "Póliza {0} emitida.", "Policy {0} issued.");
+            A(M, "POLIZAS_PH_BUSCAR", "Número, cliente o producto", "Number, customer or product");
+            A(M, "POLIZAS_LBL_FILTRO_VIGENTE_AL", "Vigente al", "In force on");
         }
 
         private static void PolizaDetalle()

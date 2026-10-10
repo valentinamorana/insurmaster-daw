@@ -44,6 +44,12 @@ namespace CotizadorSeguros.GUI
 
         protected void BtnActualizar_Click(object sender, EventArgs e) => Cargar();
 
+        protected void GridBackups_PageIndexChanging(object sender, GridViewPageEventArgs e)
+        {
+            GridBackups.PageIndex = e.NewPageIndex;
+            Cargar();
+        }
+
         protected void GridBackups_RowCommand(object sender, GridViewCommandEventArgs e)
         {
             if (e.CommandName != "Restaurar") return;

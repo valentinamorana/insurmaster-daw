@@ -46,12 +46,31 @@
     <div class="row g-3">
     <div class="card">
         <div class="card-header">
-            <h6 class="card-title mb-0 text-muted"><asp:Literal ID="LitTipoGrilla" runat="server" /></h6>
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <h6 class="card-title mb-0 text-muted"><asp:Literal ID="LitTipoGrilla" runat="server" /></h6>
+                <small class="text-muted"><asp:Literal ID="LitTotal" runat="server" /></small>
+            </div>
+            <%-- Filtro de texto dentro del tipo elegido (los tabs ya filtran por tipo) --%>
+            <asp:Panel ID="PanelFiltros" runat="server" DefaultButton="BtnBuscar" CssClass="row g-2 align-items-end mt-1">
+                <div class="col-md-8">
+                    <label class="form-label small mb-1" for="<%= TxtBuscar.ClientID %>"><%: T("LBL_BUSCAR") %></label>
+                    <asp:TextBox ID="TxtBuscar" runat="server" CssClass="form-control form-control-sm"
+                        placeholder="Clave o descripción" data-i18n-placeholder="FACTORES_PH_BUSCAR" />
+                </div>
+                <div class="col-md-4 d-flex gap-2">
+                    <asp:Button ID="BtnBuscar" runat="server" Text="Buscar" data-i18n="BTN_BUSCAR" CssClass="btn btn-sm btn-outline-primary"
+                        CausesValidation="false" OnClick="BtnBuscar_Click" />
+                    <asp:Button ID="BtnLimpiar" runat="server" Text="Limpiar" data-i18n="BTN_LIMPIAR" CssClass="btn btn-sm btn-outline-secondary"
+                        CausesValidation="false" OnClick="BtnLimpiar_Click" />
+                </div>
+            </asp:Panel>
         </div>
                 <div class="card-body p-0 table-responsive">
                     <asp:GridView ID="Grid" runat="server" AutoGenerateColumns="false"
                                   CssClass="table table-striped table-hover align-middle mb-0"
-                                  DataKeyNames="Id" OnRowCommand="Grid_RowCommand">
+                                  DataKeyNames="Id" OnRowCommand="Grid_RowCommand"
+                                  AllowPaging="true" PageSize="10" OnPageIndexChanging="Grid_PageIndexChanging"
+                                  PagerStyle-CssClass="p-2" PagerSettings-Mode="NumericFirstLast">
                         <Columns>
                             <asp:BoundField DataField="Clave" HeaderText="Clave" AccessibleHeaderText="FACTORES_COL_CLAVE" />
                             <asp:BoundField DataField="Multiplicador" HeaderText="Mult" AccessibleHeaderText="FACTORES_COL_MULT" DataFormatString="{0:N4}" />

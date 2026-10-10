@@ -2,12 +2,13 @@
 
 <asp:Content ID="Content1" ContentPlaceHolderID="MainContent" runat="server">
     <form runat="server">
-    <asp:HiddenField ID="HfId" runat="server" Value="0" />
+    <asp:HiddenField ID="HfVehId" runat="server" Value="0" />
+    <asp:HiddenField ID="HfClienteId" runat="server" />
 
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
             <h2 class="mb-0"><%: T("VEHICULOS_TIT") %></h2>
-            <small class="text-muted"><%: T("VEHICULOS_SUB") %></small>
+            <small class="text-muted"><%: T("VEHICULOS_SUB") %> &middot; <asp:Literal ID="LblCliente" runat="server" /></small>
         </div>
         <asp:Button ID="BtnNuevo" runat="server" Text="Nuevo vehículo" data-i18n="VEHICULOS_BTN_NUEVO" CssClass="btn btn-primary"
             CausesValidation="false" OnClick="BtnNuevo_Click" />
@@ -15,7 +16,31 @@
 
     <asp:Panel ID="PanelMensaje" runat="server" Visible="false" CssClass="alert"></asp:Panel>
 
+    <%-- ---------- Filtros ---------- --%>
+    <asp:Panel ID="PanelFiltros" runat="server" DefaultButton="BtnBuscar" CssClass="card mb-3">
+        <div class="card-body">
+            <div class="row g-2 align-items-end">
+                <div class="col-md-6">
+                    <label class="form-label small mb-1" for="<%= TxtBuscar.ClientID %>"><%: T("LBL_BUSCAR") %></label>
+                    <asp:TextBox ID="TxtBuscar" runat="server" CssClass="form-control form-control-sm"
+                        placeholder="Patente, marca, modelo, motor o chasis" data-i18n-placeholder="VEHICULOS_PH_BUSCAR" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small mb-1" for="<%= DdlFiltroTipo.ClientID %>"><%: T("VEHICULOS_COL_TIPO") %></label>
+                    <asp:DropDownList ID="DdlFiltroTipo" runat="server" CssClass="form-select form-select-sm" />
+                </div>
+                <div class="col-md-3 d-flex gap-2">
+                    <asp:Button ID="BtnBuscar" runat="server" Text="Buscar" data-i18n="BTN_BUSCAR" CssClass="btn btn-sm btn-outline-primary"
+                        CausesValidation="false" OnClick="BtnBuscar_Click" />
+                    <asp:Button ID="BtnLimpiar" runat="server" Text="Limpiar" data-i18n="BTN_LIMPIAR" CssClass="btn btn-sm btn-outline-secondary"
+                        CausesValidation="false" OnClick="BtnLimpiar_Click" />
+                </div>
+            </div>
+        </div>
+    </asp:Panel>
+
     <div class="card">
+        <div class="card-header text-end py-1"><small class="text-muted"><asp:Literal ID="LitTotal" runat="server" /></small></div>
         <div class="card-body p-0 table-responsive">
 <asp:GridView ID="Grid" runat="server" AutoGenerateColumns="false" CssClass="table table-striped table-hover align-middle mb-0"
                               DataKeyNames="Id" OnRowCommand="Grid_RowCommand"

@@ -28,7 +28,9 @@
                 <div class="card-header"><h5 class="card-title mb-0"><%: T("CLIENTES_BTN_VEHICULOS") %></h5></div>
                 <div class="card-body p-0 table-responsive">
                     <asp:GridView ID="GridVeh" runat="server" AutoGenerateColumns="false" CssClass="table table-sm table-striped align-middle mb-0"
-                                  DataKeyNames="Id" OnRowCommand="GridVeh_RowCommand">
+                                  DataKeyNames="Id" OnRowCommand="GridVeh_RowCommand"
+                                  AllowPaging="true" PageSize="10" OnPageIndexChanging="GridVeh_PageIndexChanging"
+                                  PagerStyle-CssClass="p-2" PagerSettings-Mode="NumericFirstLast">
                         <Columns>
                             <asp:TemplateField HeaderText="Patente" AccessibleHeaderText="VEHICULOS_COL_PATENTE">
                                 <ItemTemplate><%# Eval("Vehiculo.Patente") %></ItemTemplate>
@@ -180,7 +182,9 @@
     <div class="card mt-3">
         <div class="card-header"><h5 class="card-title mb-0"><%: T("POLIZADETALLE_LBL_VERSIONES") %></h5></div>
         <div class="card-body p-0 table-responsive">
-            <asp:GridView ID="GridVersiones" runat="server" AutoGenerateColumns="false" CssClass="table table-striped align-middle mb-0">
+            <asp:GridView ID="GridVersiones" runat="server" AutoGenerateColumns="false" CssClass="table table-striped align-middle mb-0"
+                AllowPaging="true" PageSize="10" OnPageIndexChanging="GridVersiones_PageIndexChanging"
+                PagerStyle-CssClass="p-2" PagerSettings-Mode="NumericFirstLast">
                 <Columns>
                     <asp:BoundField DataField="NumeroRevision" HeaderText="Rev" AccessibleHeaderText="POLIZADETALLE_COL_REV" ItemStyle-CssClass="text-end" />
                     <asp:BoundField DataField="NumeroEndoso" HeaderText="Endoso" AccessibleHeaderText="POLIZADETALLE_COL_ENDOSO" />
@@ -199,7 +203,9 @@
     <div class="card mt-3">
         <div class="card-header"><h5 class="card-title mb-0"><%: T("POLIZADETALLE_LBL_ENDOSOS") %></h5></div>
         <div class="card-body p-0 table-responsive">
-            <asp:GridView ID="GridEndosos" runat="server" AutoGenerateColumns="false" CssClass="table table-striped align-middle mb-0">
+            <asp:GridView ID="GridEndosos" runat="server" AutoGenerateColumns="false" CssClass="table table-striped align-middle mb-0"
+                AllowPaging="true" PageSize="10" OnPageIndexChanging="GridEndosos_PageIndexChanging"
+                PagerStyle-CssClass="p-2" PagerSettings-Mode="NumericFirstLast">
                 <Columns>
                     <asp:BoundField DataField="FechaEndoso" HeaderText="Fecha" AccessibleHeaderText="COL_FECHA" DataFormatString="{0:dd/MM/yyyy HH:mm}" />
                     <asp:BoundField DataField="TipoEndoso" HeaderText="Tipo" AccessibleHeaderText="VEHICULOS_COL_TIPO" />

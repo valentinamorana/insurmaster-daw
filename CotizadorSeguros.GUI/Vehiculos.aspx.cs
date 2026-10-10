@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Linq;
 using System.Web.UI.WebControls;
 using CotizadorSeguros.BO;
 using CotizadorSeguros.Entity;
@@ -37,6 +38,7 @@ namespace CotizadorSeguros.GUI
                     return;
                 }
                 LblCliente.Text = c.NombreCompleto + " (DNI " + c.Dni + ")";
+                CargarTiposFiltro();
                 Cargar();
             }
         }
@@ -50,9 +52,46 @@ namespace CotizadorSeguros.GUI
         private void Cargar()
         {
             int clienteId = int.Parse(HfClienteId.Value);
-            Grid.DataSource = _boVeh.ListarPorCliente(clienteId);
+            var texto = TxtBuscar.Text.Trim();
+            var tipo = DdlFiltroTipo.SelectedValue;
+            var lista = _boVeh.ListarPorCliente(clienteId)
+                .Where(v => Contiene(texto, v.Patente, v.Marca, v.Modelo, v.NumeroMotor, v.NumeroChasis))
+                .Where(v => tipo == "" || v.TipoVehiculo == tipo)
+                .ToList();
+            Grid.DataSource = lista;
             Grid.DataBind();
+            LitTotal.Text = T("LBL_RESULTADOS", lista.Count);
         }
+
+        // El combo de filtro reutiliza los tipos del formulario de alta, mas "Todos".
+        private void CargarTiposFiltro()
+        {
+            DdlFiltroTipo.Items.Clear();
+            var todos = new ListItem(T("LBL_TODOS"), "");
+            todos.Attributes[AtributoClave] = "LBL_TODOS";
+            DdlFiltroTipo.Items.Add(todos);
+            foreach (ListItem item in DdlTipo.Items)
+                DdlFiltroTipo.Items.Add(new ListItem(item.Text, item.Value));
+        }
+
+        protected void BtnBuscar_Click(object sender, EventArgs e)
+        {
+            Grid.PageIndex = 0;
+            Cargar();
+        }
+
+        protected void BtnLimpiar_Click(object sender, EventArgs e)
+        {
+            TxtBuscar.Text = "";
+            DdlFiltroTipo.SelectedIndex = 0;
+            Grid.PageIndex = 0;
+            Cargar();
+        }
+
+        // Busqueda de texto libre: el termino tiene que aparecer en alguno de los campos.
+        private static bool Contiene(string termino, params string[] campos) =>
+            termino.Length == 0
+            || campos.Any(c => c != null && c.IndexOf(termino, StringComparison.OrdinalIgnoreCase) >= 0);
 
         protected void BtnGuardar_Click(object sender, EventArgs e)
         {
@@ -96,6 +135,7 @@ namespace CotizadorSeguros.GUI
 
         protected void Grid_RowCommand(object sender, GridViewCommandEventArgs e)
         {
+            if (e.CommandName == "Page") return;   // paginado: lo maneja PageIndexChanging
             int id = int.Parse(e.CommandArgument.ToString());
             if (e.CommandName == "Editar")
             {
