@@ -12,6 +12,7 @@ namespace CotizadorSeguros.GUI
         protected override string[] PatentesRequeridas => new[] { "ABM_CLIENTE" };
 
         private const string Modal = "modalCliente";
+        private const string ModalImportar = "modalImportar";
 
         private readonly BO_Cliente _bo = new BO_Cliente();
         private readonly BO_FactorRiesgo _boFactor = new BO_FactorRiesgo();
@@ -174,6 +175,46 @@ namespace CotizadorSeguros.GUI
             Etiquetar(LblRenaper, clave);
             LblRenaper.Text = System.Web.HttpUtility.HtmlEncode(T(clave));
             LblRenaper.CssClass = "small " + css;
+        }
+
+        protected void BtnExportar_Click(object sender, EventArgs e)
+        {
+            Response.Clear();
+            Response.ContentType = "application/xml";
+            Response.AddHeader("Content-Disposition", $"attachment;filename=clientes_{DateTime.Now:yyyyMMdd_HHmm}.xml");
+            _bo.ExportarXml(Response.OutputStream);
+            Response.Flush();
+            Response.SuppressContent = true;
+            Context.ApplicationInstance.CompleteRequest();
+        }
+
+        protected void BtnImportar_Click(object sender, EventArgs e)
+        {
+            if (!FileXml.HasFile)
+            {
+                ErrorEnImportar(T("CLIENTES_MSG_IMPORTAR_SIN_ARCHIVO"));
+                AbrirModal(ModalImportar);
+                return;
+            }
+            try
+            {
+                var cantidad = _bo.ImportarXml(FileXml.PostedFile.InputStream);
+                Mensaje(string.Format(T("CLIENTES_MSG_IMPORTADOS"), cantidad), "alert-success");
+                Cargar();
+            }
+            catch (ExcepcionNegocio ex)
+            {
+                ErrorEnImportar(ex.Message);
+                AbrirModal(ModalImportar);
+            }
+        }
+
+        private void ErrorEnImportar(string texto)
+        {
+            PanelErrorImportar.Visible = true;
+            PanelErrorImportar.Controls.Clear();
+            PanelErrorImportar.Controls.Add(new System.Web.UI.LiteralControl(
+                System.Web.HttpUtility.HtmlEncode(texto)));
         }
 
         protected void BtnNuevo_Click(object sender, EventArgs e)

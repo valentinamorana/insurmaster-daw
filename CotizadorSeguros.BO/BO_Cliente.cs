@@ -1,5 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+using System.Xml;
+using System.Xml.Serialization;
 using CotizadorSeguros.DAL;
 using CotizadorSeguros.Entity;
 
@@ -50,6 +56,154 @@ namespace CotizadorSeguros.BO
             _dal.Baja(id, Auditoria.UsuarioActual(), c.DVH);
             VerificadorIntegridad.RecalcularDVVCliente();
             BO_Bitacora.LogBaja("Cliente", $"Baja Cliente #{id}");
+        }
+
+        // ---------- Export / import XML ----------
+
+        private const string FormatoFecha = "yyyy-MM-dd";
+        private static readonly XmlSerializer _serializador = new XmlSerializer(typeof(ClientesXml));
+
+        // Exporta todos los clientes activos en texto plano (el DAL ya descifra al leer).
+        // Los opcionales vacios se escriben como elemento vacio: XmlSerializer omite
+        // los null y el import exige que esten todos los campos.
+        public void ExportarXml(Stream destino)
+        {
+            var doc = new ClientesXml();
+            foreach (var c in _dal.Listar())
+            {
+                doc.Items.Add(new ClienteXml
+                {
+                    Dni = c.Dni,
+                    Nombre = c.Nombre,
+                    Apellido = c.Apellido,
+                    FechaNacimiento = c.FechaNacimiento.ToString(FormatoFecha, CultureInfo.InvariantCulture),
+                    Email = c.Email ?? "",
+                    Telefono = c.Telefono ?? "",
+                    Direccion = c.Direccion ?? "",
+                    CodigoPostal = c.CodigoPostal ?? "",
+                    AntecedentesNegativos = XmlConvert.ToString(c.AntecedentesNegativos),
+                    CantidadSiniestros = c.CantidadSiniestros.ToString(CultureInfo.InvariantCulture),
+                    Validado = XmlConvert.ToString(c.Validado),
+                    RequiereAprobacionEspecial = XmlConvert.ToString(c.RequiereAprobacionEspecial)
+                });
+            }
+            _serializador.Serialize(destino, doc);
+            BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Cliente", $"Export XML de {doc.Items.Count} clientes");
+        }
+
+        // Solo agrega: si algun DNI ya existe (en la base o repetido en el archivo)
+        // o falta/es invalido algun campo, no se importa nada. Devuelve la cantidad dada de alta.
+        public int ImportarXml(Stream origen)
+        {
+            ClientesXml doc;
+            try { doc = (ClientesXml)_serializador.Deserialize(origen); }
+            catch (InvalidOperationException) { throw new ExcepcionNegocio("El archivo no es un XML de clientes valido"); }
+
+            if (doc?.Items == null || doc.Items.Count == 0)
+                throw new ExcepcionNegocio("El archivo no contiene clientes");
+
+            var zonas = new HashSet<string>(
+                new BO_FactorRiesgo().ListarPorTipo(TipoFactor.Zona).Select(z => z.Clave),
+                StringComparer.OrdinalIgnoreCase);
+            var dnisArchivo = new HashSet<string>();
+            var errores = new List<string>();
+            var clientes = new List<Cliente>();
+
+            for (int i = 0; i < doc.Items.Count; i++)
+            {
+                var erroresFila = new List<string>();
+                var c = ConvertirDesdeXml(doc.Items[i], zonas, erroresFila);
+                if (c != null)
+                {
+                    if (!dnisArchivo.Add(c.Dni)) erroresFila.Add($"DNI {c.Dni} repetido en el archivo");
+                    else if (_dal.ObtenerPorDni(c.Dni) != null) erroresFila.Add($"DNI {c.Dni} ya registrado");
+                }
+                if (erroresFila.Count > 0) errores.Add($"Cliente {i + 1}: " + string.Join("; ", erroresFila));
+                else clientes.Add(c);
+            }
+
+            if (errores.Count > 0)
+                throw new ExcepcionNegocio("No se importo ningun cliente. " + string.Join(" | ", errores));
+
+            foreach (var c in clientes)
+            {
+                Auditoria.AsignarCreacion(c);
+                var id = _dal.Alta(c);
+                c.DVH = VerificadorIntegridad.CalcularDVH(c);
+                _dal.ActualizarDVH(id, c.DVH);
+            }
+            VerificadorIntegridad.RecalcularDVVCliente();
+            BO_Bitacora.LogAlta("Cliente", $"Import XML de {clientes.Count} clientes");
+            return clientes.Count;
+        }
+
+        private static Cliente ConvertirDesdeXml(ClienteXml x, HashSet<string> zonas, List<string> errores)
+        {
+            string Requerido(string valor, string campo, bool permiteVacio = false)
+            {
+                if (valor == null) { errores.Add($"falta el campo {campo}"); return null; }
+                valor = valor.Trim();
+                if (valor.Length == 0 && !permiteVacio) { errores.Add($"{campo} vacio"); return null; }
+                return valor;
+            }
+            bool Booleano(string valor, string campo)
+            {
+                var v = Requerido(valor, campo);
+                if (v == null) return false;
+                if (v.Equals("true", StringComparison.OrdinalIgnoreCase)) return true;
+                if (v.Equals("false", StringComparison.OrdinalIgnoreCase)) return false;
+                errores.Add($"{campo} debe ser true o false");
+                return false;
+            }
+
+            var c = new Cliente
+            {
+                Dni = Requerido(x.Dni, "Dni"),
+                Nombre = Requerido(x.Nombre, "Nombre"),
+                Apellido = Requerido(x.Apellido, "Apellido"),
+                Email = Requerido(x.Email, "Email", permiteVacio: true),
+                Telefono = Requerido(x.Telefono, "Telefono", permiteVacio: true),
+                Direccion = Requerido(x.Direccion, "Direccion", permiteVacio: true),
+                CodigoPostal = Requerido(x.CodigoPostal, "CodigoPostal"),
+                AntecedentesNegativos = Booleano(x.AntecedentesNegativos, "AntecedentesNegativos"),
+                Validado = Booleano(x.Validado, "Validado"),
+                RequiereAprobacionEspecial = Booleano(x.RequiereAprobacionEspecial, "RequiereAprobacionEspecial")
+            };
+
+            // Mismas reglas que el formulario de alta.
+            if (c.Dni != null && !Regex.IsMatch(c.Dni, @"^\d{8,10}$")) errores.Add("Dni invalido");
+            if (c.Nombre != null && !Regex.IsMatch(c.Nombre, @"^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$")) errores.Add("Nombre invalido");
+            if (c.Apellido != null && !Regex.IsMatch(c.Apellido, @"^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$")) errores.Add("Apellido invalido");
+            if (!string.IsNullOrEmpty(c.Email) && !Regex.IsMatch(c.Email, @"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$"))
+                errores.Add("Email invalido");
+            if (!string.IsNullOrEmpty(c.Telefono) && !Regex.IsMatch(c.Telefono, @"^[0-9+\-\s()]{6,20}$"))
+                errores.Add("Telefono invalido");
+            if (c.CodigoPostal != null && !zonas.Contains(c.CodigoPostal)) errores.Add($"zona {c.CodigoPostal} inexistente");
+
+            var fecha = Requerido(x.FechaNacimiento, "FechaNacimiento");
+            if (fecha != null)
+            {
+                if (!DateTime.TryParseExact(fecha, FormatoFecha, CultureInfo.InvariantCulture, DateTimeStyles.None, out var f))
+                    errores.Add($"FechaNacimiento debe tener formato {FormatoFecha}");
+                else
+                {
+                    c.FechaNacimiento = f;
+                    if (c.Edad < 18 || c.Edad > 120) errores.Add("edad fuera de rango (18 a 120)");
+                }
+            }
+
+            var siniestros = Requerido(x.CantidadSiniestros, "CantidadSiniestros");
+            if (siniestros != null)
+            {
+                if (!int.TryParse(siniestros, NumberStyles.None, CultureInfo.InvariantCulture, out var s) || s > 100)
+                    errores.Add("CantidadSiniestros debe ser un entero entre 0 y 100");
+                else c.CantidadSiniestros = s;
+            }
+
+            if (c.Email == "") c.Email = null;
+            if (c.Telefono == "") c.Telefono = null;
+            if (c.Direccion == "") c.Direccion = null;
+            return errores.Count == 0 ? c : null;
         }
 
         private static void ValidarCliente(Cliente c)

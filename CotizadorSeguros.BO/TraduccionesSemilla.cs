@@ -535,6 +535,13 @@ namespace CotizadorSeguros.BO
             A(M, "CLIENTES_BTN_CREAR", "Crear cliente", "Create customer");
             A(M, "CLIENTES_BTN_VEHICULOS", "Vehiculos", "Vehicles");
             A(M, "CLIENTES_BTN_RENAPER", "Consultar RENAPER", "Check RENAPER");
+            A(M, "CLIENTES_BTN_EXPORTAR", "Exportar XML", "Export XML");
+            A(M, "CLIENTES_BTN_IMPORTAR", "Importar XML", "Import XML");
+            A(M, "CLIENTES_BTN_CONFIRMAR_IMPORTAR", "Importar", "Import");
+            A(M, "CLIENTES_TIT_IMPORTAR", "Importar clientes", "Import customers");
+            A(M, "CLIENTES_LBL_ARCHIVO_XML", "Archivo XML", "XML file");
+            A(M, "CLIENTES_MSG_IMPORTAR_SIN_ARCHIVO", "Seleccioná un archivo XML.", "Select an XML file.");
+            A(M, "CLIENTES_MSG_IMPORTADOS", "Se importaron {0} clientes.", "{0} customers imported.");
             A(M, "CLIENTES_COL_DNI", "DNI", "ID number");
             A(M, "CLIENTES_COL_EDAD", "Edad", "Age");
             A(M, "CLIENTES_COL_EMAIL", "Email", "Email");

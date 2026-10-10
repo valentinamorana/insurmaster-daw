@@ -21,5 +21,9 @@
         protected global::System.Web.UI.WebControls.CheckBox ChkAprobacionEspecial;
         protected global::System.Web.UI.WebControls.Button BtnGuardar;
         protected global::System.Web.UI.WebControls.GridView GridClientes;
+        protected global::System.Web.UI.WebControls.Button BtnExportar;
+        protected global::System.Web.UI.WebControls.Panel PanelErrorImportar;
+        protected global::System.Web.UI.WebControls.FileUpload FileXml;
+        protected global::System.Web.UI.WebControls.Button BtnImportar;
     }
 }
