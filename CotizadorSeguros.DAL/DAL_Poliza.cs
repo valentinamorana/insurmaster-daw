@@ -154,7 +154,7 @@ namespace CotizadorSeguros.DAL
                 Parametro("@FB", (object)pv.FechaBaja ?? DBNull.Value),
                 Parametro("@MB", (object)pv.MotivoBaja ?? DBNull.Value)
             });
-            SellarFila(TablaVehiculos, pv.Id);
+            SellarAlta(TablaVehiculos, pv.Id);
         });
 
         public void DarBajaVehiculo(int polizaVehiculoId, string motivo) => EscribirSellado(TablaVehiculos, () =>

@@ -21,195 +21,217 @@ Facultad de Tecnología Informática
 
 **ÍNDICE DE CONTENIDOS**
 
-[1\. PRIMERA ENTREGA	6](#heading=)
+[1\. PRIMERA ENTREGA](#heading=)
 
-[1.1 Descripción del Negocio	6](#heading=)
+[1.1 Descripción del Negocio](#heading=)
 
-[1.1.1 Propósito del Sistema	6](#heading=)
+[1.1.1 Propósito del Sistema](#heading=)
 
-[1.1.2 Objetivos	6](#heading=)
+[1.1.2 Objetivos](#heading=)
 
-[1.1.3 Impacto Esperado	6](#heading=)
+[1.1.3 Impacto Esperado](#heading=)
 
-[1.1.4 Gestiones Organizacionales	7](#heading=)
+[1.1.4 Gestiones Organizacionales](#heading=)
 
-[1.1.5 Roles del Sistema	7](#heading=)
+[1.1.5 Roles del Sistema](#heading=)
 
-[1.2 Diseño de Pantallas	8](#heading=)
+[1.2 Diseño de Pantallas](#heading=)
 
-[1.2.1 Principios MDI Aplicados en la Arquitectura Web	8](#heading=)
+[1.2.1 Principios MDI Aplicados en la Arquitectura Web](#heading=)
 
-[1.2.2 Estructura General de la Interfaz	8](#heading=)
+[1.2.2 Estructura General de la Interfaz](#heading=)
 
-[1.2.3 Tabla de Módulos y Pantallas por Rol	9](#heading=)
+[1.2.3 Tabla de Módulos y Pantallas por Rol](#heading=)
 
-[1.2.4 Descripción Funcional de Pantallas Principales	9](#heading=)
+[1.2.4 Descripción Funcional de Pantallas Principales](#heading=)
 
-[1.3 Políticas de Programación	10](#heading=)
+[1.3 Políticas de Programación](#heading=)
 
-[1.3.1 Nomenclatura y Convenciones	10](#heading=)
+[1.3.1 Nomenclatura y Convenciones](#heading=)
 
-[1.3.2 Equivalencia de Nomenclatura de Capas	10](#heading=)
+[1.3.2 Equivalencia de Nomenclatura de Capas](#heading=)
 
-[1.3.3 Separación por Capas	10](#heading=)
+[1.3.3 Separación por Capas](#heading=)
 
-[1.3.4 Principios SOLID Aplicados	11](#heading=)
+[1.3.4 Principios SOLID Aplicados](#heading=)
 
-[1.3.5 Normalización de Base de Datos — Tercera Forma Normal (3FN)	11](#heading=)
+[1.3.5 Normalización de Base de Datos — Tercera Forma Normal (3FN)](#heading=)
 
-[1.4 Estrategia para Evitar Intrusos	11](#heading=)
+[1.4 Estrategia para Evitar Intrusos](#heading=)
 
-[1.4.1 Autenticación	11](#heading=)
+[1.4.1 Autenticación](#heading=)
 
-[1.4.2 Autorización	12](#heading=)
+[1.4.2 Autorización](#heading=)
 
-[1.4.3 Seguridad de Red	12](#heading=)
+[1.4.3 Seguridad de Red](#heading=)
 
-[1.4.4 Seguridad en Base de Datos	12](#heading=)
+[1.4.4 Seguridad en Base de Datos](#heading=)
 
-[1.4.5 Auditoría y Bitácora	12](#heading=)
+[1.4.5 Auditoría y Bitácora](#heading=)
 
-[1.4.6 Seguridad Física y Lógica	12](#heading=)
+[1.4.6 Seguridad Física y Lógica](#heading=)
 
-[1.5 Nivel de Seguridad de Contraseñas	13](#heading=)
+[1.5 Nivel de Seguridad de Contraseñas](#heading=)
 
-[1.5.1 Requisitos de Contraseñas	13](#heading=)
+[1.5.1 Requisitos de Contraseñas](#heading=)
 
-[1.5.2 BCrypt vs SHA-256 — Decisión de Diseño	13](#heading=)
+[1.5.2 PBKDF2 vs SHA-256 simple — Decisión de Diseño](#heading=)
 
-[1.5.3 Funcionamiento de BCrypt con Salt — Flujo Paso a Paso	14](#heading=)
+[1.5.3 Funcionamiento de PBKDF2 con Sal — Flujo Paso a Paso](#heading=)
 
-[1.6 Capas del Sistema y Patrones de Diseño	14](#heading=)
+[1.6 Capas del Sistema y Patrones de Diseño](#heading=)
 
-[1.6.1 Arquitectura N-Capas	14](#heading=)
+[1.6.1 Arquitectura N-Capas](#heading=)
 
-[1.6.2 GUI — Capa de Presentación (CotizadorSeguros.GUI)	14](#heading=)
+[1.6.2 GUI — Capa de Presentación (CotizadorSeguros.GUI)](#heading=)
 
-[1.6.3 BO — Capa de Negocio (CotizadorSeguros.BO)	15](#heading=)
+[1.6.3 BO — Capa de Negocio (CotizadorSeguros.BO)](#heading=)
 
-[1.6.4 DAL — Capa de Acceso a Datos (CotizadorSeguros.DAL)	15](#heading=)
+[1.6.4 DAL — Capa de Acceso a Datos (CotizadorSeguros.DAL)](#heading=)
 
-[1.6.5 Entity — Capa de Entidades (CotizadorSeguros.Entity)	15](#heading=)
+[1.6.5 Entity — Capa de Entidades (CotizadorSeguros.Entity)](#heading=)
 
-[1.6.6 DB — Base de Datos (SQL Server)	16](#heading=)
+[1.6.6 DB — Base de Datos (SQL Server)](#heading=)
 
-[1.6.7 Los Cuatro Patrones de Diseño Utilizados	16](#heading=)
+[1.6.7 Patrones de Diseño Utilizados](#heading=)
 
-[1.7 Encriptación	17](#heading=)
+[1.7 Encriptación](#heading=)
 
-[1.7.1 Algoritmo Utilizado: BCrypt	17](#heading=)
+[1.7.1 Contraseñas: Hash PBKDF2](#heading=)
 
-[1.7.2 Flujo de Encriptación Paso a Paso	18](#heading=)
+[1.7.2 Datos Sensibles: Cifrado en el Motor de Base de Datos](#heading=)
 
-[1.7.3 Verificación de Contraseña	18](#heading=)
+[1.7.3 Descifrado desde SQL](#heading=)
 
-[1.8 Diagrama de Clases	18](#heading=)
+[1.7.4 Búsqueda y Unicidad del DNI](#heading=)
 
-[1.8.1 Clases Principales y Relaciones	18](#heading=)
+[1.8 Diagrama de Clases](#heading=)
 
-[1.9 Diagrama Entidad-Relación (DER)	19](#heading=)
+[1.8.1 Clases Principales y Relaciones](#heading=)
 
-[1.9.1 Tablas del Sistema	19](#heading=)
+[1.9 Diagrama Entidad-Relación (DER)](#heading=)
 
-[1.9.2 Relaciones y Cardinalidades	20](#heading=)
+[1.9.1 Tablas del Sistema](#heading=)
 
-[1.10 Política de Backup y Restore	21](#heading=)
+[1.9.2 Relaciones y Cardinalidades](#heading=)
 
-[1.10.1 Nota sobre Implementación	21](#heading=)
+[1.10 Política de Backup y Restore](#heading=)
 
-[1.10.2 Estrategia de Respaldo Propuesta	21](#heading=)
+[1.10.1 Implementación](#heading=)
 
-[1.10.3 RTO y RPO	21](#heading=)
+[1.10.2 Estrategia de Respaldo](#heading=)
 
-[1.10.4 Procedimiento de Restauración	21](#heading=)
+[1.10.3 RTO y RPO](#heading=)
 
-[1.10.5 Scripts de Automatización	21](#heading=)
+[1.10.4 Procedimiento de Restauración](#heading=)
 
-[1.11 Funcionamiento Conectado / Desconectado	22](#heading=)
+[1.10.5 Scripts de Automatización](#heading=)
 
-[1.11.1 Modo Conectado (Online)	22](#heading=)
+[1.11 Funcionamiento Conectado / Desconectado](#heading=)
 
-[1.11.2 Gestión de Transacciones	22](#heading=)
+[1.11.1 Modo Conectado (Online)](#heading=)
 
-[1.11.3 Requisitos de Red	22](#heading=)
+[1.11.2 Gestión de Transacciones](#heading=)
 
-[1.11.4 Modo Offline	22](#heading=)
+[1.11.3 Requisitos de Red](#heading=)
 
-[1.12 Diagramas de Casos de Uso	23](#heading=)
+[1.11.4 Modo Offline](#heading=)
 
-[1.12.1 Actores del Sistema	23](#heading=)
+[1.12 Diagramas de Casos de Uso](#heading=)
 
-[1.12.2 Caso de Uso: Login (CU-01)	23](#heading=)
+[1.12.1 Actores del Sistema](#heading=)
 
-[1.12.3 Caso de Uso: Emisión de Póliza (CU-05)	23](#heading=)
+[1.12.2 Caso de Uso: Login (CU-01)](#heading=)
 
-[1.12.4 Caso de Uso: Cotizar Seguro (CU-03)	24](#heading=)
+[1.12.3 Caso de Uso: Emisión de Póliza (CU-05)](#heading=)
 
-[1.12.5 Caso de Uso: Reporte de Siniestro (CU-08)	24](#heading=)
+[1.12.4 Caso de Uso: Cotizar Seguro (CU-03)](#heading=)
 
-[1.13 Dígitos Verificadores	26](#heading=)
+[1.12.5 Caso de Uso: Reporte de Siniestro (CU-08) — No implementado](#heading=)
 
-[1.13.1 Propósito y Campos Afectados	26](#heading=)
+[1.13 Dígitos Verificadores](#heading=)
 
-[1.13.2 Algoritmo Módulo 11 — Teoría	26](#heading=)
+[1.13.1 Propósito y Cobertura](#heading=)
 
-[1.13.3 Implementación en el Proyecto	26](#heading=)
+[1.13.2 Implementación](#heading=)
 
-[2\. DOCUMENTACIÓN DEL SISTEMA	27](#heading=)
+[1.13.3 Verificación y Modo Mantenimiento](#heading=)
 
-[2.1 Pantallas del Sistema	27](#heading=)
+[2\. DOCUMENTACIÓN DEL SISTEMA](#heading=)
 
-[Login.aspx — Autenticación	27](#heading=)
+[2.1 Pantallas del Sistema](#heading=)
 
-[Default.aspx — Dashboard / Inicio	27](#heading=)
+[Login.aspx — Autenticación](#heading=)
 
-[Clientes.aspx — Gestión de Clientes	27](#heading=)
+[Default.aspx — Dashboard / Inicio](#heading=)
 
-[Vehiculos.aspx — Gestión de Vehículos	28](#heading=)
+[Clientes.aspx — Gestión de Clientes](#heading=)
 
-[Cotizar.aspx — Cotización de Seguros	28](#heading=)
+[Vehiculos.aspx — Gestión de Vehículos](#heading=)
 
-[Polizas.aspx — Listado de Pólizas	28](#heading=)
+[Cotizar.aspx — Cotización de Seguros](#heading=)
 
-[PolizaDetalle.aspx — Detalle y Gestión de Póliza	28](#heading=)
+[Polizas.aspx — Listado de Pólizas](#heading=)
 
-[Usuarios.aspx — Gestión de Usuarios	29](#heading=)
+[PolizaDetalle.aspx — Detalle y Gestión de Póliza](#heading=)
 
-[Bitacora.aspx — Bitácora del Sistema	29](#heading=)
+[Usuarios.aspx — Gestión de Usuarios](#heading=)
 
-[MapaRiesgo.aspx — Mapa de Riesgo	29](#heading=)
+[Bitacora.aspx — Bitácora del Sistema](#heading=)
 
-[Logout.aspx — Cierre de Sesión	30](#heading=)
+[Cotizaciones.aspx — Listado de Cotizaciones](#heading=)
 
-[ErrorPage.aspx — Página de Error	30](#heading=)
+[Familias.aspx — Gestión de Familias](#heading=)
 
-[2.2 Login y Autenticación — Análisis Técnico	30](#heading=)
+[Patentes.aspx — Gestión de Patentes](#heading=)
 
-[2.2.1 Flujo Técnico de Autenticación	30](#heading=)
+[Idiomas.aspx — Idiomas y Traducciones](#heading=)
 
-[2.2.2 Protección de Sesión	30](#heading=)
+[BackupRestore.aspx — Backup y Restore](#heading=)
 
-[2.2.3 Logout Seguro	31](#heading=)
+[Mantenimiento.aspx — Modo Mantenimiento](#heading=)
 
-[2.3 Bitácora del Sistema	31](#heading=)
+[Logout.aspx — Cierre de Sesión](#heading=)
 
-[2.3.1 Eventos Registrados	31](#heading=)
+[ErrorPage.aspx — Página de Error](#heading=)
 
-[2.3.2 Estructura de la Tabla EventoBitacora	31](#heading=)
+[2.2 Login y Autenticación — Análisis Técnico](#heading=)
 
-[2.3.3 Trazabilidad y Auditoría	32](#heading=)
+[2.2.1 Flujo Técnico de Autenticación](#heading=)
 
-[2.4 Base de Datos	32](#heading=)
+[2.2.2 Protección de Sesión](#heading=)
 
-[2.4.1 Motor y Configuración	32](#heading=)
+[2.2.3 Logout Seguro](#heading=)
 
-[2.4.2 Catálogo Inicial (SeedData)	32](#heading=)
+[2.3 Bitácora del Sistema](#heading=)
 
-[2.4.3 Integridad Referencial	33](#heading=)
+[2.3.1 Eventos Registrados](#heading=)
 
-[2.4.4 Índices de Rendimiento	33](#heading=)
+[2.3.2 Estructura de la Tabla EventoBitacora](#heading=)
 
-[2.4.5 Mantenimiento	33](#heading=)
+[2.3.3 Trazabilidad y Auditoría](#heading=)
+
+[2.4 Base de Datos](#heading=)
+
+[2.4.1 Motor y Configuración](#heading=)
+
+[2.4.2 Catálogo Inicial (DatosSemilla)](#heading=)
+
+[2.4.3 Integridad Referencial](#heading=)
+
+[2.4.4 Índices de Rendimiento](#heading=)
+
+[2.4.5 Mantenimiento](#heading=)
+
+[2.5 Multiidioma — Patrón Observer](#heading=)
+
+[2.6 Filtros y Paginación](#heading=)
+
+[2.7 Servicio Web — Consulta de Identidad (RENAPER Simulado)](#heading=)
+
+[2.8 Importación y Exportación XML](#heading=)
+
+[2.9 Integración y Despliegue Continuo (CI/CD)](#heading=)
 
 # **1\. PRIMERA ENTREGA**
 
@@ -229,7 +251,9 @@ Los objetivos del sistema InsurMaster son:
 
 * Administrar carteras de clientes con sus vehículos, incluyendo validaciones de antecedentes y cálculo de perfiles de riesgo.
 
-* Controlar el acceso al sistema mediante autenticación robusta con hashing BCrypt, control de intentos fallidos y bloqueo automático.
+* Controlar el acceso al sistema mediante autenticación robusta con hashing PBKDF2 (HMAC-SHA256), control de intentos fallidos y bloqueo automático.
+
+* Proteger los datos sensibles cifrándolos en la base de datos y detectar cualquier modificación hecha por fuera de la aplicación mediante dígitos verificadores.
 
 * Registrar de forma auditada toda operación del sistema a través de una bitácora de eventos persistente.
 
@@ -250,27 +274,31 @@ La implementación de InsurMaster reduce significativamente los tiempos de emisi
 | Cotización | Cálculo automático de prima con factores de riesgo y descuentos parametrizables | Cotizar.aspx |
 | Emisión de Pólizas | Conversión de cotización a póliza con generación de PDF | Polizas.aspx |
 | Endosos | Modificaciones al estado de pólizas: activar, suspender, cancelar, renovar | PolizaDetalle.aspx |
-| Gestión de Usuarios | ABM de operadores con asignación de permisos por Familia/Permiso | Usuarios.aspx |
+| Gestión de Usuarios | ABM de usuarios con asignación de familias y patentes | Usuarios.aspx |
+| Seguridad | ABM de familias (con familias anidadas) y de patentes | Familias.aspx / Patentes.aspx |
 | Bitácora | Consulta de eventos auditados del sistema | Bitacora.aspx |
 | Catálogos | Gestión de productos, coberturas, factores de riesgo y descuentos | Productos / Coberturas / FactoresRiesgo / Descuentos |
+| Multiidioma | ABM de idiomas y traducciones | Idiomas.aspx |
+| Respaldo e integridad | Backup y restore de la base; modo mantenimiento ante inconsistencias | BackupRestore.aspx / Mantenimiento.aspx |
 
 ### 
 
 ### **1.1.5 Roles del Sistema**
 
-Los siguientes roles están definidos en SeedData.cs e implementados en el sistema real:
+Los roles son familias de sistema sembradas por DatosSemilla.cs al primer arranque:
 
-| Rol | Permisos asignados | Descripción |
+| Rol (familia) | Patentes asignadas | Descripción |
 | ----- | ----- | ----- |
-| Administrador | Todos los permisos (Familia Administrador) | Acceso total. Gestiona usuarios, catálogos, bitácora y todas las operaciones. |
+| Administrador | Todas las patentes salvo WEBMASTER | Acceso total a la operación y a la administración: usuarios, familias, patentes, catálogos, idiomas y bitácora. |
 | Supervisor | ABM\_CLIENTE, ABM\_VEHICULO, COTIZAR, EMITIR\_POLIZA, ENDOSAR\_POLIZA | Operaciones completas de negocio incluyendo endosos. No gestiona usuarios ni catálogos. |
 | Operador | ABM\_CLIENTE, ABM\_VEHICULO, COTIZAR, EMITIR\_POLIZA | Gestión de clientes, vehículos, cotización y emisión. Sin acceso a endosos ni administración. |
+| Webmaster | WEBMASTER, VER\_BITACORA | Backup y restore de la base, consulta de bitácora y acceso de emergencia cuando la integridad está comprometida (modo mantenimiento). |
 
-Los permisos individuales definidos en el sistema son:
+Las 15 patentes definidas en el sistema son:
 
-| ABM\_CLIENTE | Administración completa de clientes (alta, modificación, baja) |
+| ABM\_CLIENTE | Administración de clientes (alta, modificación, baja) |
 | :---- | :---- |
-| **ABM\_VEHICULO** | Administración completa de vehículos |
+| **ABM\_VEHICULO** | Administración de vehículos |
 | **COTIZAR** | Realizar cotizaciones de seguros |
 | **EMITIR\_POLIZA** | Emitir pólizas desde cotizaciones |
 | **ENDOSAR\_POLIZA** | Realizar endosos sobre pólizas vigentes |
@@ -279,7 +307,11 @@ Los permisos individuales definidos en el sistema son:
 | **ABM\_PRODUCTO** | Administración de productos de seguro |
 | **ABM\_DESCUENTO** | Administración de descuentos |
 | **ABM\_USUARIO** | Administración de usuarios del sistema |
+| **ABM\_FAMILIA** | Administración de familias |
+| **ABM\_PATENTE** | Administración de patentes |
+| **ABM\_IDIOMA** | Administración de idiomas y traducciones |
 | **VER\_BITACORA** | Consulta de la bitácora del sistema |
+| **WEBMASTER** | Acceso de emergencia con bypass de la verificación de dígitos verificadores; backup y restore |
 
 ## 
 
@@ -295,7 +327,7 @@ La interfaz cuenta con tres zonas principales:
 
 * Encabezado: logo, usuario activo y botón de logout.
 
-* Navegación lateral: menú filtrado por permisos mediante UsuarioTienePermiso().
+* Navegación: menú filtrado por patentes mediante UsuarioTienePatente(), selector de idioma.
 
 * Contenido central: formulario de cada módulo.
 
@@ -303,25 +335,32 @@ La interfaz cuenta con tres zonas principales:
 
 ### **1.2.3 Tabla de Módulos y Pantallas por Rol**
 
-| Pantalla | Archivo | Administrador | Supervisor | Operador |
-| ----- | ----- | ----- | ----- | ----- |
-| Login | Login.aspx | ✓ | ✓ | ✓ |
-| Dashboard | Default.aspx | ✓ | ✓ | ✓ |
-| Clientes | Clientes.aspx | ✓ | ✓ | ✓ |
-| Vehículos | Vehiculos.aspx | ✓ | ✓ | ✓ |
-| Cotización | Cotizar.aspx | ✓ | ✓ | ✓ |
-| Pólizas (listado) | Polizas.aspx | ✓ | ✓ | ✓ |
-| Detalle de Póliza | PolizaDetalle.aspx | ✓ | ✓ | Solo lectura |
-| Endosos | PolizaDetalle.aspx | ✓ | ✓ | ✗ |
-| Usuarios | Usuarios.aspx | ✓ | ✗ | ✗ |
-| Productos | Productos.aspx | ✓ | ✗ | ✗ |
-| Coberturas | Coberturas.aspx | ✓ | ✗ | ✗ |
-| Factores de Riesgo | FactoresRiesgo.aspx | ✓ | ✗ | ✗ |
-| Descuentos | Descuentos.aspx | ✓ | ✗ | ✗ |
-| Bitácora | Bitacora.aspx | ✓ | ✗ | ✗ |
-| Mapa de Riesgo | MapaRiesgo.aspx | ✓ | ✓ | ✗ |
-| Logout | Logout.aspx | ✓ | ✓ | ✓ |
-| Error | ErrorPage.aspx | ✓ | ✓ | ✓ |
+El acceso se controla del lado del servidor: cada página hereda de PaginaSegura y declara las patentes que la habilitan (alcanza con tener una). Conocer la URL no da acceso.
+
+| Pantalla | Archivo | Patente requerida | Administrador | Supervisor | Operador | Webmaster |
+| ----- | ----- | ----- | ----- | ----- | ----- | ----- |
+| Login | Login.aspx | — | ✓ | ✓ | ✓ | ✓ |
+| Dashboard | Default.aspx | — (sesión activa) | ✓ | ✓ | ✓ | ✓ |
+| Clientes | Clientes.aspx | ABM\_CLIENTE | ✓ | ✓ | ✓ | ✗ |
+| Vehículos | Vehiculos.aspx | ABM\_VEHICULO | ✓ | ✓ | ✓ | ✗ |
+| Cotización | Cotizar.aspx | COTIZAR | ✓ | ✓ | ✓ | ✗ |
+| Cotizaciones (listado) | Cotizaciones.aspx | COTIZAR | ✓ | ✓ | ✓ | ✗ |
+| Pólizas (listado) | Polizas.aspx | EMITIR\_POLIZA o ENDOSAR\_POLIZA | ✓ | ✓ | ✓ | ✗ |
+| Detalle de Póliza | PolizaDetalle.aspx | EMITIR\_POLIZA o ENDOSAR\_POLIZA | ✓ | ✓ | Solo lectura | ✗ |
+| Endosos | PolizaDetalle.aspx | ENDOSAR\_POLIZA | ✓ | ✓ | ✗ | ✗ |
+| Usuarios | Usuarios.aspx | ABM\_USUARIO | ✓ | ✗ | ✗ | ✗ |
+| Familias | Familias.aspx | ABM\_FAMILIA | ✓ | ✗ | ✗ | ✗ |
+| Patentes | Patentes.aspx | ABM\_PATENTE | ✓ | ✗ | ✗ | ✗ |
+| Productos | Productos.aspx | ABM\_PRODUCTO | ✓ | ✗ | ✗ | ✗ |
+| Coberturas | Coberturas.aspx | ABM\_COBERTURA | ✓ | ✗ | ✗ | ✗ |
+| Factores de Riesgo | FactoresRiesgo.aspx | ABM\_FACTOR | ✓ | ✗ | ✗ | ✗ |
+| Descuentos | Descuentos.aspx | ABM\_DESCUENTO | ✓ | ✗ | ✗ | ✗ |
+| Idiomas | Idiomas.aspx | ABM\_IDIOMA | ✓ | ✗ | ✗ | ✗ |
+| Bitácora | Bitacora.aspx | VER\_BITACORA | ✓ | ✗ | ✗ | ✓ |
+| Backup y Restore | BackupRestore.aspx | WEBMASTER | ✗ | ✗ | ✗ | ✓ |
+| Mantenimiento | Mantenimiento.aspx | Webmaster, solo con la integridad comprometida | ✗ | ✗ | ✗ | ✓ |
+| Logout | Logout.aspx | — | ✓ | ✓ | ✓ | ✓ |
+| Error | ErrorPage.aspx | — | ✓ | ✓ | ✓ | ✓ |
 
 ### 
 
@@ -329,13 +368,15 @@ La interfaz cuenta con tres zonas principales:
 
 * Default.aspx: Inicio post-login con resumen de pólizas vigentes y accesos rápidos.
 
-* Clientes.aspx: ABM de clientes. Búsqueda por apellido/nombre/DNI. Baja lógica (Activo=false).
+* Clientes.aspx: ABM de clientes. Búsqueda por apellido/nombre/DNI/email y filtro por validado, con paginación. Consulta de identidad al servicio RENAPER. Exportación e importación XML. Baja lógica (Activo=false).
 
 * Cotizar.aspx: Wizard multi-paso. Selección de cliente, vehículos (hasta 20), producto, cobertura y descuentos. Muestra prima calculada antes de confirmar.
 
 * Polizas.aspx: Grilla con filtros por estado. Botón emitir desde cotización. Descarga PDF de póliza.
 
 * PolizaDetalle.aspx: Vista completa con historial de endosos. Botones contextuales según estado: Activar, Suspender, Cancelar, Renovar, Cambiar Cobertura.
+
+* Todas las pantallas de listado tienen una barra de filtros (texto libre y combos por estado/tipo) y paginación de GridView (ver sección 2.6).
 
 ## **1.3 Políticas de Programación**
 
@@ -379,7 +420,7 @@ El sistema implementa arquitectura N-Capas con separación estricta. Cada capa s
 
 * OCP: El sistema de descuentos está abierto para extensión (nuevas implementaciones de ICalculadorDescuento) sin modificar el motor de cotización.
 
-* LSP: Permiso y Familia derivan de Componente y son intercambiables donde se requiere un Componente, manteniendo el contrato de TienePermiso().
+* LSP: Patente y Familia derivan de Componente y son intercambiables donde se requiere un Componente, manteniendo el contrato de TienePatente().
 
 * ISP: IAuditable define solo campos de auditoría. ICalculadorDescuento define solo el contrato de cálculo. IPolizaCommand define solo ejecución/reversión de endosos.
 
@@ -401,37 +442,37 @@ El sistema implementa arquitectura N-Capas con separación estricta. Cada capa s
 
 ### **1.4.1 Autenticación**
 
-BO\_Usuario.Login() valida credenciales comparando la contraseña ingresada contra el hash BCrypt almacenado con BCrypt.Net.BCrypt.Verify(). Tras 3 intentos incorrectos, la cuenta queda bloqueada (Bloqueado \= true). Solo un Administrador puede desbloquearla mediante BO\_Usuario.Desbloquear().
+BO\_Usuario.Login() valida credenciales comparando la contraseña ingresada contra el hash PBKDF2 almacenado con Hashing.Verificar(), que compara en tiempo constante. Tras 3 intentos incorrectos, la cuenta queda bloqueada (Bloqueado \= true). Solo un usuario con la patente ABM\_USUARIO puede desbloquearla mediante BO\_Usuario.Desbloquear(). Antes de validar la contraseña, el login verifica la integridad de la base (sección 1.13): si está comprometida, solo entra el Webmaster y el resto recibe el mensaje genérico "El sistema no está disponible en este momento", que no revela la causa.
 
 ### 
 
 ### **1.4.2 Autorización**
 
-Después del login, el sistema verifica permisos mediante el patrón Composite. La Master Page llama a UsuarioTienePermiso(string codigo) en cada carga de página. Los permisos se leen de Session\['Permisos'\] (lista de Componentes cargada al login) sin consultar la BD en cada request.
+Después del login, el sistema verifica permisos mediante el patrón Composite. Cada página hereda de PaginaSegura, que en OnInit exige al menos una de las patentes que la página declara (PatentesRequeridas); el menú de la Master Page usa UsuarioTienePatente(string codigo). Los componentes del usuario se guardan en la sesión (SesionSeguridad) para no consultar la BD en cada request; un contador de versión (VersionSeguridad) hace que la sesión se recargue sola cuando cambia el árbol de seguridad, así un cambio de permisos impacta sin volver a loguearse.
 
 ### 
 
 ### **1.4.3 Seguridad de Red**
 
-El sistema opera sobre HTTPS (TLS 1.2+). Las credenciales nunca viajan en texto plano. La cadena de conexión a SQL Server se define en Web.config / App.config.
+El sistema publicado opera sobre HTTPS. La cadena de conexión a SQL Server está encapsulada en la capa de acceso a datos (BaseDAL), no en Web.config, según lo pedido por la cátedra.
 
 ### 
 
 ### **1.4.4 Seguridad en Base de Datos**
 
-Las contraseñas se almacenan exclusivamente como hashes BCrypt. Todos los accesos a la BD utilizan SqlParameter parametrizados, eliminando SQL Injection. Las constraints CHECK validan valores de enumeraciones a nivel de motor.
+Las contraseñas se almacenan exclusivamente como hashes PBKDF2 con sal por usuario. Los datos sensibles se guardan cifrados por el propio motor con una clave AES-256 (sección 1.7). Todas las tablas tienen dígitos verificadores que detectan modificaciones hechas por fuera de la aplicación (sección 1.13). Todos los accesos a la BD utilizan SqlParameter parametrizados, eliminando SQL Injection. Las constraints CHECK validan valores de enumeraciones a nivel de motor.
 
 ### 
 
 ### **1.4.5 Auditoría y Bitácora**
 
-Toda operación significativa queda registrada en EventoBitacora. BO\_Bitacora es tolerante a fallos: si el insert falla, el error va a Trace.TraceError() sin interrumpir la operación principal. Se registran: LoginOk, LoginFail, Logout, Alta, Modificacion, Baja, Emision, Endoso, CambioPermiso. Cada evento incluye fecha, usuario, IP y descripción.
+Toda operación significativa queda registrada en EventoBitacora. BO\_Bitacora es tolerante a fallos: si el insert falla, el error va a Trace.TraceError() sin interrumpir la operación principal. Se registran: LoginOk, LoginFail, Logout, Alta, Modificacion, Baja, Emision, Endoso, CambioPermiso y Sistema (migraciones e integridad). Cada evento incluye fecha, usuario, IP y descripción; la descripción y la IP se guardan cifradas y cada evento tiene su DVH.
 
 ### 
 
 ### **1.4.6 Seguridad Física y Lógica**
 
-Bajas lógicas (Activo=false) en lugar de físicas preservan trazabilidad histórica. La Master Page verifica Session\['IdUsuario'\] en cada request, redirigiendo al Login ante cualquier acceso no autenticado.
+Bajas lógicas (Activo=false) en lugar de físicas preservan trazabilidad histórica. PaginaSegura verifica que haya una sesión activa (SesionSeguridad) en cada request, redirigiendo al Login ante cualquier acceso no autenticado.
 
 ## 
 
@@ -441,47 +482,48 @@ Bajas lógicas (Activo=false) en lugar de físicas preservan trazabilidad histó
 
 | Requisito | Valor | Implementación |
 | ----- | ----- | ----- |
-| Longitud mínima | 6 caracteres | BO\_Usuario.Alta() y CambiarPassword() validan password.Length \>= 6 |
-| Almacenamiento | BCrypt hash con salt automático | BCrypt.Net.BCrypt.HashPassword(password) — work factor 10 (2^10 iteraciones) |
-| Verificación | BCrypt.Verify() | Comparación tiempo-constante, resistente a timing attacks |
+| Longitud mínima | 8 caracteres | BO\_Usuario.ValidarPoliticaPassword() en el alta y en el cambio de contraseña |
+| Complejidad | Al menos una mayúscula, una minúscula, un número y un carácter especial | BO\_Usuario.ValidarPoliticaPassword() |
+| Almacenamiento | Hash PBKDF2 con sal aleatoria por usuario | Hashing.Calcular(password) — HMAC-SHA256, 100.000 iteraciones, sal de 16 bytes, hash de 32 bytes |
+| Verificación | Hashing.Verificar() | Comparación en tiempo constante, resistente a timing attacks |
 | Bloqueo por intentos | 3 intentos fallidos | IntentosFallidos \>= 3 → Bloqueado \= true, persiste en BD |
-| Desbloqueo | Solo Administrador | BO\_Usuario.Desbloquear() — requiere permiso ABM\_USUARIO |
-| Cambio de contraseña | Por el propio usuario o Admin | BO\_Usuario.CambiarPassword() — registrado en Bitácora |
+| Desbloqueo | Usuario con patente ABM\_USUARIO | BO\_Usuario.Desbloquear() desde Usuarios.aspx |
+| Cambio de contraseña | Desde el ABM de usuarios | BO\_Usuario, con la misma política; registrado en Bitácora |
 
 ### 
 
-### **1.5.2 BCrypt vs SHA-256 — Decisión de Diseño**
+### **1.5.2 PBKDF2 vs SHA-256 simple — Decisión de Diseño**
 
-La consigna de la materia hace referencia al uso de SHA-256 como mecanismo de encriptación de contraseñas. En InsurMaster se tomó la decisión de utilizar BCrypt en lugar de SHA-256 por las siguientes razones técnicas:
+La consigna de la materia hace referencia al uso de SHA-256 para las contraseñas. En InsurMaster se usa SHA-256, pero dentro del algoritmo PBKDF2 (Rfc2898DeriveBytes con HMAC-SHA256) y no como una sola pasada, por las siguientes razones técnicas:
 
-* SHA-256 es un algoritmo de hash genérico, diseñado para ser rápido. Esta velocidad lo hace vulnerable a ataques de fuerza bruta: un hardware moderno puede calcular miles de millones de hashes SHA-256 por segundo.
+* SHA-256 de una sola pasada es un hash genérico diseñado para ser rápido. Un hardware moderno calcula miles de millones por segundo, lo que lo hace vulnerable a fuerza bruta y diccionario.
 
-* BCrypt es un algoritmo específicamente diseñado para almacenamiento de contraseñas. Su work factor configurable (default 10 en este proyecto \= 2^10 \= 1024 iteraciones) lo hace intencionalmente lento, dificultando ataques de diccionario.
+* PBKDF2 aplica HMAC-SHA256 100.000 veces por contraseña. Eso hace cada intento deliberadamente costoso para un atacante, sin impacto perceptible en un login legítimo.
 
-* BCrypt incorpora un salt aleatorio de 128 bits automáticamente en cada hash, eliminando la posibilidad de ataques de rainbow table, sin necesidad de gestionar el salt por separado.
+* Cada usuario tiene una sal aleatoria de 16 bytes, generada con RandomNumberGenerator. Dos usuarios con la misma contraseña tienen hashes distintos y las rainbow tables no sirven.
 
-En consecuencia, BCrypt es la práctica recomendada por OWASP para almacenamiento de contraseñas y es superior a SHA-256 para este propósito específico.
+* PBKDF2 está incluido en .NET Framework (no requiere librerías externas) y es una de las opciones recomendadas por OWASP y NIST para almacenar contraseñas.
+
+Hashing.Verificar() también acepta el formato legado de SHA-256 con sal ("\<sal-hex\>:\<hash-hex\>") para no invalidar hashes ya almacenados; todas las altas y cambios de contraseña generan el formato PBKDF2.
 
 ### 
 
-### 
+### **1.5.3 Funcionamiento de PBKDF2 con Sal — Flujo Paso a Paso**
 
-### **1.5.3 Funcionamiento de BCrypt con Salt — Flujo Paso a Paso**
+**Paso 1:** Se genera una sal aleatoria de 16 bytes con RandomNumberGenerator.
 
-**Paso 1:** Se genera automáticamente un salt aleatorio de 128 bits (22 caracteres base64).
+**Paso 2:** Rfc2898DeriveBytes deriva 32 bytes a partir de la contraseña y la sal, aplicando HMAC-SHA256 100.000 veces.
 
-**Paso 2:** Se aplica Eksblowfish con el work factor 10 (1024 iteraciones de setup de clave).
+**Paso 3:** Se arma el texto "pbkdf2:\<iteraciones\>:\<sal-hex\>:\<hash-hex\>", que guarda junto al hash los parámetros necesarios para verificarlo.
 
-**Paso 3:** Se cifra la cadena fija 'OrpheanBeholderScryDoubt' con la clave expandida.
-
-**Paso 4:** El resultado ($2a$10$\<salt\>\<hash\>) de 60 caracteres se almacena en PasswordHash.
+**Paso 4:** Ese texto se almacena en Usuario.PasswordHash.
 
 | Operación | Código C\# | Resultado |
 | ----- | ----- | ----- |
-| Alta de usuario | BCrypt.Net.BCrypt.HashPassword('demoadmin-26') | $2a$10$xK8L9...mP3eQ... (60 chars) |
-| Login exitoso | BCrypt.Net.BCrypt.Verify('demoadmin-26', hash) | true → sesión iniciada |
-| Login fallido | BCrypt.Net.BCrypt.Verify('incorrecto', hash) | false → IntentosFallidos++ |
-| Cambio contraseña | BCrypt.Net.BCrypt.HashPassword('nuevaClave\!') | Nuevo hash único, distinto al anterior |
+| Alta de usuario | Hashing.Calcular(password) | "pbkdf2:100000:\<sal\>:\<hash\>" |
+| Login exitoso | Hashing.Verificar(password, hash) | true → sesión iniciada |
+| Login fallido | Hashing.Verificar(incorrecta, hash) | false → IntentosFallidos++ |
+| Cambio de contraseña | Hashing.Calcular(nueva) | Nueva sal y nuevo hash, distintos al anterior |
 
 ## 
 
@@ -497,9 +539,11 @@ InsurMaster implementa arquitectura N-Capas estricta organizada en cuatro proyec
 
 Responsabilidades: Capturar entrada del usuario, invocar BO, presentar resultados, gestionar sesión web.
 
-Tecnología: ASP.NET WebForms sobre .NET Framework. Clases: Login, Default, Clientes, Vehiculos, Cotizar, Polizas, PolizaDetalle, Usuarios, Productos, Coberturas, FactoresRiesgo, Descuentos, Bitacora, MapaRiesgo, ErrorPage, Logout (todas heredan de System.Web.UI.Page), Site (Master Page).
+Tecnología: ASP.NET WebForms sobre .NET Framework 4.8. Páginas: Login, Default, Clientes, Vehiculos, Cotizar, Cotizaciones, Polizas, PolizaDetalle, Usuarios, Familias, Patentes, Productos, Coberturas, FactoresRiesgo, Descuentos, Idiomas, Bitacora, BackupRestore, Mantenimiento, ErrorPage, Logout; Site (Master Page). Servicio web: RenaperService.asmx.
 
-La GUI no contiene lógica de negocio ni accede directamente a la BD. Toda operación se delega a la capa BO. La sesión almacena IdUsuario, NombreUsuario y lista de Componentes.
+Clases base: PaginaTraducible (observer del idioma, sección 2.5) y PaginaSegura (hereda de PaginaTraducible y exige las patentes de la página). SesionSeguridad centraliza el acceso a la sesión.
+
+La GUI no contiene lógica de negocio ni accede directamente a la BD. Toda operación se delega a la capa BO. La sesión almacena el id y nombre del usuario, sus componentes de seguridad y el idioma elegido.
 
 ### 
 
@@ -507,7 +551,7 @@ La GUI no contiene lógica de negocio ni accede directamente a la BD. Toda opera
 
 Responsabilidades: Implementar reglas de negocio, coordinar flujos, aplicar validaciones de dominio y garantizar consistencia.
 
-Clases principales: BO\_Usuario, BO\_Cliente, BO\_Cotizacion, BO\_Poliza, BO\_Producto, BO\_TipoCobertura, BO\_FactorRiesgo, BO\_Descuento, BO\_Vehiculo, BO\_Permiso, BO\_Bitacora, Auditoria, SeedData.
+Clases principales: BO\_Usuario, BO\_Cliente, BO\_Cotizacion, BO\_Poliza, BO\_Producto, BO\_TipoCobertura, BO\_FactorRiesgo, BO\_Descuento, BO\_Vehiculo, BO\_Patente, BO\_Idioma, BO\_Bitacora, BO\_Backup, BO\_Restore, VerificadorIntegridad, Hashing, SujetoIdioma, Auditoria, DatosSemilla, TraduccionesSemilla, ClienteXml.
 
 Subcarpetas: Builders/ (CotizacionBuilder, PolizaBuilder, ClienteBuilder, VehiculoBuilder), Descuentos/ (ICalculadorDescuento \+ 3 implementaciones \+ Factory), Endosos/ (IPolizaCommand \+ 7 comandos \+ PolizaCommandInvoker), Factories/ (ClienteFactory, PolizaFactory), Documentos/ (GeneradorPdfPoliza).
 
@@ -517,7 +561,7 @@ Subcarpetas: Builders/ (CotizacionBuilder, PolizaBuilder, ClienteBuilder, Vehicu
 
 Responsabilidades: Abstraer el acceso a SQL Server, traducir entre objetos y filas, gestionar transacciones.
 
-Clase base: BaseDAL (abstracta). Provee Leer(), Escribir(), EscribirEscalar(), IniciarTransaccion(), Confirmar(), Deshacer(). Clases concretas: DAL\_Usuario, DAL\_Cliente, DAL\_Vehiculo, DAL\_Cotizacion, DAL\_Poliza, DAL\_EndosoPoliza, DAL\_Bitacora, DAL\_Producto, DAL\_TipoCobertura, DAL\_FactorRiesgo, DAL\_Descuento, DAL\_Permiso.
+Clase base: BaseDAL (abstracta). Provee Leer(), Escribir(), EscribirEscalar(), IniciarTransaccion(), Confirmar(), Deshacer(); encapsula la cadena de conexión; y ofrece los helpers de cifrado (Cifrar, Descifrar) y de sellado de dígitos verificadores (EscribirSellado). Clases concretas: DAL\_Usuario, DAL\_Cliente, DAL\_Vehiculo, DAL\_Cotizacion, DAL\_Poliza, DAL\_PolizaVersion, DAL\_EndosoPoliza, DAL\_Bitacora, DAL\_Producto, DAL\_TipoCobertura, DAL\_FactorRiesgo, DAL\_Descuento, DAL\_Patente, DAL\_Idioma, DAL\_Traduccion, DAL\_DigitoVerificador, DAL\_Backup, DAL\_Restore. Complementos: UnidadDeTrabajo (transacción compartida entre varios DAL), DigitoVerificadorFila (DVH genérico) y DAL\_MigracionCifrado (migración de la base existente).
 
 Todo acceso a BD usa SqlParameter (sin concatenación de strings), eliminando SQL Injection.
 
@@ -527,7 +571,7 @@ Todo acceso a BD usa SqlParameter (sin concatenación de strings), eliminando SQ
 
 Responsabilidades: Definir los objetos de dominio (POCOs) que circulan entre todas las capas. Esta capa no tiene dependencias hacia ninguna otra.
 
-Entidades: Usuario, Cliente, Vehiculo, Cotizacion, CotizacionVehiculo, CotizacionDescuento, FactorRiesgoCliente, Poliza, PolizaVehiculo, EndosoPoliza, Producto, TipoCobertura, FactorRiesgo, Descuento, Componente (abstracta), Permiso, Familia, Sesion, EventoBitacora.
+Entidades: Usuario, Cliente, Vehiculo, Cotizacion, CotizacionVehiculo, CotizacionDescuento, FactorRiesgoCliente, Poliza, PolizaVehiculo, PolizaVersion, EndosoPoliza, Producto, TipoCobertura, FactorRiesgo, Descuento, Componente (abstracta), Patente, Familia, FamiliaHijo, UsuarioComponente, EventoBitacora, Idioma, Traduccion, BackupInfo, ResultadoAcceso.
 
 Interfaces: IAuditable. Enums: EstadoPoliza, EstadoCotizacion, TipoFactor, TipoDescuento, TipoEndoso, CategoriaCobertura, TipoEventoBitacora, SeveridadBitacora. Excepciones: ExcepcionLogin, ExcepcionNegocio, ExcepcionEstadoPoliza, ExcepcionEndoso.
 
@@ -535,15 +579,17 @@ Interfaces: IAuditable. Enums: EstadoPoliza, EstadoCotizacion, TipoFactor, TipoD
 
 ### **1.6.6 DB — Base de Datos (SQL Server)**
 
-Base de datos CotizadorSeguros sobre SQL Server 2019+. Contiene 16 tablas operativas, 2 vistas (VW\_ClienteCompleto, VW\_PolizaActiva) y múltiples índices de rendimiento. Integridad referencial completa con FOREIGN KEY. Constraints CHECK para enumeraciones. Defaults para campos de auditoría.
+Base de datos CotizadorSeguros sobre SQL Server 2019+ (en producción, Azure SQL Edge). Contiene 22 tablas, 2 vistas (VW\_ClienteCompleto, que devuelve los clientes descifrados, y VW\_PolizaActiva), la función dbo.fn\_HashDni y múltiples índices de rendimiento. Integridad referencial completa con FOREIGN KEY. Constraints CHECK para enumeraciones. Defaults para campos de auditoría. Las claves de cifrado (Database Master Key, certificado CertInsurMaster y clave simétrica ClaveInsurMaster) viven en la propia base.
 
 ### 
 
-### **1.6.7 Los Cuatro Patrones de Diseño Utilizados**
+### **1.6.7 Patrones de Diseño Utilizados**
 
-**Patrón 1 — SINGLETON (Entity/Sesion.cs)**
+Los cuatro patrones principales son Observer, Strategy, Command y Composite. Como complementarios se usan Builder (BO/Builders/), Factory (BO/Factories/), Unit of Work (DAL/UnidadDeTrabajo) y Template Method (DAL/BaseDAL).
 
-Sesion implementa Singleton mediante Lazy\<T\> thread-safe y constructor privado. La instancia única se accede como Sesion.Instancia. Centraliza el estado del usuario autenticado (UsuarioActual, InicioSesion). Nota: en entorno web multi-usuario, la verificación de sesión real se realiza mediante HttpContext.Current.Session\['IdUsuario'\] (por usuario) en Auditoria.UsuarioActual().
+**Patrón 1 — OBSERVER (BO/SujetoIdioma.cs, GUI/PaginaTraducible.cs, Site.Master)**
+
+El multiidioma implementa Observer. SujetoIdioma es el sujeto (IObservable\<Idioma\>): al cambiar el idioma guarda la elección en la sesión y notifica con OnNext a cada observer suscripto. PaginaTraducible, base de todas las páginas, y la Master Page son observers (IObserver\<Idioma\>): al ser notificados recorren sus controles y traducen los que llevan la clave data-i18n. Ver sección 2.5.
 
 **Patrón 2 — STRATEGY (BO/Descuentos/)**
 
@@ -561,7 +607,7 @@ Reglas de aplicabilidad evaluadas por la lógica Strategy:
 | **VEHICULO\_ALARMA** | Siempre aplicable |
 | **Cualquier otro código** | default: return true (siempre aplicable) |
 
-Descuentos sembrados en base de datos por SeedData.cs:
+Descuentos sembrados en base de datos por DatosSemilla.cs:
 
 | Código en BD | Nombre | Tipo | Valor |
 | ----- | ----- | ----- | ----- |
@@ -575,37 +621,48 @@ Descuentos sembrados en base de datos por SeedData.cs:
 
 Los endosos implementan Command. IPolizaCommand define Ejecutar(Poliza) y Deshacer(Poliza). Comandos concretos: ActivarPolizaCommand, SuspenderPolizaCommand, CancelarPolizaCommand, RenovarPolizaCommand, CambiarCoberturaCommand, AltaVehiculoFlotaCommand, BajaVehiculoFlotaCommand. PolizaCommandInvoker mantiene un Stack con historial de hasta 10 comandos y permite DeshacerUltimo(). Cada comando registra su propio EndosoPoliza en la BD con snapshot del estado anterior.
 
-**Patrón 4 — COMPOSITE (Entity/Componente.cs, Permiso.cs, Familia.cs)**
+**Patrón 4 — COMPOSITE (Entity/Componente.cs, Patente.cs, Familia.cs)**
 
-El sistema de permisos implementa Composite. Componente es la clase abstracta base. Permiso es la hoja (Leaf): TienePermiso() compara su propio código. Familia es el nodo compuesto: TienePermiso() delega recursivamente a cada hijo. UsuarioTienePermiso() es idéntico para ambos tipos.
+El sistema de permisos implementa Composite. Componente es la clase abstracta base. Patente es la hoja (Leaf): responde TienePatente() comparando su propio código. Familia es el nodo compuesto: agrupa patentes y otras familias, y TienePatente() delega recursivamente a cada hijo, con control de ciclos. El código que pregunta (PaginaSegura, el menú) trata igual a una patente suelta que a una familia anidada. El ABM rechaza una familia que se contenga a sí misma, directa o indirectamente.
 
 ## 
 
 ## **1.7 Encriptación**
 
-### **1.7.1 Algoritmo Utilizado: BCrypt**
+InsurMaster usa dos mecanismos distintos: hash irreversible para las contraseñas y cifrado reversible para los datos sensibles.
 
-InsurMaster utiliza BCrypt (librería BCrypt.Net-Next) para hashing de contraseñas. No es cifrado reversible sino hash de una sola vía. BCrypt es deliberadamente lento para dificultar ataques de fuerza bruta. Ver sección 1.5.2 para la justificación de la elección frente a SHA-256.
+### **1.7.1 Contraseñas: Hash PBKDF2**
 
-### 
-
-### **1.7.2 Flujo de Encriptación Paso a Paso**
-
-**Paso 1:** Generación automática de salt aleatorio de 128 bits (22 chars en base64).
-
-**Paso 2:** Expansión de clave Eksblowfish con work factor 10 (1024 iteraciones).
-
-**Paso 3:** Cifrado de la cadena fija 'OrpheanBeholderScryDoubt' por 64 rondas.
-
-**Paso 4:** Hash resultante: '$2a$10$\<22-chars-salt\>\<31-chars-hash\>' (60 chars total).
-
-**Paso 5:** El string de 60 caracteres se almacena en Usuario.PasswordHash (NVARCHAR(200)).
+Las contraseñas se guardan con PBKDF2 (Rfc2898DeriveBytes con HMAC-SHA256, 100.000 iteraciones, sal aleatoria de 16 bytes, hash de 32 bytes), en BO/Hashing.cs. No es cifrado reversible sino hash de una sola vía: no existe forma de recuperar la contraseña original. El detalle y la justificación frente a SHA-256 simple están en las secciones 1.5.2 y 1.5.3.
 
 ### 
 
-### **1.7.3 Verificación de Contraseña**
+### **1.7.2 Datos Sensibles: Cifrado en el Motor de Base de Datos**
 
-Al hacer login, BCrypt.Verify(passwordIngresada, hashAlmacenado) extrae el salt del hash almacenado, lo aplica a la contraseña ingresada y compara los resultados en tiempo constante. No existe forma de recuperar la contraseña original desde el hash.
+Los datos sensibles se cifran con las claves del propio SQL Server, organizadas en jerarquía:
+
+| Nivel | Objeto | Protegido por |
+| ----- | ----- | ----- |
+| 1 | Service Master Key (instancia) | El motor |
+| 2 | Database Master Key | Contraseña y Service Master Key |
+| 3 | Certificado CertInsurMaster | Database Master Key |
+| 4 | Clave simétrica ClaveInsurMaster (AES\_256) | Certificado |
+
+**Escritura:** ENCRYPTBYKEY(KEY\_GUID('ClaveInsurMaster'), valor), con la clave abierta en la conexión. **Lectura:** DECRYPTBYKEYAUTOCERT(CERT\_ID('CertInsurMaster'), NULL, columna), que abre la clave a través del certificado. Toda esta lógica está encapsulada en BaseDAL (Cifrar, Descifrar): las capas superiores no saben que el dato está cifrado.
+
+Se cifran 20 columnas en 12 tablas: los datos personales del cliente (Dni, Nombre, Apellido, Email, Telefono, Direccion, CodigoPostal), el email del usuario, el número de motor y de chasis del vehículo, las descripciones de los catálogos, los motivos de pólizas y endosos, y la descripción e IP de la bitácora. No se cifran claves, importes ni fechas, porque eso impediría filtrar, totalizar y calcular primas. Las columnas cifradas son VARBINARY(MAX).
+
+### 
+
+### **1.7.3 Descifrado desde SQL**
+
+Un usuario con permiso sobre el certificado puede leer los datos en claro desde SSMS, por ejemplo con SELECT \* FROM VW\_ClienteCompleto, o aplicando DECRYPTBYKEYAUTOCERT sobre cualquier columna cifrada.
+
+### 
+
+### **1.7.4 Búsqueda y Unicidad del DNI**
+
+ENCRYPTBYKEY no es determinista: el mismo DNI cifrado dos veces da resultados distintos, así que no se puede buscar ni poner un UNIQUE sobre la columna cifrada. Para eso existe Cliente.DniHash, calculado por la función dbo.fn\_HashDni como SHA-256 de la firma del DNI con el certificado (SIGNBYCERT). La firma es determinista, pero sin la clave privada del certificado no se puede recalcular, así que no permite averiguar un DNI probando los valores posibles. DniHash tiene un índice UNIQUE (UQ\_Cliente\_DniHash), que garantiza la unicidad del DNI en la base y permite buscar por índice.
 
 ## 
 
@@ -619,9 +676,9 @@ A continuación se presenta la estructura de clases del sistema InsurMaster con 
 | ----- |
 | \+ FechaCreacion : DateTime \+ FechaModificacion : DateTime? \+ CreadoPor : int? \+ ModificadoPor : int? \+ Activo : bool |
 
-| \<\<abstract\>\> Componente | Permiso (Leaf) | Familia (Composite) | Usuario |
+| \<\<abstract\>\> Componente | Patente (Leaf) | Familia (Composite) | Usuario |
 | ----- | ----- | ----- | ----- |
-| \+ abstract Codigo \+ abstract TienePermiso() | \+ Codigo \+ TienePermiso() | \+ Hijos : List\<Comp\> \+ TienePermiso() | \+ NombreUsuario \+ PasswordHash \+ Bloqueado \+ IntentosFallidos |
+| \+ abstract Codigo \+ TienePatente() | \+ Codigo \+ TienePatente() | \+ Hijos : List\<Componente\> \+ TienePatente() | \+ NombreUsuario \+ PasswordHash \+ Bloqueado \+ IntentosFallidos |
 
 | Cliente | Cotizacion | Poliza | Vehiculo |
 | ----- | ----- | ----- | ----- |
@@ -635,15 +692,15 @@ A continuación se presenta la estructura de clases del sistema InsurMaster con 
 
 | Tabla | PK | FKs principales | Descripción |
 | ----- | ----- | ----- | ----- |
-| Usuario | Id INT IDENTITY | CreadoPor→Usuario | Usuarios con credenciales, estado de bloqueo e intentos fallidos |
-| Componente | Id INT IDENTITY | CreadoPor→Usuario | Permisos y Familias. TipoComponente CHECK constraint |
-| FamiliaHijo | FamiliaId+HijoId (compuesta) | FamiliaId→Componente, HijoId→Componente | Jerarquía Composite: permisos por familia |
-| UsuarioComponente | UsuarioId+ComponenteId (compuesta) | UsuarioId→Usuario, ComponenteId→Componente | Asignación de permisos/familias a usuarios |
+| Usuario | Id INT IDENTITY | CreadoPor→Usuario | Usuarios con credenciales, estado de bloqueo e intentos fallidos. Email cifrado |
+| Componente | Id INT IDENTITY | CreadoPor→Usuario | Patentes y Familias. TipoComponente CHECK constraint |
+| FamiliaHijo | FamiliaId+HijoId (compuesta) | FamiliaId→Componente, HijoId→Componente | Jerarquía Composite: patentes y familias por familia |
+| UsuarioComponente | UsuarioId+ComponenteId (compuesta) | UsuarioId→Usuario, ComponenteId→Componente | Asignación de patentes/familias a usuarios |
 | Producto | Id INT IDENTITY | CreadoPor→Usuario | Catálogo: tipo de seguro, prima base, restricciones |
 | TipoCobertura | Id INT IDENTITY | CreadoPor→Usuario | RC / Terceros / Todo Riesgo con % prima y suma asegurada |
 | FactorRiesgo | Id INT IDENTITY | CreadoPor→Usuario | Multiplicadores por tipo y clave string. UNIQUE(Tipo,Clave) |
 | Descuento | Id INT IDENTITY | CreadoPor→Usuario | PORCENTAJE / MONTO\_FIJO / ESCALONADO con vigencia. UNIQUE(Codigo) |
-| Cliente | Id INT IDENTITY | CreadoPor→Usuario | Asegurados con DNI único, antecedentes y perfil de riesgo |
+| Cliente | Id INT IDENTITY | CreadoPor→Usuario | Asegurados con datos personales cifrados, antecedentes y perfil de riesgo. DNI único por DniHash (UQ\_Cliente\_DniHash) |
 | Vehiculo | Id INT IDENTITY | ClienteId→Cliente | Vehículos con patente única, tipo, valor mercado y asegurado |
 | Cotizacion | Id INT IDENTITY | ClienteId, ProductoId, TipoCoberturaId | Cotizaciones con prima calculada, factores y vigencia |
 | CotizacionVehiculo | Id INT IDENTITY | CotizacionId (CASCADE), VehiculoId | Vehículos por cotización con factores individuales |
@@ -652,7 +709,13 @@ A continuación se presenta la estructura de clases del sistema InsurMaster con 
 | Poliza | Id INT IDENTITY | CotizacionId, ClienteId, ProductoId | Pólizas con estado, forma de pago y fechas |
 | PolizaVehiculo | Id INT IDENTITY | PolizaId (CASCADE), VehiculoId | Vehículos cubiertos con fecha de baja opcional |
 | EndosoPoliza | Id INT IDENTITY | PolizaId, EmitidoPor→Usuario | Historial de modificaciones con snapshots JSON |
-| EventoBitacora | Id INT IDENTITY | UsuarioId→Usuario (nullable) | Log de auditoría: tipo, módulo, descripción, severidad, IP |
+| PolizaVersion | Id INT IDENTITY | PolizaId, EndosoId, TipoCoberturaId | Versionado inmutable de la póliza: una revisión por endoso (append-only) |
+| EventoBitacora | Id INT IDENTITY | UsuarioId→Usuario (nullable) | Log de auditoría: tipo, módulo, descripción, severidad, IP (descripción e IP cifradas) |
+| DigitoVerificador | Tabla | — | DVV de cada tabla protegida (sección 1.13) |
+| Idioma | Id INT IDENTITY | CreadoPor→Usuario | Idiomas disponibles; uno marcado por defecto (EsDefecto) |
+| Traduccion | Id INT IDENTITY | IdiomaId→Idioma | Textos de la interfaz: clave → texto por idioma |
+
+Las 21 tablas de negocio tienen una columna DVH (sección 1.13); DigitoVerificador guarda los DVV.
 
 ### 
 
@@ -668,6 +731,8 @@ A continuación se presenta la estructura de clases del sistema InsurMaster con 
 | Cotizacion → Poliza | 1:0..1 | Una cotización puede generar como máximo una póliza |
 | Poliza → PolizaVehiculo | 1:N | Una póliza cubre uno o más vehículos |
 | Poliza → EndosoPoliza | 1:N | Una póliza registra todos sus endosos históricos |
+| Poliza → PolizaVersion | 1:N | Una póliza conserva una versión inmutable por cada endoso |
+| Idioma → Traduccion | 1:N | Un idioma tiene un texto por cada clave de la interfaz |
 | Usuario → Componente | M:N (vía UsuarioComponente) | Un usuario puede tener múltiples permisos/familias |
 | Familia → Componente | M:N (vía FamiliaHijo) | Una familia puede contener múltiples permisos/familias (recursivo) |
 
@@ -675,13 +740,17 @@ A continuación se presenta la estructura de clases del sistema InsurMaster con 
 
 ## **1.10 Política de Backup y Restore**
 
-### **1.10.1 Nota sobre Implementación**
+### **1.10.1 Implementación**
 
-**⚠** *Los scripts de SQL Server Agent Job, archivos .bat o cualquier artefacto de automatización de backups no están incluidos en el repositorio del proyecto. La política descripta a continuación es una propuesta técnica para entorno de producción.*
+La política está implementada en dos niveles:
+
+* **Automática:** database/003\_backup\_jobs.sql crea los jobs de SQL Server Agent que ejecutan la estrategia de la sección 1.10.2 (full, diferencial y log).
+
+* **Manual, desde la aplicación:** BackupRestore.aspx (patente WEBMASTER) genera un backup full en el directorio indicado, lista el historial de backups y permite restaurar uno. Mantenimiento.aspx ofrece la misma restauración cuando la integridad de la base está comprometida (sección 1.13).
 
 ### 
 
-### **1.10.2 Estrategia de Respaldo Propuesta**
+### **1.10.2 Estrategia de Respaldo**
 
 | Tipo | Frecuencia | Retención | Descripción |
 | ----- | ----- | ----- | ----- |
@@ -715,7 +784,7 @@ A continuación se presenta la estructura de clases del sistema InsurMaster con 
 
 ### **1.10.5 Scripts de Automatización**
 
-**⚠** *Scripts de SQL Server Agent Job para programar los backups automáticos no implementados. Incluir en esta sección el T-SQL de creación del job con los pasos de backup full, diferencial y de log.*
+Los jobs están en database/003\_backup\_jobs.sql. El script se ejecuta sobre msdb y crea un job por cada tipo de backup: full los domingos a las 02:00 (retención 4 semanas), diferencial de lunes a sábado a las 02:00 (retención 7 días) y log cada 4 horas (retención 48 horas). Requiere SQL Server Agent habilitado, la base en RECOVERY MODEL FULL y la carpeta de destino con permiso de escritura para la cuenta del servicio.
 
 ## 
 
@@ -729,7 +798,7 @@ InsurMaster opera en modo completamente conectado. Cada operación realiza llama
 
 ### **1.11.2 Gestión de Transacciones**
 
-Para operaciones críticas que afectan múltiples tablas (emisión de póliza: inserta en Poliza, PolizaVehiculo y EndosoPoliza, y actualiza Cotizacion), BaseDAL provee IniciarTransaccion(), Confirmar() y Deshacer(). Si cualquier operación falla, el rollback revierte todos los cambios parciales.
+Para operaciones críticas que afectan múltiples tablas (emisión de póliza: inserta en Poliza, PolizaVehiculo y EndosoPoliza, y actualiza Cotizacion), BaseDAL provee IniciarTransaccion(), Confirmar() y Deshacer(). Cuando la operación cruza varios DAL, la UnidadDeTrabajo abre una única conexión y transacción que todos comparten: la usan, entre otras, la emisión y los endosos de pólizas, el ABM de usuarios y familias, y la importación XML de clientes (todo o nada). Si cualquier operación falla, el rollback revierte todos los cambios parciales. Cada escritura sobre una tabla protegida graba la fila, su DVH y el DVV de la tabla en la misma transacción (sección 1.13).
 
 ### 
 
@@ -757,7 +826,9 @@ Para operaciones críticas que afectan múltiples tablas (emisión de póliza: i
 | Administrador | Primario | Acceso total. Gestiona usuarios, catálogos y consulta bitácora. |  |
 | Supervisor | Primario | Operaciones completas de negocio incluyendo endosos. |  |
 | Operador | Primario | Alta de clientes/vehículos, cotización y emisión. Sin endosos ni administración. |  |
-| SQL Server | Secundario (sistema) | Almacena y recupera todos los datos del sistema. |  |
+| Webmaster | Primario | Backup y restore de la base, consulta de bitácora y recuperación cuando la integridad está comprometida. |  |
+| Servicio RENAPER (simulado) | Secundario (sistema) | Servicio web SOAP que devuelve los datos de identidad de un DNI. |  |
+| SQL Server | Secundario (sistema) | Almacena, cifra y recupera todos los datos del sistema. |  |
 
 ### 
 
@@ -768,7 +839,7 @@ Para operaciones críticas que afectan múltiples tablas (emisión de póliza: i
 | **Actores** | Todos los usuarios (Administrador, Supervisor, Operador) |
 | **Precondiciones** | El usuario existe en tabla Usuario con Activo=true y Bloqueado=false |
 | **Postcondiciones** | Sesión iniciada con IdUsuario, NombreUsuario y lista de permisos en Session\[\]. Evento LoginOk en bitácora. |
-| **Flujo Principal** | 1→ Accede a Login.aspx  2→ Ingresa credenciales  3→ GUI invoca BO\_Usuario.Login()  4→ BO valida existencia y estado  5→ BCrypt.Verify(password, hash)  6→ Resetea IntentosFallidos  7→ Inicializa sesión  8→ Redirección a Default.aspx |
+| **Flujo Principal** | 1→ Accede a Login.aspx  2→ Ingresa credenciales  3→ GUI invoca BO\_Usuario.Login()  4→ BO valida existencia, estado e integridad de la base  5→ Hashing.Verificar(password, hash)  6→ Resetea IntentosFallidos  7→ Inicializa sesión  8→ Redirección a Default.aspx |
 | **Flujo Alt. A** | Contraseña incorrecta: IntentosFallidos++. Si \>= 3: Bloqueado=true. Evento LoginFail. |
 | **Flujo Alt. B** | Usuario bloqueado: ExcepcionLogin lanzada. Mensaje al usuario. Evento LoginFail. |
 | **Excepciones** | Fallo de BD: SqlException → ErrorPage.aspx |
@@ -802,7 +873,9 @@ Para operaciones críticas que afectan múltiples tablas (emisión de póliza: i
 
 ### 
 
-### **1.12.5 Caso de Uso: Reporte de Siniestro (CU-08)**
+### **1.12.5 Caso de Uso: Reporte de Siniestro (CU-08) — No implementado**
+
+**⚠** *Este caso de uso no está implementado: no existen Siniestros.aspx, BO\_Siniestro, DAL\_Siniestro, la tabla Siniestro ni la patente DENUNCIAR\_SINIESTRO. Lo que sigue es el diseño propuesto, que queda como trabajo futuro.*
 
 | Nombre | CU-08: Reporte / Denuncia de Siniestro |
 | :---- | :---- |
@@ -839,29 +912,40 @@ Excepciones del Caso de Uso CU-08:
 
 ## **1.13 Dígitos Verificadores**
 
-### **1.13.1 Propósito y Campos Afectados**
+### **1.13.1 Propósito y Cobertura**
 
-Los dígitos verificadores permiten detectar errores de transcripción en números de identificación. En InsurMaster el concepto aplica a los números de documento (DNI) de clientes y potencialmente a los números de póliza/cotización.
+Los dígitos verificadores protegen la integridad de la base de datos: detectan cualquier modificación, alta o baja de filas hecha por fuera de la aplicación (por ejemplo, un UPDATE directo en SSMS). Cubren 21 tablas, todas las de negocio.
 
-### 
+* **DVH (dígito verificador horizontal):** SHA-256 de los campos de cada fila, guardado en la columna DVH de la propia fila. Si alguien cambia un dato, el DVH deja de coincidir.
 
-### **1.13.2 Algoritmo Módulo 11 — Teoría**
-
-**Paso 1:** Tomar los dígitos del número (ej: DNI \= 3 0 4 5 6 7 8 9).
-
-**Paso 2:** Multiplicar cada dígito de derecha a izquierda por los pesos 2, 3, 4, 5, 6, 7, 2, 3... (cíclico).
-
-**Paso 3:** Sumar todos los productos.
-
-**Paso 4:** Calcular el resto: suma MOD 11\.
-
-**Paso 5:** DV \= 11 \- resto. Si DV \= 11 → dígito \= 0; si DV \= 10 → dígito \= X.
+* **DVV (dígito verificador vertical):** SHA-256 de todos los DVH de la tabla, en orden de Id, guardado en la tabla DigitoVerificador. Detecta filas agregadas o borradas. En las 12 tablas con DVH genérico el DVV es encadenado (DVV = SHA-256(DVV anterior + DVH de la fila), prefijo v2:): agregar una fila lo actualiza en tiempo constante, sin releer la tabla. Con 30.000 eventos en la bitácora, registrar uno pasó de ~570 ms a ~19 ms.
 
 ### 
 
-### **1.13.3 Implementación en el Proyecto**
+### **1.13.2 Implementación**
 
-**⚠** *No existe ninguna clase en el código fuente que implemente el algoritmo Módulo 11\. La validación de DNI en la base de datos se realiza únicamente mediante la constraint UNIQUE (UQ\_Cliente\_Dni), que garantiza unicidad pero no calcula ni verifica dígito verificador. Para implementarlo, agregar la clase VerificadorDNI.cs en CotizadorSeguros.BO con el método bool Validar(string dni) que aplique el algoritmo Módulo 11 y llamarla desde BO\_Cliente antes de hacer el Alta.*
+| Grupo | Tablas | Cálculo del DVH |
+| ----- | ----- | ----- |
+| DVH armado en el BO (VerificadorIntegridad) | Usuario, Cliente, Poliza, PolizaVersion, Cotizacion, Vehiculo, Componente, FamiliaHijo, UsuarioComponente | Campos elegidos de la entidad. Los contadores volátiles (IntentosFallidos, UltimoAcceso) quedan fuera para no recalcular la tabla en cada login |
+| DVH genérico (DAL/DigitoVerificadorFila) | Producto, TipoCobertura, FactorRiesgo, Descuento, CotizacionVehiculo, CotizacionDescuento, FactorRiesgoCliente, PolizaVehiculo, EndosoPoliza, EventoBitacora, Idioma, Traduccion | Todas las columnas de la fila, con formato independiente de la cultura del servidor. Las columnas cifradas entran como su valor cifrado |
+
+Al proteger también el árbol de seguridad (Componente, FamiliaHijo, UsuarioComponente), un INSERT hecho a mano no puede regalar permisos. Cliente.DniHash no forma parte del DVH porque se deriva del DNI; el verificador controla aparte que cada DniHash corresponda a su DNI.
+
+**Escritura atómica.** Cada escritura sobre una tabla protegida graba la fila, su DVH y el DVV de la tabla en una sola transacción (BaseDAL.EscribirSellado). Las escrituras de una misma tabla se serializan con un bloqueo de aplicación (sp\_getapplock) tomado antes de escribir, y el verificador lee las filas y el DVV en una transacción snapshot, una foto de lo confirmado que no frena a las escrituras (si la base no tiene snapshot habilitado, usa el mismo bloqueo en modo compartido). Así la verificación nunca ve una fila a medio sellar y no hay interbloqueos entre transacciones concurrentes.
+
+### 
+
+### **1.13.3 Verificación y Modo Mantenimiento**
+
+La integridad se verifica completa al arrancar la aplicación, en Mantenimiento.aspx y después de un recálculo del Webmaster. En el login y el dashboard se reutiliza la última verificación si tiene menos de 60 segundos (VerificadorIntegridad.VerificarSiVencida): con muchos eventos en la bitácora, recorrer todas las tablas en cada login lo volvía lento. Una verificación incompleta (por un error de la base) no se reutiliza.
+
+Si hay diferencias, el sistema entra en modo mantenimiento:
+
+* Los usuarios comunes no pueden entrar y ven el mensaje genérico "El sistema no está disponible en este momento".
+
+* Solo entra el Webmaster, al que Global.asax redirige a Mantenimiento.aspx. Ahí ve las diferencias encontradas (tabla, fila y tipo) y elige entre restaurar un backup o recalcular los dígitos, si la modificación era legítima.
+
+* Cada login bloqueado queda registrado en la bitácora con severidad Critical.
 
 # **2\. DOCUMENTACIÓN DEL SISTEMA**
 
@@ -889,10 +973,10 @@ Los dígitos verificadores permiten detectar errores de transcripción en númer
 
 ### **Clientes.aspx — Gestión de Clientes**
 
-| Objetivo | ABM de clientes asegurados con búsqueda por DNI/Nombre/Apellido. |
+| Objetivo | ABM de clientes asegurados con búsqueda por apellido/nombre/DNI/email. |
 | :---- | :---- |
-| **Controles / Botones** | GridView, formulario (DNI, Nombre, Apellido, FechaNacimiento, Email, Teléfono, CP), botones Alta/Editar/Baja. |
-| **Validaciones** | DNI único (UQ\_Cliente\_Dni). Baja lógica (Activo=false). |
+| **Controles / Botones** | Filtros (TxtBuscar, DdlFiltroValidado), GridView paginado, formulario (DNI, Nombre, Apellido, FechaNacimiento, Email, Teléfono, CP), botón Consultar RENAPER, botones Alta/Editar/Baja, Exportar XML e Importar XML. |
+| **Validaciones** | DNI único, garantizado por el índice UQ\_Cliente\_DniHash y controlado en el alta, la modificación y la importación. La importación XML es todo o nada. Baja lógica (Activo=false). |
 | **Flujo de navegación** | Clientes → Vehiculos  |  Clientes → Cotizar |
 
 ### 
@@ -923,7 +1007,7 @@ Los dígitos verificadores permiten detectar errores de transcripción en númer
 
 | Objetivo | Grilla de pólizas con filtros. Permite emitir desde cotización y descargar PDF. |
 | :---- | :---- |
-| **Controles / Botones** | GridView, filtros de búsqueda, panel de emisión (?emitir=\<id\>), BtnEmitir, DdlFormaPago. |
+| **Controles / Botones** | Filtros (TxtBuscar por número/cliente, DdlFiltroEstado, fechas), GridView paginado, panel de emisión (?emitir=\<id\>), BtnEmitir, DdlFormaPago, descarga PDF. |
 | **Validaciones** | Solo pólizas con Activo=true. Emisión requiere cotización Activa y no vencida. |
 | **Flujo de navegación** | Polizas → PolizaDetalle |
 
@@ -941,10 +1025,10 @@ Los dígitos verificadores permiten detectar errores de transcripción en númer
 
 ### **Usuarios.aspx — Gestión de Usuarios**
 
-| Objetivo | ABM de usuarios con asignación de permisos (requiere ABM\_USUARIO). |
+| Objetivo | ABM de usuarios con asignación de familias y patentes (requiere ABM\_USUARIO). |
 | :---- | :---- |
-| **Controles / Botones** | GridView usuarios, formulario alta (NombreUsuario, Email, Password), panel de Componentes, BtnDesbloquear. |
-| **Validaciones** | Password mínimo 6 caracteres. NombreUsuario único. |
+| **Controles / Botones** | Filtros (TxtBuscar, DdlFiltroEstado, DdlFiltroFamilia), GridView paginado, formulario alta (NombreUsuario, Email, Password), selección de componentes, Desbloquear. |
+| **Validaciones** | Contraseña de al menos 8 caracteres con mayúscula, minúscula, número y carácter especial. NombreUsuario único. No se puede quitar el último administrador. |
 | **Flujo de navegación** | Usuarios → Usuarios |
 
 ### 
@@ -959,13 +1043,63 @@ Los dígitos verificadores permiten detectar errores de transcripción en númer
 
 ### 
 
-### **MapaRiesgo.aspx — Mapa de Riesgo**
+### **Cotizaciones.aspx — Listado de Cotizaciones**
 
-| Objetivo | Visualización de factores de riesgo por zona geográfica. |
+| Objetivo | Consulta de las cotizaciones generadas, con acceso a emitir la póliza (requiere COTIZAR). |
 | :---- | :---- |
-| **Controles / Botones** | Mapa interactivo, selector de tipo de factor, tabla de multiplicadores. |
-| **Validaciones** | Solo lectura. |
-| **Flujo de navegación** | MapaRiesgo → FactoresRiesgo |
+| **Controles / Botones** | TxtBuscar (número/cliente), DdlFiltroEstado, BtnBuscar, BtnLimpiar, GridView paginado con enlace a emitir póliza. |
+| **Validaciones** | Al filtrar se vuelve a la primera página. |
+| **Flujo de navegación** | Cotizaciones → Cotizar  |  Cotizaciones → Polizas.aspx?emitir=\<id\> |
+
+### 
+
+### **Familias.aspx — Gestión de Familias**
+
+| Objetivo | ABM de familias de permisos (requiere ABM\_FAMILIA). |
+| :---- | :---- |
+| **Controles / Botones** | Filtros (TxtBuscar, DdlFiltroOrigen: sistema o propias), GridView paginado, BtnNueva, formulario con TxtNombre, ChkPatentes y ChkFamilias (familias anidadas), BtnGuardar. |
+| **Validaciones** | Nombre obligatorio. Se rechaza una familia que se contenga a sí misma (ciclos). Las familias de sistema no se pueden dar de baja. |
+| **Flujo de navegación** | Familias → Familias  |  Familias → Usuarios |
+
+### 
+
+### **Patentes.aspx — Gestión de Patentes**
+
+| Objetivo | ABM de patentes (permisos atómicos) (requiere ABM\_PATENTE). |
+| :---- | :---- |
+| **Controles / Botones** | Filtros (TxtBuscar, DdlFiltroOrigen), GridView paginado, BtnNueva, formulario con TxtCodigo y TxtNombre, BtnGuardar. |
+| **Validaciones** | Código y nombre obligatorios, código con formato validado. El código de una patente de sistema es fijo y no se puede dar de baja. Antes de dar de baja una patente hay que quitarla de las familias que la contienen. |
+| **Flujo de navegación** | Patentes → Familias |
+
+### 
+
+### **Idiomas.aspx — Idiomas y Traducciones**
+
+| Objetivo | ABM de idiomas y de sus traducciones (requiere ABM\_IDIOMA). |
+| :---- | :---- |
+| **Controles / Botones** | GridIdiomas (traducciones, editar, hacer defecto, baja), BtnNuevo; GridTraducciones paginado con filtro por módulo (DdlModulo) y búsqueda (TxtBuscar); formularios de idioma (código, nombre, defecto, activo) y de traducción (clave, módulo, texto). |
+| **Validaciones** | Código, nombre, clave y texto obligatorios; formato de código y clave validado. Al crear un idioma se copian los textos del idioma por defecto para completarlos. |
+| **Flujo de navegación** | Idiomas → Idiomas |
+
+### 
+
+### **BackupRestore.aspx — Backup y Restore**
+
+| Objetivo | Backup y restauración de la base desde la aplicación (requiere WEBMASTER). |
+| :---- | :---- |
+| **Controles / Botones** | TxtDirectorio, BtnBackup (backup full), BtnActualizar, GridBackups paginado con botón Restaurar por fila. |
+| **Validaciones** | Directorio obligatorio y con formato de ruta validado. Confirmación antes de ejecutar un backup o un restore. |
+| **Flujo de navegación** | BackupRestore → BackupRestore |
+
+### 
+
+### **Mantenimiento.aspx — Modo Mantenimiento**
+
+| Objetivo | Pantalla del Webmaster cuando la integridad de la base está comprometida (sección 1.13). |
+| :---- | :---- |
+| **Controles / Botones** | GridDetalle paginado con las diferencias (tabla, fila, tipo), BtnRecalcular (recalcular DVH/DVV), GridBackups con botón Restaurar. |
+| **Validaciones** | Solo accesible para el Webmaster mientras la integridad está comprometida; si la base está sana redirige al Dashboard. |
+| **Flujo de navegación** | Mantenimiento → Default (cuando la integridad vuelve a estar sana) |
 
 ### 
 
@@ -995,19 +1129,19 @@ Los dígitos verificadores permiten detectar errores de transcripción en númer
 
 ### **2.2.1 Flujo Técnico de Autenticación**
 
-Login.aspx.cs captura credenciales y delega a BO\_Usuario.Login(). La capa BO valida existencia (DAL\_Usuario.ObtenerPorNombre()), estado Activo y no Bloqueado, y verifica con BCrypt.Verify(). En éxito: resetea IntentosFallidos, actualiza UltimoAcceso, inicializa Sesion y almacena en Session\[\]. En fallo: IntentosFallidos++, Bloqueado si \>= 3\.
+Login.aspx.cs captura credenciales y delega a BO\_Usuario.Login(). La capa BO valida existencia, estado Activo y no Bloqueado; verifica la integridad de la base (VerificadorIntegridad.VerificarSiVencida, sección 1.13), dejando pasar solo al Webmaster si está comprometida; y verifica la contraseña con Hashing.Verificar() (PBKDF2). En éxito: resetea IntentosFallidos, actualiza UltimoAcceso y la GUI inicia la sesión con SesionSeguridad.Iniciar(). En fallo: IntentosFallidos++, Bloqueado si \>= 3\. Todos los intentos quedan en la bitácora.
 
 ### 
 
 ### **2.2.2 Protección de Sesión**
 
-La Master Page verifica Session\['IdUsuario'\] en cada Page\_Load. Sin sesión válida, redirige a Login.aspx. La sesión expira tras 20 minutos de inactividad (configurable en Web.config). Al expirar, el próximo request redirige al Login.
+PaginaSegura verifica en cada request que haya una sesión activa (SesionSeguridad.HaySesion) y que el usuario tenga alguna de las patentes de la página. Sin sesión válida, redirige a Login.aspx. La sesión expira tras 20 minutos de inactividad (sessionState en Web.config). Al expirar, el próximo request redirige al Login.
 
 ### 
 
 ### **2.2.3 Logout Seguro**
 
-Logout.aspx invoca BO\_Usuario.Logout() que registra el evento en bitácora y llama a Sesion.Instancia.Limpiar(). La GUI debe invocar Session.Abandon() para destruir todos los datos de sesión en el servidor, previniendo acceso por historial del navegador.
+Logout.aspx invoca BO\_Usuario.CerrarSesion(), que registra el evento en bitácora, y SesionSeguridad.Cerrar(), que vacía la sesión y la destruye con Session.Abandon(), previniendo el acceso por historial del navegador.
 
 ## 
 
@@ -1026,7 +1160,7 @@ Logout.aspx invoca BO\_Usuario.Logout() que registra el evento en bitácora y ll
 | Emision | Info | Poliza | Emisión de nueva póliza |
 | Endoso | Info/Warning | Poliza | Cualquier operación de endoso |
 | CambioPermiso | Info | Usuario | Asignación o revocación de permisos |
-| Sistema | Info | Sistema | Eventos de infraestructura (definido en enum, sin uso actual) |
+| Sistema | Info/Warning/Critical | Integridad | Migraciones de la base, baseline de dígitos verificadores e inconsistencias de integridad detectadas |
 
 ### 
 
@@ -1040,9 +1174,10 @@ Logout.aspx invoca BO\_Usuario.Logout() que registra el evento en bitácora y ll
 | NombreUsuario | NVARCHAR(50) | Snapshot del nombre — preserva trazabilidad si el usuario se elimina |
 | TipoEvento | NVARCHAR(40) | Tipo de evento según enum TipoEventoBitacora |
 | Modulo | NVARCHAR(40) | Módulo del sistema que generó el evento |
-| Descripcion | NVARCHAR(1000) | Descripción con parámetros (truncada a 1000 chars por BO\_Bitacora.Truncar()) |
+| Descripcion | VARBINARY(MAX), cifrado | Descripción con parámetros (truncada a 1000 caracteres por BO\_Bitacora antes de cifrarla) |
 | Severidad | NVARCHAR(20) CHECK | Info | Warning | Error | Critical |
-| IpAddress | NVARCHAR(45) | IP del cliente (IPv4 o IPv6, obtenida de HttpContext.Request) |
+| IpAddress | VARBINARY(MAX), cifrado | IP del cliente (IPv4 o IPv6, obtenida de HttpContext.Request) |
+| DVH | NVARCHAR(64) | Dígito verificador horizontal de la fila (sección 1.13) |
 
 ### 
 
@@ -1056,17 +1191,20 @@ Para cualquier entidad (póliza, cliente, cotización) es posible rastrear: qui�
 
 ### **2.4.1 Motor y Configuración**
 
-SQL Server 2019+. Base de datos: CotizadorSeguros. Cadena de conexión: 'CotizadorSegurosContext' en Web.config/App.config. BaseDAL lanza InvalidOperationException si no encuentra la configuración.
+SQL Server 2019+ (en producción, Azure SQL Edge). Base de datos: CotizadorSeguros. La cadena de conexión está encapsulada en la capa de acceso a datos (BaseDAL), no en Web.config, según lo pedido por la cátedra. No contiene credenciales en el código: BaseDAL la lee de la variable de entorno INSURMASTER_DB (en producción la carga el deploy en el app pool desde un secret del repositorio) y, sin ella, usa la base local de desarrollo. La aplicación se conecta con un usuario propio, insurmaster_app, con permisos mínimos (db_owner de la base, dbcreator para restaurar y lectura del historial de backups), no con sa.
+
+Scripts (carpeta database/): CotizadorSeguros\_DDL.sql crea una base nueva completa (tablas, claves de cifrado, función fn\_HashDni, vistas e índices). Sobre una base existente se aplican en orden las migraciones 004 (seguridad usuario-familia-patente), 005 (idiomas y traducciones) y 006 (cifrado en el motor y DVH en todas las tablas); después del 006 hay que levantar la aplicación, que re-cifra los clientes, crea el índice único del DNI y calcula los dígitos verificadores. 003 crea los jobs de backup.
 
 ### 
 
-### **2.4.2 Catálogo Inicial (SeedData)**
+### **2.4.2 Catálogo Inicial (DatosSemilla)**
 
-Al iniciar la aplicación, Global.asax llama a SeedData.Inicializar(), que siembra datos iniciales solo si la base está vacía:
+Al iniciar la aplicación, Global.asax llama a DatosSemilla.Inicializar(), que primero completa la migración de una base existente si hace falta y después siembra los datos iniciales en cada grupo que esté vacío:
 
-| Usuarios | admin / admin@cotizador.com / hash BCrypt de 'demoadmin-26' |
+| Usuarios | webmaster, admin, supervisor, operador y operador2 (contraseñas que cumplen la política, guardadas con PBKDF2) |
 | :---- | :---- |
-| **Familias** | Operador (4 permisos), Supervisor (5 permisos), Administrador (11 permisos) |
+| **Familias** | Operador (4 patentes), Supervisor (5 patentes), Administrador (14 patentes: todas salvo WEBMASTER), Webmaster (2 patentes) |
+| **Idiomas** | Español (por defecto) e inglés, con los textos de TraduccionesSemilla.cs |
 | **Productos** | Auto Particular Standard ($50.000 base), Auto Comercial Flota ($80.000), Moto Standard ($30.000) |
 | **Coberturas** | RC Básica (0%), Terceros Completos Plata (+15%), Terceros Completos Oro (+25%), Todo Riesgo Plata (+50%), Todo Riesgo Premium (+80%) |
 | **Factores de riesgo** | Edad (5 rangos), Zona (CABA 1.30x / GBA 1.15x / INTERIOR 1.00x / RURAL 0.90x), Antigüedad vehículo (4 rangos), Tipo vehículo (10 tipos), Antecedentes (5 valores), Historial (2 valores) |
@@ -1084,7 +1222,8 @@ Todas las relaciones tienen FOREIGN KEY. CotizacionVehiculo, CotizacionDescuento
 
 | Índice | Tabla | Columnas |
 | ----- | ----- | ----- |
-| IX\_Cliente\_Apellido\_Nombre | Cliente | Apellido, Nombre WHERE Activo=1 |
+| UQ\_Cliente\_DniHash (único) | Cliente | DniHash (búsqueda y unicidad del DNI cifrado) |
+| UX\_Componente\_Codigo (único) | Componente | Codigo WHERE Codigo IS NOT NULL |
 | IX\_Vehiculo\_Cliente | Vehiculo | ClienteId WHERE Activo=1 |
 | IX\_Cotizacion\_Cliente | Cotizacion | ClienteId |
 | IX\_Cotizacion\_Estado | Cotizacion | Estado WHERE Activo=1 |
@@ -1095,6 +1234,8 @@ Todas las relaciones tienen FOREIGN KEY. CotizacionVehiculo, CotizacionDescuento
 | IX\_EventoBitacora\_Fecha | EventoBitacora | Fecha DESC |
 | IX\_EventoBitacora\_Usuario | EventoBitacora | UsuarioId, Fecha DESC |
 | IX\_EventoBitacora\_Modulo | EventoBitacora | Modulo, Fecha DESC |
+| IX\_PolizaVersion\_Poliza | PolizaVersion | PolizaId, NumeroRevision |
+| IX\_Traduccion\_Idioma | Traduccion | IdiomaId |
 
 ### 
 
@@ -1105,3 +1246,72 @@ Todas las relaciones tienen FOREIGN KEY. CotizacionVehiculo, CotizacionDescuento
 * Estadísticas con AUTO\_UPDATE\_STATISTICS \= ON.
 
 * El acceso a SQL Server debe estar restringido al servidor IIS mediante firewall.
+
+## 
+
+## **2.5 Multiidioma — Patrón Observer**
+
+Todos los textos de las pantallas salen de la tabla Traduccion (clave → texto por idioma) y cada sesión tiene su propio idioma. El cambio es dinámico: el mismo request que recibe el cambio ya se muestra en el idioma nuevo.
+
+| Pieza | Rol |
+| ----- | ----- |
+| BO/SujetoIdioma.cs | Sujeto (IObservable\<Idioma\>). Una instancia por request. CambiarIdioma(id) guarda la elección en la sesión y en una cookie, y notifica con OnNext a cada observer. Traducir(clave) resuelve idioma actual → idioma por defecto → clave. |
+| GUI/PaginaTraducible.cs | Observer base de todas las páginas (IObserver\<Idioma\>). Al ser notificada recorre los controles y traduce los que llevan data-i18n="CLAVE"; expone T("CLAVE") para el HTML estático. |
+| GUI/Site.Master | También observer: menú, selector de idioma y pie. |
+| BO/BO\_Idioma.cs | ABM de idiomas y traducciones, validaciones, bitácora y caché de diccionarios por idioma. |
+| BO/TraduccionesSemilla.cs | Textos de fábrica en español (por defecto) e inglés. En cada arranque inserta solo las claves que faltan, sin pisar lo editado desde el ABM. |
+| GUI/Idiomas.aspx | ABM de idiomas y traducciones (patente ABM\_IDIOMA). |
+
+### 
+
+## **2.6 Filtros y Paginación**
+
+Todas las pantallas de listado tienen una barra de filtros (texto libre más los combos que corresponden, con botones Buscar y Limpiar) y paginación de GridView (AllowPaging, PageIndexChanging). Al filtrar se vuelve a la primera página. Los botones de cada fila usan el Id del registro y no su posición en la grilla, así siguen funcionando en cualquier página.
+
+| Pantalla | Filtros |
+| ----- | ----- |
+| Clientes | Apellido / nombre / DNI / email, validado |
+| Vehículos | Patente / marca / modelo, tipo |
+| Usuarios | Usuario / email, estado, familia |
+| Pólizas | Número / cliente, estado, fechas |
+| Cotizaciones | Número / cliente, estado |
+| Productos, Descuentos | Texto, tipo |
+| Coberturas | Texto, categoría |
+| Factores de Riesgo | Texto, dentro de la solapa de cada tipo de factor |
+| Familias, Patentes | Texto, origen (de sistema o propias) |
+| Bitácora, Idiomas | Filtros propios (usuario, módulo, tipo, severidad, fechas; módulo y búsqueda) |
+| BackupRestore, PolizaDetalle, Mantenimiento | Solo paginación |
+
+### 
+
+## **2.7 Servicio Web — Consulta de Identidad (RENAPER Simulado)**
+
+La aplicación publica un servicio web SOAP (RenaperService.asmx) que simula la consulta de identidad del RENAPER. No se conecta a ningún organismo real, pero expone el mismo contrato que tendría una integración productiva y se consume como un servicio externo, a través de una referencia de servicio WCF (Connected Services/ServiceReference1, proxy RenaperServiceSoapClient).
+
+| Operación | ConsultarPersona(dni) → PersonaRenaper |
+| :---- | :---- |
+| **Respuesta** | Encontrada, Dni, Nombre, Apellido, FechaNacimiento, Sexo, Nacionalidad, Fallecido, Mensaje |
+| **Uso** | En el alta y la edición de clientes, el botón Consultar RENAPER completa nombre, apellido y fecha de nacimiento y define el campo Validado del cliente, que habilita cotizar. |
+| **Padrón simulado** | Los DNI de los clientes sembrados devuelven sus datos. Otro documento de 7 a 9 dígitos devuelve datos derivados del propio número; los múltiplos de 100 figuran como fallecidos y los documentos fuera de ese rango, como no encontrados. |
+
+### 
+
+## **2.8 Importación y Exportación XML**
+
+La tabla Cliente se puede exportar e importar en XML desde Clientes.aspx, con XmlSerializer (BO/ClienteXml.cs, BO\_Cliente.ExportarXml e ImportarXml). La exportación escribe los clientes activos en texto plano: la DAL los descifra al leer. La importación valida cada cliente (campos obligatorios, formatos, zona existente y DNI no repetido ni ya registrado) y es todo o nada: si un solo cliente tiene errores no se importa ninguno, y las altas corren dentro de una UnidadDeTrabajo, así que una falla a mitad de camino hace rollback de todo el archivo.
+
+### 
+
+## **2.9 Integración y Despliegue Continuo (CI/CD)**
+
+Cada push a la rama master dispara el workflow .github/workflows/deploy.yml de GitHub Actions, que corre en un runner propio instalado en el servidor de producción:
+
+1. Restaura los paquetes NuGet y compila la solución en Release.
+
+2. Ajusta el Web.config publicado: apaga el modo debug y configura la URL del servicio RENAPER.
+
+3. Publica en IIS: deja el sitio fuera de línea con app\_offline.htm, copia los archivos y reinicia el application pool.
+
+4. Hace un smoke test de Login.aspx y RenaperService.asmx.
+
+El sitio publicado es insurmaster.example.com. Si el runner está apagado, el deploy queda en cola hasta que vuelva.

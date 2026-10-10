@@ -48,6 +48,11 @@ GO
 CREATE DATABASE CotizadorSeguros;
 GO
 
+-- La verificacion de integridad lee cada tabla en una transaccion SNAPSHOT: una foto
+-- consistente que no bloquea a las escrituras (DAL_DigitoVerificador.ListarFilas).
+ALTER DATABASE CotizadorSeguros SET ALLOW_SNAPSHOT_ISOLATION ON;
+GO
+
 USE CotizadorSeguros;
 GO
 
@@ -62,9 +67,11 @@ GO
 -- motor la abre solo y los datos se pueden descifrar con una consulta SQL (ver
 -- VW_ClienteCompleto). El password de la DMK solo hace falta para
 -- restaurar la base en OTRA instancia (OPEN MASTER KEY ... + ADD ENCRYPTION BY
--- SERVICE MASTER KEY).
+-- SERVICE MASTER KEY). No esta escrito aca: se pasa al correr el script
+--   sqlcmd -S <servidor> -I -v DMK_PASSWORD="<contrasena>" -i CotizadorSeguros_DDL.sql
+-- y se guarda en un gestor de contrasenas.
 -- ============================================================================
-CREATE MASTER KEY ENCRYPTION BY PASSWORD = 'Cambiar#DMK-Local1!';
+CREATE MASTER KEY ENCRYPTION BY PASSWORD = '$(DMK_PASSWORD)';
 CREATE CERTIFICATE CertInsurMaster WITH SUBJECT = 'InsurMaster - cifrado de columnas';
 CREATE SYMMETRIC KEY ClaveInsurMaster WITH ALGORITHM = AES_256
     ENCRYPTION BY CERTIFICATE CertInsurMaster;
@@ -521,7 +528,7 @@ CREATE INDEX IX_EventoBitacora_Modulo  ON EventoBitacora(Modulo, Fecha DESC);
 
 CREATE TABLE DigitoVerificador (
     Tabla         NVARCHAR(50)    NOT NULL,
-    DVV           NVARCHAR(64)    NOT NULL,
+    DVV           NVARCHAR(80)    NOT NULL,  -- tablas genericas: "v2:" + SHA-256 encadenado
     FechaCalculo  DATETIME        NOT NULL CONSTRAINT DF_DV_FechaCalculo DEFAULT GETDATE(),
     CONSTRAINT PK_DigitoVerificador PRIMARY KEY (Tabla)
 );

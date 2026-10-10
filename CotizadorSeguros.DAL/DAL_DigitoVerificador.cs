@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Data;
+using System.Data.SqlClient;
 
 namespace CotizadorSeguros.DAL
 {
@@ -52,10 +53,31 @@ namespace CotizadorSeguros.DAL
             return filas;
         }
 
-        // Filas + DVV leidos juntos, con el lock compartido de la tabla: la verificacion
-        // ve la tabla entre dos escrituras selladas, nunca a mitad de una.
+        // Filas + DVV leidos juntos y consistentes: la verificacion ve la tabla entre dos
+        // escrituras selladas, nunca a mitad de una. Se leen en una transaccion SNAPSHOT
+        // (una foto de lo confirmado, sin bloquear a los que escriben: la bitacora puede
+        // ser grande y se verifica seguido). Si la base no tiene ALLOW_SNAPSHOT_ISOLATION
+        // (o ya hay una transaccion abierta), se usa el lock compartido de la tabla.
+        private const int ErrorSnapshotNoHabilitado = 3952;
+
         public List<FilaIntegridad> ListarFilas(string tabla, out string dvv)
         {
+            DigitoVerificadorFila.ValidarTabla(tabla);
+            if (!EnTransaccion)
+            {
+                try
+                {
+                    using (var uow = new UnidadDeTrabajo(IsolationLevel.Snapshot))
+                    {
+                        var resultado = ListarFilas(tabla);
+                        dvv = ObtenerDVV(tabla);
+                        uow.Confirmar();
+                        return resultado;
+                    }
+                }
+                catch (SqlException ex) when (ex.Number == ErrorSnapshotNoHabilitado) { }
+            }
+
             string dvvLeido = null;
             var filas = ConLockDeTabla(tabla, "Shared", () =>
             {

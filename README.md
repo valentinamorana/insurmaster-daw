@@ -124,7 +124,11 @@ database/                → Scripts SQL (DDL consolidado, migraciones, jobs de 
 - **Integridad:** **DVH** (SHA-256 por fila) y **DVV** (SHA-256 por tabla) en las 21 tablas
   detectan manipulación directa de la BD; el sistema entra en modo mantenimiento. Cubre también el
   árbol de seguridad (`Componente`, `FamiliaHijo`, `UsuarioComponente`), así un `INSERT` a mano no
-  regala permisos. El login y el dashboard reutilizan la última verificación durante 60 s.
+  regala permisos. El login y el dashboard reutilizan la última verificación durante 60 s; la
+  verificación lee en una transacción snapshot (no frena a las escrituras) y las tablas genéricas
+  usan un DVV encadenado, así que agregar una fila cuesta lo mismo con 100 que con 100.000.
+- **Credenciales:** ninguna en el código. La conexión sale de `INSURMASTER_DB` y la app usa un
+  usuario propio con permisos mínimos; la contraseña de la master key se pasa a los scripts.
 - **Acceso:** autorización **server-side** por patentes (Composite) en `PaginaSegura` — no alcanza
   con conocer la URL. Los cambios del ABM impactan en la sesión abierta, sin re-login.
 - **Auditoría:** toda operación significativa queda en la **bitácora** (`EventoBitacora`).
@@ -187,11 +191,21 @@ Convención: `PANTALLA_TIPO_NOMBRE` (`CLIENTES_BTN_NUEVO`); las claves `COMUN` (
 1. **Base de datos:** ejecutar `database/CotizadorSeguros_DDL.sql` en SQL Server (crea la base
    `CotizadorSeguros` y todas las tablas). Opcional: `database/003_backup_jobs.sql` para los jobs
    de respaldo (SQL Server Agent). Sobre una base existente, correr en orden las migraciones que
-   falten: `005_idioma_traduccion.sql` (crea `Idioma` y `Traduccion`) y
-   `006_cifrado_sql_y_dvh.sql` (cifrado en el motor y DVH en todas las tablas). Después del 006
-   **hay que levantar la app**: al arrancar re-cifra los clientes, crea el índice único del DNI y
-   calcula los dígitos verificadores. Correr `sqlcmd` con `-I` (sin eso falla por `QUOTED_IDENTIFIER`).
-2. **Cadena de conexión:** definida en `CotizadorSeguros.DAL/BaseDAL.cs`. Ajustar al servidor local.
+   falten: `005_idioma_traduccion.sql` (crea `Idioma` y `Traduccion`),
+   `006_cifrado_sql_y_dvh.sql` (cifrado en el motor y DVH en todas las tablas) y
+   `007_usuario_app_y_claves.sql` (usuario de la app sin `sa`, rotación de la master key, snapshot).
+   Después del 006 **hay que levantar la app**: al arrancar re-cifra los clientes, crea el índice
+   único del DNI y calcula los dígitos verificadores. Si la base tiene clientes con el cifrado
+   viejo de C#, la app necesita la variable `INSURMASTER_AES_LEGADO` con esa clave (está en el
+   historial de git). Correr `sqlcmd` con `-I` (sin eso falla por `QUOTED_IDENTIFIER`).
+2. **Cadena de conexión:** la arma la DAL (`CotizadorSeguros.DAL/BaseDAL.cs`), pero **sin
+   credenciales en el código**: se lee de la variable de entorno `INSURMASTER_DB`. Sin la
+   variable, usa la base local de desarrollo (`(localdb)\MSSQLLocalDB`, seguridad integrada).
+   Para apuntar a otro servidor:
+   `setx INSURMASTER_DB "Server=...;Database=CotizadorSeguros;User Id=...;Password=...;Encrypt=True;TrustServerCertificate=True"`
+   (y reabrir Visual Studio).
+   Los scripts de base piden la contraseña de la master key como parámetro:
+   `sqlcmd -S <servidor> -I -v DMK_PASSWORD="<contraseña>" -i database\CotizadorSeguros_DDL.sql`.
 3. **Compilar y ejecutar** `CotizadorSeguros.sln` con Visual Studio (IIS Express). Al primer
    arranque, `Global.asax` siembra los datos iniciales con `DatosSemilla.Inicializar()` (solo si la
    base está vacía).
@@ -199,6 +213,28 @@ Convención: `PANTALLA_TIPO_NOMBRE` (`CLIENTES_BTN_NUEVO`); las claves `COMUN` (
 **Producción.** Cada push a `master` compila, publica en el IIS del servidor y hace un smoke test
 (`.github/workflows/deploy.yml`, runner self-hosted). Si el runner está apagado, el deploy queda en
 cola hasta que vuelva.
+
+- La app se conecta con el usuario `insurmaster_app` (no `sa`), creado por
+  `database/007_usuario_app_y_claves.sql`: `db_owner` de la base, `dbcreator` para el restore y
+  lectura del historial de backups. No es sysadmin.
+- Su cadena de conexión está en el secret `INSURMASTER_DB` del repo. El deploy la carga como
+  variable de entorno del app pool `InsurMaster`; sin el secret, el deploy se corta antes de
+  tocar el sitio.
+
+**Publicar a mano** (si el runner no está disponible), en el servidor, desde la raíz del repo:
+
+```powershell
+nuget restore CotizadorSeguros.sln
+& "C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\MSBuild\Current\Bin\MSBuild.exe" `
+  CotizadorSeguros.GUI\CotizadorSeguros.GUI.csproj /p:Configuration=Release /p:DeployOnBuild=true
+Set-Content C:\inetpub\InsurMaster\app_offline.htm "Actualizando..."
+robocopy CotizadorSeguros.GUI\obj\Release\Package\PackageTmp C:\inetpub\InsurMaster /MIR /XF app_offline.htm
+Remove-Item C:\inetpub\InsurMaster\app_offline.htm
+Import-Module WebAdministration; Restart-WebAppPool InsurMaster
+```
+
+Después ajustar en el `Web.config` publicado `compilation debug="false"` y la URL del servicio
+RENAPER (lo hace el paso "Ajustar Web.config" del workflow).
 
 ### Usuarios sembrados (demo)
 
@@ -219,7 +255,7 @@ insurmaster-daw/
 ├─ CotizadorSeguros.BO/       # lógica de negocio + patrones + seguridad
 ├─ CotizadorSeguros.DAL/      # acceso a datos (ADO.NET), cifrado, transacciones
 ├─ CotizadorSeguros.Entity/   # entidades de dominio
-├─ database/                  # DDL consolidado, migraciones 003–006, jobs de backup
+├─ database/                  # DDL consolidado, migraciones 003–007, jobs de backup
 ├─ .github/workflows/         # build y deploy a IIS
 ├─ Entrega Clase 13-8.md      # detalle de la tercera entrega + marco teórico
 └─ CotizadorSeguros.sln

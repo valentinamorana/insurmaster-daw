@@ -57,6 +57,38 @@ namespace CotizadorSeguros.DAL
             return Convert.ToString(valor, CultureInfo.InvariantCulture);
         }
 
+        // ---- DVV encadenado (tablas con DVH generico) ----
+        // h0 = "" ; h_i = SHA-256(h_(i-1) + DVH_i), recorriendo las filas en orden de Id.
+        // A diferencia del SHA-256 de todos los DVH concatenados, permite sumar una fila
+        // nueva (la de Id mayor) en O(1): DVV_nuevo = SHA-256(DVV_anterior + DVH_nuevo).
+        // Con eso, escribir en una bitacora de 30.000 eventos cuesta lo mismo que en una
+        // de 100. El prefijo distingue este formato del anterior (concatenado).
+        public const string PrefijoEncadenado = "v2:";
+
+        public static string DvvEncadenado(IEnumerable<string> dvhs)
+        {
+            var h = "";
+            foreach (var dvh in dvhs) h = Sha256Hex(h + (dvh ?? ""));
+            return PrefijoEncadenado + h;
+        }
+
+        public static string Encadenar(string dvvAnterior, string dvhNuevo)
+        {
+            return PrefijoEncadenado + Sha256Hex(dvvAnterior.Substring(PrefijoEncadenado.Length) + (dvhNuevo ?? ""));
+        }
+
+        public static bool EsEncadenado(string dvv)
+        {
+            return dvv != null && dvv.StartsWith(PrefijoEncadenado, StringComparison.Ordinal);
+        }
+
+        // Formato anterior (SHA-256 de los DVH concatenados). Solo para convertir las
+        // bases que ya tenian DVV calculado asi (DAL_MigracionCifrado).
+        internal static string DvvConcatenado(IEnumerable<string> dvhs)
+        {
+            return Sha256Hex(string.Concat(dvhs.Select(d => d ?? "")));
+        }
+
         internal static string Sha256Hex(string texto)
         {
             using (var sha = SHA256.Create())

@@ -43,7 +43,7 @@ namespace CotizadorSeguros.DAL
                 VALUES (@Nombre, @Tipo, @PorcPrima, @MFijo, @Franq, @Limite, @SumaA, @Prima, " + Cifrar("@Desc") + @", @FC, @CP, 1)";
             var id = (int)EscribirEscalar(sql, P(t, false, true));
             t.Id = id;
-            SellarFila(Tabla, id);
+            SellarAlta(Tabla, id);
             return id;
         });
 

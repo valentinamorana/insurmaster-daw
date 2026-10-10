@@ -24,6 +24,42 @@ namespace CotizadorSeguros.DAL
             return r != null && r != DBNull.Value;
         }
 
+        // ---- DVV encadenado (ver DigitoVerificadorFila.DvvEncadenado) ----
+        // Primer paso del arranque, antes de cualquier escritura: el formato nuevo ("v2:"
+        // + 64) no entra en la columna original NVARCHAR(64).
+        public void AmpliarColumnaDvv()
+        {
+            Escribir("IF COL_LENGTH('DigitoVerificador', 'DVV') < 160 "
+                     + "ALTER TABLE DigitoVerificador ALTER COLUMN DVV NVARCHAR(80) NOT NULL");
+        }
+
+        // Pasa los DVV de las tablas genericas del formato anterior (SHA-256 de los DVH
+        // concatenados) al encadenado, SOLO si el DVV actual es valido con la formula
+        // anterior: una tabla inconsistente queda como esta, para que la verificacion la
+        // siga reportando. Devuelve las tablas convertidas.
+        public System.Collections.Generic.List<string> ConvertirDvvEncadenado()
+        {
+            var convertidas = new System.Collections.Generic.List<string>();
+            foreach (var tabla in DigitoVerificadorFila.TablasSelladas)
+            {
+                EscribirSellado(tabla, () =>
+                {
+                    var dvv = EscribirEscalar("SELECT DVV FROM DigitoVerificador WHERE Tabla = @T",
+                        new[] { Parametro("@T", tabla) }) as string;
+                    if (dvv == null || dvv == MarcaPendiente || DigitoVerificadorFila.EsEncadenado(dvv)) return;
+
+                    var dt = Leer("SELECT ISNULL(DVH, '') AS DVH FROM " + tabla + " ORDER BY Id");
+                    var dvhs = new System.Collections.Generic.List<string>(dt.Rows.Count);
+                    foreach (DataRow r in dt.Rows) dvhs.Add((string)r["DVH"]);
+                    if (DigitoVerificadorFila.DvvConcatenado(dvhs) != dvv) return;
+
+                    GuardarDVV(tabla, DigitoVerificadorFila.DvvEncadenado(dvhs), false);
+                    convertidas.Add(tabla);
+                });
+            }
+            return convertidas;
+        }
+
         // Paso final de la migracion del DNI: calcula DniHash donde falte, lo pasa a
         // NOT NULL y crea el indice UNIQUE (reemplaza al UQ_Cliente_Dni que el 006 tuvo
         // que borrar). En una base nueva el DDL ya lo trae y no hace nada.

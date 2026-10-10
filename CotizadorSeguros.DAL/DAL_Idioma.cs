@@ -58,7 +58,7 @@ namespace CotizadorSeguros.DAL
                 Parametro("@Activo", i.Activo)
             });
             i.Id = id;
-            SellarFila(Tabla, id);
+            SellarAlta(Tabla, id);
             return id;
         });
 

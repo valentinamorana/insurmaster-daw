@@ -1,4 +1,5 @@
 using System;
+using System.Data;
 using System.Data.SqlClient;
 
 namespace CotizadorSeguros.DAL
@@ -28,7 +29,9 @@ namespace CotizadorSeguros.DAL
         internal SqlConnection Conexion => _conexion;
         internal SqlTransaction Transaccion => _transaccion;
 
-        public UnidadDeTrabajo()
+        public UnidadDeTrabajo() : this(IsolationLevel.ReadCommitted) { }
+
+        public UnidadDeTrabajo(IsolationLevel aislamiento)
         {
             if (BaseDAL.AmbitoActual != null)
                 throw new InvalidOperationException("Ya hay una unidad de trabajo activa en este hilo.");
@@ -37,7 +40,7 @@ namespace CotizadorSeguros.DAL
             try
             {
                 _conexion.Open();
-                _transaccion = _conexion.BeginTransaction();
+                _transaccion = _conexion.BeginTransaction(aislamiento);
             }
             catch
             {

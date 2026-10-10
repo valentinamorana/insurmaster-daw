@@ -114,6 +114,13 @@ namespace CotizadorSeguros.DAL
             return ids;
         }
 
+        // Recalcula DniHash de todos los clientes (RecalcularTodo del webmaster).
+        public void RecalcularDniHash()
+        {
+            Escribir("UPDATE Cliente SET DniHash = dbo.fn_HashDni(" + Descifrar("Dni") + ") "
+                     + "WHERE DniHash IS NULL OR DniHash <> ISNULL(dbo.fn_HashDni(" + Descifrar("Dni") + "), 0x)");
+        }
+
         public List<string> ListarDVH(bool incluirInactivos = true)
         {
             var sql = "SELECT ISNULL(DVH, '') AS DVH FROM Cliente "

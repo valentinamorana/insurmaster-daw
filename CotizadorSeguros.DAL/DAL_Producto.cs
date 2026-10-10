@@ -42,7 +42,7 @@ namespace CotizadorSeguros.DAL
                 VALUES (@Nombre, @Tipo, @Prima, @EdMin, @EdMax, @AnioMin, " + Cifrar("@Desc") + @", @FC, @CP, 1)";
             var id = (int)EscribirEscalar(sql, ParametrosBase(p, false, true));
             p.Id = id;
-            SellarFila(Tabla, id);
+            SellarAlta(Tabla, id);
             return id;
         });
 

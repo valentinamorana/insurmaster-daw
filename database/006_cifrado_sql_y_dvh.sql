@@ -6,6 +6,10 @@
   CotizadorSeguros_DDL.sql, que ya trae todo esto). Idempotente: se puede correr
   mas de una vez.
 
+  La contrasena de la Database Master Key no esta en el script: se pasa al correrlo
+  (guardarla en un gestor de contrasenas; hace falta para restaurar en otra instancia).
+    sqlcmd -S <servidor> -I -v DMK_PASSWORD="<contrasena>" -i 006_cifrado_sql_y_dvh.sql
+
   Que hace:
     1. Crea la jerarquia de claves: Database Master Key -> certificado
        CertInsurMaster -> clave simetrica ClaveInsurMaster (AES-256).
@@ -32,7 +36,7 @@ GO
 -- 1. Claves
 -- ---------------------------------------------------------------------------
 IF NOT EXISTS (SELECT 1 FROM sys.symmetric_keys WHERE name = '##MS_DatabaseMasterKey##')
-    CREATE MASTER KEY ENCRYPTION BY PASSWORD = 'Cambiar#DMK-Local1!';
+    CREATE MASTER KEY ENCRYPTION BY PASSWORD = '$(DMK_PASSWORD)';
 IF NOT EXISTS (SELECT 1 FROM sys.certificates WHERE name = 'CertInsurMaster')
     CREATE CERTIFICATE CertInsurMaster WITH SUBJECT = 'InsurMaster - cifrado de columnas';
 IF NOT EXISTS (SELECT 1 FROM sys.symmetric_keys WHERE name = 'ClaveInsurMaster')

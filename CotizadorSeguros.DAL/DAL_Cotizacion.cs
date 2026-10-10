@@ -157,7 +157,7 @@ namespace CotizadorSeguros.DAL
                 Parametro("@Z", cv.FactorZona),
                 Parametro("@TT", cv.FactorVehiculoTotal)
             });
-            SellarFila("CotizacionVehiculo", cv.Id);
+            SellarAlta("CotizacionVehiculo", cv.Id);
         });
 
         private void InsertarFactorCliente(FactorRiesgoCliente f) => EscribirSellado("FactorRiesgoCliente", () =>
@@ -174,7 +174,7 @@ namespace CotizadorSeguros.DAL
                 Parametro("@H", f.FactorHistorial),
                 Parametro("@T", f.FactorTotal)
             });
-            SellarFila("FactorRiesgoCliente", f.Id);
+            SellarAlta("FactorRiesgoCliente", f.Id);
         });
 
         private void InsertarDescuento(CotizacionDescuento cd) => EscribirSellado("CotizacionDescuento", () =>
@@ -188,7 +188,7 @@ namespace CotizadorSeguros.DAL
                 Parametro("@D", cd.DescuentoId),
                 Parametro("@M", cd.MontoAplicado)
             });
-            SellarFila("CotizacionDescuento", cd.Id);
+            SellarAlta("CotizacionDescuento", cd.Id);
         });
 
         private void CargarRelaciones(Cotizacion cot)

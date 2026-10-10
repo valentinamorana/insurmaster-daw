@@ -78,7 +78,7 @@ namespace CotizadorSeguros.DAL
                 Parametro("@CP", (object)t.CreadoPor ?? DBNull.Value)
             });
             t.Id = id;
-            SellarFila(Tabla, id);
+            SellarAlta(Tabla, id);
             return id;
         });
 
