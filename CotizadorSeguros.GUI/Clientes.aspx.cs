@@ -154,9 +154,6 @@ namespace CotizadorSeguros.GUI
         {
             var cliente = new ServiceReference1.RenaperServiceSoapClient();
 
-            cliente.Endpoint.Address = new EndpointAddress(
-                new Uri(Request.Url, ResolveUrl("~/RenaperService.asmx")));
-
             try
             {
                 var persona = cliente.ConsultarPersona(dni);
