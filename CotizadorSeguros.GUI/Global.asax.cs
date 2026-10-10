@@ -16,6 +16,13 @@ namespace CotizadorSeguros.GUI
             {
                 System.Diagnostics.Trace.TraceWarning("[Application_Start] DatosSemilla fallo, BD no disponible al boot: " + ex.Message);
             }
+            catch (InvalidOperationException ex)
+            {
+                // Ej.: la migracion de cifrado no pudo descifrar un dato legado. La app
+                // arranca igual; la verificacion de integridad de abajo la deja en
+                // mantenimiento hasta que se corrija el dato.
+                System.Diagnostics.Trace.TraceError("[Application_Start] Inicializacion incompleta: " + ex);
+            }
 
             var diferencias = VerificadorIntegridad.Verificar();
             if (diferencias.Count > 0)

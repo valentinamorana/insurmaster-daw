@@ -186,5 +186,11 @@ FROM Cliente c
 WHERE c.Activo = 1;
 GO
 
+-- VW_PolizaActiva es SELECT p.* FROM Poliza: guarda la lista de columnas de cuando se
+-- creo. Poliza.MotivoCancelacion se recreo al final de la tabla (paso 2), asi que hay
+-- que refrescarla para que no devuelva columnas corridas.
+EXEC sp_refreshview 'dbo.VW_PolizaActiva';
+GO
+
 PRINT '006 aplicado. Levantar la app: migra los clientes (*_Legado) y hace el baseline de DVH.';
 GO

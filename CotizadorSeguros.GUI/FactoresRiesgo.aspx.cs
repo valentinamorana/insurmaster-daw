@@ -165,11 +165,6 @@ namespace CotizadorSeguros.GUI
             CargarGrilla();
         }
 
-        // Busqueda de texto libre: el termino tiene que aparecer en alguno de los campos.
-        private static bool Contiene(string termino, params string[] campos) =>
-            termino.Length == 0
-            || campos.Any(c => c != null && c.IndexOf(termino, StringComparison.OrdinalIgnoreCase) >= 0);
-
         private void AjustarUiSegunTipo()
         {
             var clave = HfTipoActivo.Value;

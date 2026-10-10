@@ -36,7 +36,7 @@ namespace CotizadorSeguros.DAL
             Id, Fecha, UsuarioId, NombreUsuario, TipoEvento, Modulo, "
             + ColumnaDescifrada("Descripcion") + ", Severidad, " + ColumnaDescifrada("IpAddress");
 
-        public int Alta(EventoBitacora ev)
+        public int Alta(EventoBitacora ev) => EscribirSellado(Tabla, () =>
         {
             var sql = @"
                 INSERT INTO EventoBitacora (Fecha, UsuarioId, NombreUsuario, TipoEvento, Modulo, Descripcion, Severidad, IpAddress)
@@ -58,7 +58,7 @@ namespace CotizadorSeguros.DAL
             ev.Id = id;
             SellarFila(Tabla, id);
             return id;
-        }
+        });
 
         public ResultadoBitacora Listar(FiltroBitacora filtro)
         {

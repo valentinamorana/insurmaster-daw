@@ -88,7 +88,7 @@ namespace CotizadorSeguros.DAL
                     new[] { Parametro("@T", tabla) });
                 if (dvv is string s && s == MarcaPendiente)
                 {
-                    SellarTablaCompleta(tabla);
+                    EscribirSellado(tabla, () => SellarTablaCompleta(tabla));
                     selladas.Add(tabla);
                 }
             }
@@ -98,7 +98,15 @@ namespace CotizadorSeguros.DAL
         private static string Legado(DataRow r, string columna)
         {
             var valor = r[columna + "_Legado"];
-            return valor == DBNull.Value ? null : CifradoAes.Descifrar(valor.ToString());
+            if (valor == DBNull.Value) return null;
+            try { return CifradoAes.Descifrar(valor.ToString()); }
+            catch (Exception ex) when (ex is System.Security.Cryptography.CryptographicException || ex is FormatException)
+            {
+                // Se aborta toda la migracion (rollback): las columnas *_Legado quedan
+                // intactas para corregir ese valor a mano y reintentar.
+                throw new InvalidOperationException(
+                    $"Migracion de cifrado: no se pudo descifrar Cliente #{r["Id"]}.{columna}_Legado", ex);
+            }
         }
     }
 }

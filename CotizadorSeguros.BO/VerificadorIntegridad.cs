@@ -160,8 +160,10 @@ namespace CotizadorSeguros.BO
 
         private static void RecalcularDVV(string tabla, Func<List<string>> obtenerDvhs)
         {
+            // Dentro de una unidad de trabajo el error se propaga, para que haga rollback
+            // en vez de confirmar las filas con un DVV desactualizado.
             try { _dalDV.GuardarDVV(tabla, CalcularDVV(obtenerDvhs())); }
-            catch (SqlException ex) { Trace.TraceWarning($"[VerificadorIntegridad.RecalcularDVV {tabla}] " + ex.Message); }
+            catch (SqlException ex) when (!UnidadDeTrabajo.Activa) { Trace.TraceWarning($"[VerificadorIntegridad.RecalcularDVV {tabla}] " + ex.Message); }
         }
 
         // ---- Reset baseline completo: recalcula DVH de cada fila y DVV agregado ----
@@ -355,14 +357,16 @@ namespace CotizadorSeguros.BO
         // recalculado sobre los datos actuales (ver DigitoVerificadorFila).
         private static void VerificarTablaSellada(string tabla, List<DiferenciaIntegridad> diffs)
         {
+            var filas = _dalDV.ListarFilas(tabla, out var dvv);
             VerificarTabla(
                 tabla:           tabla,
                 diffs:           diffs,
-                filas:           _dalDV.ListarFilas(tabla),
+                filas:           filas,
                 calcularDVH:     fila => fila.DvhCalculado,
                 leerDVHGuardado: fila => fila.DvhGuardado,
                 describirFila:   fila => $"#{fila.Id}",
-                leerClaveOrden:  fila => Clave(fila.Id));
+                leerClaveOrden:  fila => Clave(fila.Id),
+                dvvGuardado:     dvv);
         }
 
         // Verificacion generica de SOLO LECTURA: itera filas, compara DVH stored vs
@@ -381,7 +385,8 @@ namespace CotizadorSeguros.BO
             Func<T, string> calcularDVH,
             Func<T, string> leerDVHGuardado,
             Func<T, string> describirFila,
-            Func<T, string> leerClaveOrden)
+            Func<T, string> leerClaveOrden,
+            string dvvGuardado = null)
         {
             // Forzar el mismo orden que usa el DAL al leer los DVH almacenados
             // (ORDER BY Id, o FamiliaId+HijoId en las tablas de vinculo). Sin
@@ -413,7 +418,8 @@ namespace CotizadorSeguros.BO
                 dvhsActuales.Add(dvhActual);
             }
 
-            var dvvStored = _dalDV.ObtenerDVV(tabla);
+            // Las tablas selladas traen el DVV leido junto con sus filas (mismo lock).
+            var dvvStored = dvvGuardado ?? _dalDV.ObtenerDVV(tabla);
             if (string.IsNullOrEmpty(dvvStored))
             {
                 // Distinguir dos casos de DVV ausente:

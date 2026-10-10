@@ -214,6 +214,60 @@ namespace CotizadorSeguros.DAL
         // Para las tablas que no tienen un DVH "a medida" en el BO (ver
         // DigitoVerificadorFila). Despues de cada escritura el DAL "sella" las filas
         // tocadas: recalcula su DVH sobre lo que quedo guardado y refresca el DVV.
+        //
+        // Toda escritura sobre una tabla sellada pasa por EscribirSellado: la escritura,
+        // el DVH y el DVV quedan en UNA transaccion, serializada por tabla con un applock
+        // tomado ANTES de escribir. Asi:
+        //  - el verificador (que lee con el lock compartido) nunca ve una fila a medio
+        //    sellar, que antes reportaba como violacion de integridad y bloqueaba logins;
+        //  - dos transacciones no pueden tener filas sin confirmar de la misma tabla a la
+        //    vez, que es lo que hacia que el escaneo del DVV de una esperara a la otra
+        //    (deadlock).
+        // Si ya hay una transaccion (propia del DAL o unidad de trabajo) se participa de
+        // ella y el lock dura hasta su commit. Si no, se abre una UnidadDeTrabajo (por
+        // hilo, no por instancia: hay DAL estaticos compartidos entre requests, como el
+        // de la bitacora).
+        protected T EscribirSellado<T>(string tabla, Func<T> escritura)
+        {
+            return ConLockDeTabla(tabla, "Exclusive", escritura);
+        }
+
+        protected void EscribirSellado(string tabla, Action escritura)
+        {
+            EscribirSellado(tabla, () => { escritura(); return 0; });
+        }
+
+        // Ejecuta la accion con el applock de la tabla en el modo pedido ("Exclusive"
+        // para escribir, "Shared" para verificar).
+        protected T ConLockDeTabla<T>(string tabla, string modo, Func<T> accion)
+        {
+            DigitoVerificadorFila.ValidarTabla(tabla);
+            if (EnTransaccion)
+            {
+                BloquearTabla(tabla, modo);
+                return accion();
+            }
+            using (var uow = new UnidadDeTrabajo())
+            {
+                BloquearTabla(tabla, modo);
+                var resultado = accion();
+                uow.Confirmar();
+                return resultado;
+            }
+        }
+
+        // Applock de SQL Server atado a la transaccion actual (se libera en el commit o
+        // rollback). Requiere una transaccion activa.
+        protected void BloquearTabla(string tabla, string modo)
+        {
+            Escribir(@"
+                DECLARE @r INT;
+                EXEC @r = sp_getapplock @Resource = @Recurso, @LockMode = @Modo,
+                                        @LockOwner = 'Transaction', @LockTimeout = 30000;
+                IF @r < 0 THROW 50001, 'No se pudo obtener el bloqueo de integridad de la tabla.', 1;",
+                new[] { Parametro("@Recurso", "DVH:" + tabla), Parametro("@Modo", modo) });
+        }
+
         protected void SellarFila(string tabla, int id)
         {
             Sellar(tabla, "Id = @IdSellar", Parametro("@IdSellar", id));

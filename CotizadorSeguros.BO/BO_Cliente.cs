@@ -40,6 +40,11 @@ namespace CotizadorSeguros.BO
         public void Modificar(Cliente cliente)
         {
             ValidarCliente(cliente);
+            // El DNI esta cifrado (no determinista), asi que la base no puede tener un
+            // UNIQUE sobre el: la unicidad se controla aca, en el alta y en la modificacion.
+            var mismoDni = _dal.ObtenerPorDni(cliente.Dni);
+            if (mismoDni != null && mismoDni.Id != cliente.Id)
+                throw new ExcepcionNegocio("DNI ya registrado");
             Auditoria.AsignarModificacion(cliente);
             cliente.DVH = VerificadorIntegridad.CalcularDVH(cliente);
             _dal.Modificar(cliente);
@@ -106,6 +111,9 @@ namespace CotizadorSeguros.BO
                 new BO_FactorRiesgo().ListarPorTipo(TipoFactor.Zona).Select(z => z.Clave),
                 StringComparer.OrdinalIgnoreCase);
             var dnisArchivo = new HashSet<string>();
+            // Los DNI ya registrados se leen una sola vez (descifrar la tabla por cada
+            // cliente del archivo seria un escaneo completo por fila).
+            var dnisRegistrados = new HashSet<string>(_dal.Listar(incluirInactivos: true).Select(x => x.Dni));
             var errores = new List<string>();
             var clientes = new List<Cliente>();
 
@@ -116,7 +124,7 @@ namespace CotizadorSeguros.BO
                 if (c != null)
                 {
                     if (!dnisArchivo.Add(c.Dni)) erroresFila.Add($"DNI {c.Dni} repetido en el archivo");
-                    else if (_dal.ObtenerPorDni(c.Dni) != null) erroresFila.Add($"DNI {c.Dni} ya registrado");
+                    else if (dnisRegistrados.Contains(c.Dni)) erroresFila.Add($"DNI {c.Dni} ya registrado");
                 }
                 if (erroresFila.Count > 0) errores.Add($"Cliente {i + 1}: " + string.Join("; ", erroresFila));
                 else clientes.Add(c);

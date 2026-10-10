@@ -32,7 +32,7 @@ namespace CotizadorSeguros.DAL
             return tabla.Rows.Count == 0 ? null : Mapear(tabla.Rows[0]);
         }
 
-        public int Alta(TipoCobertura t)
+        public int Alta(TipoCobertura t) => EscribirSellado(Tabla, () =>
         {
             var sql = @"
                 INSERT INTO TipoCobertura
@@ -45,9 +45,9 @@ namespace CotizadorSeguros.DAL
             t.Id = id;
             SellarFila(Tabla, id);
             return id;
-        }
+        });
 
-        public void Modificar(TipoCobertura t)
+        public void Modificar(TipoCobertura t) => EscribirSellado(Tabla, () =>
         {
             var sql = @"
                 UPDATE TipoCobertura SET
@@ -58,9 +58,9 @@ namespace CotizadorSeguros.DAL
                 WHERE Id = @Id";
             Escribir(sql, P(t, true, false));
             SellarFila(Tabla, t.Id);
-        }
+        });
 
-        public void Baja(int id, int? usuario)
+        public void Baja(int id, int? usuario) => EscribirSellado(Tabla, () =>
         {
             Escribir("UPDATE TipoCobertura SET Activo = 0, FechaModificacion = @F, ModificadoPor = @U WHERE Id = @Id",
                 new[] {
@@ -69,7 +69,7 @@ namespace CotizadorSeguros.DAL
                     Parametro("@U", (object)usuario ?? DBNull.Value)
                 });
             SellarFila(Tabla, id);
-        }
+        });
 
         private static IEnumerable<SqlParameter> P(TipoCobertura t, bool incluirId, bool esAlta)
         {

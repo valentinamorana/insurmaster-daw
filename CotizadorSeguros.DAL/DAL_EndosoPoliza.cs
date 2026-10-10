@@ -36,7 +36,7 @@ namespace CotizadorSeguros.DAL
             return tabla.Rows.Count == 0 ? null : Mapear(tabla.Rows[0]);
         }
 
-        public int Alta(EndosoPoliza e)
+        public int Alta(EndosoPoliza e) => EscribirSellado(Tabla, () =>
         {
             var sql = @"
                 INSERT INTO EndosoPoliza
@@ -59,14 +59,14 @@ namespace CotizadorSeguros.DAL
             e.Id = id;
             SellarFila(Tabla, id);
             return id;
-        }
+        });
 
-        public void MarcarRevertido(int endosoId)
+        public void MarcarRevertido(int endosoId) => EscribirSellado(Tabla, () =>
         {
             Escribir("UPDATE EndosoPoliza SET Revertido = 1, FechaReversion = @F WHERE Id = @Id",
                 new[] { Parametro("@F", DateTime.Now), Parametro("@Id", endosoId) });
             SellarFila(Tabla, endosoId);
-        }
+        });
 
         internal static EndosoPoliza Mapear(DataRow r)
         {

@@ -63,7 +63,7 @@ namespace CotizadorSeguros.DAL
             return lista;
         }
 
-        public int Alta(Traduccion t)
+        public int Alta(Traduccion t) => EscribirSellado(Tabla, () =>
         {
             var sql = @"
                 INSERT INTO Traduccion (IdiomaId, Clave, Texto, Modulo, FechaCreacion, CreadoPor)
@@ -80,12 +80,12 @@ namespace CotizadorSeguros.DAL
             t.Id = id;
             SellarFila(Tabla, id);
             return id;
-        }
+        });
 
         // Inserta de a lotes (una sentencia multi-VALUES por cada 200 filas). Lo
         // usan el seed y la copia de traducciones al crear un idioma: son
         // cientos de filas y la base esta en otra maquina.
-        public void AltaVarias(IEnumerable<Traduccion> traducciones)
+        public void AltaVarias(IEnumerable<Traduccion> traducciones) => EscribirSellado(Tabla, () =>
         {
             const int lote = 200;
             var pendientes = new List<Traduccion>(traducciones);
@@ -111,9 +111,9 @@ namespace CotizadorSeguros.DAL
                 foreach (DataRow r in insertadas.Rows) ids.Add(Convert.ToInt32(r["Id"]));
                 SellarIds(Tabla, ids);
             }
-        }
+        });
 
-        public void Modificar(Traduccion t)
+        public void Modificar(Traduccion t) => EscribirSellado(Tabla, () =>
         {
             var sql = @"
                 UPDATE Traduccion SET
@@ -129,20 +129,20 @@ namespace CotizadorSeguros.DAL
                 Parametro("@Id", t.Id)
             });
             SellarFila(Tabla, t.Id);
-        }
+        });
 
         // Al borrar no hay fila que sellar, pero el DVV de la tabla cambia.
-        public void Eliminar(int id)
+        public void Eliminar(int id) => EscribirSellado(Tabla, () =>
         {
             Escribir("DELETE FROM Traduccion WHERE Id = @Id", new[] { Parametro("@Id", id) });
             RecalcularDVV(Tabla);
-        }
+        });
 
-        public void EliminarPorIdioma(int idiomaId)
+        public void EliminarPorIdioma(int idiomaId) => EscribirSellado(Tabla, () =>
         {
             Escribir("DELETE FROM Traduccion WHERE IdiomaId = @IdiomaId", new[] { Parametro("@IdiomaId", idiomaId) });
             RecalcularDVV(Tabla);
-        }
+        });
 
         internal static Traduccion Mapear(DataRow r)
         {
