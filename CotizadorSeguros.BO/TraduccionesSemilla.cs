@@ -508,6 +508,9 @@ namespace CotizadorSeguros.BO
             A(M, "ERROR_MSG_DEFAULT", "Por favor, intente nuevamente.", "Please try again.");
             A(M, "ERROR_MSG_INESPERADO", "Ocurrio un error inesperado. Por favor, intente nuevamente.", "An unexpected error occurred. Please try again.");
             A(M, "ERROR_BTN_INICIO", "Volver al inicio", "Back to home");
+            A(M, "NOENCONTRADO_TIT", "Página no encontrada - InsurMaster", "Page not found - InsurMaster");
+            A(M, "NOENCONTRADO_LBL_TITULO", "Página no encontrada", "Page not found");
+            A(M, "NOENCONTRADO_MSG", "La dirección que ingresaste no existe o fue movida.", "The address you entered does not exist or has been moved.");
         }
 
         private static void Mantenimiento()

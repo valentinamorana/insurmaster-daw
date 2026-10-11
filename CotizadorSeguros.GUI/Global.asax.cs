@@ -86,6 +86,17 @@ namespace CotizadorSeguros.GUI
             var ex = Server.GetLastError();
             if (ex == null) return;
 
+            // Una .aspx que no existe no es un error del sistema: no va a la bitacora
+            // como Critical. Se deja el 404 para que IIS muestre NoEncontrado.aspx.
+            var http = ex as HttpException;
+            if (http != null && http.GetHttpCode() == 404)
+            {
+                Server.ClearError();
+                Response.Clear();
+                Response.StatusCode = 404;
+                return;
+            }
+
             var root = ex;
             while (root.InnerException != null) root = root.InnerException;
 
