@@ -119,8 +119,10 @@ namespace CotizadorSeguros.GUI
             }
             catch { /* la bitacora puede no estar disponible */ }
 
-            // Al usuario, solo un mensaje generico (sin internals).
-            Session["ErrorMessage"] = SujetoIdioma.Actual.Traducir("ERROR_MSG_INESPERADO");
+            // Al usuario, solo un mensaje generico (sin internals). Se guarda la
+            // CLAVE y no el texto: ErrorPage la traduce al renderizar, asi respeta
+            // un cambio de idioma hecho desde la propia pagina de error.
+            Session["ErrorMessage"] = "ERROR_MSG_INESPERADO";
             // Mismo HttpContext: los observers registrados son los de la pagina que
             // fallo. ErrorPage arranca con un sujeto limpio.
             SujetoIdioma.Reiniciar();

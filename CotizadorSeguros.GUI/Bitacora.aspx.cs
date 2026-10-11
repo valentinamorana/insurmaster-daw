@@ -102,7 +102,7 @@ namespace CotizadorSeguros.GUI
             todos.Attributes[AtributoClave] = "BITACORA_LBL_TODOS";
             DdlModulo.Items.Add(todos);
             foreach (var m in modulos.Where(x => !string.IsNullOrEmpty(x)))
-                DdlModulo.Items.Add(new ListItem(m, m));
+                DdlModulo.Items.Add(new ListItem(TModulo(m), m));
         }
 
         protected string SeveridadCss(object severidad)

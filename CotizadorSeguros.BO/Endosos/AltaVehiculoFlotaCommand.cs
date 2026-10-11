@@ -16,7 +16,7 @@ namespace CotizadorSeguros.BO.Endosos
         private decimal _primaAnteriorPoliza;
 
         public TipoEndoso TipoEndoso => TipoEndoso.AltaVehiculo;
-        public string Descripcion => $"Alta de vehiculo #{_vehiculoId} en flota";
+        public string Descripcion => Textos.T("ENDOSO_DESC_ALTA_VEHICULO", _vehiculoId);
         public int? EndosoId { get; private set; }
 
         public AltaVehiculoFlotaCommand(int vehiculoId, decimal primaVehiculo)
@@ -28,23 +28,23 @@ namespace CotizadorSeguros.BO.Endosos
         public void Ejecutar(Poliza p)
         {
             if (p.Estado == EstadoPoliza.Cancelada || p.Estado == EstadoPoliza.Anulada)
-                throw new ExcepcionEstadoPoliza("No se puede modificar una poliza cancelada.");
+                throw new ExcepcionEstadoPoliza(Textos.T("ERR_ENDOSO_POLIZA_CANCELADA"));
 
             var veh = _dalVeh.ObtenerPorId(_vehiculoId);
-            if (veh == null || !veh.Activo) throw new ExcepcionEndoso("Vehiculo no encontrado o inactivo.");
-            if (veh.ClienteId != p.ClienteId) throw new ExcepcionEndoso("El vehiculo no pertenece al cliente de la poliza.");
+            if (veh == null || !veh.Activo) throw new ExcepcionEndoso(Textos.T("ERR_ENDOSO_VEHICULO"));
+            if (veh.ClienteId != p.ClienteId) throw new ExcepcionEndoso(Textos.T("ERR_ENDOSO_VEHICULO_AJENO"));
 
             // Puede existir una fila previa (el vehiculo ya estuvo en la flota). El unique
             // UQ_PolizaVehiculo (PolizaId, VehiculoId) abarca tambien las filas dadas de baja,
             // asi que reinsertar choca: si la fila existe la reactivamos en vez de insertar.
             var existente = p.Vehiculos?.FirstOrDefault(x => x.VehiculoId == _vehiculoId);
             if (existente != null && !existente.FechaBaja.HasValue)
-                throw new ExcepcionEndoso("El vehiculo ya esta en la flota de la poliza.");
+                throw new ExcepcionEndoso(Textos.T("ERR_ENDOSO_VEHICULO_EN_FLOTA"));
 
             // Un vehiculo no puede tener cobertura vigente en dos polizas a la vez.
             var otraPoliza = _dalPoliza.PolizaVigenteConVehiculo(_vehiculoId, p.Id);
             if (otraPoliza != null)
-                throw new ExcepcionEndoso($"El vehiculo ya esta asegurado en la poliza {otraPoliza}.");
+                throw new ExcepcionEndoso(Textos.T("ERR_VEHICULO_YA_ASEGURADO", otraPoliza));
 
             _primaAnteriorPoliza = p.Prima;
 
@@ -88,7 +88,7 @@ namespace CotizadorSeguros.BO.Endosos
         {
             // No borramos fisicamente: damos de baja con motivo "reversion"
             if (_polizaVehiculoIdCreado > 0)
-                _dalPoliza.DarBajaVehiculo(_polizaVehiculoIdCreado, "Reversion de endoso de alta");
+                _dalPoliza.DarBajaVehiculo(_polizaVehiculoIdCreado, Textos.T("ENDOSO_MOTIVO_REVERSION_ALTA"));
             p.Prima = _primaAnteriorPoliza;
             Auditoria.AsignarModificacion(p);
             _dalPoliza.Actualizar(p);

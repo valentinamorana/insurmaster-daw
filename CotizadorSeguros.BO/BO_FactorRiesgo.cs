@@ -53,8 +53,8 @@ namespace CotizadorSeguros.BO
 
         private static void Validar(FactorRiesgo f)
         {
-            if (string.IsNullOrWhiteSpace(f.Clave)) throw new ExcepcionNegocio("Clave requerida");
-            if (f.Multiplicador <= 0) throw new ExcepcionNegocio("Multiplicador debe ser mayor a 0");
+            if (string.IsNullOrWhiteSpace(f.Clave)) throw new ExcepcionNegocio(Textos.T("ERR_FACTOR_CLAVE"));
+            if (f.Multiplicador <= 0) throw new ExcepcionNegocio(Textos.T("ERR_FACTOR_MULTIPLICADOR"));
         }
     }
 }

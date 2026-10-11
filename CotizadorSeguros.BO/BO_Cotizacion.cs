@@ -32,39 +32,39 @@ namespace CotizadorSeguros.BO
                                   List<int> descuentoIds = null)
         {
             if (vehiculoIds == null || vehiculoIds.Count == 0)
-                throw new ExcepcionNegocio("Debe seleccionar al menos un vehiculo.");
+                throw new ExcepcionNegocio(Textos.T("ERR_COTIZACION_SIN_VEHICULOS"));
             if (vehiculoIds.Count > 20)
-                throw new ExcepcionNegocio("Maximo 20 vehiculos por cotizacion.");
+                throw new ExcepcionNegocio(Textos.T("ERR_COTIZACION_MAX_VEHICULOS"));
             if (vigenciaMeses <= 0 || vigenciaMeses > 24)
-                throw new ExcepcionNegocio("Vigencia debe estar entre 1 y 24 meses.");
+                throw new ExcepcionNegocio(Textos.T("ERR_COTIZACION_VIGENCIA"));
 
             var cliente = _dalCliente.ObtenerPorId(clienteId);
-            if (cliente == null || !cliente.Activo) throw new ExcepcionNegocio("Cliente no encontrado o inactivo.");
-            if (!cliente.Validado) throw new ExcepcionNegocio("Cliente no validado.");
+            if (cliente == null || !cliente.Activo) throw new ExcepcionNegocio(Textos.T("ERR_COTIZACION_CLIENTE"));
+            if (!cliente.Validado) throw new ExcepcionNegocio(Textos.T("ERR_COTIZACION_CLIENTE_NO_VALIDADO"));
 
             var producto = _dalProducto.ObtenerPorId(productoId);
-            if (producto == null || !producto.Activo) throw new ExcepcionNegocio("Producto no encontrado o inactivo.");
+            if (producto == null || !producto.Activo) throw new ExcepcionNegocio(Textos.T("ERR_COTIZACION_PRODUCTO"));
             if (cliente.Edad < producto.EdadMinima || cliente.Edad > producto.EdadMaxima)
-                throw new ExcepcionNegocio($"Edad del cliente ({cliente.Edad}) fuera del rango del producto [{producto.EdadMinima}-{producto.EdadMaxima}].");
+                throw new ExcepcionNegocio(Textos.T("ERR_COTIZACION_EDAD", cliente.Edad, producto.EdadMinima, producto.EdadMaxima));
 
             var tipoCob = _dalTC.ObtenerPorId(tipoCoberturaId);
-            if (tipoCob == null || !tipoCob.Activo) throw new ExcepcionNegocio("Tipo de cobertura no encontrado o inactivo.");
+            if (tipoCob == null || !tipoCob.Activo) throw new ExcepcionNegocio(Textos.T("ERR_COTIZACION_COBERTURA"));
 
             var vehiculos = new List<Vehiculo>();
             foreach (var vid in vehiculoIds)
             {
                 var v = _dalVehiculo.ObtenerPorId(vid);
-                if (v == null || !v.Activo) throw new ExcepcionNegocio($"Vehiculo #{vid} no encontrado o inactivo.");
-                if (v.ClienteId != clienteId) throw new ExcepcionNegocio($"Vehiculo {v.Patente} no pertenece al cliente.");
+                if (v == null || !v.Activo) throw new ExcepcionNegocio(Textos.T("ERR_COTIZACION_VEHICULO", vid));
+                if (v.ClienteId != clienteId) throw new ExcepcionNegocio(Textos.T("ERR_COTIZACION_VEHICULO_AJENO", v.Patente));
                 if (v.AnioFabricacion < producto.AnioMinimoVehiculo)
-                    throw new ExcepcionNegocio($"Vehiculo {v.Patente} ({v.AnioFabricacion}) anterior al anio minimo del producto ({producto.AnioMinimoVehiculo}).");
+                    throw new ExcepcionNegocio(Textos.T("ERR_COTIZACION_VEHICULO_ANIO", v.Patente, v.AnioFabricacion, producto.AnioMinimoVehiculo));
 
                 // Mismo criterio que la emision: un vehiculo con cobertura vigente en
                 // otra poliza no se puede cotizar. Se corta aca para no dejar avanzar
                 // una cotizacion que despues no va a poder emitirse.
                 var otraPoliza = _dalPoliza.PolizaVigenteConVehiculo(v.Id);
                 if (otraPoliza != null)
-                    throw new ExcepcionNegocio($"El vehiculo {v.Patente} ya esta asegurado en la poliza {otraPoliza}.");
+                    throw new ExcepcionNegocio(Textos.T("ERR_COTIZACION_VEHICULO_ASEGURADO", v.Patente, otraPoliza));
 
                 vehiculos.Add(v);
             }

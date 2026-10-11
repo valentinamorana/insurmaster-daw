@@ -55,7 +55,7 @@ namespace CotizadorSeguros.GUI
             todas.Attributes[AtributoClave] = "LBL_TODOS";
             DdlFiltroFamilia.Items.Add(todas);
             foreach (var f in _boPatente.ListarFamilias())
-                DdlFiltroFamilia.Items.Add(new ListItem(f.Nombre, f.Id.ToString()));
+                DdlFiltroFamilia.Items.Add(new ListItem(TComponente(f), f.Id.ToString()));
         }
 
         protected void BtnBuscar_Click(object sender, EventArgs e)
@@ -81,7 +81,7 @@ namespace CotizadorSeguros.GUI
 
             ChkFamilias.Items.Clear();
             foreach (var f in _boPatente.ListarFamilias())
-                ChkFamilias.Items.Add(new ListItem(f.Nombre, f.Id.ToString())
+                ChkFamilias.Items.Add(new ListItem(TComponente(f), f.Id.ToString())
                 {
                     Selected = seleccionados.Contains(f.Id)
                 });
@@ -104,7 +104,7 @@ namespace CotizadorSeguros.GUI
 
             var chips = lista.Select(c => c.EsFamilia
                 ? "<span class=\"badge bg-primary-subtle text-primary-emphasis border border-primary-subtle me-1 mb-1\">" +
-                  HttpUtility.HtmlEncode(c.Nombre) + "</span>"
+                  HttpUtility.HtmlEncode(TComponente(c)) + "</span>"
                 : "<span class=\"badge bg-light text-dark border me-1 mb-1\">" +
                   HttpUtility.HtmlEncode(c.Codigo) + "</span>")
                 .ToList();
@@ -159,7 +159,7 @@ namespace CotizadorSeguros.GUI
             }
             catch (Exception ex)
             {
-                ErrorEnDialogo(ex.Message);
+                ErrorEnDialogo(MensajeError(ex));
                 AbrirModal(Modal);
             }
         }
@@ -200,7 +200,7 @@ namespace CotizadorSeguros.GUI
                 }
                 Cargar();
             }
-            catch (Exception ex) { Mensaje(ex.Message, "alert-danger"); }
+            catch (Exception ex) { Mensaje(MensajeError(ex), "alert-danger"); }
         }
 
         private List<int> ComponentesSeleccionados()

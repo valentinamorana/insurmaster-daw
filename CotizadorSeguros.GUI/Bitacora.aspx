@@ -25,26 +25,26 @@
                     <label class="form-label"><%: T("BITACORA_LBL_SEVERIDAD") %></label>
                     <asp:DropDownList ID="DdlSeveridad" runat="server" CssClass="form-select">
                         <asp:ListItem Value="" Text="(todas)" data-i18n="BITACORA_LBL_TODAS" />
-                        <asp:ListItem Value="Info" />
-                        <asp:ListItem Value="Warning" />
-                        <asp:ListItem Value="Error" />
-                        <asp:ListItem Value="Critical" />
+                        <asp:ListItem Value="Info" Text="Información" data-i18n="SEVERIDADBITACORA_INFO" />
+                        <asp:ListItem Value="Warning" Text="Advertencia" data-i18n="SEVERIDADBITACORA_WARNING" />
+                        <asp:ListItem Value="Error" Text="Error" data-i18n="SEVERIDADBITACORA_ERROR" />
+                        <asp:ListItem Value="Critical" Text="Crítico" data-i18n="SEVERIDADBITACORA_CRITICAL" />
                     </asp:DropDownList>
                 </div>
                 <div class="col-md-2">
                     <label class="form-label"><%: T("BITACORA_LBL_TIPO_EVENTO") %></label>
                     <asp:DropDownList ID="DdlTipoEvento" runat="server" CssClass="form-select">
                         <asp:ListItem Value="" Text="(todos)" data-i18n="BITACORA_LBL_TODOS" />
-                        <asp:ListItem Value="LoginOk" />
-                        <asp:ListItem Value="LoginFail" />
-                        <asp:ListItem Value="Logout" />
-                        <asp:ListItem Value="Alta" />
-                        <asp:ListItem Value="Modificacion" />
-                        <asp:ListItem Value="Baja" />
-                        <asp:ListItem Value="Emision" />
-                        <asp:ListItem Value="Endoso" />
-                        <asp:ListItem Value="CambioPermiso" />
-                        <asp:ListItem Value="Sistema" />
+                        <asp:ListItem Value="LoginOk" Text="Inicio de sesión" data-i18n="TIPOEVENTOBITACORA_LOGINOK" />
+                        <asp:ListItem Value="LoginFail" Text="Inicio de sesión fallido" data-i18n="TIPOEVENTOBITACORA_LOGINFAIL" />
+                        <asp:ListItem Value="Logout" Text="Cierre de sesión" data-i18n="TIPOEVENTOBITACORA_LOGOUT" />
+                        <asp:ListItem Value="Alta" Text="Alta" data-i18n="TIPOEVENTOBITACORA_ALTA" />
+                        <asp:ListItem Value="Modificacion" Text="Modificación" data-i18n="TIPOEVENTOBITACORA_MODIFICACION" />
+                        <asp:ListItem Value="Baja" Text="Baja" data-i18n="TIPOEVENTOBITACORA_BAJA" />
+                        <asp:ListItem Value="Emision" Text="Emisión" data-i18n="TIPOEVENTOBITACORA_EMISION" />
+                        <asp:ListItem Value="Endoso" Text="Endoso" data-i18n="TIPOEVENTOBITACORA_ENDOSO" />
+                        <asp:ListItem Value="CambioPermiso" Text="Cambio de permisos" data-i18n="TIPOEVENTOBITACORA_CAMBIOPERMISO" />
+                        <asp:ListItem Value="Sistema" Text="Sistema" data-i18n="TIPOEVENTOBITACORA_SISTEMA" />
                     </asp:DropDownList>
                 </div>
                 <div class="col-md-2">
@@ -83,11 +83,15 @@
                     <asp:BoundField DataField="Fecha" HeaderText="Fecha" AccessibleHeaderText="COL_FECHA" DataFormatString="{0:dd/MM/yyyy HH:mm:ss}" />
                     <asp:TemplateField HeaderText="Severidad" AccessibleHeaderText="BITACORA_LBL_SEVERIDAD">
                         <ItemTemplate>
-                            <span class='<%# SeveridadCss(Eval("Severidad")) %>'><%# Eval("Severidad") %></span>
+                            <span class='<%# SeveridadCss(Eval("Severidad")) %>'><%#: TEnum(Eval("Severidad")) %></span>
                         </ItemTemplate>
                     </asp:TemplateField>
-                    <asp:BoundField DataField="TipoEvento" HeaderText="Tipo" AccessibleHeaderText="BITACORA_COL_TIPO" />
-                    <asp:BoundField DataField="Modulo" HeaderText="Modulo" AccessibleHeaderText="BITACORA_LBL_MODULO" />
+                    <asp:TemplateField HeaderText="Tipo" AccessibleHeaderText="BITACORA_COL_TIPO">
+                        <ItemTemplate><%#: TEnum(Eval("TipoEvento")) %></ItemTemplate>
+                    </asp:TemplateField>
+                    <asp:TemplateField HeaderText="Modulo" AccessibleHeaderText="BITACORA_LBL_MODULO">
+                        <ItemTemplate><%#: TModulo(Eval("Modulo")) %></ItemTemplate>
+                    </asp:TemplateField>
                     <asp:BoundField DataField="NombreUsuario" HeaderText="Usuario" AccessibleHeaderText="BITACORA_COL_USUARIO" />
                     <asp:BoundField DataField="IpAddress" HeaderText="IP" AccessibleHeaderText="BITACORA_COL_IP" />
                     <asp:BoundField DataField="Descripcion" HeaderText="Descripcion" AccessibleHeaderText="COL_DESCRIPCION" />

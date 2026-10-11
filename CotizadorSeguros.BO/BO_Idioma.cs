@@ -66,7 +66,7 @@ namespace CotizadorSeguros.BO
             Normalizar(idioma);
             Validar(idioma);
             if (_dal.ObtenerPorCodigo(idioma.Codigo) != null)
-                throw new ExcepcionNegocio($"Ya existe un idioma con el codigo {idioma.Codigo}.");
+                throw new ExcepcionNegocio(Textos.T("ERR_IDIOMA_CODIGO_EXISTE", idioma.Codigo));
 
             var defecto = _dal.ObtenerDefecto();
             var esPrimero = !_dal.Listar(incluirInactivos: true).Any();
@@ -105,18 +105,18 @@ namespace CotizadorSeguros.BO
             Normalizar(idioma);
             Validar(idioma);
             var guardado = _dal.ObtenerPorId(idioma.Id);
-            if (guardado == null) throw new ExcepcionNegocio("El idioma no existe.");
+            if (guardado == null) throw new ExcepcionNegocio(Textos.T("ERR_IDIOMA_NO_EXISTE"));
 
             var otro = _dal.ObtenerPorCodigo(idioma.Codigo);
             if (otro != null && otro.Id != idioma.Id)
-                throw new ExcepcionNegocio($"Ya existe otro idioma con el codigo {idioma.Codigo}.");
+                throw new ExcepcionNegocio(Textos.T("ERR_IDIOMA_CODIGO_OTRO", idioma.Codigo));
 
             if (guardado.EsDefecto && !idioma.EsDefecto)
-                throw new ExcepcionNegocio("Para quitar el defecto, marca otro idioma como defecto.");
+                throw new ExcepcionNegocio(Textos.T("ERR_IDIOMA_QUITAR_DEFECTO"));
             if (guardado.EsDefecto && !idioma.Activo)
-                throw new ExcepcionNegocio("El idioma por defecto no se puede desactivar.");
+                throw new ExcepcionNegocio(Textos.T("ERR_IDIOMA_DEFECTO_DESACTIVAR"));
             if (idioma.EsDefecto && !idioma.Activo)
-                throw new ExcepcionNegocio("Un idioma inactivo no puede ser el defecto.");
+                throw new ExcepcionNegocio(Textos.T("ERR_IDIOMA_INACTIVO_DEFECTO"));
 
             var pasaADefecto = idioma.EsDefecto && !guardado.EsDefecto;
             idioma.EsDefecto = guardado.EsDefecto;
@@ -137,8 +137,8 @@ namespace CotizadorSeguros.BO
         public void EstablecerDefecto(int id)
         {
             var idioma = _dal.ObtenerPorId(id);
-            if (idioma == null) throw new ExcepcionNegocio("El idioma no existe.");
-            if (!idioma.Activo) throw new ExcepcionNegocio("Un idioma inactivo no puede ser el defecto.");
+            if (idioma == null) throw new ExcepcionNegocio(Textos.T("ERR_IDIOMA_NO_EXISTE"));
+            if (!idioma.Activo) throw new ExcepcionNegocio(Textos.T("ERR_IDIOMA_INACTIVO_DEFECTO"));
             if (idioma.EsDefecto) return;
 
             _dal.EstablecerDefecto(id, Auditoria.UsuarioActual());
@@ -149,8 +149,8 @@ namespace CotizadorSeguros.BO
         public void Baja(int id)
         {
             var idioma = _dal.ObtenerPorId(id);
-            if (idioma == null) throw new ExcepcionNegocio("El idioma no existe.");
-            if (idioma.EsDefecto) throw new ExcepcionNegocio("El idioma por defecto no se puede dar de baja.");
+            if (idioma == null) throw new ExcepcionNegocio(Textos.T("ERR_IDIOMA_NO_EXISTE"));
+            if (idioma.EsDefecto) throw new ExcepcionNegocio(Textos.T("ERR_IDIOMA_DEFECTO_BAJA"));
 
             _dal.Baja(id, Auditoria.UsuarioActual());
             InvalidarCache();
@@ -181,9 +181,9 @@ namespace CotizadorSeguros.BO
         {
             Normalizar(t);
             Validar(t);
-            if (_dal.ObtenerPorId(t.IdiomaId) == null) throw new ExcepcionNegocio("El idioma no existe.");
+            if (_dal.ObtenerPorId(t.IdiomaId) == null) throw new ExcepcionNegocio(Textos.T("ERR_IDIOMA_NO_EXISTE"));
             if (_dalTraduccion.Obtener(t.IdiomaId, t.Clave) != null)
-                throw new ExcepcionNegocio($"Ya existe la clave {t.Clave} en este idioma.");
+                throw new ExcepcionNegocio(Textos.T("ERR_TRADUCCION_CLAVE_EXISTE", t.Clave));
 
             t.FechaCreacion = DateTime.Now;
             t.CreadoPor = Auditoria.UsuarioActual();
@@ -199,11 +199,11 @@ namespace CotizadorSeguros.BO
             Normalizar(t);
             Validar(t);
             var guardada = _dalTraduccion.ObtenerPorId(t.Id);
-            if (guardada == null) throw new ExcepcionNegocio("La traduccion no existe.");
+            if (guardada == null) throw new ExcepcionNegocio(Textos.T("ERR_TRADUCCION_NO_EXISTE"));
 
             var otra = _dalTraduccion.Obtener(guardada.IdiomaId, t.Clave);
             if (otra != null && otra.Id != t.Id)
-                throw new ExcepcionNegocio($"Ya existe la clave {t.Clave} en este idioma.");
+                throw new ExcepcionNegocio(Textos.T("ERR_TRADUCCION_CLAVE_EXISTE", t.Clave));
 
             t.IdiomaId = guardada.IdiomaId;
             t.FechaModificacion = DateTime.Now;
@@ -217,7 +217,7 @@ namespace CotizadorSeguros.BO
         public void EliminarTraduccion(int id)
         {
             var t = _dalTraduccion.ObtenerPorId(id);
-            if (t == null) throw new ExcepcionNegocio("La traduccion no existe.");
+            if (t == null) throw new ExcepcionNegocio(Textos.T("ERR_TRADUCCION_NO_EXISTE"));
 
             _dalTraduccion.Eliminar(id);
             InvalidarCache(t.IdiomaId);
@@ -235,9 +235,9 @@ namespace CotizadorSeguros.BO
         private static void Validar(Idioma i)
         {
             if (!FormatoCodigo.IsMatch(i.Codigo))
-                throw new ExcepcionNegocio("El codigo debe tener entre 2 y 5 letras (se admite guion), por ejemplo es, en o pt-br.");
+                throw new ExcepcionNegocio(Textos.T("ERR_IDIOMA_CODIGO_FORMATO"));
             if (i.Nombre.Length < 2 || i.Nombre.Length > 50)
-                throw new ExcepcionNegocio("El nombre debe tener entre 2 y 50 caracteres.");
+                throw new ExcepcionNegocio(Textos.T("ERR_IDIOMA_NOMBRE_LARGO"));
         }
 
         private static void Normalizar(Traduccion t)
@@ -250,14 +250,14 @@ namespace CotizadorSeguros.BO
         private static void Validar(Traduccion t)
         {
             if (!FormatoClave.IsMatch(t.Clave))
-                throw new ExcepcionNegocio("La clave debe tener entre 2 y 100 caracteres: letras, numeros, guion o guion bajo.");
+                throw new ExcepcionNegocio(Textos.T("ERR_TRADUCCION_CLAVE_FORMATO"));
             if (t.Texto.Length == 0 || t.Texto.Length > 500)
-                throw new ExcepcionNegocio("El texto debe tener entre 1 y 500 caracteres.");
+                throw new ExcepcionNegocio(Textos.T("ERR_TRADUCCION_TEXTO_LARGO"));
             // Los textos se inyectan en las pantallas; nada de markup.
             if (t.Texto.IndexOf('<') >= 0)
-                throw new ExcepcionNegocio("El texto no puede contener el caracter <.");
+                throw new ExcepcionNegocio(Textos.T("ERR_TRADUCCION_TEXTO_MENOR"));
             if (t.Modulo != null && t.Modulo.Length > 50)
-                throw new ExcepcionNegocio("El modulo no puede superar los 50 caracteres.");
+                throw new ExcepcionNegocio(Textos.T("ERR_TRADUCCION_MODULO_LARGO"));
         }
     }
 }

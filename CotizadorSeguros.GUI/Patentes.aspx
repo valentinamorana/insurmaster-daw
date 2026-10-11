@@ -50,13 +50,15 @@
                 PagerStyle-CssClass="p-2" PagerSettings-Mode="NumericFirstLast">
                 <Columns>
                     <asp:TemplateField HeaderText="Codigo" AccessibleHeaderText="COL_CODIGO">
-                        <ItemTemplate><code><%# Eval("Codigo") %></code></ItemTemplate>
+                        <ItemTemplate><code><%#: Eval("Codigo") %></code></ItemTemplate>
                     </asp:TemplateField>
-                    <asp:BoundField DataField="Nombre" HeaderText="Nombre" AccessibleHeaderText="COL_NOMBRE" />
+                    <asp:TemplateField HeaderText="Nombre" AccessibleHeaderText="COL_NOMBRE">
+                        <ItemTemplate><%#: TComponente((CotizadorSeguros.Entity.Componente)Container.DataItem) %></ItemTemplate>
+                    </asp:TemplateField>
                     <asp:TemplateField HeaderText="Origen" AccessibleHeaderText="PATENTES_COL_ORIGEN">
                         <ItemTemplate>
                             <span class='<%# (bool)Eval("EsSistema") ? "badge bg-secondary" : "badge bg-light text-dark border" %>'>
-                                <%# (bool)Eval("EsSistema") ? T("PATENTES_LBL_SISTEMA") : T("PATENTES_LBL_PROPIA") %></span>
+                                <%#: (bool)Eval("EsSistema") ? T("PATENTES_LBL_SISTEMA") : T("PATENTES_LBL_PROPIA") %></span>
                         </ItemTemplate>
                     </asp:TemplateField>
                     <asp:TemplateField HeaderText="" ItemStyle-CssClass="text-end">
@@ -79,7 +81,7 @@
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title" id="tituloModal" runat="server" data-i18n="PATENTES_TIT_NUEVA">Nueva patente</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label='<%: T("BTN_CERRAR") %>'></button>
                 </div>
                 <div class="modal-body">
                     <asp:Panel ID="PanelErrorModal" runat="server" Visible="false" CssClass="alert alert-danger py-2"></asp:Panel>
@@ -100,7 +102,7 @@
 
                     <div class="mb-0">
                         <label class="form-label" for="<%= TxtNombre.ClientID %>"><%: T("COL_NOMBRE") %></label>
-                        <asp:TextBox ID="TxtNombre" runat="server" CssClass="form-control" placeholder="Reporte mensual" />
+                        <asp:TextBox ID="TxtNombre" runat="server" CssClass="form-control" placeholder="Reporte mensual" data-i18n-placeholder="PATENTES_PH_NOMBRE" />
                         <asp:RequiredFieldValidator ID="RfvNombre" runat="server" ControlToValidate="TxtNombre"
                             ErrorMessage="Ingresá un nombre" data-i18n="PATENTES_VAL_NOMBRE" CssClass="text-danger small" Display="Dynamic"
                             ValidationGroup="PatenteForm" />

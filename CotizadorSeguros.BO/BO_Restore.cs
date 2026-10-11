@@ -10,10 +10,10 @@ namespace CotizadorSeguros.BO
         public void RestaurarFull(string path)
         {
             if (string.IsNullOrWhiteSpace(path))
-                throw new ExcepcionNegocio("Ruta de backup requerida.");
+                throw new ExcepcionNegocio(Textos.T("ERR_RESTORE_RUTA"));
 
             if (!_dal.EsBackupFullValido(path))
-                throw new ExcepcionNegocio("El archivo no corresponde a un backup Full conocido de esta base.");
+                throw new ExcepcionNegocio(Textos.T("ERR_RESTORE_BACKUP_DESCONOCIDO"));
 
             _dal.RestaurarFull(path);
 

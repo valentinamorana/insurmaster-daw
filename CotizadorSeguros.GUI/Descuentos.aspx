@@ -52,7 +52,9 @@
                     <Columns>
                         <asp:BoundField DataField="Codigo" HeaderText="Codigo" AccessibleHeaderText="COL_CODIGO" />
                         <asp:BoundField DataField="Nombre" HeaderText="Nombre" AccessibleHeaderText="COL_NOMBRE" />
-                        <asp:BoundField DataField="Tipo" HeaderText="Tipo" AccessibleHeaderText="DESCUENTOS_COL_TIPO" />
+                        <asp:TemplateField HeaderText="Tipo" AccessibleHeaderText="DESCUENTOS_COL_TIPO">
+                            <ItemTemplate><%#: TEnum(Eval("Tipo")) %></ItemTemplate>
+                        </asp:TemplateField>
                         <asp:BoundField DataField="Valor" HeaderText="Valor" AccessibleHeaderText="DESCUENTOS_COL_VALOR" DataFormatString="{0:N2}" />
                         <asp:TemplateField HeaderText="">
                             <ItemTemplate>
@@ -73,7 +75,7 @@
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title" id="tituloModal" runat="server" data-i18n="DESCUENTOS_TIT_NUEVO">Nuevo descuento</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label='<%: T("BTN_CERRAR") %>'></button>
                 </div>
                 <div class="modal-body">
                     <asp:Panel ID="PanelErrorModal" runat="server" Visible="false" CssClass="alert alert-danger py-2"></asp:Panel>

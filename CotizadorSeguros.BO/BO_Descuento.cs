@@ -48,11 +48,11 @@ namespace CotizadorSeguros.BO
 
         private static void Validar(Descuento d)
         {
-            if (string.IsNullOrWhiteSpace(d.Codigo)) throw new ExcepcionNegocio("Codigo requerido");
-            if (string.IsNullOrWhiteSpace(d.Nombre)) throw new ExcepcionNegocio("Nombre requerido");
-            if (d.Valor < 0) throw new ExcepcionNegocio("Valor invalido");
+            if (string.IsNullOrWhiteSpace(d.Codigo)) throw new ExcepcionNegocio(Textos.T("ERR_DESCUENTO_CODIGO"));
+            if (string.IsNullOrWhiteSpace(d.Nombre)) throw new ExcepcionNegocio(Textos.T("ERR_DESCUENTO_NOMBRE"));
+            if (d.Valor < 0) throw new ExcepcionNegocio(Textos.T("ERR_DESCUENTO_VALOR"));
             if (d.Tipo == TipoDescuento.Porcentaje && d.Valor > 100)
-                throw new ExcepcionNegocio("Porcentaje no puede superar 100%");
+                throw new ExcepcionNegocio(Textos.T("ERR_DESCUENTO_PORCENTAJE"));
         }
     }
 }

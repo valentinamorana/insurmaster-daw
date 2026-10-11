@@ -115,7 +115,7 @@ namespace CotizadorSeguros.GUI
                 PanelErrorModal.Visible = true;
                 PanelErrorModal.Controls.Clear();
                 PanelErrorModal.Controls.Add(new System.Web.UI.LiteralControl(
-                    System.Web.HttpUtility.HtmlEncode(ex.Message)));
+                    System.Web.HttpUtility.HtmlEncode(MensajeError(ex))));
                 AbrirModal(Modal);
             }
         }
@@ -140,7 +140,7 @@ namespace CotizadorSeguros.GUI
                     Cargar();
                 }
             }
-            catch (Exception ex) { Mensaje(ex.Message, "alert-danger"); }
+            catch (Exception ex) { Mensaje(MensajeError(ex), "alert-danger"); }
         }
 
         private void Mensaje(string texto, string css)

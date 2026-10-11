@@ -17,25 +17,25 @@ namespace CotizadorSeguros.BO
             if (string.IsNullOrWhiteSpace(nombreUsuario) || string.IsNullOrWhiteSpace(password))
             {
                 BO_Bitacora.LogLoginFail(nombreUsuario ?? "(vacio)", "credenciales vacias");
-                return ResultadoAcceso.Fallido("Usuario y contrasena requeridos");
+                return ResultadoAcceso.Fallido(Textos.T("ERR_LOGIN_REQUERIDOS"));
             }
 
             var u = _dal.ObtenerPorNombre(nombreUsuario);
             if (u == null)
             {
                 BO_Bitacora.LogLoginFail(nombreUsuario, "usuario no existe");
-                return ResultadoAcceso.Fallido("Usuario o contrasena invalidos");
+                return ResultadoAcceso.Fallido(Textos.T("ERR_LOGIN_INVALIDO"));
             }
 
             if (!u.Activo)
             {
                 BO_Bitacora.LogLoginFail(nombreUsuario, "usuario inactivo");
-                return ResultadoAcceso.Fallido("Usuario inactivo");
+                return ResultadoAcceso.Fallido(Textos.T("ERR_LOGIN_INACTIVO"));
             }
             if (u.Bloqueado)
             {
                 BO_Bitacora.LogLoginFail(nombreUsuario, "usuario bloqueado");
-                return ResultadoAcceso.Fallido("Usuario bloqueado por demasiados intentos");
+                return ResultadoAcceso.Fallido(Textos.T("ERR_LOGIN_BLOQUEADO"));
             }
 
             // La fila del propio usuario se controla siempre, sin esperar a la
@@ -46,7 +46,7 @@ namespace CotizadorSeguros.BO
                 BO_Bitacora.Log(TipoEventoBitacora.LoginFail, "Auth",
                     $"Login rechazado: el registro del usuario {u.NombreUsuario} fue alterado fuera del sistema (DVH)",
                     SeveridadBitacora.Critical);
-                return ResultadoAcceso.Fallido("El sistema no está disponible en este momento. Intentá más tarde.");
+                return ResultadoAcceso.Fallido(Textos.T("ERR_LOGIN_NO_DISPONIBLE"));
             }
 
             var diferencias = VerificadorIntegridad.VerificarSiVencida();
@@ -55,7 +55,7 @@ namespace CotizadorSeguros.BO
                 BO_Bitacora.Log(TipoEventoBitacora.LoginFail, "Auth",
                     $"Login bloqueado por integridad comprometida ({diferencias.Count} dif). Usuario={u.NombreUsuario}",
                     SeveridadBitacora.Critical);
-                return ResultadoAcceso.Fallido("El sistema no está disponible en este momento. Intentá más tarde.");
+                return ResultadoAcceso.Fallido(Textos.T("ERR_LOGIN_NO_DISPONIBLE"));
             }
 
             if (!Hashing.Verificar(password, u.PasswordHash))
@@ -76,7 +76,7 @@ namespace CotizadorSeguros.BO
                     _dal.Actualizar(u);
                 }
                 BO_Bitacora.LogLoginFail(nombreUsuario, "contrasena incorrecta (intento " + u.IntentosFallidos + ")");
-                return ResultadoAcceso.Fallido("Usuario o contrasena invalidos");
+                return ResultadoAcceso.Fallido(Textos.T("ERR_LOGIN_INVALIDO"));
             }
 
             // IntentosFallidos y UltimoAcceso no integran el DVH: no hace falta
@@ -103,9 +103,9 @@ namespace CotizadorSeguros.BO
         public int Alta(string nombreUsuario, string email, string password, IEnumerable<int> componentesIds)
         {
             if (string.IsNullOrWhiteSpace(nombreUsuario))
-                throw new ExcepcionNegocio("Usuario requerido");
+                throw new ExcepcionNegocio(Textos.T("ERR_USUARIO_REQUERIDO"));
             ValidarPoliticaPassword(password);
-            if (_dal.Existe(nombreUsuario)) throw new ExcepcionNegocio("Usuario ya existe");
+            if (_dal.Existe(nombreUsuario)) throw new ExcepcionNegocio(Textos.T("ERR_USUARIO_EXISTE"));
 
             var componentes = ValidarComponentes(componentesIds);
             ValidarAsignacionWebmaster(componentes);
@@ -143,7 +143,7 @@ namespace CotizadorSeguros.BO
         public void Modificar(int usuarioId, string email, string passwordNueva, IEnumerable<int> componentesIds)
         {
             var u = _dal.ObtenerPorId(usuarioId);
-            if (u == null) throw new ExcepcionNegocio("Usuario no existe");
+            if (u == null) throw new ExcepcionNegocio(Textos.T("ERR_USUARIO_NO_EXISTE"));
             ValidarQuePuedeGestionar(u);
 
             var cambiaPassword = !string.IsNullOrWhiteSpace(passwordNueva);
@@ -199,7 +199,7 @@ namespace CotizadorSeguros.BO
             var u = _dal.ObtenerPorId(id);
             if (u == null) return;
             if (id == Auditoria.UsuarioActual())
-                throw new ExcepcionNegocio("No podes darte de baja a vos mismo.");
+                throw new ExcepcionNegocio(Textos.T("ERR_USUARIO_BAJA_PROPIA"));
             ValidarQuePuedeGestionar(u);
             ValidarQueNoSeaElUltimoAdministrador(id, new List<int>());
 
@@ -231,7 +231,7 @@ namespace CotizadorSeguros.BO
         {
             var ids = (componentesIds ?? Enumerable.Empty<int>()).Distinct().ToList();
             if (ids.Count == 0)
-                throw new ExcepcionNegocio("Asignale al menos una familia o patente.");
+                throw new ExcepcionNegocio(Textos.T("ERR_USUARIO_SIN_COMPONENTES"));
 
             var arbol = _dalPatente.ListarTodos();
             var componentes = new List<Componente>();
@@ -239,7 +239,7 @@ namespace CotizadorSeguros.BO
             {
                 var componente = arbol.FirstOrDefault(c => c.Id == id);
                 if (componente == null)
-                    throw new ExcepcionNegocio("Alguno de los componentes seleccionados ya no esta disponible.");
+                    throw new ExcepcionNegocio(Textos.T("ERR_COMPONENTE_NO_DISPONIBLE"));
                 componentes.Add(componente);
             }
             return componentes;
@@ -270,8 +270,8 @@ namespace CotizadorSeguros.BO
 
                 if (!otros.Exists(o => o.TienePatente(patenteCritica)))
                     throw new ExcepcionNegocio(patenteCritica == PatenteWebmaster
-                        ? "Es el unico webmaster: asignale la familia Webmaster a otro usuario antes."
-                        : "Es el unico usuario que puede administrar usuarios: asignale la patente a otro antes.");
+                        ? Textos.T("ERR_USUARIO_ULTIMO_WEBMASTER")
+                        : Textos.T("ERR_USUARIO_ULTIMO_ADMIN"));
             }
         }
 
@@ -293,13 +293,13 @@ namespace CotizadorSeguros.BO
         private static void ValidarQuePuedeGestionar(Usuario objetivo)
         {
             if (objetivo.TienePatente(PatenteWebmaster) && !ActorEsWebmaster())
-                throw new ExcepcionNegocio("Solo un webmaster puede modificar a otro webmaster.");
+                throw new ExcepcionNegocio(Textos.T("ERR_USUARIO_SOLO_WEBMASTER_MODIFICA"));
         }
 
         private static void ValidarAsignacionWebmaster(IEnumerable<Componente> componentes)
         {
             if (componentes.Any(c => c.TienePatente(PatenteWebmaster)) && !ActorEsWebmaster())
-                throw new ExcepcionNegocio("Solo un webmaster puede asignar la familia o la patente Webmaster.");
+                throw new ExcepcionNegocio(Textos.T("ERR_USUARIO_SOLO_WEBMASTER_ASIGNA"));
         }
 
         private static string DescribirComponentes(List<Componente> componentes)
@@ -310,7 +310,7 @@ namespace CotizadorSeguros.BO
         private static void ValidarPoliticaPassword(string password)
         {
             if (string.IsNullOrEmpty(password) || password.Length < 8)
-                throw new ExcepcionNegocio("La contrasena debe tener al menos 8 caracteres.");
+                throw new ExcepcionNegocio(Textos.T("ERR_USUARIO_CONTRASENA_LARGO"));
             bool may = false, min = false, num = false, esp = false;
             foreach (var c in password)
             {
@@ -320,7 +320,7 @@ namespace CotizadorSeguros.BO
                 else esp = true;
             }
             if (!(may && min && num && esp))
-                throw new ExcepcionNegocio("La contrasena debe incluir mayuscula, minuscula, numero y caracter especial.");
+                throw new ExcepcionNegocio(Textos.T("ERR_USUARIO_CONTRASENA_POLITICA"));
         }
 
         public List<Usuario> Listar() => _dal.Listar(cargarComponentes: true);

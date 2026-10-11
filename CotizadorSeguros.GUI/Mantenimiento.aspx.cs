@@ -62,7 +62,7 @@ namespace CotizadorSeguros.GUI
             }
             catch (Exception ex)
             {
-                Mensaje(T("MANTENIMIENTO_MSG_RESTORE_ERROR", ex.Message), "alert-danger");
+                Mensaje(T("MANTENIMIENTO_MSG_RESTORE_ERROR", MensajeError(ex)), "alert-danger");
                 CargarBackups();
             }
         }
@@ -109,7 +109,7 @@ namespace CotizadorSeguros.GUI
         private void CargarBackups()
         {
             try { GridBackups.DataSource = _boBackup.Listar(); GridBackups.DataBind(); }
-            catch (Exception ex) { Mensaje(T("MANTENIMIENTO_MSG_LISTAR_ERROR", ex.Message), "alert-warning"); }
+            catch (Exception ex) { Mensaje(T("MANTENIMIENTO_MSG_LISTAR_ERROR", MensajeError(ex)), "alert-warning"); }
         }
 
         private bool EsWebmaster() => SesionSeguridad.TienePatente("WEBMASTER");

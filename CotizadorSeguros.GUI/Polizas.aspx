@@ -13,11 +13,11 @@
             <div class="mb-3" style="max-width:300px;">
                 <label class="form-label"><%: T("POLIZAS_LBL_FORMA_PAGO") %></label>
                 <asp:DropDownList ID="DdlFormaPago" runat="server" CssClass="form-select">
-                    <asp:ListItem>CONTADO</asp:ListItem>
-                    <asp:ListItem>MENSUAL</asp:ListItem>
-                    <asp:ListItem>TRIMESTRAL</asp:ListItem>
-                    <asp:ListItem>SEMESTRAL</asp:ListItem>
-                    <asp:ListItem>ANUAL</asp:ListItem>
+                    <asp:ListItem Value="CONTADO" data-i18n="FORMAPAGO_CONTADO">Contado</asp:ListItem>
+                    <asp:ListItem Value="MENSUAL" data-i18n="FORMAPAGO_MENSUAL">Mensual</asp:ListItem>
+                    <asp:ListItem Value="TRIMESTRAL" data-i18n="FORMAPAGO_TRIMESTRAL">Trimestral</asp:ListItem>
+                    <asp:ListItem Value="SEMESTRAL" data-i18n="FORMAPAGO_SEMESTRAL">Semestral</asp:ListItem>
+                    <asp:ListItem Value="ANUAL" data-i18n="FORMAPAGO_ANUAL">Anual</asp:ListItem>
                 </asp:DropDownList>
                 <asp:RequiredFieldValidator ID="RfvFormaPago" runat="server" ControlToValidate="DdlFormaPago"
                     InitialValue="" ErrorMessage="Seleccioná una forma de pago" data-i18n="POLIZAS_VAL_FORMA_PAGO" CssClass="text-danger" Display="Dynamic"
@@ -71,12 +71,14 @@
                 <Columns>
                     <asp:BoundField DataField="NumeroPoliza" HeaderText="Numero" AccessibleHeaderText="POLIZAS_COL_NUMERO" />
                     <asp:TemplateField HeaderText="Cliente" AccessibleHeaderText="POLIZAS_COL_CLIENTE">
-                        <ItemTemplate><%# Eval("Cliente.NombreCompleto") %></ItemTemplate>
+                        <ItemTemplate><%#: Eval("Cliente.NombreCompleto") %></ItemTemplate>
                     </asp:TemplateField>
                     <asp:TemplateField HeaderText="Producto" AccessibleHeaderText="POLIZAS_COL_PRODUCTO">
-                        <ItemTemplate><%# Eval("Producto.Nombre") %></ItemTemplate>
+                        <ItemTemplate><%#: Eval("Producto.Nombre") %></ItemTemplate>
                     </asp:TemplateField>
-                    <asp:BoundField DataField="Estado" HeaderText="Estado" AccessibleHeaderText="COL_ESTADO" />
+                    <asp:TemplateField HeaderText="Estado" AccessibleHeaderText="COL_ESTADO">
+                        <ItemTemplate><%#: TEnum(Eval("Estado")) %></ItemTemplate>
+                    </asp:TemplateField>
                     <asp:BoundField DataField="Prima" HeaderText="Prima" AccessibleHeaderText="POLIZAS_COL_PRIMA" DataFormatString="{0:C2}" />
                     <asp:BoundField DataField="FechaInicio" HeaderText="Inicio" AccessibleHeaderText="POLIZAS_COL_INICIO" DataFormatString="{0:dd/MM/yyyy}" />
                     <asp:BoundField DataField="FechaFin" HeaderText="Fin" AccessibleHeaderText="POLIZAS_COL_FIN" DataFormatString="{0:dd/MM/yyyy}" />

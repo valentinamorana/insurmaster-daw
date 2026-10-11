@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Web;
 using System.Web.UI;
 using System.Web.UI.HtmlControls;
@@ -127,6 +128,52 @@ namespace CotizadorSeguros.GUI
             var texto = T(clave);
             try { return string.Format(texto, args); }
             catch (FormatException) { return texto; }
+        }
+
+        // Valores de enum y codigos de catalogo mostrados en grillas y combos:
+        // el dato (Value) sigue siendo el codigo, solo cambia el texto visible.
+        protected string TEnum(object valor) => SujetoIdioma.Actual.TraducirEnum(valor);
+
+        protected string TComponente(CotizadorSeguros.Entity.Componente c) => SujetoIdioma.Actual.NombreComponente(c);
+
+        // Modulo de un evento de bitacora (lo escribe el sistema).
+        protected string TModulo(object modulo) => SujetoIdioma.Actual.TraducirCodigo("BITACORA_MOD_", modulo);
+
+        // Antes/Despues de un endoso: se guarda como "Estado=Vigente;Prima=100.00".
+        // Se muestra con etiquetas en el idioma actual ("State: Active · Premium: 100.00").
+        // Una clave sin traduccion se muestra tal cual.
+        protected string TDatosEndoso(object datos)
+        {
+            var texto = datos as string;
+            if (string.IsNullOrWhiteSpace(texto)) return "";
+            var partes = texto.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries).Select(par =>
+            {
+                var i = par.IndexOf('=');
+                if (i <= 0) return par;
+                var campo = par.Substring(0, i).Trim();
+                var valor = par.Substring(i + 1).Trim();
+                if (campo == "Estado") valor = SujetoIdioma.Actual.TraducirCodigo("ESTADOPOLIZA_", valor);
+                return SujetoIdioma.Actual.TraducirCodigo("DATOENDOSO_", campo) + ": " + valor;
+            });
+            return string.Join(" · ", partes);
+        }
+
+        // Motivo de endoso guardado: si lo genero el sistema se muestra en el idioma actual.
+        protected string TMotivo(object motivo) =>
+            SujetoIdioma.Actual.TraducirTextoSistema(motivo as string, "ENDOSO_");
+
+        protected string TCodigo(string prefijo, object codigo) => SujetoIdioma.Actual.TraducirCodigo(prefijo, codigo);
+
+        // Texto para el usuario de una excepcion atrapada en la pagina. Los
+        // errores de negocio ya vienen traducidos desde la BO. Cualquier otra
+        // (SQL, IO, null...) sale con un mensaje generico para no filtrar
+        // detalles internos; el detalle queda en el trace del servidor.
+        protected string MensajeError(Exception ex)
+        {
+            if (ex is ExcepcionNegocio || ex is ExcepcionEstadoPoliza || ex is ExcepcionEndoso || ex is ExcepcionLogin)
+                return ex.Message;
+            System.Diagnostics.Trace.TraceError("[" + GetType().Name + "] " + ex);
+            return T("ERROR_MSG_INESPERADO");
         }
 
         protected virtual void AplicarTraducciones()

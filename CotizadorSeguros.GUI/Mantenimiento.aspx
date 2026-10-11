@@ -64,7 +64,9 @@
                                       PagerStyle-CssClass="p-2" PagerSettings-Mode="NumericFirstLast">
                             <Columns>
                                 <asp:BoundField DataField="FechaBackup"       HeaderText="Fecha" AccessibleHeaderText="COL_FECHA" DataFormatString="{0:dd/MM/yyyy HH:mm}" />
-                                <asp:BoundField DataField="EtiquetaTipo"      HeaderText="Tipo" AccessibleHeaderText="MANTENIMIENTO_COL_TIPO" />
+                                <asp:TemplateField HeaderText="Tipo" AccessibleHeaderText="MANTENIMIENTO_COL_TIPO">
+                                    <ItemTemplate><%#: TCodigo("BACKUP_TIPO_", Eval("Tipo")) %></ItemTemplate>
+                                </asp:TemplateField>
                                 <asp:BoundField DataField="TamanioFormateado" HeaderText="Tamano" AccessibleHeaderText="MANTENIMIENTO_COL_TAMANO" ItemStyle-CssClass="text-end" />
                                 <asp:BoundField DataField="Ruta"              HeaderText="Archivo" AccessibleHeaderText="MANTENIMIENTO_COL_ARCHIVO" />
                                 <asp:TemplateField HeaderText="" ItemStyle-CssClass="text-end">

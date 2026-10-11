@@ -24,18 +24,18 @@
                 DataKeyNames="Id" OnRowCommand="GridIdiomas_RowCommand" OnRowDataBound="GridIdiomas_RowDataBound">
                 <Columns>
                     <asp:TemplateField HeaderText="Código" AccessibleHeaderText="COL_CODIGO">
-                        <ItemTemplate><code><%# Eval("Codigo") %></code></ItemTemplate>
+                        <ItemTemplate><code><%#: Eval("Codigo") %></code></ItemTemplate>
                     </asp:TemplateField>
                     <asp:TemplateField HeaderText="Nombre" AccessibleHeaderText="COL_NOMBRE">
                         <ItemTemplate>
-                            <%# Eval("Nombre") %>
+                            <%#: Eval("Nombre") %>
                             <asp:Label runat="server" CssClass="badge bg-primary ms-1" Text="Defecto" data-i18n="IDIOMAS_LBL_DEFECTO"
                                 Visible='<%# (bool)Eval("EsDefecto") %>' />
                         </ItemTemplate>
                     </asp:TemplateField>
                     <asp:TemplateField HeaderText="Traducciones" AccessibleHeaderText="IDIOMAS_COL_TRADUCCIONES">
                         <ItemTemplate>
-                            <%# Eval("Total") %>
+                            <%#: Eval("Total") %>
                             <asp:Label runat="server" CssClass="badge bg-warning text-dark ms-1" data-i18n="IDIOMAS_LBL_PENDIENTES"
                                 data-i18n-arg='<%# Eval("Pendientes") %>' Text='<%# Eval("Pendientes") + " pendientes" %>'
                                 Visible='<%# (int)Eval("Pendientes") > 0 %>' />
@@ -101,7 +101,7 @@
                 PagerStyle-CssClass="p-2" PagerSettings-Mode="NumericFirstLast">
                 <Columns>
                     <asp:TemplateField HeaderText="Clave" AccessibleHeaderText="IDIOMAS_COL_CLAVE">
-                        <ItemTemplate><code><%# Eval("Clave") %></code></ItemTemplate>
+                        <ItemTemplate><code><%#: Eval("Clave") %></code></ItemTemplate>
                     </asp:TemplateField>
                     <asp:TemplateField HeaderText="Texto" AccessibleHeaderText="IDIOMAS_COL_TEXTO">
                         <ItemTemplate>
@@ -132,7 +132,7 @@
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title" id="tituloModalIdioma" runat="server" data-i18n="IDIOMAS_TIT_NUEVO">Nuevo idioma</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label='<%: T("BTN_CERRAR") %>'></button>
                 </div>
                 <div class="modal-body">
                     <asp:Panel ID="PanelErrorModal" runat="server" Visible="false" CssClass="alert alert-danger py-2"></asp:Panel>
@@ -180,7 +180,7 @@
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title" id="tituloModalTraduccion" runat="server" data-i18n="IDIOMAS_TIT_NUEVA_TRAD">Nueva traducción</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label='<%: T("BTN_CERRAR") %>'></button>
                 </div>
                 <div class="modal-body">
                     <asp:Panel ID="PanelErrorModalTraduccion" runat="server" Visible="false" CssClass="alert alert-danger py-2"></asp:Panel>

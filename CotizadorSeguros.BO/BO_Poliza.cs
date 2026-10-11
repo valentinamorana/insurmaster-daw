@@ -23,11 +23,11 @@ namespace CotizadorSeguros.BO
         public Poliza Emitir(int cotizacionId, string formaPago = "CONTADO")
         {
             var c = _dalCot.ObtenerPorId(cotizacionId);
-            if (c == null) throw new ExcepcionNegocio("Cotizacion no existe");
+            if (c == null) throw new ExcepcionNegocio(Textos.T("ERR_POLIZA_COTIZACION_NO_EXISTE"));
 
             // Validaciones
-            if (c.Estado != EstadoCotizacion.Activa) throw new ExcepcionNegocio("Cotizacion no esta activa");
-            if (c.VigenteHasta < DateTime.Today) throw new ExcepcionNegocio("Cotizacion vencida");
+            if (c.Estado != EstadoCotizacion.Activa) throw new ExcepcionNegocio(Textos.T("ERR_POLIZA_COTIZACION_INACTIVA"));
+            if (c.VigenteHasta < DateTime.Today) throw new ExcepcionNegocio(Textos.T("ERR_POLIZA_COTIZACION_VENCIDA"));
 
             var poliza = PolizaFactory.CrearDesdeCotizacion(c, formaPago);
 
@@ -36,7 +36,7 @@ namespace CotizadorSeguros.BO
             {
                 var otraPoliza = _dal.PolizaVigenteConVehiculo(pv.VehiculoId);
                 if (otraPoliza != null)
-                    throw new ExcepcionNegocio($"El vehiculo ya esta asegurado en la poliza {otraPoliza}.");
+                    throw new ExcepcionNegocio(Textos.T("ERR_VEHICULO_YA_ASEGURADO", otraPoliza));
             }
 
             // Atomico: alta de poliza + endoso + version + conversion de la cotizacion
@@ -54,14 +54,14 @@ namespace CotizadorSeguros.BO
                     TipoEndoso = TipoEndoso.Activar,
                     FechaEndoso = DateTime.Now,
                     EmitidoPor = Auditoria.UsuarioActual(),
-                    Motivo = "Emision",
+                    Motivo = Textos.T("ENDOSO_MOTIVO_EMISION"),
                     DatosNuevos = $"NumeroPoliza={poliza.NumeroPoliza};Prima={poliza.Prima:F2}"
                 };
                 _dalEndoso.Alta(endosoEmision);
 
                 // Version inmutable rev 0 (emision). El head queda como estado actual.
                 GuardarVersion(poliza, TipoEndoso.Activar, endosoEmision.Id, "EMISION",
-                    poliza.FechaInicio, primaAjuste: 0m, motivo: "Emision");
+                    poliza.FechaInicio, primaAjuste: 0m, motivo: Textos.T("ENDOSO_MOTIVO_EMISION"));
 
                 _dalCot.ActualizarEstado(cotizacionId, EstadoCotizacion.Convertida, Auditoria.UsuarioActual());
                 var cActualizada = _dalCot.ObtenerPorId(cotizacionId, incluirRelaciones: false);
@@ -84,7 +84,7 @@ namespace CotizadorSeguros.BO
         public void EjecutarEndoso(int polizaId, IPolizaCommand comando, PolizaCommandInvoker invoker = null)
         {
             var poliza = _dal.ObtenerPorId(polizaId);
-            if (poliza == null) throw new ExcepcionNegocio("Poliza no existe");
+            if (poliza == null) throw new ExcepcionNegocio(Textos.T("ERR_POLIZA_NO_EXISTE"));
             var primaAntes = poliza.Prima;
 
             // Atomico: el cambio del comando + DVH/DVV + version inmutable van juntos.
@@ -111,9 +111,9 @@ namespace CotizadorSeguros.BO
 
         public IPolizaCommand DeshacerUltimoEndoso(int polizaId, PolizaCommandInvoker invoker)
         {
-            if (invoker == null) throw new ExcepcionEndoso("Invoker requerido para deshacer.");
+            if (invoker == null) throw new ExcepcionEndoso(Textos.T("ERR_ENDOSO_INVOKER"));
             var poliza = _dal.ObtenerPorId(polizaId);
-            if (poliza == null) throw new ExcepcionNegocio("Poliza no existe");
+            if (poliza == null) throw new ExcepcionNegocio(Textos.T("ERR_POLIZA_NO_EXISTE"));
             var primaAntes = poliza.Prima;
 
             IPolizaCommand deshecho;
@@ -130,7 +130,7 @@ namespace CotizadorSeguros.BO
                 var vigencia = DateTime.Today;
                 var ajuste = CalcularAjusteProrrateado(poliza, primaAntes, poliza.Prima, vigencia);
                 GuardarVersion(poliza, deshecho.TipoEndoso, null, null, vigencia, ajuste,
-                    "Reversion de " + deshecho.Descripcion);
+                    Textos.T("ENDOSO_MOTIVO_REVERSION", deshecho.Descripcion));
 
                 uow.Confirmar();
             }

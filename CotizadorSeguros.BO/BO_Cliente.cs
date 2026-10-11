@@ -27,7 +27,7 @@ namespace CotizadorSeguros.BO
         {
             ValidarCliente(cliente);
             if (_dal.ObtenerPorDni(cliente.Dni) != null)
-                throw new ExcepcionNegocio("DNI ya registrado");
+                throw new ExcepcionNegocio(Textos.T("ERR_CLIENTE_DNI_DUPLICADO"));
             Auditoria.AsignarCreacion(cliente);
             var id = ControlarDniDuplicado(() => _dal.Alta(cliente));
             cliente.DVH = VerificadorIntegridad.CalcularDVH(cliente);
@@ -44,7 +44,7 @@ namespace CotizadorSeguros.BO
             // UNIQUE sobre el: la unicidad se controla aca, en el alta y en la modificacion.
             var mismoDni = _dal.ObtenerPorDni(cliente.Dni);
             if (mismoDni != null && mismoDni.Id != cliente.Id)
-                throw new ExcepcionNegocio("DNI ya registrado");
+                throw new ExcepcionNegocio(Textos.T("ERR_CLIENTE_DNI_DUPLICADO"));
             Auditoria.AsignarModificacion(cliente);
             cliente.DVH = VerificadorIntegridad.CalcularDVH(cliente);
             ControlarDniDuplicado(() => { _dal.Modificar(cliente); return 0; });
@@ -70,7 +70,7 @@ namespace CotizadorSeguros.BO
             try { return escritura(); }
             catch (System.Data.SqlClient.SqlException ex) when (ex.Number == 2627 || ex.Number == 2601)
             {
-                throw new ExcepcionNegocio("DNI ya registrado");
+                throw new ExcepcionNegocio(Textos.T("ERR_CLIENTE_DNI_DUPLICADO"));
             }
         }
 
@@ -122,11 +122,11 @@ namespace CotizadorSeguros.BO
             }
             catch (Exception ex) when (ex is InvalidOperationException || ex is XmlException)
             {
-                throw new ExcepcionNegocio("El archivo no es un XML de clientes valido");
+                throw new ExcepcionNegocio(Textos.T("ERR_CLIENTE_XML_INVALIDO"));
             }
 
             if (doc?.Items == null || doc.Items.Count == 0)
-                throw new ExcepcionNegocio("El archivo no contiene clientes");
+                throw new ExcepcionNegocio(Textos.T("ERR_CLIENTE_XML_VACIO"));
 
             var zonas = new HashSet<string>(
                 new BO_FactorRiesgo().ListarPorTipo(TipoFactor.Zona).Select(z => z.Clave),
@@ -144,15 +144,15 @@ namespace CotizadorSeguros.BO
                 var c = ConvertirDesdeXml(doc.Items[i], zonas, erroresFila);
                 if (c != null)
                 {
-                    if (!dnisArchivo.Add(c.Dni)) erroresFila.Add($"DNI {c.Dni} repetido en el archivo");
-                    else if (dnisRegistrados.Contains(c.Dni)) erroresFila.Add($"DNI {c.Dni} ya registrado");
+                    if (!dnisArchivo.Add(c.Dni)) erroresFila.Add(Textos.T("ERR_CLIENTE_XML_DNI_REPETIDO", c.Dni));
+                    else if (dnisRegistrados.Contains(c.Dni)) erroresFila.Add(Textos.T("ERR_CLIENTE_XML_DNI_REGISTRADO", c.Dni));
                 }
-                if (erroresFila.Count > 0) errores.Add($"Cliente {i + 1}: " + string.Join("; ", erroresFila));
+                if (erroresFila.Count > 0) errores.Add(Textos.T("ERR_CLIENTE_XML_FILA", i + 1, string.Join("; ", erroresFila)));
                 else clientes.Add(c);
             }
 
             if (errores.Count > 0)
-                throw new ExcepcionNegocio("No se importo ningun cliente. " + string.Join(" | ", errores));
+                throw new ExcepcionNegocio(Textos.T("ERR_CLIENTE_XML_NINGUNO", string.Join(" | ", errores)));
 
             // Todo el lote en una sola transaccion: si falla una alta (o el DVV), no
             // queda ningun cliente del archivo a medio importar.
@@ -176,9 +176,9 @@ namespace CotizadorSeguros.BO
         {
             string Requerido(string valor, string campo, bool permiteVacio = false)
             {
-                if (valor == null) { errores.Add($"falta el campo {campo}"); return null; }
+                if (valor == null) { errores.Add(Textos.T("ERR_CLIENTE_XML_FALTA_CAMPO", campo)); return null; }
                 valor = valor.Trim();
-                if (valor.Length == 0 && !permiteVacio) { errores.Add($"{campo} vacio"); return null; }
+                if (valor.Length == 0 && !permiteVacio) { errores.Add(Textos.T("ERR_CLIENTE_XML_CAMPO_VACIO", campo)); return null; }
                 return valor;
             }
             bool Booleano(string valor, string campo)
@@ -187,7 +187,7 @@ namespace CotizadorSeguros.BO
                 if (v == null) return false;
                 if (v.Equals("true", StringComparison.OrdinalIgnoreCase)) return true;
                 if (v.Equals("false", StringComparison.OrdinalIgnoreCase)) return false;
-                errores.Add($"{campo} debe ser true o false");
+                errores.Add(Textos.T("ERR_CLIENTE_XML_BOOLEANO", campo));
                 return false;
             }
 
@@ -206,24 +206,24 @@ namespace CotizadorSeguros.BO
             };
 
             // Mismas reglas que el formulario de alta.
-            if (c.Dni != null && !Regex.IsMatch(c.Dni, @"^\d{8,10}$")) errores.Add("Dni invalido");
-            if (c.Nombre != null && !Regex.IsMatch(c.Nombre, @"^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$")) errores.Add("Nombre invalido");
-            if (c.Apellido != null && !Regex.IsMatch(c.Apellido, @"^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$")) errores.Add("Apellido invalido");
+            if (c.Dni != null && !Regex.IsMatch(c.Dni, @"^\d{8,10}$")) errores.Add(Textos.T("ERR_CLIENTE_XML_DNI"));
+            if (c.Nombre != null && !Regex.IsMatch(c.Nombre, @"^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$")) errores.Add(Textos.T("ERR_CLIENTE_XML_NOMBRE"));
+            if (c.Apellido != null && !Regex.IsMatch(c.Apellido, @"^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$")) errores.Add(Textos.T("ERR_CLIENTE_XML_APELLIDO"));
             if (!string.IsNullOrEmpty(c.Email) && !Regex.IsMatch(c.Email, @"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$"))
-                errores.Add("Email invalido");
+                errores.Add(Textos.T("ERR_CLIENTE_XML_EMAIL"));
             if (!string.IsNullOrEmpty(c.Telefono) && !Regex.IsMatch(c.Telefono, @"^[0-9+\-\s()]{6,20}$"))
-                errores.Add("Telefono invalido");
-            if (c.CodigoPostal != null && !zonas.Contains(c.CodigoPostal)) errores.Add($"zona {c.CodigoPostal} inexistente");
+                errores.Add(Textos.T("ERR_CLIENTE_XML_TELEFONO"));
+            if (c.CodigoPostal != null && !zonas.Contains(c.CodigoPostal)) errores.Add(Textos.T("ERR_CLIENTE_XML_ZONA", c.CodigoPostal));
 
             var fecha = Requerido(x.FechaNacimiento, "FechaNacimiento");
             if (fecha != null)
             {
                 if (!DateTime.TryParseExact(fecha, FormatoFecha, CultureInfo.InvariantCulture, DateTimeStyles.None, out var f))
-                    errores.Add($"FechaNacimiento debe tener formato {FormatoFecha}");
+                    errores.Add(Textos.T("ERR_CLIENTE_XML_FECHA", FormatoFecha));
                 else
                 {
                     c.FechaNacimiento = f;
-                    if (c.Edad < 18 || c.Edad > 120) errores.Add("edad fuera de rango (18 a 120)");
+                    if (c.Edad < 18 || c.Edad > 120) errores.Add(Textos.T("ERR_CLIENTE_XML_EDAD"));
                 }
             }
 
@@ -231,7 +231,7 @@ namespace CotizadorSeguros.BO
             if (siniestros != null)
             {
                 if (!int.TryParse(siniestros, NumberStyles.None, CultureInfo.InvariantCulture, out var s) || s > 100)
-                    errores.Add("CantidadSiniestros debe ser un entero entre 0 y 100");
+                    errores.Add(Textos.T("ERR_CLIENTE_XML_SINIESTROS"));
                 else c.CantidadSiniestros = s;
             }
 
@@ -243,11 +243,11 @@ namespace CotizadorSeguros.BO
 
         private static void ValidarCliente(Cliente c)
         {
-            if (string.IsNullOrWhiteSpace(c.Dni)) throw new ExcepcionNegocio("DNI requerido");
-            if (string.IsNullOrWhiteSpace(c.Nombre)) throw new ExcepcionNegocio("Nombre requerido");
-            if (string.IsNullOrWhiteSpace(c.Apellido)) throw new ExcepcionNegocio("Apellido requerido");
-            if (c.Edad < 18) throw new ExcepcionNegocio("Cliente debe ser mayor de edad");
-            if (c.CantidadSiniestros < 0) throw new ExcepcionNegocio("Cantidad de siniestros invalida");
+            if (string.IsNullOrWhiteSpace(c.Dni)) throw new ExcepcionNegocio(Textos.T("ERR_CLIENTE_DNI_REQUERIDO"));
+            if (string.IsNullOrWhiteSpace(c.Nombre)) throw new ExcepcionNegocio(Textos.T("ERR_CLIENTE_NOMBRE_REQUERIDO"));
+            if (string.IsNullOrWhiteSpace(c.Apellido)) throw new ExcepcionNegocio(Textos.T("ERR_CLIENTE_APELLIDO_REQUERIDO"));
+            if (c.Edad < 18) throw new ExcepcionNegocio(Textos.T("ERR_CLIENTE_MENOR_EDAD"));
+            if (c.CantidadSiniestros < 0) throw new ExcepcionNegocio(Textos.T("ERR_CLIENTE_SINIESTROS"));
         }
     }
 }

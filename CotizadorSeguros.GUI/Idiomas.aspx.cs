@@ -88,7 +88,7 @@ namespace CotizadorSeguros.GUI
             }
             catch (Exception ex)
             {
-                ErrorEnDialogo(PanelErrorModal, ex.Message);
+                ErrorEnDialogo(PanelErrorModal, MensajeError(ex));
                 AbrirModal(ModalIdioma);
             }
         }
@@ -223,7 +223,7 @@ namespace CotizadorSeguros.GUI
             }
             catch (Exception ex)
             {
-                ErrorEnDialogo(PanelErrorModalTraduccion, ex.Message);
+                ErrorEnDialogo(PanelErrorModalTraduccion, MensajeError(ex));
                 AbrirModal(ModalTraduccion);
             }
         }
@@ -275,7 +275,7 @@ namespace CotizadorSeguros.GUI
         private void Intentar(Action accion)
         {
             try { accion(); }
-            catch (ExcepcionNegocio ex) { Mensaje(ex.Message, "alert-danger"); }
+            catch (ExcepcionNegocio ex) { Mensaje(MensajeError(ex), "alert-danger"); }
         }
 
         private static void ErrorEnDialogo(Panel panel, string texto)

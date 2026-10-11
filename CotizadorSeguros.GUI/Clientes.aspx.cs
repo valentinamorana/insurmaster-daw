@@ -120,7 +120,7 @@ namespace CotizadorSeguros.GUI
             }
             catch (Exception ex)
             {
-                ErrorEnDialogo(ex.Message);
+                ErrorEnDialogo(MensajeError(ex));
                 AbrirModal(Modal);
             }
         }
@@ -225,7 +225,7 @@ namespace CotizadorSeguros.GUI
             }
             catch (ExcepcionNegocio ex)
             {
-                ErrorEnImportar(ex.Message);
+                ErrorEnImportar(MensajeError(ex));
                 AbrirModal(ModalImportar);
             }
         }
@@ -274,7 +274,7 @@ namespace CotizadorSeguros.GUI
             else if (e.CommandName == "EliminarCliente")
             {
                 try { _bo.Baja(id); Mensaje(T("CLIENTES_MSG_BAJA"), "alert-success"); Cargar(); }
-                catch (Exception ex) { Mensaje(ex.Message, "alert-danger"); }
+                catch (Exception ex) { Mensaje(MensajeError(ex), "alert-danger"); }
             }
         }
 

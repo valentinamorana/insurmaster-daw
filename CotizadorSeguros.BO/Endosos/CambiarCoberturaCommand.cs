@@ -14,24 +14,24 @@ namespace CotizadorSeguros.BO.Endosos
         private decimal _primaAnterior;
 
         public TipoEndoso TipoEndoso => TipoEndoso.CambiarCobertura;
-        public string Descripcion => $"Cambiar cobertura a #{_nuevaCoberturaId}";
+        public string Descripcion => Textos.T("ENDOSO_DESC_CAMBIAR_COBERTURA", _nuevaCoberturaId);
         public int? EndosoId { get; private set; }
 
         public CambiarCoberturaCommand(int nuevaCoberturaId)
         {
-            if (nuevaCoberturaId <= 0) throw new ExcepcionEndoso("Cobertura invalida.");
+            if (nuevaCoberturaId <= 0) throw new ExcepcionEndoso(Textos.T("ERR_ENDOSO_COBERTURA_INVALIDA"));
             _nuevaCoberturaId = nuevaCoberturaId;
         }
 
         public void Ejecutar(Poliza p)
         {
             if (p.Estado == EstadoPoliza.Cancelada || p.Estado == EstadoPoliza.Anulada)
-                throw new ExcepcionEstadoPoliza("No se puede modificar una poliza cancelada o anulada.");
+                throw new ExcepcionEstadoPoliza(Textos.T("ERR_ENDOSO_POLIZA_CANCELADA_ANULADA"));
             if (_nuevaCoberturaId == p.TipoCoberturaId)
-                throw new ExcepcionEndoso("La nueva cobertura es la misma que la actual.");
+                throw new ExcepcionEndoso(Textos.T("ERR_ENDOSO_MISMA_COBERTURA"));
 
             var nuevaCob = _dalTC.ObtenerPorId(_nuevaCoberturaId);
-            if (nuevaCob == null) throw new ExcepcionEndoso("Cobertura no encontrada.");
+            if (nuevaCob == null) throw new ExcepcionEndoso(Textos.T("ERR_ENDOSO_COBERTURA_NO_ENCONTRADA"));
 
             _coberturaIdAnterior = p.TipoCoberturaId;
             _primaAnterior = p.Prima;

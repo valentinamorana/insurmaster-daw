@@ -13,11 +13,11 @@ namespace CotizadorSeguros.BO
         public string HacerBackupFull(string directorio)
         {
             if (string.IsNullOrWhiteSpace(directorio))
-                throw new ExcepcionNegocio("Directorio destino requerido.");
+                throw new ExcepcionNegocio(Textos.T("ERR_BACKUP_DIRECTORIO"));
             // Una ruta de red (\equipo\carpeta) sacaria la base entera del servidor
             // y expondria la cuenta de SQL Server al equipo de destino.
             if (directorio.TrimStart().StartsWith(@"\\") || directorio.TrimStart().StartsWith("//"))
-                throw new ExcepcionNegocio("El backup solo se puede guardar en una carpeta local del servidor.");
+                throw new ExcepcionNegocio(Textos.T("ERR_BACKUP_SOLO_LOCAL"));
 
             var nombre = $"manual_{DateTime.Now:yyyyMMdd_HHmmss}.bak";
             var separador = directorio.Contains("/") ? "/" : "\\";

@@ -61,10 +61,10 @@
                         <asp:GridView ID="GridVeh" runat="server" AutoGenerateColumns="false" CssClass="table table-sm align-middle">
                             <Columns>
                                 <asp:TemplateField HeaderText="Patente" AccessibleHeaderText="VEHICULOS_COL_PATENTE">
-                                    <ItemTemplate><%# Eval("Vehiculo.Patente") %></ItemTemplate>
+                                    <ItemTemplate><%#: Eval("Vehiculo.Patente") %></ItemTemplate>
                                 </asp:TemplateField>
                                 <asp:TemplateField HeaderText="Vehiculo" AccessibleHeaderText="POLIZADETALLE_COL_VEHICULO">
-                                    <ItemTemplate><%# Eval("Vehiculo.DescripcionCompleta") %></ItemTemplate>
+                                    <ItemTemplate><%#: Eval("Vehiculo.DescripcionCompleta") %></ItemTemplate>
                                 </asp:TemplateField>
                                 <asp:BoundField DataField="FactorAntiguedad" HeaderText="F.Antig" AccessibleHeaderText="COTIZAR_COL_F_ANTIG" DataFormatString="{0:N4}" />
                                 <asp:BoundField DataField="FactorTipoVehiculo" HeaderText="F.Tipo" AccessibleHeaderText="COTIZAR_COL_F_TIPO" DataFormatString="{0:N4}" />
@@ -85,10 +85,10 @@
                         <asp:GridView ID="GridDesc" runat="server" AutoGenerateColumns="false" CssClass="table table-sm align-middle">
                             <Columns>
                                 <asp:TemplateField HeaderText="Codigo" AccessibleHeaderText="COL_CODIGO">
-                                    <ItemTemplate><%# Eval("Descuento.Codigo") %></ItemTemplate>
+                                    <ItemTemplate><%#: Eval("Descuento.Codigo") %></ItemTemplate>
                                 </asp:TemplateField>
                                 <asp:TemplateField HeaderText="Nombre" AccessibleHeaderText="COL_NOMBRE">
-                                    <ItemTemplate><%# Eval("Descuento.Nombre") %></ItemTemplate>
+                                    <ItemTemplate><%#: Eval("Descuento.Nombre") %></ItemTemplate>
                                 </asp:TemplateField>
                                 <asp:BoundField DataField="MontoAplicado" HeaderText="Monto" AccessibleHeaderText="COTIZAR_COL_MONTO" DataFormatString="{0:C2}" />
                             </Columns>

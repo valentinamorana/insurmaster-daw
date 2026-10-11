@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Web;
 using System.Web.UI.WebControls;
 using CotizadorSeguros.BO;
 using CotizadorSeguros.Entity;
@@ -49,14 +50,15 @@ namespace CotizadorSeguros.GUI
             DdlCobertura.Items.Clear();
             DdlCobertura.Items.Add(ItemSeleccione());
             foreach (var t in _boTC.Listar())
-                DdlCobertura.Items.Add(new ListItem($"{t.Nombre} ({t.Tipo}, +{t.PorcentajePrima}%)", t.Id.ToString()));
+                DdlCobertura.Items.Add(new ListItem($"{t.Nombre} ({TEnum(t.Tipo)}, +{t.PorcentajePrima}%)", t.Id.ToString()));
         }
 
         private void CargarDescuentos()
         {
             ChkDescuentos.Items.Clear();
+            // CheckBoxList no codifica el texto de los items: los datos van con HtmlEncode.
             foreach (var d in _boDesc.ListarVigentes())
-                ChkDescuentos.Items.Add(new ListItem($"{d.Nombre} ({DescribirDescuento(d)})", d.Id.ToString()));
+                ChkDescuentos.Items.Add(new ListItem(HttpUtility.HtmlEncode($"{d.Nombre} ({DescribirDescuento(d)})"), d.Id.ToString()));
         }
 
         protected void DdlCliente_SelectedIndexChanged(object sender, EventArgs e)
@@ -77,7 +79,7 @@ namespace CotizadorSeguros.GUI
             {
                 foreach (var v in vehiculos)
                     ChkVehiculos.Items.Add(new ListItem(
-                        $"{v.Patente} - {v.Marca} {v.Modelo} ({v.AnioFabricacion}, {v.TipoVehiculo})",
+                        HttpUtility.HtmlEncode($"{v.Patente} - {v.Marca} {v.Modelo} ({v.AnioFabricacion}, {TCodigo("TIPOVEHICULO_", v.TipoVehiculo)})"),
                         v.Id.ToString()));
             }
         }
@@ -112,16 +114,16 @@ namespace CotizadorSeguros.GUI
 
                 MostrarResultado(cotizacion);
             }
-            catch (Exception ex) { Mensaje(ex.Message, "alert-danger"); PanelResultado.Visible = false; }
+            catch (Exception ex) { Mensaje(MensajeError(ex), "alert-danger"); PanelResultado.Visible = false; }
         }
 
         private void MostrarResultado(Cotizacion c)
         {
             PanelResultado.Visible = true;
-            LitNumero.Text = c.NumeroCotizacion;
-            LitCliente.Text = c.Cliente?.NombreCompleto ?? "-";
-            LitProducto.Text = c.Producto?.Nombre ?? "-";
-            LitCobertura.Text = c.TipoCobertura?.Nombre ?? "-";
+            LitNumero.Text = HttpUtility.HtmlEncode(c.NumeroCotizacion);
+            LitCliente.Text = HttpUtility.HtmlEncode(c.Cliente?.NombreCompleto ?? "-");
+            LitProducto.Text = HttpUtility.HtmlEncode(c.Producto?.Nombre ?? "-");
+            LitCobertura.Text = HttpUtility.HtmlEncode(c.TipoCobertura?.Nombre ?? "-");
             LitVigencia.Text = c.VigenteHasta.ToString("dd/MM/yyyy");
 
             GridVeh.DataSource = c.Vehiculos; GridVeh.DataBind();
@@ -157,7 +159,7 @@ namespace CotizadorSeguros.GUI
                 case TipoDescuento.Porcentaje: return $"{d.Valor}%";
                 case TipoDescuento.MontoFijo: return $"${d.Valor:N0}";
                 case TipoDescuento.Escalonado: return T("COTIZAR_LBL_ESCALONADO", d.Valor, d.ValorExtra ?? 0m);
-                default: return d.Tipo.ToString();
+                default: return TEnum(d.Tipo);
             }
         }
 

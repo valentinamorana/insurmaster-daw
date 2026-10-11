@@ -43,10 +43,10 @@ namespace CotizadorSeguros.BO
 
         private static void Validar(TipoCobertura t)
         {
-            if (string.IsNullOrWhiteSpace(t.Nombre)) throw new ExcepcionNegocio("Nombre requerido");
-            if (t.PrimaBase < 0) throw new ExcepcionNegocio("Prima base invalida");
+            if (string.IsNullOrWhiteSpace(t.Nombre)) throw new ExcepcionNegocio(Textos.T("ERR_COBERTURA_NOMBRE"));
+            if (t.PrimaBase < 0) throw new ExcepcionNegocio(Textos.T("ERR_COBERTURA_PRIMA"));
             if (t.PorcentajePrima < 0 || t.PorcentajePrima > 200)
-                throw new ExcepcionNegocio("Porcentaje de prima debe estar entre 0 y 200");
+                throw new ExcepcionNegocio(Textos.T("ERR_COBERTURA_PORCENTAJE"));
         }
     }
 }

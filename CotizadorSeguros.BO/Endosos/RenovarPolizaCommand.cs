@@ -13,19 +13,19 @@ namespace CotizadorSeguros.BO.Endosos
         private EstadoPoliza _estadoAnterior;
 
         public TipoEndoso TipoEndoso => TipoEndoso.Renovar;
-        public string Descripcion => $"Renovar poliza por {_meses} meses";
+        public string Descripcion => Textos.T("ENDOSO_DESC_RENOVAR", _meses);
         public int? EndosoId { get; private set; }
 
         public RenovarPolizaCommand(int meses)
         {
-            if (meses <= 0 || meses > 24) throw new ExcepcionEndoso("Meses de renovacion fuera de rango (1-24).");
+            if (meses <= 0 || meses > 24) throw new ExcepcionEndoso(Textos.T("ERR_ENDOSO_RENOVAR_MESES"));
             _meses = meses;
         }
 
         public void Ejecutar(Poliza p)
         {
             if (p.Estado == EstadoPoliza.Cancelada)
-                throw new ExcepcionEstadoPoliza("No se puede renovar una poliza cancelada.");
+                throw new ExcepcionEstadoPoliza(Textos.T("ERR_ENDOSO_RENOVAR_CANCELADA"));
 
             _fechaFinAnterior = p.FechaFin;
             _estadoAnterior = p.Estado;

@@ -14,20 +14,22 @@ namespace CotizadorSeguros.BO.Endosos
         private string _motivoAnterior;
 
         public TipoEndoso TipoEndoso => TipoEndoso.Cancelar;
-        public string Descripcion => "Cancelar poliza" + (string.IsNullOrEmpty(_motivo) ? "" : ": " + _motivo);
+        public string Descripcion => string.IsNullOrEmpty(_motivo)
+            ? Textos.T("ENDOSO_DESC_CANCELAR")
+            : Textos.T("ENDOSO_DESC_CANCELAR_MOTIVO", _motivo);
         public int? EndosoId { get; private set; }
 
         public CancelarPolizaCommand(string motivo)
         {
             if (string.IsNullOrWhiteSpace(motivo))
-                throw new ExcepcionEndoso("La cancelacion requiere un motivo.");
+                throw new ExcepcionEndoso(Textos.T("ERR_ENDOSO_CANCELAR_MOTIVO"));
             _motivo = motivo;
         }
 
         public void Ejecutar(Poliza p)
         {
             if (p.Estado == EstadoPoliza.Cancelada)
-                throw new ExcepcionEstadoPoliza("La poliza ya esta cancelada.");
+                throw new ExcepcionEstadoPoliza(Textos.T("ERR_ENDOSO_YA_CANCELADA"));
 
             _estadoAnterior = p.Estado;
             _fechaCancelacionAnterior = p.FechaCancelacion;

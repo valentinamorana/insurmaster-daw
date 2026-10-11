@@ -11,13 +11,13 @@ namespace CotizadorSeguros.BO.Endosos
         private EstadoPoliza _estadoAnterior;
         private DateTime? _fechaActivacionAnterior;
         public TipoEndoso TipoEndoso => TipoEndoso.Activar;
-        public string Descripcion => "Activar poliza";
+        public string Descripcion => Textos.T("ENDOSO_DESC_ACTIVAR");
         public int? EndosoId { get; private set; }
 
         public void Ejecutar(Poliza p)
         {
             if (p.Estado == EstadoPoliza.Cancelada || p.Estado == EstadoPoliza.Anulada)
-                throw new ExcepcionEstadoPoliza("No se puede activar una poliza cancelada o anulada.");
+                throw new ExcepcionEstadoPoliza(Textos.T("ERR_ENDOSO_ACTIVAR_CANCELADA"));
 
             _estadoAnterior = p.Estado;
             _fechaActivacionAnterior = p.FechaActivacion;

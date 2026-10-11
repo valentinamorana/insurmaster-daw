@@ -55,8 +55,8 @@
                 <Columns>
                     <asp:TemplateField HeaderText="Usuario" AccessibleHeaderText="USUARIOS_COL_USUARIO">
                         <ItemTemplate>
-                            <div class="fw-semibold"><%# Eval("NombreUsuario") %></div>
-                            <small class="text-muted"><%# Eval("Email") %></small>
+                            <div class="fw-semibold"><%#: Eval("NombreUsuario") %></div>
+                            <small class="text-muted"><%#: Eval("Email") %></small>
                         </ItemTemplate>
                     </asp:TemplateField>
                     <asp:TemplateField HeaderText="Asignaciones" AccessibleHeaderText="USUARIOS_COL_ASIGNACIONES">
@@ -65,7 +65,7 @@
                     <asp:TemplateField HeaderText="Estado" AccessibleHeaderText="COL_ESTADO">
                         <ItemTemplate>
                             <span class='<%# (bool)Eval("Bloqueado") ? "badge bg-danger" : "badge bg-success-subtle text-success-emphasis border border-success-subtle" %>'>
-                                <%# (bool)Eval("Bloqueado") ? T("USUARIOS_LBL_BLOQUEADO") : T("LBL_ACTIVO") %></span>
+                                <%#: (bool)Eval("Bloqueado") ? T("USUARIOS_LBL_BLOQUEADO") : T("LBL_ACTIVO") %></span>
                         </ItemTemplate>
                     </asp:TemplateField>
                     <asp:BoundField DataField="UltimoAcceso" HeaderText="Último acceso" AccessibleHeaderText="USUARIOS_COL_ULTIMO_ACCESO" DataFormatString="{0:dd/MM/yyyy HH:mm}" />
@@ -90,7 +90,7 @@
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title" id="tituloModal" runat="server" data-i18n="USUARIOS_TIT_NUEVO">Nuevo usuario</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label='<%: T("BTN_CERRAR") %>'></button>
                 </div>
                 <div class="modal-body">
                     <asp:Panel ID="PanelErrorModal" runat="server" Visible="false" CssClass="alert alert-danger py-2"></asp:Panel>
