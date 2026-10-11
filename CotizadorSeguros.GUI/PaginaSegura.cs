@@ -20,8 +20,7 @@ namespace CotizadorSeguros.GUI
         {
             if (!SesionSeguridad.HaySesion)
             {
-                Response.Redirect("Login.aspx", false);
-                Context.ApplicationInstance.CompleteRequest();
+                DenegarAcceso("Login.aspx");
                 return;
             }
 
@@ -29,8 +28,7 @@ namespace CotizadorSeguros.GUI
             if (requeridas != null && requeridas.Length > 0 &&
                 !requeridas.Any(SesionSeguridad.TienePatente))
             {
-                Response.Redirect("Default.aspx", false);
-                Context.ApplicationInstance.CompleteRequest();
+                DenegarAcceso("Default.aspx");
                 return;
             }
         }

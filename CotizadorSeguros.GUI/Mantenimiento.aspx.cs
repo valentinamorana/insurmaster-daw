@@ -18,9 +18,9 @@ namespace CotizadorSeguros.GUI
 
         protected void Page_Load(object sender, EventArgs e)
         {
-            if (Session["IdUsuario"] == null)
+            if (!SesionSeguridad.HaySesion)
             {
-                Redirigir("Login.aspx");
+                DenegarAcceso("Login.aspx");
                 return;
             }
 

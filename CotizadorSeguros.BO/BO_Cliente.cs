@@ -112,8 +112,18 @@ namespace CotizadorSeguros.BO
         public int ImportarXml(Stream origen)
         {
             ClientesXml doc;
-            try { doc = (ClientesXml)_serializador.Deserialize(origen); }
-            catch (InvalidOperationException) { throw new ExcepcionNegocio("El archivo no es un XML de clientes valido"); }
+            // Sin DTD: un archivo con entidades anidadas ("billion laughs") podria
+            // consumir toda la memoria del servidor al deserializarlo.
+            var opciones = new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null };
+            try
+            {
+                using (var lector = XmlReader.Create(origen, opciones))
+                    doc = (ClientesXml)_serializador.Deserialize(lector);
+            }
+            catch (Exception ex) when (ex is InvalidOperationException || ex is XmlException)
+            {
+                throw new ExcepcionNegocio("El archivo no es un XML de clientes valido");
+            }
 
             if (doc?.Items == null || doc.Items.Count == 0)
                 throw new ExcepcionNegocio("El archivo no contiene clientes");

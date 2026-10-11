@@ -43,6 +43,11 @@ namespace CotizadorSeguros.GUI
             VerificarAcceso();
             if (Response.IsRequestBeingRedirected) return;
 
+            // CSRF: con esto el __VIEWSTATE de un usuario no sirve en la sesion de
+            // otro. Solo con sesion iniciada: antes del login el SessionID puede
+            // cambiar entre pedidos y el postback del Login fallaria.
+            if (SesionSeguridad.HaySesion) ViewStateUserKey = Session.SessionID;
+
             var sujeto = SujetoIdioma.Actual;
             _suscripcion = sujeto.Subscribe(this);
 
@@ -59,6 +64,15 @@ namespace CotizadorSeguros.GUI
         // Punto de control de acceso: PaginaSegura redirige desde aca. Va antes
         // de la suscripcion para no traducir una pagina que no se va a mostrar.
         protected virtual void VerificarAcceso() { }
+
+        // Corta el request en el acto. Un Redirect(url, false) + CompleteRequest
+        // NO frena la pagina: igual corre Load, los eventos del postback y el
+        // render, y el HTML (con datos y __VIEWSTATE) viaja en el cuerpo del 302.
+        // Con endResponse = true la pagina se aborta antes de cualquier evento.
+        protected void DenegarAcceso(string destino)
+        {
+            Response.Redirect(destino, true);
+        }
 
         // Recorrer el arbol durante Init rompe las grillas: leer GridView.Controls
         // o HeaderRow antes de LoadViewState las crea vacias y, en un postback,

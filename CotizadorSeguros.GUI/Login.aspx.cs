@@ -21,13 +21,17 @@ namespace CotizadorSeguros.GUI
                 ["operador"]   = "DemoOperador#26",
             };
 
-        private static bool AccesosRapidosHabilitados =>
+        // Solo para desarrollo: los botones entran con las contrasenas de fabrica,
+        // asi que en el servidor publicado serian una puerta trasera (un clic y se
+        // es webmaster). Por eso, ademas del flag, el pedido tiene que ser local.
+        private bool AccesosRapidosHabilitados =>
+            Request.IsLocal &&
             string.Equals(ConfigurationManager.AppSettings["AccesosRapidos"], "true",
                           StringComparison.OrdinalIgnoreCase);
 
         protected void Page_Load(object sender, EventArgs e)
         {
-            if (Session["IdUsuario"] != null)
+            if (SesionSeguridad.HaySesion)
             {
                 Response.Redirect("Default.aspx", false);
                 Context.ApplicationInstance.CompleteRequest();
