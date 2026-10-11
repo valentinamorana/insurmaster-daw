@@ -39,7 +39,7 @@ namespace CotizadorSeguros.BO.Documentos
             {
                 var doc = new PdfDocument();
                 doc.Info.Title = "Poliza " + p.NumeroPoliza;
-                doc.Info.Author = "CotizadorSeguros";
+                doc.Info.Author = "InsurMaster";
 
                 var page = doc.AddPage();
                 page.Size = PdfSharp.PageSize.A4;
@@ -56,7 +56,7 @@ namespace CotizadorSeguros.BO.Documentos
                     // ===== HEADER =====
                     gfx.DrawString("POLIZA DE SEGURO", FuenteTitulo, XBrushes.Black, x, y);
                     y += 26;
-                    gfx.DrawString("CotizadorSeguros", FuenteSubtitulo, XBrushes.Gray, x, y);
+                    gfx.DrawString("InsurMaster — Sistema de Gestión Digital de Productos de Seguros", FuenteSubtitulo, XBrushes.Gray, x, y);
                     y += 18;
                     gfx.DrawLine(XPens.LightGray, x, y, x + ancho, y);
                     y += 14;
