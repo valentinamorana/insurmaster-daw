@@ -9,7 +9,7 @@ Facultad de Tecnología Informática
 
 *Sistema de Gestión Digital de Productos de Seguros*
 
-| Materia | Desarrollo y Arquitecturas Web |
+| Materia | Metodologías y Desarrollos Web |
 | :---: | :---: |
 | **Docente** | Ing. Claudio Milio |
 | **Sede** | Centro | Comisión: 4A | Turno: Noche |

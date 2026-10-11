@@ -1,6 +1,6 @@
 # InsurMaster — Sistema de Gestión Digital de Productos de Seguros
 
-> Trabajo Práctico Final — **Desarrollo y Arquitecturas Web** (UAI)
+> Trabajo Práctico Final — **Metodologías y Desarrollos Web** (UAI)
 > ASP.NET WebForms · .NET Framework 4.8 · SQL Server · ADO.NET (sin Entity Framework)
 
 ---
@@ -266,4 +266,4 @@ insurmaster-daw/
 ## 10. Autores
 
 Equipo InsurMaster — Agustín Tamae Nakazato · Ignacio Garcia Gimenez · Valentina Morana
-Materia: Desarrollo y Arquitecturas Web — Docente: Ing. Claudio Milio — UAI, 2026.
+Materia: Metodologías y Desarrollos Web — Docente: Ing. Claudio Milio — UAI, 2026.
