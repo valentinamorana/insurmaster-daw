@@ -442,7 +442,7 @@ El sistema implementa arquitectura N-Capas con separación estricta. Cada capa s
 
 ### **1.4.1 Autenticación**
 
-BO\_Usuario.Login() valida credenciales comparando la contraseña ingresada contra el hash PBKDF2 almacenado con Hashing.Verificar(), que compara en tiempo constante. Tras 3 intentos incorrectos, la cuenta queda bloqueada (Bloqueado \= true). Solo un usuario con la patente ABM\_USUARIO puede desbloquearla mediante BO\_Usuario.Desbloquear(). Antes de validar la contraseña, el login verifica la integridad de la base (sección 1.13): si está comprometida, solo entra el Webmaster y el resto recibe el mensaje genérico "El sistema no está disponible en este momento", que no revela la causa.
+BO\_Usuario.IniciarSesion() valida credenciales comparando la contraseña ingresada contra el hash PBKDF2 almacenado con Hashing.Verificar(), que compara en tiempo constante. Tras 3 intentos incorrectos, la cuenta queda bloqueada (Bloqueado \= true). Solo un usuario con la patente ABM\_USUARIO puede desbloquearla mediante BO\_Usuario.Desbloquear(). Antes de validar la contraseña, el login verifica la integridad de la base (sección 1.13): si está comprometida, solo entra el Webmaster y el resto recibe el mensaje genérico "El sistema no está disponible en este momento", que no revela la causa.
 
 ### 
 
@@ -839,7 +839,7 @@ Para operaciones críticas que afectan múltiples tablas (emisión de póliza: i
 | **Actores** | Todos los usuarios (Administrador, Supervisor, Operador) |
 | **Precondiciones** | El usuario existe en tabla Usuario con Activo=true y Bloqueado=false |
 | **Postcondiciones** | Sesión iniciada con IdUsuario, NombreUsuario y lista de permisos en Session\[\]. Evento LoginOk en bitácora. |
-| **Flujo Principal** | 1→ Accede a Login.aspx  2→ Ingresa credenciales  3→ GUI invoca BO\_Usuario.Login()  4→ BO valida existencia, estado e integridad de la base  5→ Hashing.Verificar(password, hash)  6→ Resetea IntentosFallidos  7→ Inicializa sesión  8→ Redirección a Default.aspx |
+| **Flujo Principal** | 1→ Accede a Login.aspx  2→ Ingresa credenciales  3→ GUI invoca BO\_Usuario.IniciarSesion()  4→ BO valida existencia, estado e integridad de la base  5→ Hashing.Verificar(password, hash)  6→ Resetea IntentosFallidos  7→ Inicializa sesión  8→ Redirección a Default.aspx |
 | **Flujo Alt. A** | Contraseña incorrecta: IntentosFallidos++. Si \>= 3: Bloqueado=true. Evento LoginFail. |
 | **Flujo Alt. B** | Usuario bloqueado: ExcepcionLogin lanzada. Mensaje al usuario. Evento LoginFail. |
 | **Excepciones** | Fallo de BD: SqlException → ErrorPage.aspx |
@@ -1129,7 +1129,7 @@ Si hay diferencias, el sistema entra en modo mantenimiento:
 
 ### **2.2.1 Flujo Técnico de Autenticación**
 
-Login.aspx.cs captura credenciales y delega a BO\_Usuario.Login(). La capa BO valida existencia, estado Activo y no Bloqueado; verifica la integridad de la base (VerificadorIntegridad.VerificarSiVencida, sección 1.13), dejando pasar solo al Webmaster si está comprometida; y verifica la contraseña con Hashing.Verificar() (PBKDF2). En éxito: resetea IntentosFallidos, actualiza UltimoAcceso y la GUI inicia la sesión con SesionSeguridad.Iniciar(). En fallo: IntentosFallidos++, Bloqueado si \>= 3\. Todos los intentos quedan en la bitácora.
+Login.aspx.cs captura credenciales y delega a BO\_Usuario.IniciarSesion(). La capa BO valida existencia, estado Activo y no Bloqueado; verifica la integridad de la base (VerificadorIntegridad.VerificarSiVencida, sección 1.13), dejando pasar solo al Webmaster si está comprometida; y verifica la contraseña con Hashing.Verificar() (PBKDF2). En éxito: resetea IntentosFallidos, actualiza UltimoAcceso y la GUI inicia la sesión con SesionSeguridad.Iniciar(). En fallo: IntentosFallidos++, Bloqueado si \>= 3\. Todos los intentos quedan en la bitácora.
 
 ### 
 
