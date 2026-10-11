@@ -61,12 +61,16 @@ namespace CotizadorSeguros.GUI
         {
             var ctx = HttpContext.Current;
             if (ctx == null || ctx.Session == null) return;
-            if (ctx.Session["IdUsuario"] == null) return;           // anonimo: lo maneja Login/PaginaSegura
-            if (!VerificadorIntegridad.Comprometido) return;
+            if (!SesionSeguridad.HaySesion) return;                 // anonimo: lo maneja Login/PaginaSegura
 
+            // Las sesiones abiertas tambien verifican (el resultado se reutiliza 60 s):
+            // sin esto, un cambio por SQL solo se detectaba en el proximo login.
             var pagina = ctx.Request.AppRelativeCurrentExecutionFilePath; // ej. "~/Default.aspx"
             if (string.IsNullOrEmpty(pagina) ||
                 !pagina.EndsWith(".aspx", StringComparison.OrdinalIgnoreCase)) return;
+            try { VerificadorIntegridad.VerificarSiVencida(); }
+            catch (System.Data.SqlClient.SqlException) { /* base caida: lo maneja la pagina */ }
+            if (!VerificadorIntegridad.Comprometido) return;
             if (EsPaginaPermitidaEnMantenimiento(pagina)) return;
 
             ctx.Response.Redirect("~/Mantenimiento.aspx", false);

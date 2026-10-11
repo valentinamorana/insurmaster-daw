@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Security.Cryptography;
 using System.Web;
 using System.Web.SessionState;
 using CotizadorSeguros.BO;
@@ -22,6 +24,13 @@ namespace CotizadorSeguros.GUI
         private const string ClaveComponentes = "Componentes";
         private const string ClaveVersion = "VersionSeguridad";
 
+        // Fijacion de sesion: ASP.NET reutiliza el ASP.NET_SessionId que ya traia
+        // el navegador, asi que quien logre plantarle uno a la victima compartiria
+        // su sesion autenticada. Cada login genera ademas un token al azar que
+        // viaja en una cookie propia y tiene que coincidir con el de la sesion.
+        private const string ClaveToken = "TokenSesion";
+        private const string CookieToken = "IM_Auth";
+
         public static int? IdUsuario => Sesion?[ClaveId] as int?;
 
         // Idioma elegido por el usuario. La clave es la que lee SujetoIdioma (BO);
@@ -34,22 +43,51 @@ namespace CotizadorSeguros.GUI
 
         public static string NombreUsuario => Sesion?[ClaveNombre] as string;
 
-        public static bool HaySesion => IdUsuario.HasValue;
+        public static bool HaySesion => IdUsuario.HasValue && TokenValido();
+
+        private static bool TokenValido()
+        {
+            var esperado = Sesion?[ClaveToken] as string;
+            var recibido = HttpContext.Current?.Request.Cookies[CookieToken]?.Value;
+            return !string.IsNullOrEmpty(esperado) && string.Equals(esperado, recibido, StringComparison.Ordinal);
+        }
 
         public static void Iniciar(Usuario usuario)
         {
             var sesion = Sesion;
             if (sesion == null || usuario == null) return;
 
+            var bytes = new byte[32];
+            using (var rng = RandomNumberGenerator.Create()) rng.GetBytes(bytes);
+            var token = Convert.ToBase64String(bytes);
+
+            sesion.Clear();
+            sesion[ClaveToken] = token;
             sesion[ClaveId] = usuario.Id;
             sesion[ClaveNombre] = usuario.NombreUsuario;
             Guardar(usuario.Componentes);
+            EscribirCookieToken(token, null);
         }
 
         public static void Cerrar()
         {
             Sesion?.Clear();
             Sesion?.Abandon();
+            EscribirCookieToken("", DateTime.UtcNow.AddDays(-1));
+        }
+
+        private static void EscribirCookieToken(string valor, DateTime? vence)
+        {
+            var contexto = HttpContext.Current;
+            if (contexto == null) return;
+            var cookie = new HttpCookie(CookieToken, valor)
+            {
+                HttpOnly = true,
+                Secure = contexto.Request.IsSecureConnection,
+                SameSite = SameSiteMode.Lax
+            };
+            if (vence.HasValue) cookie.Expires = vence.Value;
+            contexto.Response.Cookies.Add(cookie);
         }
 
         public static bool TienePatente(string codigo)

@@ -10,8 +10,7 @@ namespace CotizadorSeguros.GUI
         {
             if (!SesionSeguridad.HaySesion)
             {
-                Response.Redirect("Login.aspx", false);
-                Context.ApplicationInstance.CompleteRequest();
+                DenegarAcceso("Login.aspx");
                 return;
             }
 

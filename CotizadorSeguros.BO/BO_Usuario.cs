@@ -38,6 +38,17 @@ namespace CotizadorSeguros.BO
                 return ResultadoAcceso.Fallido("Usuario bloqueado por demasiados intentos");
             }
 
+            // La fila del propio usuario se controla siempre, sin esperar a la
+            // verificacion global (que se reutiliza 60 s): un hash de contrasena
+            // cambiado por SQL no entra, ni siquiera con la excepcion del webmaster.
+            if (!string.Equals(u.DVH, VerificadorIntegridad.CalcularDVH(u), StringComparison.Ordinal))
+            {
+                BO_Bitacora.Log(TipoEventoBitacora.LoginFail, "Auth",
+                    $"Login rechazado: el registro del usuario {u.NombreUsuario} fue alterado fuera del sistema (DVH)",
+                    SeveridadBitacora.Critical);
+                return ResultadoAcceso.Fallido("El sistema no está disponible en este momento. Intentá más tarde.");
+            }
+
             var diferencias = VerificadorIntegridad.VerificarSiVencida();
             if (diferencias.Count > 0 && !u.TienePatente("WEBMASTER"))
             {
@@ -97,6 +108,7 @@ namespace CotizadorSeguros.BO
             if (_dal.Existe(nombreUsuario)) throw new ExcepcionNegocio("Usuario ya existe");
 
             var componentes = ValidarComponentes(componentesIds);
+            ValidarAsignacionWebmaster(componentes);
 
             var u = new Usuario
             {
@@ -132,6 +144,7 @@ namespace CotizadorSeguros.BO
         {
             var u = _dal.ObtenerPorId(usuarioId);
             if (u == null) throw new ExcepcionNegocio("Usuario no existe");
+            ValidarQuePuedeGestionar(u);
 
             var cambiaPassword = !string.IsNullOrWhiteSpace(passwordNueva);
             if (cambiaPassword) ValidarPoliticaPassword(passwordNueva);
@@ -141,6 +154,7 @@ namespace CotizadorSeguros.BO
             var actuales = u.Componentes.Select(c => c.Id).ToList();
             var agregados = deseados.Except(actuales).ToList();
             var quitados = actuales.Except(deseados).ToList();
+            ValidarAsignacionWebmaster(componentes.Where(c => agregados.Contains(c.Id)));
             if (quitados.Count > 0) ValidarQueNoSeaElUltimoAdministrador(usuarioId, deseados);
 
             u.Email = email;
@@ -170,6 +184,7 @@ namespace CotizadorSeguros.BO
         {
             var u = _dal.ObtenerPorId(usuarioId);
             if (u == null) return;
+            ValidarQuePuedeGestionar(u);
             u.Bloqueado = false;
             u.IntentosFallidos = 0;
             Auditoria.AsignarModificacion(u);
@@ -185,6 +200,7 @@ namespace CotizadorSeguros.BO
             if (u == null) return;
             if (id == Auditoria.UsuarioActual())
                 throw new ExcepcionNegocio("No podes darte de baja a vos mismo.");
+            ValidarQuePuedeGestionar(u);
             ValidarQueNoSeaElUltimoAdministrador(id, new List<int>());
 
             u.Activo = false;
@@ -232,22 +248,58 @@ namespace CotizadorSeguros.BO
         // Ultima red de seguridad del ABM: si esta operacion deja al sistema sin
         // nadie que pueda administrar usuarios, no queda forma de volver atras
         // desde la aplicacion.
+        // Lo mismo vale para WEBMASTER: sin ningun webmaster nadie puede restaurar
+        // ni recalcular la integridad, y el sistema queda en mantenimiento para siempre.
         private void ValidarQueNoSeaElUltimoAdministrador(int usuarioId, List<int> componentesQueQuedan)
         {
-            const string patenteCritica = "ABM_USUARIO";
-
             var arbol = _dalPatente.ListarTodos();
-            var seguiraTeniendola = componentesQueQuedan
-                .Select(id => arbol.FirstOrDefault(c => c.Id == id))
-                .Any(c => c != null && c.TienePatente(patenteCritica));
-            if (seguiraTeniendola) return;
-
+            var objetivo = _dal.ObtenerPorId(usuarioId);
             var otros = _dal.Listar(cargarComponentes: true)
-                            .Where(o => o.Id != usuarioId && !o.Bloqueado)
+                            .Where(o => o.Id != usuarioId && o.Activo && !o.Bloqueado)
                             .ToList();
-            if (!otros.Exists(o => o.TienePatente(patenteCritica)))
-                throw new ExcepcionNegocio(
-                    "Es el unico usuario que puede administrar usuarios: asignale la patente a otro antes.");
+
+            foreach (var patenteCritica in new[] { "ABM_USUARIO", PatenteWebmaster })
+            {
+                // Solo importa si hoy la tiene: perderla no puede dejar al sistema sin ella.
+                if (objetivo == null || !objetivo.TienePatente(patenteCritica)) continue;
+
+                var seguiraTeniendola = componentesQueQuedan
+                    .Select(id => arbol.FirstOrDefault(c => c.Id == id))
+                    .Any(c => c != null && c.TienePatente(patenteCritica));
+                if (seguiraTeniendola) continue;
+
+                if (!otros.Exists(o => o.TienePatente(patenteCritica)))
+                    throw new ExcepcionNegocio(patenteCritica == PatenteWebmaster
+                        ? "Es el unico webmaster: asignale la familia Webmaster a otro usuario antes."
+                        : "Es el unico usuario que puede administrar usuarios: asignale la patente a otro antes.");
+            }
+        }
+
+        // ---- Separacion de funciones admin / webmaster ----
+        // ABM_USUARIO alcanza para gestionar usuarios comunes, pero no para tocar
+        // al webmaster ni repartir su patente: si no, un admin podria cambiarle la
+        // contrasena o darse WEBMASTER, y con eso entrar con la integridad
+        // comprometida y "Aceptar cambios" sobre datos manipulados.
+        internal const string PatenteWebmaster = "WEBMASTER";
+
+        internal static bool ActorEsWebmaster()
+        {
+            var actorId = Auditoria.UsuarioActual();
+            if (!actorId.HasValue) return true;   // semilla / procesos sin sesion
+            var actor = new DAL_Usuario().ObtenerPorId(actorId.Value);
+            return actor != null && actor.Activo && actor.TienePatente(PatenteWebmaster);
+        }
+
+        private static void ValidarQuePuedeGestionar(Usuario objetivo)
+        {
+            if (objetivo.TienePatente(PatenteWebmaster) && !ActorEsWebmaster())
+                throw new ExcepcionNegocio("Solo un webmaster puede modificar a otro webmaster.");
+        }
+
+        private static void ValidarAsignacionWebmaster(IEnumerable<Componente> componentes)
+        {
+            if (componentes.Any(c => c.TienePatente(PatenteWebmaster)) && !ActorEsWebmaster())
+                throw new ExcepcionNegocio("Solo un webmaster puede asignar la familia o la patente Webmaster.");
         }
 
         private static string DescribirComponentes(List<Componente> componentes)

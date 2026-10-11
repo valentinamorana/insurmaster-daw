@@ -149,8 +149,19 @@ namespace CotizadorSeguros.BO
             var actuales = familia.Hijos.Select(h => h.Id).ToList();
             var agregados = deseados.Except(actuales).ToList();
             var quitados = actuales.Except(deseados).ToList();
+
+            // Una familia que tiene (o pasaria a tener) WEBMASTER solo la edita un webmaster.
+            var tocaWebmaster = familia.TienePatente(BO_Usuario.PatenteWebmaster)
+                || agregados.Any(h => arbol.First(c => c.Id == h).TienePatente(BO_Usuario.PatenteWebmaster));
+            if (tocaWebmaster && !BO_Usuario.ActorEsWebmaster())
+                throw new ExcepcionNegocio("Solo un webmaster puede modificar familias que incluyen la patente Webmaster.");
             var cambiaNombre = !string.Equals(familia.Nombre, nombre, StringComparison.Ordinal);
             var cambiaArbol = agregados.Count > 0 || quitados.Count > 0;
+
+            // Las familias de fabrica (Administrador, Webmaster...) sostienen el acceso
+            // al propio ABM: se les puede agregar, pero no renombrarlas ni sacarles nada.
+            if (familia.EsSistema && (cambiaNombre || quitados.Count > 0))
+                throw new ExcepcionNegocio("Las familias del sistema no se pueden renombrar ni quitarles componentes.");
             if (!cambiaNombre && !cambiaArbol) return;
 
             var nombreAnterior = familia.Nombre;
