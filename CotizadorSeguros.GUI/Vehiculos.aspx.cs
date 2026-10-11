@@ -71,7 +71,11 @@ namespace CotizadorSeguros.GUI
             todos.Attributes[AtributoClave] = "LBL_TODOS";
             DdlFiltroTipo.Items.Add(todos);
             foreach (ListItem item in DdlTipo.Items)
-                DdlFiltroTipo.Items.Add(new ListItem(item.Text, item.Value));
+            {
+                var copia = new ListItem(TCodigo("TIPOVEHICULO_", item.Value), item.Value);
+                copia.Attributes[AtributoClave] = item.Attributes[AtributoClave];
+                DdlFiltroTipo.Items.Add(copia);
+            }
         }
 
         protected void BtnBuscar_Click(object sender, EventArgs e)
@@ -117,7 +121,7 @@ namespace CotizadorSeguros.GUI
             }
             catch (Exception ex)
             {
-                ErrorEnDialogo(ex.Message);
+                ErrorEnDialogo(MensajeError(ex));
                 AbrirModal(Modal);
             }
         }

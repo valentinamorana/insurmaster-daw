@@ -74,7 +74,7 @@ namespace CotizadorSeguros.GUI
             }
             catch (Exception ex)
             {
-                ErrorEnDialogo(ex.Message);
+                ErrorEnDialogo(MensajeError(ex));
                 AbrirModal(Modal);
             }
         }

@@ -17,7 +17,7 @@ namespace CotizadorSeguros.BO
         {
             Validar(v);
             if (_dal.ObtenerPorPatente(v.Patente) != null)
-                throw new ExcepcionNegocio("Patente ya registrada");
+                throw new ExcepcionNegocio(Textos.T("ERR_VEHICULO_PATENTE_DUPLICADA"));
             Auditoria.AsignarCreacion(v);
             var id = _dal.Alta(v);
             v.DVH = VerificadorIntegridad.CalcularDVH(v);
@@ -52,14 +52,14 @@ namespace CotizadorSeguros.BO
 
         private static void Validar(Vehiculo v)
         {
-            if (string.IsNullOrWhiteSpace(v.Patente)) throw new ExcepcionNegocio("Patente requerida");
-            if (string.IsNullOrWhiteSpace(v.Marca)) throw new ExcepcionNegocio("Marca requerida");
-            if (string.IsNullOrWhiteSpace(v.Modelo)) throw new ExcepcionNegocio("Modelo requerido");
+            if (string.IsNullOrWhiteSpace(v.Patente)) throw new ExcepcionNegocio(Textos.T("ERR_VEHICULO_PATENTE"));
+            if (string.IsNullOrWhiteSpace(v.Marca)) throw new ExcepcionNegocio(Textos.T("ERR_VEHICULO_MARCA"));
+            if (string.IsNullOrWhiteSpace(v.Modelo)) throw new ExcepcionNegocio(Textos.T("ERR_VEHICULO_MODELO"));
             if (v.AnioFabricacion < 1950 || v.AnioFabricacion > DateTime.Now.Year + 1)
-                throw new ExcepcionNegocio("Anio de fabricacion invalido");
-            if (v.ClienteId <= 0) throw new ExcepcionNegocio("Cliente requerido");
+                throw new ExcepcionNegocio(Textos.T("ERR_VEHICULO_ANIO"));
+            if (v.ClienteId <= 0) throw new ExcepcionNegocio(Textos.T("ERR_VEHICULO_CLIENTE"));
             if (!v.ValorMercado.HasValue || v.ValorMercado.Value <= 0)
-                throw new ExcepcionNegocio("Valor de mercado requerido y mayor a 0");
+                throw new ExcepcionNegocio(Textos.T("ERR_VEHICULO_VALOR"));
             v.ValorAsegurado = v.ValorMercado;
         }
     }

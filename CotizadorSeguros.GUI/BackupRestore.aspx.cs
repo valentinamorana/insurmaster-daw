@@ -38,7 +38,7 @@ namespace CotizadorSeguros.GUI
             }
             catch (Exception ex)
             {
-                Mensaje(T("BACKUP_MSG_ERROR", ex.Message), "alert-danger");
+                Mensaje(T("BACKUP_MSG_ERROR", MensajeError(ex)), "alert-danger");
             }
         }
 
@@ -64,7 +64,7 @@ namespace CotizadorSeguros.GUI
             }
             catch (Exception ex)
             {
-                Mensaje(T("BACKUP_MSG_RESTORE_ERROR", ex.Message), "alert-danger");
+                Mensaje(T("BACKUP_MSG_RESTORE_ERROR", MensajeError(ex)), "alert-danger");
             }
         }
 
@@ -82,7 +82,7 @@ namespace CotizadorSeguros.GUI
             }
             catch (Exception ex)
             {
-                Mensaje(T("BACKUP_MSG_LISTAR_ERROR", ex.Message), "alert-warning");
+                Mensaje(T("BACKUP_MSG_LISTAR_ERROR", MensajeError(ex)), "alert-warning");
             }
         }
 

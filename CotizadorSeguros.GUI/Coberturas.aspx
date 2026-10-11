@@ -51,7 +51,9 @@
                 PagerStyle-CssClass="p-2" PagerSettings-Mode="NumericFirstLast">
                     <Columns>
                         <asp:BoundField DataField="Nombre" HeaderText="Nombre" AccessibleHeaderText="COL_NOMBRE" />
-                        <asp:BoundField DataField="Tipo" HeaderText="Categoria" AccessibleHeaderText="COBERTURAS_COL_CATEGORIA" />
+                        <asp:TemplateField HeaderText="Categoria" AccessibleHeaderText="COBERTURAS_COL_CATEGORIA">
+                            <ItemTemplate><%#: TEnum(Eval("Tipo")) %></ItemTemplate>
+                        </asp:TemplateField>
                         <asp:BoundField DataField="PorcentajePrima" HeaderText="% Prima" AccessibleHeaderText="COBERTURAS_COL_PCT_PRIMA" DataFormatString="{0:N2}" />
                         <asp:BoundField DataField="SumaAsegurada" HeaderText="Suma Aseg" AccessibleHeaderText="COBERTURAS_COL_SUMA_ASEG" DataFormatString="{0:C0}" />
                         <asp:BoundField DataField="Franquicia" HeaderText="Franq" AccessibleHeaderText="COBERTURAS_COL_FRANQ" DataFormatString="{0:C0}" />
@@ -74,7 +76,7 @@
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title" id="tituloModal" runat="server" data-i18n="COBERTURAS_TIT_NUEVA">Nueva cobertura</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label='<%: T("BTN_CERRAR") %>'></button>
                 </div>
                 <div class="modal-body">
                     <asp:Panel ID="PanelErrorModal" runat="server" Visible="false" CssClass="alert alert-danger py-2"></asp:Panel>

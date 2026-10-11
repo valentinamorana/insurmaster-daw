@@ -35,7 +35,7 @@ namespace CotizadorSeguros.BO
             ValidarCodigo(codigo);
             ValidarNombre(nombre);
             if (_dal.ObtenerPorCodigo(codigo) != null)
-                throw new ExcepcionNegocio($"Ya existe una patente con el codigo {codigo}.");
+                throw new ExcepcionNegocio(Textos.T("ERR_PATENTE_CODIGO_EXISTE", codigo));
 
             var p = new Patente(codigo, nombre);
             Auditoria.AsignarCreacion(p);
@@ -63,16 +63,16 @@ namespace CotizadorSeguros.BO
             ValidarNombre(nombre);
 
             var patente = _dal.ObtenerComponente(id) as Patente;
-            if (patente == null) throw new ExcepcionNegocio("La patente no existe.");
+            if (patente == null) throw new ExcepcionNegocio(Textos.T("ERR_PATENTE_NO_EXISTE"));
             // El codigo de una patente de sistema esta escrito en el codigo
             // fuente de las paginas: cambiarlo deja la pantalla inaccesible
             // para todos. El nombre, que es solo descriptivo, si se puede tocar.
             if (patente.EsSistema && !string.Equals(patente.Codigo, codigo, StringComparison.OrdinalIgnoreCase))
-                throw new ExcepcionNegocio("No se puede cambiar el codigo de una patente del sistema.");
+                throw new ExcepcionNegocio(Textos.T("ERR_PATENTE_CODIGO_SISTEMA"));
 
             var otra = _dal.ObtenerPorCodigo(codigo);
             if (otra != null && otra.Id != id)
-                throw new ExcepcionNegocio($"Ya existe otra patente con el codigo {codigo}.");
+                throw new ExcepcionNegocio(Textos.T("ERR_PATENTE_CODIGO_OTRA", codigo));
 
             var codigoAnterior = patente.Codigo;
             patente.SetCodigo(codigo);
@@ -100,7 +100,7 @@ namespace CotizadorSeguros.BO
             ValidarNombre(nombre);
             if (_dal.ListarFamilias(incluirInactivos: true)
                     .Exists(f => string.Equals(f.Nombre, nombre, StringComparison.OrdinalIgnoreCase)))
-                throw new ExcepcionNegocio($"Ya existe una familia llamada {nombre}.");
+                throw new ExcepcionNegocio(Textos.T("ERR_FAMILIA_NOMBRE_EXISTE", nombre));
 
             var familia = new Familia(nombre);
             Auditoria.AsignarCreacion(familia);
@@ -130,11 +130,11 @@ namespace CotizadorSeguros.BO
 
             var arbol = _dal.ListarTodos(incluirInactivos: true);
             var familia = arbol.OfType<Familia>().FirstOrDefault(f => f.Id == id);
-            if (familia == null) throw new ExcepcionNegocio("La familia no existe.");
+            if (familia == null) throw new ExcepcionNegocio(Textos.T("ERR_FAMILIA_NO_EXISTE"));
 
             if (arbol.OfType<Familia>().Any(f => f.Id != id &&
                     string.Equals(f.Nombre, nombre, StringComparison.OrdinalIgnoreCase)))
-                throw new ExcepcionNegocio($"Ya existe otra familia llamada {nombre}.");
+                throw new ExcepcionNegocio(Textos.T("ERR_FAMILIA_NOMBRE_OTRA", nombre));
 
             // Todas las validaciones del arbol resueltas antes de escribir nada.
             var deseados = (hijosIds ?? Enumerable.Empty<int>()).Distinct().ToList();
@@ -142,7 +142,7 @@ namespace CotizadorSeguros.BO
             {
                 var hijo = arbol.FirstOrDefault(c => c.Id == hijoId);
                 if (hijo == null)
-                    throw new ExcepcionNegocio("Alguno de los componentes seleccionados ya no esta disponible.");
+                    throw new ExcepcionNegocio(Textos.T("ERR_COMPONENTE_NO_DISPONIBLE"));
                 ValidarVinculo(familia, hijo);
             }
 
@@ -154,14 +154,14 @@ namespace CotizadorSeguros.BO
             var tocaWebmaster = familia.TienePatente(BO_Usuario.PatenteWebmaster)
                 || agregados.Any(h => arbol.First(c => c.Id == h).TienePatente(BO_Usuario.PatenteWebmaster));
             if (tocaWebmaster && !BO_Usuario.ActorEsWebmaster())
-                throw new ExcepcionNegocio("Solo un webmaster puede modificar familias que incluyen la patente Webmaster.");
+                throw new ExcepcionNegocio(Textos.T("ERR_FAMILIA_SOLO_WEBMASTER"));
             var cambiaNombre = !string.Equals(familia.Nombre, nombre, StringComparison.Ordinal);
             var cambiaArbol = agregados.Count > 0 || quitados.Count > 0;
 
             // Las familias de fabrica (Administrador, Webmaster...) sostienen el acceso
             // al propio ABM: se les puede agregar, pero no renombrarlas ni sacarles nada.
             if (familia.EsSistema && (cambiaNombre || quitados.Count > 0))
-                throw new ExcepcionNegocio("Las familias del sistema no se pueden renombrar ni quitarles componentes.");
+                throw new ExcepcionNegocio(Textos.T("ERR_FAMILIA_SISTEMA"));
             if (!cambiaNombre && !cambiaArbol) return;
 
             var nombreAnterior = familia.Nombre;
@@ -200,19 +200,19 @@ namespace CotizadorSeguros.BO
         public void Baja(int id)
         {
             var componente = _dal.ObtenerComponente(id);
-            if (componente == null) throw new ExcepcionNegocio("El componente no existe.");
+            if (componente == null) throw new ExcepcionNegocio(Textos.T("ERR_COMPONENTE_NO_EXISTE"));
             if (componente.EsSistema)
-                throw new ExcepcionNegocio("Los componentes del sistema no se pueden dar de baja.");
+                throw new ExcepcionNegocio(Textos.T("ERR_COMPONENTE_SISTEMA_BAJA"));
 
             var familias = _dal.FamiliasQueContienen(id);
             if (familias.Count > 0)
                 throw new ExcepcionNegocio(
-                    "Antes de dar de baja hay que quitarlo de estas familias: " + string.Join(", ", familias) + ".");
+                    Textos.T("ERR_COMPONENTE_EN_FAMILIAS", string.Join(", ", familias)));
 
             var usuarios = _dal.UsuariosConComponente(id);
             if (usuarios.Count > 0)
                 throw new ExcepcionNegocio(
-                    "Lo tienen asignado estos usuarios: " + string.Join(", ", usuarios) + ".");
+                    Textos.T("ERR_COMPONENTE_EN_USUARIOS", string.Join(", ", usuarios)));
 
             componente.Activo = false;
             Auditoria.AsignarModificacion(componente);
@@ -243,31 +243,31 @@ namespace CotizadorSeguros.BO
         private static void ValidarVinculo(Familia familia, Componente hijo)
         {
             if (hijo.Id == familia.Id)
-                throw new ExcepcionNegocio("Una familia no puede contenerse a si misma.");
+                throw new ExcepcionNegocio(Textos.T("ERR_FAMILIA_SE_CONTIENE"));
 
             if (hijo.ContieneA(familia.Id))
                 throw new ExcepcionNegocio(
-                    $"No se puede agregar {hijo.Nombre} a {familia.Nombre}: {hijo.Nombre} ya contiene a {familia.Nombre}.");
+                    Textos.T("ERR_FAMILIA_CICLO", hijo.Nombre, familia.Nombre));
 
             if (!hijo.Activo)
-                throw new ExcepcionNegocio($"{hijo.Nombre} esta dado de baja y no se puede asignar.");
+                throw new ExcepcionNegocio(Textos.T("ERR_COMPONENTE_DADO_DE_BAJA", hijo.Nombre));
         }
 
         private static void ValidarCodigo(string codigo)
         {
             if (string.IsNullOrWhiteSpace(codigo))
-                throw new ExcepcionNegocio("El codigo de la patente es requerido.");
+                throw new ExcepcionNegocio(Textos.T("ERR_PATENTE_CODIGO_REQUERIDO"));
             if (!FormatoCodigo.IsMatch(codigo))
                 throw new ExcepcionNegocio(
-                    "El codigo debe empezar con letra y tener entre 3 y 50 caracteres: mayusculas, numeros o guion bajo.");
+                    Textos.T("ERR_PATENTE_CODIGO_FORMATO"));
         }
 
         private static void ValidarNombre(string nombre)
         {
             if (string.IsNullOrWhiteSpace(nombre))
-                throw new ExcepcionNegocio("El nombre es requerido.");
+                throw new ExcepcionNegocio(Textos.T("ERR_PATENTE_NOMBRE_REQUERIDO"));
             if (nombre.Length < 3 || nombre.Length > 100)
-                throw new ExcepcionNegocio("El nombre debe tener entre 3 y 100 caracteres.");
+                throw new ExcepcionNegocio(Textos.T("ERR_PATENTE_NOMBRE_LARGO"));
         }
     }
 }

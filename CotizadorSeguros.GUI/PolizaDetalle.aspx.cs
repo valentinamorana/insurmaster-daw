@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Web;
 using System.Web.UI.WebControls;
 using CotizadorSeguros.BO;
 using CotizadorSeguros.BO.Documentos;
@@ -47,14 +48,15 @@ namespace CotizadorSeguros.GUI
                 return;
             }
 
-            LitNumero.Text = p.NumeroPoliza;
-            LitEstado.Text = p.Estado.ToString();
-            LitCliente.Text = p.Cliente?.NombreCompleto ?? "-";
-            LitProducto.Text = p.Producto?.Nombre ?? "-";
-            LitCobertura.Text = p.TipoCobertura?.Nombre ?? "-";
+            // Literal no codifica: todo dato que viene de la base pasa por HtmlEncode.
+            LitNumero.Text = HttpUtility.HtmlEncode(p.NumeroPoliza);
+            LitEstado.Text = HttpUtility.HtmlEncode(TEnum(p.Estado));
+            LitCliente.Text = HttpUtility.HtmlEncode(p.Cliente?.NombreCompleto ?? "-");
+            LitProducto.Text = HttpUtility.HtmlEncode(p.Producto?.Nombre ?? "-");
+            LitCobertura.Text = HttpUtility.HtmlEncode(p.TipoCobertura?.Nombre ?? "-");
             LitVigencia.Text = $"{p.FechaInicio:dd/MM/yyyy} - {p.FechaFin:dd/MM/yyyy}";
             LitPrima.Text = p.Prima.ToString("C2");
-            LitFormaPago.Text = p.FormaPago;
+            LitFormaPago.Text = HttpUtility.HtmlEncode(TCodigo("FORMAPAGO_", p.FormaPago));
 
             GridVeh.DataSource = p.Vehiculos;
             GridVeh.DataBind();
@@ -109,11 +111,11 @@ namespace CotizadorSeguros.GUI
                 int polizaVehiculoId = int.Parse(e.CommandArgument.ToString());
                 try
                 {
-                    _bo.BajaVehiculoFlota(PolizaId, polizaVehiculoId, "Baja por endoso");
+                    _bo.BajaVehiculoFlota(PolizaId, polizaVehiculoId, T("POLIZADETALLE_MOTIVO_BAJA_VEH"));
                     Mensaje(T("POLIZADETALLE_MSG_VEH_BAJA"), "alert-success");
                     CargarTodo();
                 }
-                catch (Exception ex) { Mensaje(ex.Message, "alert-danger"); }
+                catch (Exception ex) { Mensaje(MensajeError(ex), "alert-danger"); }
             }
         }
 
@@ -122,14 +124,14 @@ namespace CotizadorSeguros.GUI
             if (!PuedeEndosar()) return;
             if (!Page.IsValid) return;
             try { _bo.Suspender(PolizaId, TxtMotivoSusp.Text); Mensaje(T("POLIZADETALLE_MSG_SUSPENDIDA"), "alert-success"); CargarTodo(); }
-            catch (Exception ex) { Mensaje(ex.Message, "alert-danger"); }
+            catch (Exception ex) { Mensaje(MensajeError(ex), "alert-danger"); }
         }
 
         protected void BtnReactivar_Click(object sender, EventArgs e)
         {
             if (!PuedeEndosar()) return;
             try { _bo.Reactivar(PolizaId); Mensaje(T("POLIZADETALLE_MSG_REACTIVADA"), "alert-success"); CargarTodo(); }
-            catch (Exception ex) { Mensaje(ex.Message, "alert-danger"); }
+            catch (Exception ex) { Mensaje(MensajeError(ex), "alert-danger"); }
         }
 
         protected void BtnCancelar_Click(object sender, EventArgs e)
@@ -137,7 +139,7 @@ namespace CotizadorSeguros.GUI
             if (!PuedeEndosar()) return;
             if (!Page.IsValid) return;
             try { _bo.Cancelar(PolizaId, TxtMotivoCanc.Text); Mensaje(T("POLIZADETALLE_MSG_CANCELADA"), "alert-success"); CargarTodo(); }
-            catch (Exception ex) { Mensaje(ex.Message, "alert-danger"); }
+            catch (Exception ex) { Mensaje(MensajeError(ex), "alert-danger"); }
         }
 
         protected void BtnRenovar_Click(object sender, EventArgs e)
@@ -151,7 +153,7 @@ namespace CotizadorSeguros.GUI
                 Mensaje(T("POLIZADETALLE_MSG_RENOVADA", meses), "alert-success");
                 CargarTodo();
             }
-            catch (Exception ex) { Mensaje(ex.Message, "alert-danger"); }
+            catch (Exception ex) { Mensaje(MensajeError(ex), "alert-danger"); }
         }
 
         protected void BtnCambiarCob_Click(object sender, EventArgs e)
@@ -165,7 +167,7 @@ namespace CotizadorSeguros.GUI
                 Mensaje(T("POLIZADETALLE_MSG_COB_CAMBIADA"), "alert-success");
                 CargarTodo();
             }
-            catch (Exception ex) { Mensaje(ex.Message, "alert-danger"); }
+            catch (Exception ex) { Mensaje(MensajeError(ex), "alert-danger"); }
         }
 
         protected void BtnAltaVeh_Click(object sender, EventArgs e)
@@ -180,7 +182,7 @@ namespace CotizadorSeguros.GUI
                 Mensaje(T("POLIZADETALLE_MSG_VEH_AGREGADO"), "alert-success");
                 CargarTodo();
             }
-            catch (Exception ex) { Mensaje(ex.Message, "alert-danger"); }
+            catch (Exception ex) { Mensaje(MensajeError(ex), "alert-danger"); }
         }
 
         protected void BtnPdf_Click(object sender, EventArgs e)

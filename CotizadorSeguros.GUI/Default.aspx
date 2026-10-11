@@ -2,7 +2,7 @@
 
 <asp:Content ID="Content1" ContentPlaceHolderID="MainContent" runat="server">
     <h2 class="mb-1"><%: T("DASHBOARD_TIT") %></h2>
-    <p class="lead text-muted"><%: T("DASHBOARD_LBL_BIENVENIDO") %>, <strong><%= Session["NombreUsuario"] %></strong></p>
+    <p class="lead text-muted"><%: T("DASHBOARD_LBL_BIENVENIDO") %>, <strong><%: Session["NombreUsuario"] %></strong></p>
 
     <% if ((UsuarioTienePatente("VER_BITACORA") || UsuarioTienePatente("WEBMASTER")) && CotizadorSeguros.BO.VerificadorIntegridad.UltimasDiferencias.Count > 0) { %>
         <div class="alert alert-danger" role="alert">

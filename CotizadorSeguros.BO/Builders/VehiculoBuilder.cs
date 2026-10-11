@@ -46,9 +46,9 @@ namespace CotizadorSeguros.BO.Builders
 
         public Vehiculo Build()
         {
-            if (string.IsNullOrWhiteSpace(_v.Patente)) throw new ExcepcionNegocio("Vehiculo sin patente");
-            if (_v.AnioFabricacion < 1900) throw new ExcepcionNegocio("Anio de fabricacion invalido");
-            if (_v.ClienteId <= 0) throw new ExcepcionNegocio("Vehiculo sin cliente");
+            if (string.IsNullOrWhiteSpace(_v.Patente)) throw new ExcepcionNegocio(Textos.T("ERR_VEHICULO_SIN_PATENTE"));
+            if (_v.AnioFabricacion < 1900) throw new ExcepcionNegocio(Textos.T("ERR_VEHICULO_ANIO"));
+            if (_v.ClienteId <= 0) throw new ExcepcionNegocio(Textos.T("ERR_VEHICULO_SIN_CLIENTE"));
             var resultado = _v;
             _v = new Vehiculo();
             return resultado;

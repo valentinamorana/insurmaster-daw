@@ -33,15 +33,15 @@
                                   PagerStyle-CssClass="p-2" PagerSettings-Mode="NumericFirstLast">
                         <Columns>
                             <asp:TemplateField HeaderText="Patente" AccessibleHeaderText="VEHICULOS_COL_PATENTE">
-                                <ItemTemplate><%# Eval("Vehiculo.Patente") %></ItemTemplate>
+                                <ItemTemplate><%#: Eval("Vehiculo.Patente") %></ItemTemplate>
                             </asp:TemplateField>
                             <asp:TemplateField HeaderText="Vehiculo" AccessibleHeaderText="POLIZADETALLE_COL_VEHICULO">
-                                <ItemTemplate><%# Eval("Vehiculo.DescripcionCompleta") %></ItemTemplate>
+                                <ItemTemplate><%#: Eval("Vehiculo.DescripcionCompleta") %></ItemTemplate>
                             </asp:TemplateField>
                             <asp:BoundField DataField="PrimaVehiculo" HeaderText="Prima" AccessibleHeaderText="POLIZAS_COL_PRIMA" DataFormatString="{0:C2}" />
                             <asp:TemplateField HeaderText="Estado" AccessibleHeaderText="COL_ESTADO">
                                 <ItemTemplate>
-                                    <%# (object)Eval("FechaBaja") == null ? T("POLIZADETALLE_LBL_VEH_ACTIVO") : T("POLIZADETALLE_LBL_VEH_BAJA", Eval("FechaBaja", "{0:dd/MM/yy}")) %>
+                                    <%#: (object)Eval("FechaBaja") == null ? T("POLIZADETALLE_LBL_VEH_ACTIVO") : T("POLIZADETALLE_LBL_VEH_BAJA", Eval("FechaBaja", "{0:dd/MM/yy}")) %>
                                 </ItemTemplate>
                             </asp:TemplateField>
                             <asp:TemplateField HeaderText="">
@@ -187,13 +187,19 @@
                 PagerStyle-CssClass="p-2" PagerSettings-Mode="NumericFirstLast">
                 <Columns>
                     <asp:BoundField DataField="NumeroRevision" HeaderText="Rev" AccessibleHeaderText="POLIZADETALLE_COL_REV" ItemStyle-CssClass="text-end" />
-                    <asp:BoundField DataField="NumeroEndoso" HeaderText="Endoso" AccessibleHeaderText="POLIZADETALLE_COL_ENDOSO" />
+                    <asp:TemplateField HeaderText="Endoso" AccessibleHeaderText="POLIZADETALLE_COL_ENDOSO">
+                        <ItemTemplate><%#: TMotivo(Eval("NumeroEndoso")) %></ItemTemplate>
+                    </asp:TemplateField>
                     <asp:BoundField DataField="FechaVigencia" HeaderText="Vigencia" AccessibleHeaderText="POLIZADETALLE_COL_VIGENCIA" DataFormatString="{0:dd/MM/yyyy}" />
-                    <asp:BoundField DataField="TipoEndoso" HeaderText="Tipo" AccessibleHeaderText="VEHICULOS_COL_TIPO" />
+                    <asp:TemplateField HeaderText="Tipo" AccessibleHeaderText="VEHICULOS_COL_TIPO">
+                        <ItemTemplate><%#: TEnum(Eval("TipoEndoso")) %></ItemTemplate>
+                    </asp:TemplateField>
                     <asp:BoundField DataField="NombreCobertura" HeaderText="Cobertura" AccessibleHeaderText="POLIZADETALLE_COL_COBERTURA" />
                     <asp:BoundField DataField="Prima" HeaderText="Prima" AccessibleHeaderText="POLIZAS_COL_PRIMA" DataFormatString="{0:C2}" ItemStyle-CssClass="text-end" />
                     <asp:BoundField DataField="PrimaAjuste" HeaderText="Ajuste" AccessibleHeaderText="POLIZADETALLE_COL_AJUSTE" DataFormatString="{0:C2}" ItemStyle-CssClass="text-end" />
-                    <asp:BoundField DataField="Motivo" HeaderText="Motivo" AccessibleHeaderText="POLIZADETALLE_COL_MOTIVO" />
+                    <asp:TemplateField HeaderText="Motivo" AccessibleHeaderText="POLIZADETALLE_COL_MOTIVO">
+                        <ItemTemplate><%#: TMotivo(Eval("Motivo")) %></ItemTemplate>
+                    </asp:TemplateField>
                 </Columns>
                 <EmptyDataTemplate><div class="p-3 text-muted"><%# T("POLIZADETALLE_VERSIONES_VACIO") %></div></EmptyDataTemplate>
             </asp:GridView>
@@ -208,10 +214,18 @@
                 PagerStyle-CssClass="p-2" PagerSettings-Mode="NumericFirstLast">
                 <Columns>
                     <asp:BoundField DataField="FechaEndoso" HeaderText="Fecha" AccessibleHeaderText="COL_FECHA" DataFormatString="{0:dd/MM/yyyy HH:mm}" />
-                    <asp:BoundField DataField="TipoEndoso" HeaderText="Tipo" AccessibleHeaderText="VEHICULOS_COL_TIPO" />
-                    <asp:BoundField DataField="Motivo" HeaderText="Motivo" AccessibleHeaderText="POLIZADETALLE_COL_MOTIVO" />
-                    <asp:BoundField DataField="DatosAnteriores" HeaderText="Antes" AccessibleHeaderText="POLIZADETALLE_COL_ANTES" />
-                    <asp:BoundField DataField="DatosNuevos" HeaderText="Despues" AccessibleHeaderText="POLIZADETALLE_COL_DESPUES" />
+                    <asp:TemplateField HeaderText="Tipo" AccessibleHeaderText="VEHICULOS_COL_TIPO">
+                        <ItemTemplate><%#: TEnum(Eval("TipoEndoso")) %></ItemTemplate>
+                    </asp:TemplateField>
+                    <asp:TemplateField HeaderText="Motivo" AccessibleHeaderText="POLIZADETALLE_COL_MOTIVO">
+                        <ItemTemplate><%#: TMotivo(Eval("Motivo")) %></ItemTemplate>
+                    </asp:TemplateField>
+                    <asp:TemplateField HeaderText="Antes" AccessibleHeaderText="POLIZADETALLE_COL_ANTES">
+                        <ItemTemplate><%#: TDatosEndoso(Eval("DatosAnteriores")) %></ItemTemplate>
+                    </asp:TemplateField>
+                    <asp:TemplateField HeaderText="Despues" AccessibleHeaderText="POLIZADETALLE_COL_DESPUES">
+                        <ItemTemplate><%#: TDatosEndoso(Eval("DatosNuevos")) %></ItemTemplate>
+                    </asp:TemplateField>
                     <asp:CheckBoxField DataField="Revertido" HeaderText="Revertido" AccessibleHeaderText="POLIZADETALLE_COL_REVERTIDO" />
                 </Columns>
                 <EmptyDataTemplate><div class="p-3 text-muted"><%# T("POLIZADETALLE_ENDOSOS_VACIO") %></div></EmptyDataTemplate>

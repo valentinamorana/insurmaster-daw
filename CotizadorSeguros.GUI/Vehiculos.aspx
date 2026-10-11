@@ -49,7 +49,9 @@
                     <Columns>
                         <asp:BoundField DataField="Patente" HeaderText="Patente" AccessibleHeaderText="VEHICULOS_COL_PATENTE" />
                         <asp:BoundField DataField="DescripcionCompleta" HeaderText="Descripcion" AccessibleHeaderText="COL_DESCRIPCION" />
-                        <asp:BoundField DataField="TipoVehiculo" HeaderText="Tipo" AccessibleHeaderText="VEHICULOS_COL_TIPO" />
+                        <asp:TemplateField HeaderText="Tipo" AccessibleHeaderText="VEHICULOS_COL_TIPO">
+                            <ItemTemplate><%#: TCodigo("TIPOVEHICULO_", Eval("TipoVehiculo")) %></ItemTemplate>
+                        </asp:TemplateField>
                         <asp:BoundField DataField="ValorAsegurado" HeaderText="Valor aseg." AccessibleHeaderText="VEHICULOS_COL_VALOR" DataFormatString="{0:C0}" />
                         <asp:TemplateField HeaderText="Acciones" AccessibleHeaderText="VEHICULOS_COL_ACCIONES">
                             <ItemTemplate>
@@ -70,7 +72,7 @@
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title" id="tituloModal" runat="server" data-i18n="VEHICULOS_TIT_NUEVO">Nuevo vehículo</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label='<%: T("BTN_CERRAR") %>'></button>
                 </div>
                 <div class="modal-body">
                     <asp:Panel ID="PanelErrorModal" runat="server" Visible="false" CssClass="alert alert-danger py-2"></asp:Panel>
@@ -117,16 +119,16 @@
                         </div>
                         <div class="col-md-6"><label class="form-label"><%: T("VEHICULOS_COL_TIPO") %></label>
                             <asp:DropDownList ID="DdlTipo" runat="server" CssClass="form-select">
-                                <asp:ListItem Value="SEDAN">SEDAN</asp:ListItem>
-                                <asp:ListItem Value="FAMILIAR">FAMILIAR</asp:ListItem>
-                                <asp:ListItem Value="SUV">SUV</asp:ListItem>
-                                <asp:ListItem Value="CAMIONETA">CAMIONETA</asp:ListItem>
-                                <asp:ListItem Value="COMERCIAL">COMERCIAL</asp:ListItem>
-                                <asp:ListItem Value="DEPORTIVO">DEPORTIVO</asp:ListItem>
-                                <asp:ListItem Value="COUPE">COUPE</asp:ListItem>
-                                <asp:ListItem Value="PREMIUM">PREMIUM</asp:ListItem>
-                                <asp:ListItem Value="LUJO">LUJO</asp:ListItem>
-                                <asp:ListItem Value="MOTO">MOTO</asp:ListItem>
+                                <asp:ListItem Value="SEDAN" data-i18n="TIPOVEHICULO_SEDAN">Sedán</asp:ListItem>
+                                <asp:ListItem Value="FAMILIAR" data-i18n="TIPOVEHICULO_FAMILIAR">Familiar</asp:ListItem>
+                                <asp:ListItem Value="SUV" data-i18n="TIPOVEHICULO_SUV">SUV</asp:ListItem>
+                                <asp:ListItem Value="CAMIONETA" data-i18n="TIPOVEHICULO_CAMIONETA">Camioneta</asp:ListItem>
+                                <asp:ListItem Value="COMERCIAL" data-i18n="TIPOVEHICULO_COMERCIAL">Comercial</asp:ListItem>
+                                <asp:ListItem Value="DEPORTIVO" data-i18n="TIPOVEHICULO_DEPORTIVO">Deportivo</asp:ListItem>
+                                <asp:ListItem Value="COUPE" data-i18n="TIPOVEHICULO_COUPE">Coupé</asp:ListItem>
+                                <asp:ListItem Value="PREMIUM" data-i18n="TIPOVEHICULO_PREMIUM">Premium</asp:ListItem>
+                                <asp:ListItem Value="LUJO" data-i18n="TIPOVEHICULO_LUJO">Lujo</asp:ListItem>
+                                <asp:ListItem Value="MOTO" data-i18n="TIPOVEHICULO_MOTO">Moto</asp:ListItem>
                             </asp:DropDownList>
                         </div>
                         <div class="col-md-6"><label class="form-label"><%: T("VEHICULOS_LBL_MOTOR") %></label>

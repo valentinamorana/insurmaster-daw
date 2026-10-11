@@ -47,8 +47,13 @@ namespace CotizadorSeguros.GUI
             var todos = new ListItem(T("LBL_TODOS"), "");
             todos.Attributes[AtributoClave] = "LBL_TODOS";
             DdlFiltroEstado.Items.Add(todos);
-            foreach (var nombre in Enum.GetNames(typeof(EstadoPoliza)))
-                DdlFiltroEstado.Items.Add(new ListItem(nombre, nombre));
+            // Value = nombre del enum (lo que compara el filtro); el texto, traducido.
+            foreach (EstadoPoliza estado in Enum.GetValues(typeof(EstadoPoliza)))
+            {
+                var item = new ListItem(TEnum(estado), estado.ToString());
+                item.Attributes[AtributoClave] = SujetoIdioma.ClaveEnum(estado);
+                DdlFiltroEstado.Items.Add(item);
+            }
         }
 
         protected void BtnBuscar_Click(object sender, EventArgs e)
@@ -76,8 +81,8 @@ namespace CotizadorSeguros.GUI
             var c = _boCot.ObtenerPorId(cotId);
             if (c == null) { Mensaje(T("POLIZAS_MSG_COT_NO_ENCONTRADA"), "alert-danger"); return; }
             HfCotId.Value = c.Id.ToString();
-            LitNumeroCot.Text = c.NumeroCotizacion;
-            LitClienteCot.Text = c.Cliente?.NombreCompleto ?? "-";
+            LitNumeroCot.Text = System.Web.HttpUtility.HtmlEncode(c.NumeroCotizacion);
+            LitClienteCot.Text = System.Web.HttpUtility.HtmlEncode(c.Cliente?.NombreCompleto ?? "-");
             LitPrimaCot.Text = c.PrimaFinal.ToString("C2");
             PanelEmitir.Visible = true;
         }
@@ -95,7 +100,7 @@ namespace CotizadorSeguros.GUI
                 PanelEmitir.Visible = false;
                 CargarListado();
             }
-            catch (Exception ex) { Mensaje(ex.Message, "alert-danger"); }
+            catch (Exception ex) { Mensaje(MensajeError(ex), "alert-danger"); }
         }
 
         protected void BtnCancelarEmision_Click(object sender, EventArgs e) => PanelEmitir.Visible = false;

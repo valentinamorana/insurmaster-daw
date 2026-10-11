@@ -77,7 +77,7 @@ namespace CotizadorSeguros.GUI
 
             HfId.Value = familia.Id.ToString();
             TxtNombre.Text = familia.Nombre;
-            Etiquetar(tituloModal, "FAMILIAS_TIT_EDITAR", familia.Nombre);
+            Etiquetar(tituloModal, "FAMILIAS_TIT_EDITAR", TComponente(familia));
             Etiquetar(BtnGuardar, "BTN_GUARDAR_CAMBIOS");
             PanelErrorModal.Visible = false;
             PanelContenido.Visible = true;
@@ -92,7 +92,7 @@ namespace CotizadorSeguros.GUI
             // ya contiene a esta, colgarla aca haria el recorrido infinito.
             var candidatas = arbol.OfType<Familia>()
                                   .Where(f => f.Id != familiaId && !f.ContieneA(familiaId))
-                                  .Select(f => new ListItem(f.Nombre, f.Id.ToString()))
+                                  .Select(f => new ListItem(TComponente(f), f.Id.ToString()))
                                   .ToList();
             Tildar(ChkFamilias, candidatas, hijos);
             LblSinFamilias.Visible = candidatas.Count == 0;
@@ -168,7 +168,7 @@ namespace CotizadorSeguros.GUI
             {
                 // El dialogo vuelve con el estado real y el motivo del rechazo.
                 if (id > 0) PrepararEdicion(id);
-                ErrorEnDialogo(ex.Message);
+                ErrorEnDialogo(MensajeError(ex));
                 AbrirModal(Modal);
             }
         }
@@ -190,7 +190,7 @@ namespace CotizadorSeguros.GUI
                     Cargar();
                 }
             }
-            catch (Exception ex) { Mensaje(ex.Message, "alert-danger"); }
+            catch (Exception ex) { Mensaje(MensajeError(ex), "alert-danger"); }
         }
 
         private static IEnumerable<int> Seleccionados(CheckBoxList lista)

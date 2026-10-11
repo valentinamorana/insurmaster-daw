@@ -15,7 +15,7 @@ namespace CotizadorSeguros.BO.Endosos
         private decimal _primaVehiculoBajada;
 
         public TipoEndoso TipoEndoso => TipoEndoso.BajaVehiculo;
-        public string Descripcion => $"Baja de vehiculo #{_polizaVehiculoId} en flota";
+        public string Descripcion => Textos.T("ENDOSO_DESC_BAJA_VEHICULO", _polizaVehiculoId);
         public int? EndosoId { get; private set; }
 
         public BajaVehiculoFlotaCommand(int polizaVehiculoId, string motivo)
@@ -27,13 +27,13 @@ namespace CotizadorSeguros.BO.Endosos
         public void Ejecutar(Poliza p)
         {
             if (p.Estado == EstadoPoliza.Cancelada || p.Estado == EstadoPoliza.Anulada)
-                throw new ExcepcionEstadoPoliza("No se puede modificar una poliza cancelada.");
+                throw new ExcepcionEstadoPoliza(Textos.T("ERR_ENDOSO_POLIZA_CANCELADA"));
 
             var pv = p.Vehiculos.FirstOrDefault(x => x.Id == _polizaVehiculoId);
-            if (pv == null) throw new ExcepcionEndoso("PolizaVehiculo no encontrado en esta poliza.");
-            if (pv.FechaBaja.HasValue) throw new ExcepcionEndoso("El vehiculo ya esta dado de baja.");
+            if (pv == null) throw new ExcepcionEndoso(Textos.T("ERR_ENDOSO_VEHICULO_NO_EN_POLIZA"));
+            if (pv.FechaBaja.HasValue) throw new ExcepcionEndoso(Textos.T("ERR_ENDOSO_VEHICULO_YA_BAJA"));
             if (p.Vehiculos.Count(x => !x.FechaBaja.HasValue) <= 1)
-                throw new ExcepcionEndoso("No se puede dar de baja al unico vehiculo activo de la poliza. Cancele la poliza si corresponde.");
+                throw new ExcepcionEndoso(Textos.T("ERR_ENDOSO_UNICO_VEHICULO"));
 
             _primaAnteriorPoliza = p.Prima;
             _primaVehiculoBajada = pv.PrimaVehiculo;

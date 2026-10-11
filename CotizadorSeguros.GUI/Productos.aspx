@@ -28,9 +28,9 @@
                     <label class="form-label small mb-1" for="<%= DdlFiltroTipo.ClientID %>"><%: T("PRODUCTOS_COL_TIPO") %></label>
                     <asp:DropDownList ID="DdlFiltroTipo" runat="server" CssClass="form-select form-select-sm">
                         <asp:ListItem Value="" Text="Todos" data-i18n="LBL_TODOS" />
-                        <asp:ListItem>AUTO_PARTICULAR</asp:ListItem>
-                        <asp:ListItem>AUTO_COMERCIAL</asp:ListItem>
-                        <asp:ListItem>MOTO</asp:ListItem>
+                        <asp:ListItem Value="AUTO_PARTICULAR" data-i18n="TIPOSEGURO_AUTO_PARTICULAR">Auto particular</asp:ListItem>
+                        <asp:ListItem Value="AUTO_COMERCIAL" data-i18n="TIPOSEGURO_AUTO_COMERCIAL">Auto comercial</asp:ListItem>
+                        <asp:ListItem Value="MOTO" data-i18n="TIPOSEGURO_MOTO">Moto</asp:ListItem>
                     </asp:DropDownList>
                 </div>
                 <div class="col-md-4 d-flex gap-2">
@@ -51,10 +51,12 @@
                 PagerStyle-CssClass="p-2" PagerSettings-Mode="NumericFirstLast">
                 <Columns>
                     <asp:BoundField DataField="Nombre" HeaderText="Nombre" AccessibleHeaderText="COL_NOMBRE" />
-                    <asp:BoundField DataField="TipoSeguro" HeaderText="Tipo" AccessibleHeaderText="PRODUCTOS_COL_TIPO" />
+                    <asp:TemplateField HeaderText="Tipo" AccessibleHeaderText="PRODUCTOS_COL_TIPO">
+                        <ItemTemplate><%#: TCodigo("TIPOSEGURO_", Eval("TipoSeguro")) %></ItemTemplate>
+                    </asp:TemplateField>
                     <asp:BoundField DataField="PrimaBase" HeaderText="Prima base" AccessibleHeaderText="PRODUCTOS_LBL_PRIMA_BASE" DataFormatString="{0:C2}" ItemStyle-CssClass="text-end" />
                     <asp:TemplateField HeaderText="Edad" AccessibleHeaderText="PRODUCTOS_COL_EDAD" ItemStyle-CssClass="text-nowrap">
-                        <ItemTemplate><%# Eval("EdadMinima") %> – <%# Eval("EdadMaxima") %></ItemTemplate>
+                        <ItemTemplate><%#: Eval("EdadMinima") %> – <%#: Eval("EdadMaxima") %></ItemTemplate>
                     </asp:TemplateField>
                     <asp:BoundField DataField="AnioMinimoVehiculo" HeaderText="Año mín. vehículo" AccessibleHeaderText="PRODUCTOS_COL_ANIO_MIN" />
                     <asp:TemplateField HeaderText="" ItemStyle-CssClass="text-end text-nowrap">
@@ -76,7 +78,7 @@
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title" id="tituloModal" runat="server" data-i18n="PRODUCTOS_TIT_NUEVO">Nuevo producto</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label='<%: T("BTN_CERRAR") %>'></button>
                 </div>
                 <div class="modal-body">
                     <asp:Panel ID="PanelErrorModal" runat="server" Visible="false" CssClass="alert alert-danger py-2"></asp:Panel>
@@ -92,9 +94,9 @@
                             <label class="form-label" for="<%= DdlTipoSeguro.ClientID %>"><%: T("PRODUCTOS_LBL_TIPO_SEGURO") %></label>
                             <asp:DropDownList ID="DdlTipoSeguro" runat="server" CssClass="form-select">
                                 <asp:ListItem Value="" data-i18n="LBL_SELECCIONAR">Seleccionar…</asp:ListItem>
-                                <asp:ListItem>AUTO_PARTICULAR</asp:ListItem>
-                                <asp:ListItem>AUTO_COMERCIAL</asp:ListItem>
-                                <asp:ListItem>MOTO</asp:ListItem>
+                                <asp:ListItem Value="AUTO_PARTICULAR" data-i18n="TIPOSEGURO_AUTO_PARTICULAR">Auto particular</asp:ListItem>
+                                <asp:ListItem Value="AUTO_COMERCIAL" data-i18n="TIPOSEGURO_AUTO_COMERCIAL">Auto comercial</asp:ListItem>
+                                <asp:ListItem Value="MOTO" data-i18n="TIPOSEGURO_MOTO">Moto</asp:ListItem>
                             </asp:DropDownList>
                             <asp:RequiredFieldValidator runat="server" ID="RfvTipoSeguro" ControlToValidate="DdlTipoSeguro" InitialValue=""
                                 ErrorMessage="Elegí un tipo" data-i18n="PRODUCTOS_VAL_TIPO" CssClass="text-danger small" Display="Dynamic" ValidationGroup="pgProducto" />

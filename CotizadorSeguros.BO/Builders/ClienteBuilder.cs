@@ -48,9 +48,9 @@ namespace CotizadorSeguros.BO.Builders
 
         public Cliente Build()
         {
-            if (string.IsNullOrWhiteSpace(_c.Dni)) throw new ExcepcionNegocio("Cliente sin DNI");
+            if (string.IsNullOrWhiteSpace(_c.Dni)) throw new ExcepcionNegocio(Textos.T("ERR_CLIENTE_SIN_DNI"));
             if (string.IsNullOrWhiteSpace(_c.Nombre) || string.IsNullOrWhiteSpace(_c.Apellido))
-                throw new ExcepcionNegocio("Cliente sin nombre o apellido");
+                throw new ExcepcionNegocio(Textos.T("ERR_CLIENTE_SIN_NOMBRE"));
             var resultado = _c;
             _c = new Cliente();
             return resultado;

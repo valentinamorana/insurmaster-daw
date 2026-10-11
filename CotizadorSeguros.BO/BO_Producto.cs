@@ -43,12 +43,12 @@ namespace CotizadorSeguros.BO
 
         private static void Validar(Producto p)
         {
-            if (string.IsNullOrWhiteSpace(p.Nombre)) throw new ExcepcionNegocio("Nombre requerido");
-            if (string.IsNullOrWhiteSpace(p.TipoSeguro)) throw new ExcepcionNegocio("Tipo de seguro requerido");
-            if (p.PrimaBase <= 0) throw new ExcepcionNegocio("Prima base debe ser mayor a 0");
+            if (string.IsNullOrWhiteSpace(p.Nombre)) throw new ExcepcionNegocio(Textos.T("ERR_PRODUCTO_NOMBRE"));
+            if (string.IsNullOrWhiteSpace(p.TipoSeguro)) throw new ExcepcionNegocio(Textos.T("ERR_PRODUCTO_TIPO"));
+            if (p.PrimaBase <= 0) throw new ExcepcionNegocio(Textos.T("ERR_PRODUCTO_PRIMA"));
             if (p.EdadMinima < 0 || p.EdadMaxima <= p.EdadMinima)
-                throw new ExcepcionNegocio("Rangos de edad invalidos");
-            if (p.AnioMinimoVehiculo < 1900) throw new ExcepcionNegocio("Anio minimo del vehiculo invalido");
+                throw new ExcepcionNegocio(Textos.T("ERR_PRODUCTO_EDADES"));
+            if (p.AnioMinimoVehiculo < 1900) throw new ExcepcionNegocio(Textos.T("ERR_PRODUCTO_ANIO"));
         }
     }
 }

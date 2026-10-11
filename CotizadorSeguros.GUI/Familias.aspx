@@ -49,7 +49,9 @@
                 AllowPaging="true" PageSize="10" OnPageIndexChanging="Grid_PageIndexChanging"
                 PagerStyle-CssClass="p-2" PagerSettings-Mode="NumericFirstLast">
                 <Columns>
-                    <asp:BoundField DataField="Nombre" HeaderText="Familia" AccessibleHeaderText="FAMILIAS_COL_FAMILIA" />
+                    <asp:TemplateField HeaderText="Familia" AccessibleHeaderText="FAMILIAS_COL_FAMILIA">
+                        <ItemTemplate><%#: TComponente((CotizadorSeguros.Entity.Componente)Container.DataItem) %></ItemTemplate>
+                    </asp:TemplateField>
                     <asp:TemplateField HeaderText="Contenido" AccessibleHeaderText="FAMILIAS_COL_CONTENIDO">
                         <ItemTemplate>
                             <span class="text-muted"><%# T("FAMILIAS_LBL_COMPONENTES", Eval("CantidadComponentes")) %></span>
@@ -61,7 +63,7 @@
                     <asp:TemplateField HeaderText="Origen" AccessibleHeaderText="FAMILIAS_COL_ORIGEN">
                         <ItemTemplate>
                             <span class='<%# (bool)Eval("EsSistema") ? "badge bg-secondary" : "badge bg-light text-dark border" %>'>
-                                <%# (bool)Eval("EsSistema") ? T("FAMILIAS_LBL_SISTEMA") : T("FAMILIAS_LBL_PROPIA") %></span>
+                                <%#: (bool)Eval("EsSistema") ? T("FAMILIAS_LBL_SISTEMA") : T("FAMILIAS_LBL_PROPIA") %></span>
                         </ItemTemplate>
                     </asp:TemplateField>
                     <asp:TemplateField HeaderText="" ItemStyle-CssClass="text-end">
@@ -84,14 +86,14 @@
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title" id="tituloModal" runat="server" data-i18n="FAMILIAS_TIT_NUEVA">Nueva familia</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label='<%: T("BTN_CERRAR") %>'></button>
                 </div>
                 <div class="modal-body">
                     <asp:Panel ID="PanelErrorModal" runat="server" Visible="false" CssClass="alert alert-danger py-2"></asp:Panel>
 
                     <div class="mb-0">
                         <label class="form-label" for="<%= TxtNombre.ClientID %>"><%: T("COL_NOMBRE") %></label>
-                        <asp:TextBox ID="TxtNombre" runat="server" CssClass="form-control" placeholder="Auditor" />
+                        <asp:TextBox ID="TxtNombre" runat="server" CssClass="form-control" placeholder="Auditor" data-i18n-placeholder="FAMILIAS_PH_NOMBRE" />
                         <asp:RequiredFieldValidator ID="RfvNombre" runat="server" ControlToValidate="TxtNombre"
                             ErrorMessage="Ingresá un nombre" data-i18n="FAMILIAS_VAL_NOMBRE" CssClass="text-danger small" Display="Dynamic"
                             ValidationGroup="FamiliaForm" />

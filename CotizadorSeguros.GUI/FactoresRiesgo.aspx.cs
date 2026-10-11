@@ -96,7 +96,7 @@ namespace CotizadorSeguros.GUI
             }
             catch (Exception ex)
             {
-                ErrorEnDialogo(ex.Message);
+                ErrorEnDialogo(MensajeError(ex));
                 AbrirModal(Modal);
             }
         }
@@ -130,7 +130,7 @@ namespace CotizadorSeguros.GUI
             else if (e.CommandName == "Eliminar")
             {
                 try { _bo.Baja(id); Mensaje(T("FACTORES_MSG_BAJA"), "alert-success"); CargarGrilla(); }
-                catch (Exception ex) { Mensaje(ex.Message, "alert-danger"); }
+                catch (Exception ex) { Mensaje(MensajeError(ex), "alert-danger"); }
             }
         }
 

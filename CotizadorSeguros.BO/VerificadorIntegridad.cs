@@ -513,7 +513,9 @@ namespace CotizadorSeguros.BO
         public bool EsAgregado => Clase == ClaseDiferencia.DvvFaltante || Clase == ClaseDiferencia.DvvDistinto;
 
         // Donde ocurrio, legible: "Usuario #5 admin" o "Cliente (toda la tabla)".
-        public string Ubicacion => EsAgregado ? $"{Tabla} (toda la tabla)" : $"{Tabla} {Fila}";
+        // Ubicacion y Problema se traducen al leerlos (el resultado de la
+        // verificacion se cachea y lo pueden mostrar usuarios con otro idioma).
+        public string Ubicacion => EsAgregado ? Textos.T("INTEGRIDAD_TODA_LA_TABLA", Tabla) : $"{Tabla} {Fila}";
 
         // Que paso, en lenguaje de usuario, sin hashes.
         public string Problema
@@ -522,11 +524,11 @@ namespace CotizadorSeguros.BO
             {
                 switch (Clase)
                 {
-                    case ClaseDiferencia.DvhFaltante: return "Falta el digito verificador de la fila (posible manipulacion)";
-                    case ClaseDiferencia.DvhDistinto: return "Fila modificada por fuera de la aplicacion";
-                    case ClaseDiferencia.DvvFaltante: return "Falta el control de verificacion de la tabla (posible borrado)";
-                    case ClaseDiferencia.DvvDistinto: return "El control de verificacion de la tabla no coincide";
-                    default: return "Inconsistencia de integridad";
+                    case ClaseDiferencia.DvhFaltante: return Textos.T("INTEGRIDAD_DVH_FALTANTE");
+                    case ClaseDiferencia.DvhDistinto: return Textos.T("INTEGRIDAD_DVH_DISTINTO");
+                    case ClaseDiferencia.DvvFaltante: return Textos.T("INTEGRIDAD_DVV_FALTANTE");
+                    case ClaseDiferencia.DvvDistinto: return Textos.T("INTEGRIDAD_DVV_DISTINTO");
+                    default: return Textos.T("INTEGRIDAD_INCONSISTENCIA");
                 }
             }
         }
