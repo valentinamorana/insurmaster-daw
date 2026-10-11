@@ -503,7 +503,7 @@ namespace CotizadorSeguros.BO
         private static void Error()
         {
             const string M = "ERROR";
-            A(M, "ERROR_TIT", "Error - CotizadorSeguros", "Error - CotizadorSeguros");
+            A(M, "ERROR_TIT", "Error - InsurMaster", "Error - InsurMaster");
             A(M, "ERROR_LBL_TITULO", "Ha ocurrido un error", "An error occurred");
             A(M, "ERROR_MSG_DEFAULT", "Por favor, intente nuevamente.", "Please try again.");
             A(M, "ERROR_MSG_INESPERADO", "Ocurrio un error inesperado. Por favor, intente nuevamente.", "An unexpected error occurred. Please try again.");
