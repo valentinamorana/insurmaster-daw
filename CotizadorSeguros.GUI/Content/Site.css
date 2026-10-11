@@ -183,3 +183,19 @@ main.body-content {
     color: var(--im-acento);
     margin-bottom: 0.75rem;
 }
+
+/* Tablas: un texto largo sin espacios (ej. un nombre cargado mal) se corta en
+   vez de ensanchar la tabla y esconder los botones de la fila. */
+.table td {
+    overflow-wrap: anywhere;
+    min-width: 6.5rem;
+}
+
+.table td:has(.btn) {
+    white-space: nowrap;
+    width: 1%;
+}
+
+code {
+    color: var(--im-acento);
+}

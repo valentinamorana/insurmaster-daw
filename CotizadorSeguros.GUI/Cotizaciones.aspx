@@ -61,7 +61,7 @@
                     </asp:TemplateField>
                     <asp:TemplateField HeaderText="" ItemStyle-CssClass="text-end">
                         <ItemTemplate>
-                            <asp:HyperLink runat="server" CssClass="btn btn-sm btn-warning" Text="Emitir" data-i18n="COTIZACIONES_BTN_EMITIR"
+                            <asp:HyperLink runat="server" CssClass="btn btn-sm btn-primary" Text="Emitir" data-i18n="COTIZACIONES_BTN_EMITIR"
                                 Visible='<%# PuedeEmitir(Eval("Estado"), Eval("VigenteHasta")) %>'
                                 NavigateUrl='<%# "Polizas.aspx?emitir=" + Eval("Id") %>' />
                         </ItemTemplate>
