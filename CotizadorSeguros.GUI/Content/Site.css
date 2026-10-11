@@ -174,3 +174,12 @@ main.body-content {
     background-color: #fff;
     color: var(--im-grafito);
 }
+
+/* Pagina 404. */
+.codigo-error {
+    font-size: 5rem;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--im-acento);
+    margin-bottom: 0.75rem;
+}

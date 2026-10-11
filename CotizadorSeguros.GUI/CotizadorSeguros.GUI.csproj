@@ -150,6 +150,13 @@
     <Compile Include="ErrorPage.aspx.designer.cs">
       <DependentUpon>ErrorPage.aspx</DependentUpon>
     </Compile>
+    <Compile Include="NoEncontrado.aspx.cs">
+      <DependentUpon>NoEncontrado.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="NoEncontrado.aspx.designer.cs">
+      <DependentUpon>NoEncontrado.aspx</DependentUpon>
+    </Compile>
     <Compile Include="Connected Services\ServiceReference1\Reference.cs">
       <AutoGen>True</AutoGen>
       <DesignTime>True</DesignTime>
@@ -272,6 +279,7 @@
     <Content Include="Logout.aspx" />
     <Content Include="Default.aspx" />
     <Content Include="ErrorPage.aspx" />
+    <Content Include="NoEncontrado.aspx" />
     <Content Include="Clientes.aspx" />
     <Content Include="RenaperService.asmx" />
     <Content Include="Connected Services\ServiceReference1\CotizadorSeguros.GUI.ServiceReference1.PersonaRenaper.datasource">
