@@ -41,7 +41,7 @@
                         <label class="form-label"><%: T("COTIZAR_LBL_DESCUENTOS") %></label>
                         <asp:CheckBoxList ID="ChkDescuentos" runat="server" CssClass="list-unstyled" />
                     </div>
-                    <asp:Button ID="BtnCotizar" runat="server" Text="Calcular cotización" data-i18n="COTIZAR_BTN_CALCULAR" CssClass="btn btn-success" OnClick="BtnCotizar_Click" ValidationGroup="Cotizar" />
+                    <asp:Button ID="BtnCotizar" runat="server" Text="Calcular cotización" data-i18n="COTIZAR_BTN_CALCULAR" CssClass="btn btn-primary" OnClick="BtnCotizar_Click" ValidationGroup="Cotizar" />
                 </div>
             </div>
         </div>
@@ -102,7 +102,7 @@
                             <strong><%: T("COTIZAR_LBL_PRIMA_FINAL") %>: <asp:Literal ID="LitPF" runat="server" /></strong>
                         </h5>
                         <p class="mt-3 mb-0">
-                            <a id="LinkEmitir" runat="server" class="btn btn-warning" data-i18n="COTIZAR_BTN_EMITIR">Emitir póliza desde esta cotización</a>
+                            <a id="LinkEmitir" runat="server" class="btn btn-primary" data-i18n="COTIZAR_BTN_EMITIR">Emitir póliza desde esta cotización</a>
                         </p>
                     </div>
                 </div>

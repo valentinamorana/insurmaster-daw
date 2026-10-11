@@ -130,7 +130,7 @@ namespace CotizadorSeguros.BO
             A(M, "MENU_IDIOMA", "Idioma", "Language");
             A(M, "MENU_USUARIO", "Usuario", "User");
             A(M, "MENU_SALIR", "Salir", "Sign out");
-            A(M, "MENU_FOOTER", "© 2026 CotizadorSeguros. Todos los derechos reservados.", "© 2026 CotizadorSeguros. All rights reserved.");
+            A(M, "MENU_FOOTER", "© 2026 InsurMaster. Todos los derechos reservados.", "© 2026 InsurMaster. All rights reserved.");
         }
 
         private static void Login()
