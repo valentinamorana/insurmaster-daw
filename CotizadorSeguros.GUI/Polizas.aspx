@@ -5,8 +5,8 @@
     <asp:Panel ID="PanelMensaje" runat="server" Visible="false" CssClass="alert"></asp:Panel>
 
     <form runat="server">
-    <asp:Panel ID="PanelEmitir" runat="server" CssClass="card border-warning mb-3" Visible="false">
-        <div class="card-header bg-warning"><strong><%: T("POLIZAS_TIT_EMITIR") %></strong></div>
+    <asp:Panel ID="PanelEmitir" runat="server" CssClass="card tarjeta-modulo mb-3" Visible="false">
+        <div class="card-header"><strong><%: T("POLIZAS_TIT_EMITIR") %></strong></div>
         <div class="card-body">
             <p><%: T("POLIZAS_LBL_COTIZACION") %> <asp:Literal ID="LitNumeroCot" runat="server" /> — <%: T("POLIZAS_COL_CLIENTE") %> <asp:Literal ID="LitClienteCot" runat="server" />
                 — <%: T("POLIZAS_COL_PRIMA") %> <asp:Literal ID="LitPrimaCot" runat="server" /></p>
@@ -25,7 +25,7 @@
             </div>
             <asp:HiddenField ID="HfCotId" runat="server" />
             <div class="d-flex flex-wrap gap-2">
-                <asp:Button ID="BtnEmitir" runat="server" Text="Emitir póliza" data-i18n="POLIZAS_TIT_EMITIR" CssClass="btn btn-warning" OnClick="BtnEmitir_Click" ValidationGroup="EmitirPoliza" />
+                <asp:Button ID="BtnEmitir" runat="server" Text="Emitir póliza" data-i18n="POLIZAS_TIT_EMITIR" CssClass="btn btn-primary" OnClick="BtnEmitir_Click" ValidationGroup="EmitirPoliza" />
                 <asp:LinkButton ID="BtnCancelarEmision" runat="server" Text="Cancelar" data-i18n="BTN_CANCELAR" CssClass="btn btn-secondary" OnClick="BtnCancelarEmision_Click" CausesValidation="false" />
             </div>
         </div>

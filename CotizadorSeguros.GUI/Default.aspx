@@ -40,11 +40,11 @@
     <div class="row g-3 mb-4 mt-2">
         <% if (UsuarioTienePatente("ABM_CLIENTE")) { %>
             <div class="col-md-4">
-                <div class="card border-info h-100">
-                    <div class="card-header bg-info text-white"><h5 class="card-title mb-0"><%: T("MENU_CLIENTES") %></h5></div>
+                <div class="card tarjeta-modulo h-100">
+                    <div class="card-header"><h5 class="card-title mb-0"><%: T("MENU_CLIENTES") %></h5></div>
                     <div class="card-body text-center d-flex flex-column">
                         <p class="flex-grow-1"><%: T("DASHBOARD_LBL_CLIENTES_DESC") %></p>
-                        <a href="Clientes.aspx" class="btn btn-info text-white"><%: T("BTN_ADMINISTRAR") %></a>
+                        <a href="Clientes.aspx" class="btn btn-primary"><%: T("BTN_ADMINISTRAR") %></a>
                     </div>
                 </div>
             </div>
@@ -52,11 +52,11 @@
 
         <% if (UsuarioTienePatente("COTIZAR")) { %>
             <div class="col-md-4">
-                <div class="card border-success h-100">
-                    <div class="card-header bg-success text-white"><h5 class="card-title mb-0"><%: T("MENU_COTIZAR") %></h5></div>
+                <div class="card tarjeta-modulo h-100">
+                    <div class="card-header"><h5 class="card-title mb-0"><%: T("MENU_COTIZAR") %></h5></div>
                     <div class="card-body text-center d-flex flex-column">
                         <p class="flex-grow-1"><%: T("DASHBOARD_LBL_COTIZAR_DESC") %></p>
-                        <a href="Cotizar.aspx" class="btn btn-success"><%: T("MENU_COTIZAR") %></a>
+                        <a href="Cotizar.aspx" class="btn btn-primary"><%: T("MENU_COTIZAR") %></a>
                     </div>
                 </div>
             </div>
@@ -64,11 +64,11 @@
 
         <% if (UsuarioTienePatente("EMITIR_POLIZA") || UsuarioTienePatente("ENDOSAR_POLIZA")) { %>
             <div class="col-md-4">
-                <div class="card border-warning h-100">
-                    <div class="card-header bg-warning"><h5 class="card-title mb-0"><%: T("MENU_POLIZAS") %></h5></div>
+                <div class="card tarjeta-modulo h-100">
+                    <div class="card-header"><h5 class="card-title mb-0"><%: T("MENU_POLIZAS") %></h5></div>
                     <div class="card-body text-center d-flex flex-column">
                         <p class="flex-grow-1"><%: T("DASHBOARD_LBL_POLIZAS_DESC") %></p>
-                        <a href="Polizas.aspx" class="btn btn-warning"><%: T("MENU_POLIZAS") %></a>
+                        <a href="Polizas.aspx" class="btn btn-primary"><%: T("MENU_POLIZAS") %></a>
                     </div>
                 </div>
             </div>
@@ -82,7 +82,7 @@
                 <div class="card h-100">
                     <div class="card-header"><strong><%: T("MENU_PRODUCTOS") %></strong></div>
                     <div class="card-body text-center">
-                        <a href="Productos.aspx" class="btn btn-secondary btn-sm"><%: T("BTN_ADMINISTRAR") %></a>
+                        <a href="Productos.aspx" class="btn btn-outline-primary btn-sm"><%: T("BTN_ADMINISTRAR") %></a>
                     </div>
                 </div>
             </div>
@@ -92,7 +92,7 @@
                 <div class="card h-100">
                     <div class="card-header"><strong><%: T("MENU_COBERTURAS") %></strong></div>
                     <div class="card-body text-center">
-                        <a href="Coberturas.aspx" class="btn btn-secondary btn-sm"><%: T("BTN_ADMINISTRAR") %></a>
+                        <a href="Coberturas.aspx" class="btn btn-outline-primary btn-sm"><%: T("BTN_ADMINISTRAR") %></a>
                     </div>
                 </div>
             </div>
@@ -102,7 +102,7 @@
                 <div class="card h-100">
                     <div class="card-header"><strong><%: T("MENU_FACTORES") %></strong></div>
                     <div class="card-body text-center">
-                        <a href="FactoresRiesgo.aspx" class="btn btn-secondary btn-sm"><%: T("BTN_ADMINISTRAR") %></a>
+                        <a href="FactoresRiesgo.aspx" class="btn btn-outline-primary btn-sm"><%: T("BTN_ADMINISTRAR") %></a>
                     </div>
                 </div>
             </div>
@@ -112,7 +112,7 @@
                 <div class="card h-100">
                     <div class="card-header"><strong><%: T("MENU_DESCUENTOS") %></strong></div>
                     <div class="card-body text-center">
-                        <a href="Descuentos.aspx" class="btn btn-secondary btn-sm"><%: T("BTN_ADMINISTRAR") %></a>
+                        <a href="Descuentos.aspx" class="btn btn-outline-primary btn-sm"><%: T("BTN_ADMINISTRAR") %></a>
                     </div>
                 </div>
             </div>
@@ -122,7 +122,7 @@
                 <div class="card h-100">
                     <div class="card-header"><strong><%: T("MENU_USUARIOS") %></strong></div>
                     <div class="card-body text-center">
-                        <a href="Usuarios.aspx" class="btn btn-secondary btn-sm"><%: T("BTN_ADMINISTRAR") %></a>
+                        <a href="Usuarios.aspx" class="btn btn-outline-primary btn-sm"><%: T("BTN_ADMINISTRAR") %></a>
                     </div>
                 </div>
             </div>
