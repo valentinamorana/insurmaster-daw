@@ -7,6 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Error - InsurMaster</title>
+    <link rel="icon" type="image/svg+xml" href="Content/logo.svg" />
     <%: Styles.Render("~/Content/css") %>
 </head>
 <body class="bg-light">
