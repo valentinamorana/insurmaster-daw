@@ -47,7 +47,7 @@
     <div class="card">
         <div class="card-header">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-                <h6 class="card-title mb-0 text-muted"><asp:Literal ID="LitTipoGrilla" runat="server" /></h6>
+                <h3 class="h6 card-title mb-0 text-muted"><asp:Literal ID="LitTipoGrilla" runat="server" /></h3>
                 <small class="text-muted"><asp:Literal ID="LitTotal" runat="server" /></small>
             </div>
             <%-- Filtro de texto dentro del tipo elegido (los tabs ya filtran por tipo) --%>
@@ -95,7 +95,7 @@
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="tituloModal" runat="server" data-i18n="FACTORES_TIT_NUEVO">Nuevo factor</h5>
+                    <h2 class="h5 modal-title" id="tituloModal" runat="server" data-i18n="FACTORES_TIT_NUEVO">Nuevo factor</h2>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label='<%: T("BTN_CERRAR") %>'></button>
                 </div>
                 <div class="modal-body">
@@ -148,7 +148,7 @@
 
     <asp:Panel ID="PanelMapa" runat="server" Visible="false" CssClass="card mt-3">
         <div class="card-header">
-            <h5 class="card-title mb-0"><%: T("FACTORES_TIT_MAPA") %></h5>
+            <h3 class="h5 card-title mb-0"><%: T("FACTORES_TIT_MAPA") %></h3>
         </div>
         <div class="card-body">
             <div class="row g-3">
@@ -157,7 +157,7 @@
                 </div>
                 <div class="col-md-3">
                     <div class="card">
-                        <div class="card-header"><h6 class="mb-0"><%: T("FACTORES_LBL_LEYENDA") %></h6></div>
+                        <div class="card-header"><h3 class="h6 mb-0"><%: T("FACTORES_LBL_LEYENDA") %></h3></div>
                         <div class="card-body p-0 table-responsive">
                             <ul id="leyendaZonas" class="list-group list-group-flush small"></ul>
                         </div>

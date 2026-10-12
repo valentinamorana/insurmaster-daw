@@ -31,7 +31,7 @@
 
         <div class="card">
             <div class="card-header d-flex justify-content-between align-items-center">
-                <h5 class="card-title mb-0"><%: T("BACKUP_LBL_HISTORIAL") %></h5>
+                <h3 class="h5 card-title mb-0"><%: T("BACKUP_LBL_HISTORIAL") %></h3>
                 <asp:Button ID="BtnActualizar" runat="server" Text="Refrescar" data-i18n="BACKUP_BTN_REFRESCAR"
                     CssClass="btn btn-sm btn-outline-secondary" CausesValidation="false" OnClick="BtnActualizar_Click" />
             </div>

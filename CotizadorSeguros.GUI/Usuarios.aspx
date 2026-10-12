@@ -89,7 +89,7 @@
         <div class="modal-dialog modal-dialog-centered modal-lg">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="tituloModal" runat="server" data-i18n="USUARIOS_TIT_NUEVO">Nuevo usuario</h5>
+                    <h2 class="h5 modal-title" id="tituloModal" runat="server" data-i18n="USUARIOS_TIT_NUEVO">Nuevo usuario</h2>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label='<%: T("BTN_CERRAR") %>'></button>
                 </div>
                 <div class="modal-body">
@@ -137,13 +137,13 @@
 
                     <div class="row g-4">
                         <div class="col-md-6">
-                            <h6 class="text-uppercase text-muted small fw-semibold"><%: T("MENU_FAMILIAS") %></h6>
+                            <h3 class="h6 text-uppercase text-muted small fw-semibold"><%: T("MENU_FAMILIAS") %></h3>
                             <div class="border rounded p-2" style="max-height: 200px; overflow-y: auto;">
                                 <asp:CheckBoxList ID="ChkFamilias" runat="server" CssClass="mb-0" />
                             </div>
                         </div>
                         <div class="col-md-6">
-                            <h6 class="text-uppercase text-muted small fw-semibold"><%: T("USUARIOS_LBL_PATENTES_SUELTAS") %></h6>
+                            <h3 class="h6 text-uppercase text-muted small fw-semibold"><%: T("USUARIOS_LBL_PATENTES_SUELTAS") %></h3>
                             <div class="border rounded p-2" style="max-height: 200px; overflow-y: auto;">
                                 <asp:CheckBoxList ID="ChkPatentes" runat="server" CssClass="mb-0" />
                             </div>

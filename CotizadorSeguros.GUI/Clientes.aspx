@@ -82,13 +82,13 @@
         <div class="modal-dialog modal-dialog-centered modal-lg">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="tituloModal" runat="server" data-i18n="CLIENTES_TIT_NUEVO">Nuevo cliente</h5>
+                    <h2 class="h5 modal-title" id="tituloModal" runat="server" data-i18n="CLIENTES_TIT_NUEVO">Nuevo cliente</h2>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label='<%: T("BTN_CERRAR") %>'></button>
                 </div>
                 <div class="modal-body">
                     <asp:Panel ID="PanelErrorModal" runat="server" Visible="false" CssClass="alert alert-danger py-2"></asp:Panel>
                     <div class="row g-3">
-                        <div class="col-md-6"><label class="form-label"><%: T("CLIENTES_COL_DNI") %></label>
+                        <div class="col-md-6"><label class="form-label" for="<%= TxtDni.ClientID %>"><%: T("CLIENTES_COL_DNI") %></label>
                             <div class="input-group">
                                 <asp:TextBox ID="TxtDni" runat="server" CssClass="form-control" />
                                 <asp:Button ID="BtnRenaper" runat="server" Text="Consultar RENAPER" data-i18n="CLIENTES_BTN_RENAPER"
@@ -104,7 +104,7 @@
                                 ValidationGroup="CliForm" />
                             <asp:Label ID="LblRenaper" runat="server" CssClass="small" />
                         </div>
-                        <div class="col-md-6"><label class="form-label"><%: T("COL_NOMBRE") %></label>
+                        <div class="col-md-6"><label class="form-label" for="<%= TxtNombre.ClientID %>"><%: T("COL_NOMBRE") %></label>
                             <asp:TextBox ID="TxtNombre" runat="server" CssClass="form-control" />
                             <asp:RequiredFieldValidator ID="RfvNombre" runat="server" ControlToValidate="TxtNombre"
                                 ErrorMessage="Nombre requerido" data-i18n="CLIENTES_VAL_NOMBRE" CssClass="text-danger small" Display="Dynamic"
@@ -114,7 +114,7 @@
                                 ErrorMessage="Nombre inválido" data-i18n="CLIENTES_VAL_NOMBRE_FORMATO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CliForm" />
                         </div>
-                        <div class="col-md-6"><label class="form-label"><%: T("CLIENTES_LBL_APELLIDO") %></label>
+                        <div class="col-md-6"><label class="form-label" for="<%= TxtApellido.ClientID %>"><%: T("CLIENTES_LBL_APELLIDO") %></label>
                             <asp:TextBox ID="TxtApellido" runat="server" CssClass="form-control" />
                             <asp:RequiredFieldValidator ID="RfvApellido" runat="server" ControlToValidate="TxtApellido"
                                 ErrorMessage="Apellido requerido" data-i18n="CLIENTES_VAL_APELLIDO" CssClass="text-danger small" Display="Dynamic"
@@ -124,7 +124,7 @@
                                 ErrorMessage="Apellido inválido" data-i18n="CLIENTES_VAL_APELLIDO_FORMATO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CliForm" />
                         </div>
-                        <div class="col-md-6"><label class="form-label"><%: T("CLIENTES_LBL_FECHA_NAC") %></label>
+                        <div class="col-md-6"><label class="form-label" for="<%= TxtFechaNac.ClientID %>"><%: T("CLIENTES_LBL_FECHA_NAC") %></label>
                             <asp:TextBox ID="TxtFechaNac" runat="server" CssClass="form-control" TextMode="Date" />
                             <asp:RequiredFieldValidator ID="RfvFechaNac" runat="server" ControlToValidate="TxtFechaNac"
                                 ErrorMessage="Fecha requerida" data-i18n="CLIENTES_VAL_FECHA_NAC" CssClass="text-danger small" Display="Dynamic"
@@ -134,29 +134,29 @@
                                 ErrorMessage="Edad entre 18 y 120 años" data-i18n="CLIENTES_VAL_EDAD" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CliForm" />
                         </div>
-                        <div class="col-md-6"><label class="form-label"><%: T("CLIENTES_COL_EMAIL") %></label>
+                        <div class="col-md-6"><label class="form-label" for="<%= TxtEmail.ClientID %>"><%: T("CLIENTES_COL_EMAIL") %></label>
                             <asp:TextBox ID="TxtEmail" runat="server" CssClass="form-control" />
                             <asp:RegularExpressionValidator ID="RevEmail" runat="server" ControlToValidate="TxtEmail"
                                 ValidationExpression="^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$"
                                 ErrorMessage="Email inválido" data-i18n="CLIENTES_VAL_EMAIL_FORMATO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CliForm" />
                         </div>
-                        <div class="col-md-6"><label class="form-label"><%: T("CLIENTES_LBL_TELEFONO") %></label>
+                        <div class="col-md-6"><label class="form-label" for="<%= TxtTelefono.ClientID %>"><%: T("CLIENTES_LBL_TELEFONO") %></label>
                             <asp:TextBox ID="TxtTelefono" runat="server" CssClass="form-control" />
                             <asp:RegularExpressionValidator ID="RevTelefono" runat="server" ControlToValidate="TxtTelefono"
                                 ValidationExpression="^[0-9+\-\s()]{6,20}$"
                                 ErrorMessage="Teléfono inválido" data-i18n="CLIENTES_VAL_TELEFONO_FORMATO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CliForm" />
                         </div>
-                        <div class="col-md-6"><label class="form-label"><%: T("CLIENTES_LBL_DIRECCION") %></label>
+                        <div class="col-md-6"><label class="form-label" for="<%= TxtDireccion.ClientID %>"><%: T("CLIENTES_LBL_DIRECCION") %></label>
                             <asp:TextBox ID="TxtDireccion" runat="server" CssClass="form-control" /></div>
-                        <div class="col-md-6"><label class="form-label"><%: T("CLIENTES_LBL_ZONA") %></label>
+                        <div class="col-md-6"><label class="form-label" for="<%= DdlCp.ClientID %>"><%: T("CLIENTES_LBL_ZONA") %></label>
                             <asp:DropDownList ID="DdlCp" runat="server" CssClass="form-select" />
                             <asp:RequiredFieldValidator ID="RfvCp" runat="server" ControlToValidate="DdlCp"
                                 InitialValue="" ErrorMessage="Seleccione una zona" data-i18n="CLIENTES_LBL_SELECCIONE_ZONA" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CliForm" />
                         </div>
-                        <div class="col-md-6"><label class="form-label"><%: T("CLIENTES_LBL_SINIESTROS") %></label>
+                        <div class="col-md-6"><label class="form-label" for="<%= TxtSiniestros.ClientID %>"><%: T("CLIENTES_LBL_SINIESTROS") %></label>
                             <asp:TextBox ID="TxtSiniestros" runat="server" CssClass="form-control" Text="0" />
                             <asp:RangeValidator ID="RvSiniestros" runat="server" ControlToValidate="TxtSiniestros"
                                 MinimumValue="0" MaximumValue="100" Type="Integer"
@@ -187,12 +187,12 @@
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="tituloImportar"><%: T("CLIENTES_TIT_IMPORTAR") %></h5>
+                    <h2 class="h5 modal-title" id="tituloImportar"><%: T("CLIENTES_TIT_IMPORTAR") %></h2>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label='<%: T("BTN_CERRAR") %>'></button>
                 </div>
                 <div class="modal-body">
                     <asp:Panel ID="PanelErrorImportar" runat="server" Visible="false" CssClass="alert alert-danger py-2"></asp:Panel>
-                    <label class="form-label"><%: T("CLIENTES_LBL_ARCHIVO_XML") %></label>
+                    <label class="form-label" for="<%= FileXml.ClientID %>"><%: T("CLIENTES_LBL_ARCHIVO_XML") %></label>
                     <asp:FileUpload ID="FileXml" runat="server" CssClass="form-control" accept=".xml" />
                 </div>
                 <div class="modal-footer">

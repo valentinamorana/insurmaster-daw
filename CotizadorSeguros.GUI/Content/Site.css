@@ -123,6 +123,23 @@ main.body-content {
     border-color: #5b6670 !important;
 }
 
+/* Gris secundario un tono mas oscuro: el #6c757d de Bootstrap no llega al
+   contraste minimo (4.5:1) sobre el fondo gris de la pagina y de los card-header. */
+.btn-outline-secondary {
+    --bs-btn-color: #545b62;
+    --bs-btn-border-color: #8a9299;
+    --bs-btn-hover-bg: #545b62;
+    --bs-btn-hover-border-color: #545b62;
+    --bs-btn-active-bg: #4b5157;
+    --bs-btn-active-border-color: #4b5157;
+}
+
+/* Los textos .visually-hidden (ej. el titulo oculto "Acciones" de las grillas) son
+   position:absolute: sin esto se escapan del scroll de la tabla y ensanchan la pagina. */
+.table-responsive {
+    position: relative;
+}
+
 .form-control:focus,
 .form-select:focus,
 .form-check-input:focus {

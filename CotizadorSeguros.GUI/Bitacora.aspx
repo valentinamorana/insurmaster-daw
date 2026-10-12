@@ -6,15 +6,15 @@
 
     <form runat="server">
     <div class="card mb-3">
-        <div class="card-header"><h5 class="card-title mb-0"><%: T("BITACORA_LBL_FILTROS") %></h5></div>
+        <div class="card-header"><h3 class="h5 card-title mb-0"><%: T("BITACORA_LBL_FILTROS") %></h3></div>
         <div class="card-body">
             <div class="row g-3">
                 <div class="col-md-3">
-                    <label class="form-label"><%: T("BITACORA_LBL_DESDE") %></label>
+                    <label class="form-label" for="<%= TxtDesde.ClientID %>"><%: T("BITACORA_LBL_DESDE") %></label>
                     <asp:TextBox ID="TxtDesde" runat="server" CssClass="form-control" TextMode="Date" />
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label"><%: T("BITACORA_LBL_HASTA") %></label>
+                    <label class="form-label" for="<%= TxtHasta.ClientID %>"><%: T("BITACORA_LBL_HASTA") %></label>
                     <asp:TextBox ID="TxtHasta" runat="server" CssClass="form-control" TextMode="Date" />
                     <asp:CustomValidator ID="CvalRango" runat="server"
                         OnServerValidate="CvalRango_ServerValidate"
@@ -22,7 +22,7 @@
                         ValidationGroup="BitFiltro" />
                 </div>
                 <div class="col-md-2">
-                    <label class="form-label"><%: T("BITACORA_LBL_SEVERIDAD") %></label>
+                    <label class="form-label" for="<%= DdlSeveridad.ClientID %>"><%: T("BITACORA_LBL_SEVERIDAD") %></label>
                     <asp:DropDownList ID="DdlSeveridad" runat="server" CssClass="form-select">
                         <asp:ListItem Value="" Text="(todas)" data-i18n="BITACORA_LBL_TODAS" />
                         <asp:ListItem Value="Info" Text="Información" data-i18n="SEVERIDADBITACORA_INFO" />
@@ -32,7 +32,7 @@
                     </asp:DropDownList>
                 </div>
                 <div class="col-md-2">
-                    <label class="form-label"><%: T("BITACORA_LBL_TIPO_EVENTO") %></label>
+                    <label class="form-label" for="<%= DdlTipoEvento.ClientID %>"><%: T("BITACORA_LBL_TIPO_EVENTO") %></label>
                     <asp:DropDownList ID="DdlTipoEvento" runat="server" CssClass="form-select">
                         <asp:ListItem Value="" Text="(todos)" data-i18n="BITACORA_LBL_TODOS" />
                         <asp:ListItem Value="LoginOk" Text="Inicio de sesión" data-i18n="TIPOEVENTOBITACORA_LOGINOK" />
@@ -48,11 +48,11 @@
                     </asp:DropDownList>
                 </div>
                 <div class="col-md-2">
-                    <label class="form-label"><%: T("BITACORA_LBL_MODULO") %></label>
+                    <label class="form-label" for="<%= DdlModulo.ClientID %>"><%: T("BITACORA_LBL_MODULO") %></label>
                     <asp:DropDownList ID="DdlModulo" runat="server" CssClass="form-select" />
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label"><%: T("BITACORA_LBL_USUARIO_ID") %></label>
+                    <label class="form-label" for="<%= TxtUsuarioId.ClientID %>"><%: T("BITACORA_LBL_USUARIO_ID") %></label>
                     <asp:TextBox ID="TxtUsuarioId" runat="server" CssClass="form-control" TextMode="Number" />
                     <asp:RangeValidator ID="RvUsuarioId" runat="server" ControlToValidate="TxtUsuarioId"
                         Type="Integer" MinimumValue="1" MaximumValue="2147483647"
@@ -68,7 +68,7 @@
     </div>
 
     <div class="card mb-3">
-        <div class="card-header"><h5 class="card-title mb-0"><%: T("BITACORA_LBL_EXPORTAR") %></h5></div>
+        <div class="card-header"><h3 class="h5 card-title mb-0"><%: T("BITACORA_LBL_EXPORTAR") %></h3></div>
         <div class="card-body">
             <div class="row g-3 align-items-end">
                 <div class="col-md-3">
@@ -94,7 +94,7 @@
 
     <div class="card">
         <div class="card-header d-flex justify-content-between align-items-center">
-            <h5 class="card-title mb-0"><%: T("BITACORA_LBL_EVENTOS") %></h5>
+            <h3 class="h5 card-title mb-0"><%: T("BITACORA_LBL_EVENTOS") %></h3>
             <small class="text-muted"><asp:Literal ID="LitTotal" runat="server" /></small>
         </div>
         <div class="card-body p-0 table-responsive">

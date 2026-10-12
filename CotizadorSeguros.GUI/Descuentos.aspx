@@ -74,13 +74,13 @@
         <div class="modal-dialog modal-dialog-centered modal-lg">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="tituloModal" runat="server" data-i18n="DESCUENTOS_TIT_NUEVO">Nuevo descuento</h5>
+                    <h2 class="h5 modal-title" id="tituloModal" runat="server" data-i18n="DESCUENTOS_TIT_NUEVO">Nuevo descuento</h2>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label='<%: T("BTN_CERRAR") %>'></button>
                 </div>
                 <div class="modal-body">
                     <asp:Panel ID="PanelErrorModal" runat="server" Visible="false" CssClass="alert alert-danger py-2"></asp:Panel>
                     <div class="row g-3">
-                        <div class="col-md-6"><label class="form-label"><%: T("COL_CODIGO") %></label>
+                        <div class="col-md-6"><label class="form-label" for="<%= TxtCodigo.ClientID %>"><%: T("COL_CODIGO") %></label>
                             <asp:TextBox ID="TxtCodigo" runat="server" CssClass="form-control" />
                             <asp:RequiredFieldValidator ID="RfvCodigo" runat="server" ControlToValidate="TxtCodigo"
                                 ErrorMessage="Codigo requerido" data-i18n="DESCUENTOS_VAL_CODIGO" CssClass="text-danger small" Display="Dynamic"
@@ -90,13 +90,13 @@
                                 ErrorMessage="Codigo inválido" data-i18n="DESCUENTOS_VAL_CODIGO_FORMATO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="DescForm" />
                         </div>
-                        <div class="col-md-6"><label class="form-label"><%: T("COL_NOMBRE") %></label>
+                        <div class="col-md-6"><label class="form-label" for="<%= TxtNombre.ClientID %>"><%: T("COL_NOMBRE") %></label>
                             <asp:TextBox ID="TxtNombre" runat="server" CssClass="form-control" />
                             <asp:RequiredFieldValidator ID="RfvNombre" runat="server" ControlToValidate="TxtNombre"
                                 ErrorMessage="Nombre requerido" data-i18n="DESCUENTOS_VAL_NOMBRE" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="DescForm" />
                         </div>
-                        <div class="col-md-6"><label class="form-label"><%: T("DESCUENTOS_COL_TIPO") %></label>
+                        <div class="col-md-6"><label class="form-label" for="<%= DdlTipo.ClientID %>"><%: T("DESCUENTOS_COL_TIPO") %></label>
                             <asp:DropDownList ID="DdlTipo" runat="server" CssClass="form-select">
                                 <asp:ListItem Value="1" data-i18n="DESCUENTOS_LBL_PORCENTAJE">Porcentaje</asp:ListItem>
                                 <asp:ListItem Value="2" data-i18n="DESCUENTOS_LBL_MONTO_FIJO">Monto fijo</asp:ListItem>
@@ -107,7 +107,7 @@
                                 ErrorMessage="Tipo requerido" data-i18n="DESCUENTOS_VAL_TIPO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="DescForm" />
                         </div>
-                        <div class="col-md-6"><label class="form-label"><%: T("DESCUENTOS_LBL_VALOR") %></label>
+                        <div class="col-md-6"><label class="form-label" for="<%= TxtValor.ClientID %>"><%: T("DESCUENTOS_LBL_VALOR") %></label>
                             <asp:TextBox ID="TxtValor" runat="server" CssClass="form-control" />
                             <asp:RequiredFieldValidator ID="RfvValor" runat="server" ControlToValidate="TxtValor"
                                 ErrorMessage="Valor requerido" data-i18n="DESCUENTOS_VAL_VALOR" CssClass="text-danger small" Display="Dynamic"
@@ -121,7 +121,7 @@
                                 ErrorMessage="Valor fuera de rango" data-i18n="DESCUENTOS_VAL_VALOR_RANGO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="DescForm" />
                         </div>
-                        <div class="col-md-6"><label class="form-label"><%: T("DESCUENTOS_LBL_VALOR_EXTRA") %></label>
+                        <div class="col-md-6"><label class="form-label" for="<%= TxtValorExtra.ClientID %>"><%: T("DESCUENTOS_LBL_VALOR_EXTRA") %></label>
                             <asp:TextBox ID="TxtValorExtra" runat="server" CssClass="form-control" />
                             <asp:CompareValidator ID="CvValorExtra" runat="server" ControlToValidate="TxtValorExtra"
                                 Operator="DataTypeCheck" Type="Double" CultureInvariantValues="true"
@@ -132,7 +132,7 @@
                                 ErrorMessage="Valor extra fuera de rango" data-i18n="DESCUENTOS_VAL_VALOR_EXTRA_RANGO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="DescForm" />
                         </div>
-                        <div class="col-md-6"><label class="form-label"><%: T("DESCUENTOS_LBL_MONTO_MIN") %></label>
+                        <div class="col-md-6"><label class="form-label" for="<%= TxtMontoMin.ClientID %>"><%: T("DESCUENTOS_LBL_MONTO_MIN") %></label>
                             <asp:TextBox ID="TxtMontoMin" runat="server" CssClass="form-control" />
                             <asp:CompareValidator ID="CvMontoMin" runat="server" ControlToValidate="TxtMontoMin"
                                 Operator="DataTypeCheck" Type="Double" CultureInvariantValues="true"
@@ -143,10 +143,10 @@
                                 ErrorMessage="Monto minimo fuera de rango" data-i18n="DESCUENTOS_VAL_MONTO_MIN_RANGO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="DescForm" />
                         </div>
-                        <div class="col-md-6"><label class="form-label"><%: T("DESCUENTOS_LBL_VIGENCIA_DESDE") %></label>
+                        <div class="col-md-6"><label class="form-label" for="<%= TxtFIni.ClientID %>"><%: T("DESCUENTOS_LBL_VIGENCIA_DESDE") %></label>
                             <asp:TextBox ID="TxtFIni" runat="server" CssClass="form-control" TextMode="Date" />
                         </div>
-                        <div class="col-md-6"><label class="form-label"><%: T("DESCUENTOS_LBL_VIGENCIA_HASTA") %></label>
+                        <div class="col-md-6"><label class="form-label" for="<%= TxtFFin.ClientID %>"><%: T("DESCUENTOS_LBL_VIGENCIA_HASTA") %></label>
                             <asp:TextBox ID="TxtFFin" runat="server" CssClass="form-control" TextMode="Date" />
                             <asp:CustomValidator ID="CvalVigencia" runat="server"
                                 OnServerValidate="CvalVigencia_ServerValidate"
@@ -157,7 +157,7 @@
                             <asp:CheckBox ID="ChkAprob" runat="server" CssClass="form-check-input" />
                             <label class="form-check-label" for="<%= ChkAprob.ClientID %>"><%: T("DESCUENTOS_LBL_REQUIERE_APROB") %></label>
                         </div>
-                        <div class="col-md-6"><label class="form-label"><%: T("COL_DESCRIPCION") %></label>
+                        <div class="col-md-6"><label class="form-label" for="<%= TxtDesc.ClientID %>"><%: T("COL_DESCRIPCION") %></label>
                             <asp:TextBox ID="TxtDesc" runat="server" CssClass="form-control" />
                             <asp:RegularExpressionValidator ID="RevDesc" runat="server" ControlToValidate="TxtDesc"
                                 ValidationExpression="^[\s\S]{0,500}$"
