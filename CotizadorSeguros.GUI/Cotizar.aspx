@@ -1,6 +1,12 @@
-<%@ Page Title="Cotizar" Language="C#" MasterPageFile="~/Site.Master" CodeBehind="Cotizar.aspx.cs" Inherits="CotizadorSeguros.GUI.Cotizar" ClaveTitulo="COTIZAR_TIT" %>
+<%@ Page Title="Cotizar" Language="C#" MasterPageFile="~/Site.Master" CodeBehind="Cotizar.aspx.cs" Inherits="CotizadorSeguros.GUI.Cotizar" ClaveTitulo="COTIZACIONES_BTN_NUEVA" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="MainContent" runat="server">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb mb-1">
+            <li class="breadcrumb-item"><a href="Cotizaciones.aspx"><%: T("MENU_COTIZACIONES") %></a></li>
+            <li class="breadcrumb-item active" aria-current="page"><%: T("COTIZACIONES_BTN_NUEVA") %></li>
+        </ol>
+    </nav>
     <h2 class="mb-3"><%: T("COTIZACIONES_BTN_NUEVA") %></h2>
     <asp:Panel ID="PanelMensaje" runat="server" Visible="false" CssClass="alert"></asp:Panel>
 
