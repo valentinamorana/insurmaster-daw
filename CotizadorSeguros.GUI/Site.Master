@@ -26,7 +26,6 @@
                         <li class="nav-item"><a class="nav-link" href="Clientes.aspx"><%: T("MENU_CLIENTES") %></a></li>
                     <% } %>
                     <% if (UsuarioTienePatente("COTIZAR")) { %>
-                        <li class="nav-item"><a class="nav-link" href="Cotizar.aspx"><%: T("MENU_COTIZAR") %></a></li>
                         <li class="nav-item"><a class="nav-link" href="Cotizaciones.aspx"><%: T("MENU_COTIZACIONES") %></a></li>
                     <% } %>
                     <% if (UsuarioTienePatente("EMITIR_POLIZA") || UsuarioTienePatente("ENDOSAR_POLIZA")) { %>

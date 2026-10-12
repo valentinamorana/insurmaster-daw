@@ -53,10 +53,13 @@
         <% if (UsuarioTienePatente("COTIZAR")) { %>
             <div class="col-md-4">
                 <div class="card tarjeta-modulo h-100">
-                    <div class="card-header"><h5 class="card-title mb-0"><%: T("MENU_COTIZAR") %></h5></div>
+                    <div class="card-header"><h5 class="card-title mb-0"><%: T("MENU_COTIZACIONES") %></h5></div>
                     <div class="card-body text-center d-flex flex-column">
-                        <p class="flex-grow-1"><%: T("DASHBOARD_LBL_COTIZAR_DESC") %></p>
-                        <a href="Cotizar.aspx" class="btn btn-primary"><%: T("MENU_COTIZAR") %></a>
+                        <p class="flex-grow-1"><%: T("DASHBOARD_LBL_COTIZACIONES_DESC") %></p>
+                        <div class="d-flex gap-2 justify-content-center">
+                            <a href="Cotizar.aspx" class="btn btn-primary"><%: T("COTIZACIONES_BTN_NUEVA") %></a>
+                            <a href="Cotizaciones.aspx" class="btn btn-outline-primary"><%: T("DASHBOARD_BTN_VER_COTIZACIONES") %></a>
+                        </div>
                     </div>
                 </div>
             </div>

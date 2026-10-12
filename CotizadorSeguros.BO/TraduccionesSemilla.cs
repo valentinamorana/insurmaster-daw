@@ -605,6 +605,8 @@ namespace CotizadorSeguros.BO
             A(M, "DASHBOARD_CONFIRMAR_ACEPTAR", "Aceptar los datos actuales como correctos?", "Accept the current data as correct?");
             A(M, "DASHBOARD_LBL_CLIENTES_DESC", "ABM y consulta de clientes", "Manage and look up customers");
             A(M, "DASHBOARD_LBL_COTIZAR_DESC", "Generar nueva cotización (individual o flota)", "Create a new quote (individual or fleet)");
+            A(M, "DASHBOARD_LBL_COTIZACIONES_DESC", "Generar cotizaciones (individuales o de flota) y consultar las existentes", "Create quotes (individual or fleet) and review existing ones");
+            A(M, "DASHBOARD_BTN_VER_COTIZACIONES", "Ver cotizaciones", "View quotes");
             A(M, "DASHBOARD_LBL_POLIZAS_DESC", "Emitir, endosar y consultar pólizas", "Issue, endorse and look up policies");
         }
 
