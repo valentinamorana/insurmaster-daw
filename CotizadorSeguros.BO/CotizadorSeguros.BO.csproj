@@ -147,6 +147,7 @@
     <Compile Include="Endosos\AltaVehiculoFlotaCommand.cs" />
     <Compile Include="Endosos\BajaVehiculoFlotaCommand.cs" />
     <Compile Include="Endosos\PolizaCommandInvoker.cs" />
+    <Compile Include="Documentos\GeneradorPdfBitacora.cs" />
     <Compile Include="Documentos\GeneradorPdfPoliza.cs" />
   </ItemGroup>
   <ItemGroup>
