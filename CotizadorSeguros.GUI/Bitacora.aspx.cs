@@ -38,6 +38,31 @@ namespace CotizadorSeguros.GUI
             Cargar();
         }
 
+        protected void BtnPdf_Click(object sender, EventArgs e)
+        {
+            if (!Page.IsValid) return;
+            if (!int.TryParse(TxtDias.Text, out var dias)) return;
+            try
+            {
+                var bytes = BO_Bitacora.ExportarPdfUltimosDias(dias);
+                Response.Clear();
+                Response.ContentType = "application/pdf";
+                Response.AddHeader("Content-Disposition",
+                    $"attachment;filename=bitacora_ultimos_{dias}_dias_{DateTime.Now:yyyyMMdd_HHmm}.pdf");
+                Response.BinaryWrite(bytes);
+                Response.Flush();
+                Context.ApplicationInstance.CompleteRequest();
+            }
+            catch (Exception ex) { Mensaje(MensajeError(ex), "alert-danger"); }
+        }
+
+        private void Mensaje(string texto, string css)
+        {
+            PanelMensaje.Visible = true; PanelMensaje.CssClass = "alert " + css;
+            PanelMensaje.Controls.Clear();
+            PanelMensaje.Controls.Add(new System.Web.UI.LiteralControl(System.Web.HttpUtility.HtmlEncode(texto)));
+        }
+
         protected void GridEventos_PageIndexChanging(object sender, GridViewPageEventArgs e)
         {
             GridEventos.PageIndex = e.NewPageIndex;

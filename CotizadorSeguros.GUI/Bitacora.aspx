@@ -67,6 +67,31 @@
         </div>
     </div>
 
+    <div class="card mb-3">
+        <div class="card-header"><h5 class="card-title mb-0"><%: T("BITACORA_LBL_EXPORTAR") %></h5></div>
+        <div class="card-body">
+            <div class="row g-3 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label" for="<%= TxtDias.ClientID %>"><%: T("BITACORA_LBL_DIAS") %></label>
+                    <asp:TextBox ID="TxtDias" runat="server" CssClass="form-control" TextMode="Number" Text="7" min="1" max="365" />
+                </div>
+                <div class="col-md-9">
+                    <asp:Button ID="BtnPdf" runat="server" Text="Descargar PDF" data-i18n="BITACORA_BTN_PDF" CssClass="btn btn-primary" OnClick="BtnPdf_Click" ValidationGroup="BitPdf" />
+                </div>
+                <div class="col-12 mt-1">
+                    <small class="text-muted"><%: T("BITACORA_AYUDA_DIAS") %></small>
+                    <asp:RequiredFieldValidator ID="RfvDias" runat="server" ControlToValidate="TxtDias"
+                        ErrorMessage="Ingresá una cantidad de días entre 1 y 365." data-i18n="BITACORA_VAL_DIAS" CssClass="text-danger d-block" Display="Dynamic"
+                        ValidationGroup="BitPdf" />
+                    <asp:RangeValidator ID="RvDias" runat="server" ControlToValidate="TxtDias"
+                        Type="Integer" MinimumValue="1" MaximumValue="365"
+                        ErrorMessage="Ingresá una cantidad de días entre 1 y 365." data-i18n="BITACORA_VAL_DIAS" CssClass="text-danger d-block" Display="Dynamic"
+                        ValidationGroup="BitPdf" />
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div class="card">
         <div class="card-header d-flex justify-content-between align-items-center">
             <h5 class="card-title mb-0"><%: T("BITACORA_LBL_EVENTOS") %></h5>

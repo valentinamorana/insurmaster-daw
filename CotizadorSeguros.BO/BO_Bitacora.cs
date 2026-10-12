@@ -100,6 +100,31 @@ namespace CotizadorSeguros.BO
                 $"Emision Poliza #{polizaId} {numero} - prima {prima:C2}");
 
         public static ResultadoBitacora Listar(FiltroBitacora filtro) => _dal.Listar(filtro);
+
+        public const int MaxDiasExportacion = 365;
+        public const int MaxEventosExportacion = 5000;
+
+        // PDF con los eventos de los ultimos "dias" dias, contando hoy (1 = solo hoy).
+        // Si hay mas de MaxEventosExportacion, van los mas recientes y el PDF lo avisa.
+        // La exportacion queda registrada: sacar la bitacora del sistema es un hecho auditable.
+        public static byte[] ExportarPdfUltimosDias(int dias)
+        {
+            if (dias < 1 || dias > MaxDiasExportacion)
+                throw new ExcepcionNegocio(Textos.T("ERR_BITACORA_DIAS", MaxDiasExportacion));
+
+            var hasta = DateTime.Now;
+            var desde = DateTime.Today.AddDays(-(dias - 1));
+            var eventos = _dal.ListarDesde(desde, MaxEventosExportacion + 1);
+            bool truncado = eventos.Count > MaxEventosExportacion;
+            if (truncado) eventos.RemoveAt(eventos.Count - 1);
+
+            var pdf = new Documentos.GeneradorPdfBitacora()
+                .Generar(eventos, dias, desde, hasta, NombreUsuarioActual(), truncado);
+
+            Log(TipoEventoBitacora.Sistema, "Bitacora",
+                $"Exportacion de bitacora a PDF: ultimos {dias} dia(s), {eventos.Count} evento(s)");
+            return pdf;
+        }
         public static System.Collections.Generic.List<string> ListarModulos() => _dal.ListarModulosDistintos();
 
         // Handler es null durante Application_Start; lo usamos para detectar

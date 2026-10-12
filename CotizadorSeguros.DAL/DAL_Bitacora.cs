@@ -122,6 +122,18 @@ namespace CotizadorSeguros.DAL
             return res;
         }
 
+        // Eventos desde una fecha, sin paginar (exportacion a PDF). Trae como
+        // mucho "maximo" filas, las mas recientes primero.
+        public List<EventoBitacora> ListarDesde(DateTime desde, int maximo)
+        {
+            var sql = "SELECT TOP (@Maximo) " + ColumnasSelect + " FROM EventoBitacora" +
+                      " WHERE Fecha >= @Desde ORDER BY Fecha DESC, Id DESC";
+            var tabla = Leer(sql, new[] { Parametro("@Maximo", maximo), Parametro("@Desde", desde) });
+            var lista = new List<EventoBitacora>();
+            foreach (DataRow row in tabla.Rows) lista.Add(Mapear(row));
+            return lista;
+        }
+
         public List<string> ListarModulosDistintos()
         {
             var tabla = Leer("SELECT DISTINCT Modulo FROM EventoBitacora ORDER BY Modulo");

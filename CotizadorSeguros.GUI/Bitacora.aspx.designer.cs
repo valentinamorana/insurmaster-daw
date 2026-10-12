@@ -11,5 +11,9 @@ namespace CotizadorSeguros.GUI {
         protected global::System.Web.UI.WebControls.Button BtnLimpiar;
         protected global::System.Web.UI.WebControls.Literal LitTotal;
         protected global::System.Web.UI.WebControls.GridView GridEventos;
+        protected global::System.Web.UI.WebControls.TextBox TxtDias;
+        protected global::System.Web.UI.WebControls.Button BtnPdf;
+        protected global::System.Web.UI.WebControls.RequiredFieldValidator RfvDias;
+        protected global::System.Web.UI.WebControls.RangeValidator RvDias;
     }
 }
