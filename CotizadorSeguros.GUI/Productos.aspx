@@ -77,7 +77,7 @@
         <div class="modal-dialog modal-dialog-centered modal-lg">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="tituloModal" runat="server" data-i18n="PRODUCTOS_TIT_NUEVO">Nuevo producto</h5>
+                    <h2 class="h5 modal-title" id="tituloModal" runat="server" data-i18n="PRODUCTOS_TIT_NUEVO">Nuevo producto</h2>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label='<%: T("BTN_CERRAR") %>'></button>
                 </div>
                 <div class="modal-body">

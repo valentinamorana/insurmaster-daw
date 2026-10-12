@@ -71,7 +71,7 @@
     <%-- ---------- Traducciones del idioma seleccionado ---------- --%>
     <asp:Panel ID="PanelTraducciones" runat="server" Visible="false" CssClass="card">
         <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-            <h5 class="mb-0" id="tituloTraducciones" runat="server" data-i18n="IDIOMAS_TIT_TRADUCCIONES">Traducciones</h5>
+            <h3 class="h5 mb-0" id="tituloTraducciones" runat="server" data-i18n="IDIOMAS_TIT_TRADUCCIONES">Traducciones</h3>
             <asp:Button ID="BtnNuevaTraduccion" runat="server" Text="Nueva traducción" data-i18n="IDIOMAS_BTN_NUEVA_TRAD"
                 CssClass="btn btn-sm btn-primary" CausesValidation="false" OnClick="BtnNuevaTraduccion_Click" />
         </div>
@@ -131,7 +131,7 @@
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="tituloModalIdioma" runat="server" data-i18n="IDIOMAS_TIT_NUEVO">Nuevo idioma</h5>
+                    <h2 class="h5 modal-title" id="tituloModalIdioma" runat="server" data-i18n="IDIOMAS_TIT_NUEVO">Nuevo idioma</h2>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label='<%: T("BTN_CERRAR") %>'></button>
                 </div>
                 <div class="modal-body">
@@ -179,7 +179,7 @@
         <div class="modal-dialog modal-dialog-centered modal-lg">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="tituloModalTraduccion" runat="server" data-i18n="IDIOMAS_TIT_NUEVA_TRAD">Nueva traducción</h5>
+                    <h2 class="h5 modal-title" id="tituloModalTraduccion" runat="server" data-i18n="IDIOMAS_TIT_NUEVA_TRAD">Nueva traducción</h2>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label='<%: T("BTN_CERRAR") %>'></button>
                 </div>
                 <div class="modal-body">

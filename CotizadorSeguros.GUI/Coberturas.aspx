@@ -75,19 +75,19 @@
         <div class="modal-dialog modal-dialog-centered modal-lg">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="tituloModal" runat="server" data-i18n="COBERTURAS_TIT_NUEVA">Nueva cobertura</h5>
+                    <h2 class="h5 modal-title" id="tituloModal" runat="server" data-i18n="COBERTURAS_TIT_NUEVA">Nueva cobertura</h2>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label='<%: T("BTN_CERRAR") %>'></button>
                 </div>
                 <div class="modal-body">
                     <asp:Panel ID="PanelErrorModal" runat="server" Visible="false" CssClass="alert alert-danger py-2"></asp:Panel>
                     <div class="row g-3">
-                        <div class="col-md-6"><label class="form-label"><%: T("COL_NOMBRE") %></label>
+                        <div class="col-md-6"><label class="form-label" for="<%= TxtNombre.ClientID %>"><%: T("COL_NOMBRE") %></label>
                             <asp:TextBox ID="TxtNombre" runat="server" CssClass="form-control" />
                             <asp:RequiredFieldValidator ID="RfvNombre" runat="server" ControlToValidate="TxtNombre"
                                 ErrorMessage="Nombre requerido" data-i18n="COBERTURAS_VAL_NOMBRE" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CobForm" />
                         </div>
-                        <div class="col-md-6"><label class="form-label"><%: T("COBERTURAS_COL_CATEGORIA") %></label>
+                        <div class="col-md-6"><label class="form-label" for="<%= DdlCategoria.ClientID %>"><%: T("COBERTURAS_COL_CATEGORIA") %></label>
                             <asp:DropDownList ID="DdlCategoria" runat="server" CssClass="form-select">
                                 <asp:ListItem Value="" data-i18n="LBL_SELECCIONAR">Seleccionar...</asp:ListItem>
                                 <asp:ListItem Value="1" data-i18n="COBERTURAS_LBL_RC">Responsabilidad Civil</asp:ListItem>
@@ -98,7 +98,7 @@
                                 InitialValue="" ErrorMessage="Categoria requerida" data-i18n="COBERTURAS_VAL_CATEGORIA" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CobForm" />
                         </div>
-                        <div class="col-md-6"><label class="form-label"><%: T("COBERTURAS_LBL_PCT_PRIMA") %></label>
+                        <div class="col-md-6"><label class="form-label" for="<%= TxtPct.ClientID %>"><%: T("COBERTURAS_LBL_PCT_PRIMA") %></label>
                             <asp:TextBox ID="TxtPct" runat="server" CssClass="form-control" />
                             <asp:RequiredFieldValidator ID="RfvPct" runat="server" ControlToValidate="TxtPct"
                                 ErrorMessage="Porcentaje requerido" data-i18n="COBERTURAS_VAL_PCT" CssClass="text-danger small" Display="Dynamic"
@@ -112,7 +112,7 @@
                                 ErrorMessage="Entre 0 y 200" data-i18n="COBERTURAS_VAL_PCT_RANGO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CobForm" />
                         </div>
-                        <div class="col-md-6"><label class="form-label"><%: T("COBERTURAS_LBL_FRANQUICIA") %></label>
+                        <div class="col-md-6"><label class="form-label" for="<%= TxtFranq.ClientID %>"><%: T("COBERTURAS_LBL_FRANQUICIA") %></label>
                             <asp:TextBox ID="TxtFranq" runat="server" CssClass="form-control" />
                             <asp:CompareValidator ID="CvFranq" runat="server" ControlToValidate="TxtFranq"
                                 Operator="DataTypeCheck" Type="Double" CultureInvariantValues="true"
@@ -127,7 +127,7 @@
                                 ErrorMessage="Franquicia mayor a la suma" data-i18n="COBERTURAS_VAL_FRANQ_SUMA" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CobForm" />
                         </div>
-                        <div class="col-md-6"><label class="form-label"><%: T("COBERTURAS_LBL_LIMITE") %></label>
+                        <div class="col-md-6"><label class="form-label" for="<%= TxtLimite.ClientID %>"><%: T("COBERTURAS_LBL_LIMITE") %></label>
                             <asp:TextBox ID="TxtLimite" runat="server" CssClass="form-control" />
                             <asp:CompareValidator ID="CvLimite" runat="server" ControlToValidate="TxtLimite"
                                 Operator="DataTypeCheck" Type="Double" CultureInvariantValues="true"
@@ -142,7 +142,7 @@
                                 ErrorMessage="Limite menor a la suma" data-i18n="COBERTURAS_VAL_LIMITE_SUMA" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CobForm" />
                         </div>
-                        <div class="col-md-6"><label class="form-label"><%: T("COBERTURAS_LBL_SUMA") %></label>
+                        <div class="col-md-6"><label class="form-label" for="<%= TxtSuma.ClientID %>"><%: T("COBERTURAS_LBL_SUMA") %></label>
                             <asp:TextBox ID="TxtSuma" runat="server" CssClass="form-control" />
                             <asp:RequiredFieldValidator ID="RfvSuma" runat="server" ControlToValidate="TxtSuma"
                                 ErrorMessage="Suma requerida" data-i18n="COBERTURAS_VAL_SUMA" CssClass="text-danger small" Display="Dynamic"
@@ -156,7 +156,7 @@
                                 ErrorMessage="Debe ser mayor a 0" data-i18n="COBERTURAS_VAL_SUMA_POSITIVA" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CobForm" />
                         </div>
-                        <div class="col-md-6"><label class="form-label"><%: T("COBERTURAS_LBL_PRIMA_BASE") %></label>
+                        <div class="col-md-6"><label class="form-label" for="<%= TxtPrima.ClientID %>"><%: T("COBERTURAS_LBL_PRIMA_BASE") %></label>
                             <asp:TextBox ID="TxtPrima" runat="server" CssClass="form-control" />
                             <asp:RequiredFieldValidator ID="RfvPrima" runat="server" ControlToValidate="TxtPrima"
                                 ErrorMessage="Prima requerida" data-i18n="COBERTURAS_VAL_PRIMA" CssClass="text-danger small" Display="Dynamic"
@@ -170,7 +170,7 @@
                                 ErrorMessage="Fuera de rango" data-i18n="COBERTURAS_VAL_RANGO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CobForm" />
                         </div>
-                        <div class="col-md-6"><label class="form-label"><%: T("COL_DESCRIPCION") %></label>
+                        <div class="col-md-6"><label class="form-label" for="<%= TxtDesc.ClientID %>"><%: T("COL_DESCRIPCION") %></label>
                             <asp:TextBox ID="TxtDesc" runat="server" CssClass="form-control" TextMode="MultiLine" Rows="2" />
                             <asp:RequiredFieldValidator ID="RfvDesc" runat="server" ControlToValidate="TxtDesc"
                                 ErrorMessage="Descripcion requerida" data-i18n="COBERTURAS_VAL_DESC" CssClass="text-danger small" Display="Dynamic"

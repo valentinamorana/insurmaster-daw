@@ -6,7 +6,7 @@
 
     <% if ((UsuarioTienePatente("VER_BITACORA") || UsuarioTienePatente("WEBMASTER")) && CotizadorSeguros.BO.VerificadorIntegridad.UltimasDiferencias.Count > 0) { %>
         <div class="alert alert-danger" role="alert">
-            <h5 class="alert-heading mb-2"><%: T("DASHBOARD_LBL_INTEGRIDAD") %></h5>
+            <h3 class="h5 alert-heading mb-2"><%: T("DASHBOARD_LBL_INTEGRIDAD") %></h3>
             <table class="table table-sm table-borderless align-middle mb-2 small">
                 <thead><tr><th style="width: 38%;"><%: T("DASHBOARD_COL_DONDE") %></th><th><%: T("DASHBOARD_COL_QUE_PASO") %></th></tr></thead>
                 <tbody>
@@ -41,7 +41,7 @@
         <% if (UsuarioTienePatente("ABM_CLIENTE")) { %>
             <div class="col-md-4">
                 <div class="card tarjeta-modulo h-100">
-                    <div class="card-header"><h5 class="card-title mb-0"><%: T("MENU_CLIENTES") %></h5></div>
+                    <div class="card-header"><h3 class="h5 card-title mb-0"><%: T("MENU_CLIENTES") %></h3></div>
                     <div class="card-body text-center d-flex flex-column">
                         <p class="flex-grow-1"><%: T("DASHBOARD_LBL_CLIENTES_DESC") %></p>
                         <a href="Clientes.aspx" class="btn btn-primary"><%: T("BTN_ADMINISTRAR") %></a>
@@ -53,7 +53,7 @@
         <% if (UsuarioTienePatente("COTIZAR")) { %>
             <div class="col-md-4">
                 <div class="card tarjeta-modulo h-100">
-                    <div class="card-header"><h5 class="card-title mb-0"><%: T("MENU_COTIZACIONES") %></h5></div>
+                    <div class="card-header"><h3 class="h5 card-title mb-0"><%: T("MENU_COTIZACIONES") %></h3></div>
                     <div class="card-body text-center d-flex flex-column">
                         <p class="flex-grow-1"><%: T("DASHBOARD_LBL_COTIZACIONES_DESC") %></p>
                         <div class="d-flex gap-2 justify-content-center">
@@ -68,7 +68,7 @@
         <% if (UsuarioTienePatente("EMITIR_POLIZA") || UsuarioTienePatente("ENDOSAR_POLIZA")) { %>
             <div class="col-md-4">
                 <div class="card tarjeta-modulo h-100">
-                    <div class="card-header"><h5 class="card-title mb-0"><%: T("MENU_POLIZAS") %></h5></div>
+                    <div class="card-header"><h3 class="h5 card-title mb-0"><%: T("MENU_POLIZAS") %></h3></div>
                     <div class="card-body text-center d-flex flex-column">
                         <p class="flex-grow-1"><%: T("DASHBOARD_LBL_POLIZAS_DESC") %></p>
                         <a href="Polizas.aspx" class="btn btn-primary"><%: T("MENU_POLIZAS") %></a>
@@ -78,7 +78,7 @@
         <% } %>
     </div>
 
-    <h5 class="mt-4 mb-2 text-muted"><%: T("MENU_CATALOGOS") %></h5>
+    <h3 class="h5 mt-4 mb-2 text-muted"><%: T("MENU_CATALOGOS") %></h3>
     <div class="row g-3">
         <% if (UsuarioTienePatente("ABM_PRODUCTO")) { %>
             <div class="col-md-3">

@@ -85,7 +85,7 @@
         <div class="modal-dialog modal-dialog-centered modal-lg">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="tituloModal" runat="server" data-i18n="FAMILIAS_TIT_NUEVA">Nueva familia</h5>
+                    <h2 class="h5 modal-title" id="tituloModal" runat="server" data-i18n="FAMILIAS_TIT_NUEVA">Nueva familia</h2>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label='<%: T("BTN_CERRAR") %>'></button>
                 </div>
                 <div class="modal-body">
@@ -106,13 +106,13 @@
 
                         <div class="row g-4">
                             <div class="col-md-6">
-                                <h6 class="text-uppercase text-muted small fw-semibold"><%: T("FAMILIAS_LBL_PATENTES") %></h6>
+                                <h3 class="h6 text-uppercase text-muted small fw-semibold"><%: T("FAMILIAS_LBL_PATENTES") %></h3>
                                 <div class="border rounded p-2" style="max-height: 240px; overflow-y: auto;">
                                     <asp:CheckBoxList ID="ChkPatentes" runat="server" CssClass="mb-0" />
                                 </div>
                             </div>
                             <div class="col-md-6">
-                                <h6 class="text-uppercase text-muted small fw-semibold"><%: T("FAMILIAS_TIT") %></h6>
+                                <h3 class="h6 text-uppercase text-muted small fw-semibold"><%: T("FAMILIAS_TIT") %></h3>
                                 <div class="border rounded p-2" style="max-height: 240px; overflow-y: auto;">
                                     <asp:CheckBoxList ID="ChkFamilias" runat="server" CssClass="mb-0" />
                                     <asp:Label ID="LblSinFamilias" runat="server" Visible="false" CssClass="text-muted small" data-i18n="FAMILIAS_LBL_SIN_FAMILIAS">
@@ -123,10 +123,10 @@
 
                         <hr class="my-3" />
 
-                        <h6 class="text-uppercase text-muted small fw-semibold">
+                        <h3 class="h6 text-uppercase text-muted small fw-semibold">
                             <%: T("FAMILIAS_LBL_PERMISOS_OTORGA") %>
                             <span class="badge bg-secondary ms-1" id="contadorEfectivas">0</span>
-                        </h6>
+                        </h3>
                         <div id="listaEfectivas"></div>
                         <asp:HiddenField ID="HfMapaPermisos" runat="server" Value="{}" />
                     </asp:Panel>

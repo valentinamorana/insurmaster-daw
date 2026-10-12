@@ -10,7 +10,7 @@
     <div class="row g-3">
         <div class="col-md-6">
             <div class="card mb-3">
-                <div class="card-header"><h5 class="card-title mb-0"><%: T("POLIZADETALLE_LBL_INFORMACION") %></h5></div>
+                <div class="card-header"><h3 class="h5 card-title mb-0"><%: T("POLIZADETALLE_LBL_INFORMACION") %></h3></div>
                 <div class="card-body p-0 table-responsive">
                     <table class="table table-sm align-middle mb-0">
                         <tr><th class="ps-3" style="width: 40%;"><%: T("COL_ESTADO") %></th><td><asp:Literal ID="LitEstado" runat="server" /></td></tr>
@@ -25,7 +25,7 @@
             </div>
 
             <div class="card">
-                <div class="card-header"><h5 class="card-title mb-0"><%: T("CLIENTES_BTN_VEHICULOS") %></h5></div>
+                <div class="card-header"><h3 class="h5 card-title mb-0"><%: T("CLIENTES_BTN_VEHICULOS") %></h3></div>
                 <div class="card-body p-0 table-responsive">
                     <asp:GridView ID="GridVeh" runat="server" AutoGenerateColumns="false" CssClass="table table-sm table-striped align-middle mb-0"
                                   DataKeyNames="Id" OnRowCommand="GridVeh_RowCommand"
@@ -59,7 +59,7 @@
 
         <div class="col-md-6">
             <div class="card mb-3">
-                <div class="card-header"><h5 class="card-title mb-0"><%: T("POLIZADETALLE_LBL_DOCUMENTO") %></h5></div>
+                <div class="card-header"><h3 class="h5 card-title mb-0"><%: T("POLIZADETALLE_LBL_DOCUMENTO") %></h3></div>
                 <div class="card-body">
                     <asp:Button ID="BtnPdf" runat="server" Text="Descargar PDF" data-i18n="POLIZADETALLE_BTN_PDF" CssClass="btn btn-secondary" OnClick="BtnPdf_Click" CausesValidation="false" />
                 </div>
@@ -75,7 +75,7 @@
                         </h2>
                         <div id="endSusp" class="accordion-collapse collapse" data-bs-parent="#accEndosos">
                             <div class="accordion-body">
-                                <div class="mb-3"><label class="form-label"><%: T("POLIZADETALLE_LBL_MOTIVO_SUSP") %></label>
+                                <div class="mb-3"><label class="form-label" for="<%= TxtMotivoSusp.ClientID %>"><%: T("POLIZADETALLE_LBL_MOTIVO_SUSP") %></label>
                                     <asp:TextBox ID="TxtMotivoSusp" runat="server" CssClass="form-control" />
                                     <asp:RequiredFieldValidator ID="RfvMotivoSusp" runat="server" ControlToValidate="TxtMotivoSusp"
                                         ErrorMessage="Indicá el motivo" data-i18n="POLIZADETALLE_VAL_MOTIVO" CssClass="text-danger" Display="Dynamic"
@@ -113,7 +113,7 @@
                         </h2>
                         <div id="endRen" class="accordion-collapse collapse" data-bs-parent="#accEndosos">
                             <div class="accordion-body">
-                                <div class="mb-3"><label class="form-label"><%: T("POLIZADETALLE_LBL_MESES") %></label>
+                                <div class="mb-3"><label class="form-label" for="<%= TxtMesesRenov.ClientID %>"><%: T("POLIZADETALLE_LBL_MESES") %></label>
                                     <asp:TextBox ID="TxtMesesRenov" runat="server" CssClass="form-control" Text="12" TextMode="Number" />
                                     <asp:RequiredFieldValidator ID="RfvMesesRenov" runat="server" ControlToValidate="TxtMesesRenov"
                                         ErrorMessage="Ingresá los meses" data-i18n="POLIZADETALLE_VAL_MESES" CssClass="text-danger" Display="Dynamic"
@@ -140,7 +140,7 @@
                                         InitialValue="" ErrorMessage="Seleccioná un vehículo" data-i18n="POLIZADETALLE_VAL_VEHICULO" CssClass="text-danger" Display="Dynamic"
                                         ValidationGroup="AltaVehiculo" />
                                 </div>
-                                <div class="mb-3"><label class="form-label"><%: T("POLIZADETALLE_LBL_PRIMA_VEH") %></label>
+                                <div class="mb-3"><label class="form-label" for="<%= TxtPrimaAlta.ClientID %>"><%: T("POLIZADETALLE_LBL_PRIMA_VEH") %></label>
                                     <asp:TextBox ID="TxtPrimaAlta" runat="server" CssClass="form-control" />
                                     <asp:RequiredFieldValidator ID="RfvPrimaAlta" runat="server" ControlToValidate="TxtPrimaAlta"
                                         ErrorMessage="Ingresá la prima" data-i18n="POLIZADETALLE_VAL_PRIMA" CssClass="text-danger" Display="Dynamic"
@@ -165,7 +165,7 @@
                         </h2>
                         <div id="endCanc" class="accordion-collapse collapse" data-bs-parent="#accEndosos">
                             <div class="accordion-body">
-                                <div class="mb-3"><label class="form-label"><%: T("POLIZADETALLE_LBL_MOTIVO_CANC") %></label>
+                                <div class="mb-3"><label class="form-label" for="<%= TxtMotivoCanc.ClientID %>"><%: T("POLIZADETALLE_LBL_MOTIVO_CANC") %></label>
                                     <asp:TextBox ID="TxtMotivoCanc" runat="server" CssClass="form-control" />
                                     <asp:RequiredFieldValidator ID="RfvMotivoCanc" runat="server" ControlToValidate="TxtMotivoCanc"
                                         ErrorMessage="Indicá el motivo" data-i18n="POLIZADETALLE_VAL_MOTIVO" CssClass="text-danger" Display="Dynamic"
@@ -180,7 +180,7 @@
     </div>
 
     <div class="card mt-3">
-        <div class="card-header"><h5 class="card-title mb-0"><%: T("POLIZADETALLE_LBL_VERSIONES") %></h5></div>
+        <div class="card-header"><h3 class="h5 card-title mb-0"><%: T("POLIZADETALLE_LBL_VERSIONES") %></h3></div>
         <div class="card-body p-0 table-responsive">
             <asp:GridView ID="GridVersiones" runat="server" AutoGenerateColumns="false" CssClass="table table-striped align-middle mb-0"
                 AllowPaging="true" PageSize="10" OnPageIndexChanging="GridVersiones_PageIndexChanging"
@@ -207,7 +207,7 @@
     </div>
 
     <div class="card mt-3">
-        <div class="card-header"><h5 class="card-title mb-0"><%: T("POLIZADETALLE_LBL_ENDOSOS") %></h5></div>
+        <div class="card-header"><h3 class="h5 card-title mb-0"><%: T("POLIZADETALLE_LBL_ENDOSOS") %></h3></div>
         <div class="card-body p-0 table-responsive">
             <asp:GridView ID="GridEndosos" runat="server" AutoGenerateColumns="false" CssClass="table table-striped align-middle mb-0"
                 AllowPaging="true" PageSize="10" OnPageIndexChanging="GridEndosos_PageIndexChanging"

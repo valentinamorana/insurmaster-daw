@@ -80,7 +80,7 @@
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="tituloModal" runat="server" data-i18n="PATENTES_TIT_NUEVA">Nueva patente</h5>
+                    <h2 class="h5 modal-title" id="tituloModal" runat="server" data-i18n="PATENTES_TIT_NUEVA">Nueva patente</h2>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label='<%: T("BTN_CERRAR") %>'></button>
                 </div>
                 <div class="modal-body">

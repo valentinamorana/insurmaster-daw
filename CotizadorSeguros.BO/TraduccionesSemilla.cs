@@ -184,6 +184,7 @@ namespace CotizadorSeguros.BO
             A(M, "COL_ESTADO", "Estado", "Status");
             A(M, "COL_FECHA", "Fecha", "Date");
             A(M, "COL_ACTIVO", "Activo", "Active");
+            A(M, "COL_ACCIONES", "Acciones", "Actions");
             A(M, "LBL_SELECCIONAR", "Seleccionar...", "Select...");
             A(M, "LBL_TODOS", "Todos", "All");
             A(M, "LBL_SI", "Sí", "Yes");

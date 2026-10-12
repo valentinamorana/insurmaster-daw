@@ -11,7 +11,7 @@
             <p><%: T("POLIZAS_LBL_COTIZACION") %> <asp:Literal ID="LitNumeroCot" runat="server" /> — <%: T("POLIZAS_COL_CLIENTE") %> <asp:Literal ID="LitClienteCot" runat="server" />
                 — <%: T("POLIZAS_COL_PRIMA") %> <asp:Literal ID="LitPrimaCot" runat="server" /></p>
             <div class="mb-3" style="max-width:300px;">
-                <label class="form-label"><%: T("POLIZAS_LBL_FORMA_PAGO") %></label>
+                <label class="form-label" for="<%= DdlFormaPago.ClientID %>"><%: T("POLIZAS_LBL_FORMA_PAGO") %></label>
                 <asp:DropDownList ID="DdlFormaPago" runat="server" CssClass="form-select">
                     <asp:ListItem Value="CONTADO" data-i18n="FORMAPAGO_CONTADO">Contado</asp:ListItem>
                     <asp:ListItem Value="MENSUAL" data-i18n="FORMAPAGO_MENSUAL">Mensual</asp:ListItem>
@@ -60,7 +60,7 @@
 
     <div class="card">
         <div class="card-header d-flex justify-content-between align-items-center">
-            <h5 class="card-title mb-0"><%: T("POLIZAS_LBL_LISTADO") %></h5>
+            <h3 class="h5 card-title mb-0"><%: T("POLIZAS_LBL_LISTADO") %></h3>
             <small class="text-muted"><asp:Literal ID="LitTotal" runat="server" /></small>
         </div>
         <div class="card-body p-0 table-responsive">

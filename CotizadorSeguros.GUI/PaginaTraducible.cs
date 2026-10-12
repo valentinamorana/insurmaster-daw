@@ -239,13 +239,25 @@ namespace CotizadorSeguros.GUI
             var encabezado = grilla.HeaderRow;
             if (encabezado == null) return;
 
+            // Accesibilidad: el encabezado va en <thead> (los lectores de pantalla
+            // lo anuncian como fila de titulos).
+            grilla.UseAccessibleHeader = true;
+            encabezado.TableSection = TableRowSection.TableHeader;
+
             for (var i = 0; i < grilla.Columns.Count && i < encabezado.Cells.Count; i++)
             {
+                var celda = encabezado.Cells[i];
                 var clave = grilla.Columns[i].AccessibleHeaderText;
-                if (string.IsNullOrEmpty(clave)) continue;
+                if (string.IsNullOrEmpty(clave))
+                {
+                    // Columna de botones (Editar / Baja) sin titulo visible: se le pone uno
+                    // oculto para que sus celdas queden asociadas a un encabezado.
+                    if (celda.Controls.Count == 0 && string.IsNullOrWhiteSpace(HttpUtility.HtmlDecode(celda.Text)))
+                        celda.Text = "<span class=\"visually-hidden\">" + HttpUtility.HtmlEncode(T("COL_ACCIONES")) + "</span>";
+                    continue;
+                }
                 if (!SujetoIdioma.Actual.TryTraducir(clave, out var texto)) continue;
 
-                var celda = encabezado.Cells[i];
                 celda.Text = HttpUtility.HtmlEncode(texto);
                 if (celda is DataControlFieldHeaderCell celdaCampo) celdaCampo.AbbreviatedText = null;
             }
