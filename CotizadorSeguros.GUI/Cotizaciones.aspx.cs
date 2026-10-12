@@ -21,7 +21,7 @@ namespace CotizadorSeguros.GUI
         {
             var texto = TxtBuscar.Text.Trim();
             var estado = DdlFiltroEstado.SelectedValue;
-            var lista = _boCot.Listar()
+            var lista = _boCot.ListarResumen()
                 .Where(c => Contiene(texto, c.NumeroCotizacion, c.Cliente?.NombreCompleto, c.Cliente?.Dni, c.Producto?.Nombre))
                 .Where(c => estado == "" || EstadoEfectivo(c.Estado, c.VigenteHasta).ToString() == estado)
                 .ToList();

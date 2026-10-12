@@ -31,7 +31,7 @@ namespace CotizadorSeguros.GUI
             var texto = TxtBuscar.Text.Trim();
             var estado = DdlFiltroEstado.SelectedValue;
             var vigenteAl = DateTime.TryParse(TxtFiltroDesde.Text, out var fecha) ? fecha.Date : (DateTime?)null;
-            var lista = _bo.Listar()
+            var lista = _bo.ListarResumen()
                 .Where(p => Contiene(texto, p.NumeroPoliza, p.Cliente?.NombreCompleto, p.Cliente?.Dni, p.Producto?.Nombre))
                 .Where(p => estado == "" || p.Estado.ToString() == estado)
                 .Where(p => vigenteAl == null || (p.FechaInicio.Date <= vigenteAl && p.FechaFin.Date >= vigenteAl))

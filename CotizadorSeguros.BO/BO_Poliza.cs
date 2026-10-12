@@ -17,6 +17,23 @@ namespace CotizadorSeguros.BO
         private readonly DAL_PolizaVersion _dalVersion = new DAL_PolizaVersion();
 
         public List<Poliza> Listar() => _dal.Listar();
+
+        // Para la grilla: solo cliente y producto, leidos una vez en total y no por
+        // fila (Listar() hace 4 consultas por poliza).
+        public List<Poliza> ListarResumen()
+        {
+            var lista = _dal.Listar(incluirRelaciones: false);
+            var clientes = new DAL_Cliente().Listar(incluirInactivos: true).ToDictionary(c => c.Id);
+            var productos = new DAL_Producto().Listar(incluirInactivos: true).ToDictionary(p => p.Id);
+            foreach (var p in lista)
+            {
+                clientes.TryGetValue(p.ClienteId, out var cliente);
+                productos.TryGetValue(p.ProductoId, out var producto);
+                p.Cliente = cliente;
+                p.Producto = producto;
+            }
+            return lista;
+        }
         public Poliza ObtenerPorId(int id) => _dal.ObtenerPorId(id);
         public Poliza ObtenerPorNumero(string numero) => _dal.ObtenerPorNumero(numero);
 

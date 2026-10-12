@@ -6,6 +6,8 @@ using System.Globalization;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
 using CotizadorSeguros.DAL;
 using CotizadorSeguros.Entity;
 
@@ -258,6 +260,31 @@ namespace CotizadorSeguros.BO
         public static readonly TimeSpan VigenciaVerificacion = TimeSpan.FromSeconds(60);
         private static readonly object _lockVerificacion = new object();
         private static DateTime _ultimaVerificacion = DateTime.MinValue;
+
+        private static int _refrescando;
+
+        // Para las paginas de una sesion abierta: si el resultado vencio, se rehace en
+        // segundo plano y el pedido sigue con el ultimo resultado. Asi ningun usuario
+        // espera la verificacion completa (~1 s) ni queda bloqueado detras de otro.
+        // La deteccion de una manipulacion se demora, ademas de VigenciaVerificacion,
+        // solo lo que tarda esa verificacion. Si todavia no hay un resultado completo
+        // (arranque o una verificacion que fallo), se espera como antes.
+        // El login sigue usando VerificarSiVencida (sincronico).
+        public static IReadOnlyList<DiferenciaIntegridad> VerificarEnSegundoPlanoSiVencida()
+        {
+            if (_ultimaVerificacion == DateTime.MinValue) return VerificarSiVencida();
+            if (DateTime.UtcNow - _ultimaVerificacion >= VigenciaVerificacion &&
+                Interlocked.CompareExchange(ref _refrescando, 1, 0) == 0)
+            {
+                Task.Run(() =>
+                {
+                    try { VerificarSiVencida(); }
+                    catch (Exception ex) { Trace.TraceError("[VerificadorIntegridad] verificacion en segundo plano: " + ex); }
+                    finally { Interlocked.Exchange(ref _refrescando, 0); }
+                });
+            }
+            return UltimasDiferencias;
+        }
 
         public static IReadOnlyList<DiferenciaIntegridad> VerificarSiVencida()
         {

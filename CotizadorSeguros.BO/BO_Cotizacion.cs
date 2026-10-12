@@ -24,6 +24,23 @@ namespace CotizadorSeguros.BO
         private readonly DAL_FactorRiesgo _dalFactor = new DAL_FactorRiesgo();
 
         public List<Cotizacion> Listar() => _dal.Listar();
+
+        // Para la grilla: solo cliente y producto, leidos una vez en total y no por
+        // fila (Listar() hace 6 consultas por cotizacion y tarda segundos).
+        public List<Cotizacion> ListarResumen()
+        {
+            var lista = _dal.Listar(incluirRelaciones: false);
+            var clientes = _dalCliente.Listar(incluirInactivos: true).ToDictionary(c => c.Id);
+            var productos = _dalProducto.Listar(incluirInactivos: true).ToDictionary(p => p.Id);
+            foreach (var c in lista)
+            {
+                clientes.TryGetValue(c.ClienteId, out var cliente);
+                productos.TryGetValue(c.ProductoId, out var producto);
+                c.Cliente = cliente;
+                c.Producto = producto;
+            }
+            return lista;
+        }
         public List<Cotizacion> ListarPorCliente(int clienteId) => _dal.ListarPorCliente(clienteId);
         public Cotizacion ObtenerPorId(int id) => _dal.ObtenerPorId(id);
 
