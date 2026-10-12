@@ -21,7 +21,7 @@ namespace CotizadorSeguros.GUI
             // tampering en vivo sin reiniciar la app.
             if (UsuarioTienePatente("VER_BITACORA") || UsuarioTienePatente("WEBMASTER"))
             {
-                VerificadorIntegridad.VerificarSiVencida();
+                VerificadorIntegridad.VerificarEnSegundoPlanoSiVencida();
             }
         }
 
