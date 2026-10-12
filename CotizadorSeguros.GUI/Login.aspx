@@ -68,6 +68,7 @@
                             <asp:Button ID="BtnLogin" runat="server" Text="Ingresar" data-i18n="LOGIN_INGRESAR" CssClass="btn btn-primary w-100"
                                        OnClick="BtnLogin_Click"/>
 
+                            <%-- Accesos rapidos por rol: solo para testeo del equipo, desactivados en el login real.
                             <asp:Panel ID="PanelAccesosRapidos" runat="server" Visible="false" CssClass="mt-3 border-top pt-3">
                                 <div class="d-grid gap-2">
                                     <asp:Button runat="server" Text="Webmaster"  CommandArgument="webmaster"  CausesValidation="false" OnClick="BtnAccesoRapido_Click" CssClass="btn btn-outline-secondary btn-sm"/>
@@ -75,7 +76,7 @@
                                     <asp:Button runat="server" Text="Supervisor"  CommandArgument="supervisor"  CausesValidation="false" OnClick="BtnAccesoRapido_Click" CssClass="btn btn-outline-secondary btn-sm"/>
                                     <asp:Button runat="server" Text="Operador"    CommandArgument="operador"    CausesValidation="false" OnClick="BtnAccesoRapido_Click" CssClass="btn btn-outline-secondary btn-sm"/>
                                 </div>
-                            </asp:Panel>
+                            </asp:Panel> --%>
                         </form>
                     </div>
                 </div>
