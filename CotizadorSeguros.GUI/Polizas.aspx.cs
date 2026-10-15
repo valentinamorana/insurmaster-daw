@@ -33,13 +33,16 @@ namespace CotizadorSeguros.GUI
             var vigenteAl = DateTime.TryParse(TxtFiltroDesde.Text, out var fecha) ? fecha.Date : (DateTime?)null;
             var lista = _bo.ListarResumen()
                 .Where(p => Contiene(texto, p.NumeroPoliza, p.Cliente?.NombreCompleto, p.Cliente?.Dni, p.Producto?.Nombre))
-                .Where(p => estado == "" || p.Estado.ToString() == estado)
+                .Where(p => estado == "" || BO_Poliza.EstadoEfectivo(p).ToString() == estado)
                 .Where(p => vigenteAl == null || (p.FechaInicio.Date <= vigenteAl && p.FechaFin.Date >= vigenteAl))
                 .ToList();
             Grid.DataSource = lista;
             Grid.DataBind();
             LitTotal.Text = T("LBL_RESULTADOS", lista.Count);
         }
+
+        // Estado que se muestra: una poliza con la vigencia terminada figura Vencida.
+        protected EstadoPoliza EstadoEfectivo(object poliza) => BO_Poliza.EstadoEfectivo((Poliza)poliza);
 
         private void CargarEstadosFiltro()
         {

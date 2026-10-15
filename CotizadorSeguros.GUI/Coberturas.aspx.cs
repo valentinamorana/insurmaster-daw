@@ -95,11 +95,11 @@ namespace CotizadorSeguros.GUI
                 HfId.Value = t.Id.ToString();
                 TxtNombre.Text = t.Nombre;
                 DdlCategoria.SelectedValue = ((int)t.Tipo).ToString();
-                TxtPct.Text = t.PorcentajePrima.ToString("0.00", CultureInfo.InvariantCulture);
-                TxtFranq.Text = t.Franquicia?.ToString("0.00", CultureInfo.InvariantCulture);
-                TxtLimite.Text = t.LimiteCobertura?.ToString("0.00", CultureInfo.InvariantCulture);
-                TxtSuma.Text = t.SumaAsegurada.ToString("0.00", CultureInfo.InvariantCulture);
-                TxtPrima.Text = t.PrimaBase.ToString("0.00", CultureInfo.InvariantCulture);
+                TxtPct.Text = TextoDecimal(t.PorcentajePrima);
+                TxtFranq.Text = TextoDecimal(t.Franquicia);
+                TxtLimite.Text = TextoDecimal(t.LimiteCobertura);
+                TxtSuma.Text = TextoDecimal(t.SumaAsegurada);
+                TxtPrima.Text = TextoDecimal(t.PrimaBase);
                 TxtDesc.Text = t.Descripcion;
                 Etiquetar(tituloModal, "COBERTURAS_TIT_EDITAR", t.Id);
             }
@@ -108,10 +108,7 @@ namespace CotizadorSeguros.GUI
 
         private static decimal? ParseDec(string s)
         {
-            decimal v;
-            if (!string.IsNullOrWhiteSpace(s) && decimal.TryParse(s, NumberStyles.Number, CultureInfo.InvariantCulture, out v))
-                return v;
-            return null;
+            return LeerDecimal(s);
         }
 
         private void Limpiar()

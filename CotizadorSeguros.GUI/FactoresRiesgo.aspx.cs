@@ -84,7 +84,7 @@ namespace CotizadorSeguros.GUI
                 }
 
                 decimal mult;
-                decimal.TryParse(TxtMult.Text, NumberStyles.Number, CultureInfo.InvariantCulture, out mult);
+                TryDecimal(TxtMult.Text, out mult);
                 f.Multiplicador = mult;
                 f.Descripcion = string.IsNullOrWhiteSpace(TxtDesc.Text) ? null : TxtDesc.Text.Trim();
 
@@ -120,7 +120,7 @@ namespace CotizadorSeguros.GUI
                 if (f == null) return;
                 HfId.Value = f.Id.ToString();
                 TxtClave.Text = f.Clave;
-                TxtMult.Text = f.Multiplicador.ToString(CultureInfo.InvariantCulture);
+                TxtMult.Text = TextoDecimalNumber(f.Multiplicador);
                 TxtDesc.Text = f.Descripcion;
                 Etiquetar(tituloModal, "FACTORES_TIT_EDITAR", f.Clave);
                 Etiquetar(BtnGuardar, "BTN_GUARDAR_CAMBIOS");

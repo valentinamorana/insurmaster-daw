@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.RegularExpressions;
 using CotizadorSeguros.DAL;
 using CotizadorSeguros.Entity;
 
@@ -10,10 +9,6 @@ namespace CotizadorSeguros.BO
     // Reglas del arbol de seguridad Usuario - Familia - Patente.
     public class BO_Patente
     {
-        // El codigo es lo que las paginas escriben en PatentesRequeridas, asi
-        // que se acota a un identificador: mayusculas, digitos y guion bajo.
-        private static readonly Regex FormatoCodigo = new Regex("^[A-Z][A-Z0-9_]{2,49}$");
-
         private readonly DAL_Patente _dal = new DAL_Patente();
 
         // ---- Consultas ----
@@ -28,68 +23,29 @@ namespace CotizadorSeguros.BO
 
         // ---- Patentes ----
 
-        public int CrearPatente(string codigo, string nombre)
+        // No hay alta de patentes: cada una la define el sistema junto con el codigo
+        // que la consulta (ver Patentes.aspx.cs). Desde la aplicacion solo se cambia
+        // su nombre descriptivo; el codigo queda fijo porque lo usan las paginas.
+        public void ActualizarNombrePatente(int id, string nombre)
         {
-            codigo = (codigo ?? "").Trim().ToUpperInvariant();
             nombre = (nombre ?? "").Trim();
-            ValidarCodigo(codigo);
             ValidarNombre(nombre);
-            if (_dal.ObtenerPorCodigo(codigo) != null)
-                throw new ExcepcionNegocio(Textos.T("ERR_PATENTE_CODIGO_EXISTE", codigo));
-
-            var p = new Patente(codigo, nombre);
-            Auditoria.AsignarCreacion(p);
-
-            using (var uow = new UnidadDeTrabajo())
-            {
-                var id = _dal.AltaPatente(p);
-                p.Id = id;
-                _dal.ActualizarDVH(id, VerificadorIntegridad.CalcularDVH(p));
-                VerificadorIntegridad.RecalcularDVVComponente();
-                uow.Confirmar();
-            }
-
-            VersionSeguridad.Marcar();
-            BO_Bitacora.Log(TipoEventoBitacora.CambioPermiso, "Patente",
-                $"Alta Patente #{p.Id} {codigo} ({nombre})");
-            return p.Id;
-        }
-
-        public void ActualizarPatente(int id, string codigo, string nombre)
-        {
-            codigo = (codigo ?? "").Trim().ToUpperInvariant();
-            nombre = (nombre ?? "").Trim();
-            ValidarCodigo(codigo);
-            ValidarNombre(nombre);
-
             var patente = _dal.ObtenerComponente(id) as Patente;
             if (patente == null) throw new ExcepcionNegocio(Textos.T("ERR_PATENTE_NO_EXISTE"));
-            // El codigo de una patente de sistema esta escrito en el codigo
-            // fuente de las paginas: cambiarlo deja la pantalla inaccesible
-            // para todos. El nombre, que es solo descriptivo, si se puede tocar.
-            if (patente.EsSistema && !string.Equals(patente.Codigo, codigo, StringComparison.OrdinalIgnoreCase))
-                throw new ExcepcionNegocio(Textos.T("ERR_PATENTE_CODIGO_SISTEMA"));
 
-            var otra = _dal.ObtenerPorCodigo(codigo);
-            if (otra != null && otra.Id != id)
-                throw new ExcepcionNegocio(Textos.T("ERR_PATENTE_CODIGO_OTRA", codigo));
-
-            var codigoAnterior = patente.Codigo;
-            patente.SetCodigo(codigo);
+            var nombreAnterior = patente.Nombre;
             patente.Nombre = nombre;
             Auditoria.AsignarModificacion(patente);
             patente.DVH = VerificadorIntegridad.CalcularDVH(patente);
-
             using (var uow = new UnidadDeTrabajo())
             {
                 _dal.Actualizar(patente);
                 VerificadorIntegridad.RecalcularDVVComponente();
                 uow.Confirmar();
             }
-
             VersionSeguridad.Marcar();
             BO_Bitacora.Log(TipoEventoBitacora.CambioPermiso, "Patente",
-                $"Modificacion Patente #{id}: {codigoAnterior} -> {codigo} ({nombre})");
+                $"Modificacion Patente #{id} {patente.Codigo}: nombre '{nombreAnterior}' -> '{nombre}'");
         }
 
         // ---- Familias ----
@@ -251,15 +207,6 @@ namespace CotizadorSeguros.BO
 
             if (!hijo.Activo)
                 throw new ExcepcionNegocio(Textos.T("ERR_COMPONENTE_DADO_DE_BAJA", hijo.Nombre));
-        }
-
-        private static void ValidarCodigo(string codigo)
-        {
-            if (string.IsNullOrWhiteSpace(codigo))
-                throw new ExcepcionNegocio(Textos.T("ERR_PATENTE_CODIGO_REQUERIDO"));
-            if (!FormatoCodigo.IsMatch(codigo))
-                throw new ExcepcionNegocio(
-                    Textos.T("ERR_PATENTE_CODIGO_FORMATO"));
         }
 
         private static void ValidarNombre(string nombre)

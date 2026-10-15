@@ -107,9 +107,9 @@
                             <asp:TextBox ID="TxtPrima" runat="server" CssClass="form-control" />
                             <asp:RequiredFieldValidator runat="server" ID="RfvPrima" ControlToValidate="TxtPrima"
                                 ErrorMessage="Ingresá la prima" data-i18n="PRODUCTOS_VAL_PRIMA" CssClass="text-danger small" Display="Dynamic" ValidationGroup="pgProducto" />
-                            <asp:CompareValidator runat="server" ID="CvPrima" ControlToValidate="TxtPrima" Operator="DataTypeCheck" Type="Double" CultureInvariantValues="true"
+                            <asp:RegularExpressionValidator runat="server" ID="CvPrima" ControlToValidate="TxtPrima" ValidationExpression="^\s*\d{1,12}([.,]\d{1,4})?\s*$"
                                 ErrorMessage="Prima inválida" data-i18n="PRODUCTOS_VAL_PRIMA_FORMATO" CssClass="text-danger small" Display="Dynamic" ValidationGroup="pgProducto" />
-                            <asp:RangeValidator runat="server" ID="RvPrima" ControlToValidate="TxtPrima" Type="Double" CultureInvariantValues="true" MinimumValue="0.01" MaximumValue="9999999"
+                            <asp:CustomValidator runat="server" ID="RvPrima" ControlToValidate="TxtPrima" OnServerValidate="ValidarRangoDecimal" data-min="0.01" data-max="9999999"
                                 ErrorMessage="Fuera de rango" data-i18n="PRODUCTOS_VAL_RANGO" CssClass="text-danger small" Display="Dynamic" ValidationGroup="pgProducto" />
                         </div>
                         <div class="col-md-4">

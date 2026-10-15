@@ -70,7 +70,8 @@ namespace CotizadorSeguros.GUI
                 var p = id > 0 ? _bo.ObtenerPorId(id) : new Producto();
                 p.Nombre = TxtNombre.Text.Trim();
                 p.TipoSeguro = DdlTipoSeguro.SelectedValue;
-                p.PrimaBase = decimal.Parse(TxtPrima.Text, CultureInfo.InvariantCulture);
+                if (!TryDecimal(TxtPrima.Text, out var primaBase)) throw new ExcepcionNegocio(T("PRODUCTOS_VAL_PRIMA_FORMATO"));
+                p.PrimaBase = primaBase;
                 p.EdadMinima = int.Parse(TxtEdadMin.Text);
                 p.EdadMaxima = int.Parse(TxtEdadMax.Text);
                 p.AnioMinimoVehiculo = int.Parse(TxtAnioMin.Text);
@@ -101,7 +102,7 @@ namespace CotizadorSeguros.GUI
                     HfId.Value = p.Id.ToString();
                     TxtNombre.Text = p.Nombre;
                     if (DdlTipoSeguro.Items.FindByValue(p.TipoSeguro) != null) DdlTipoSeguro.SelectedValue = p.TipoSeguro;
-                    TxtPrima.Text = p.PrimaBase.ToString("0.00", CultureInfo.InvariantCulture);
+                    TxtPrima.Text = TextoDecimal(p.PrimaBase);
                     TxtEdadMin.Text = p.EdadMinima.ToString();
                     TxtEdadMax.Text = p.EdadMaxima.ToString();
                     TxtAnioMin.Text = p.AnioMinimoVehiculo.ToString();

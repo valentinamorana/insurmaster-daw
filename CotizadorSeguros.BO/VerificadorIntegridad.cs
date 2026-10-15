@@ -98,10 +98,16 @@ namespace CotizadorSeguros.BO
             u.Id, u.NombreUsuario, u.Email, u.PasswordHash,
             u.Bloqueado, u.Activo);
 
+        // Entran todos los datos del cliente, no solo los de identidad: la zona
+        // (CodigoPostal) define la prima, Validado habilita cotizar y
+        // RequiereAprobacionEspecial exige un supervisor. Fuera del DVH se podian
+        // cambiar por SQL sin que el sistema lo notara.
         public static string CalcularDVH(Cliente c) => CalcularDVH(
             c.Id, c.Dni, c.Nombre, c.Apellido,
             c.FechaNacimiento.ToString("yyyyMMdd"),
-            c.AntecedentesNegativos, c.CantidadSiniestros, c.Activo);
+            c.AntecedentesNegativos, c.CantidadSiniestros, c.Activo,
+            c.Email, c.Telefono, c.Direccion, c.CodigoPostal,
+            c.Validado, c.RequiereAprobacionEspecial);
 
         public static string CalcularDVH(Poliza p) => CalcularDVH(
             p.Id, p.NumeroPoliza, p.CotizacionId, p.ClienteId,
@@ -230,17 +236,17 @@ namespace CotizadorSeguros.BO
         {
             var diffs = new List<DiferenciaIntegridad>();
             var completa = true;
-            completa &= EnvolverEnTryCatch(() => VerificarUsuarios(diffs),    "VerificarUsuarios");
-            completa &= EnvolverEnTryCatch(() => VerificarClientes(diffs),    "VerificarClientes");
-            completa &= EnvolverEnTryCatch(() => VerificarPolizas(diffs),     "VerificarPolizas");
-            completa &= EnvolverEnTryCatch(() => VerificarPolizaVersiones(diffs), "VerificarPolizaVersiones");
-            completa &= EnvolverEnTryCatch(() => VerificarCotizaciones(diffs),"VerificarCotizaciones");
-            completa &= EnvolverEnTryCatch(() => VerificarVehiculos(diffs),   "VerificarVehiculos");
-            completa &= EnvolverEnTryCatch(() => VerificarComponentes(diffs), "VerificarComponentes");
-            completa &= EnvolverEnTryCatch(() => VerificarVinculosFamilia(diffs),  "VerificarVinculosFamilia");
-            completa &= EnvolverEnTryCatch(() => VerificarVinculosUsuario(diffs),  "VerificarVinculosUsuario");
+            completa &= EnvolverEnTryCatch(() => VerificarUsuarios(diffs), diffs,    "VerificarUsuarios");
+            completa &= EnvolverEnTryCatch(() => VerificarClientes(diffs), diffs,    "VerificarClientes");
+            completa &= EnvolverEnTryCatch(() => VerificarPolizas(diffs), diffs,     "VerificarPolizas");
+            completa &= EnvolverEnTryCatch(() => VerificarPolizaVersiones(diffs), diffs, "VerificarPolizaVersiones");
+            completa &= EnvolverEnTryCatch(() => VerificarCotizaciones(diffs), diffs,"VerificarCotizaciones");
+            completa &= EnvolverEnTryCatch(() => VerificarVehiculos(diffs), diffs,   "VerificarVehiculos");
+            completa &= EnvolverEnTryCatch(() => VerificarComponentes(diffs), diffs, "VerificarComponentes");
+            completa &= EnvolverEnTryCatch(() => VerificarVinculosFamilia(diffs), diffs,  "VerificarVinculosFamilia");
+            completa &= EnvolverEnTryCatch(() => VerificarVinculosUsuario(diffs), diffs,  "VerificarVinculosUsuario");
             foreach (var tabla in DigitoVerificadorFila.TablasSelladas)
-                completa &= EnvolverEnTryCatch(() => VerificarTablaSellada(tabla, diffs), "Verificar" + tabla);
+                completa &= EnvolverEnTryCatch(() => VerificarTablaSellada(tabla, diffs), diffs, "Verificar" + tabla);
             UltimasDiferencias = diffs.AsReadOnly();
             // Si alguna tabla no se pudo verificar (error SQL, timeout del lock) el
             // resultado no se reutiliza: el proximo login vuelve a verificar.
@@ -297,10 +303,25 @@ namespace CotizadorSeguros.BO
         }
 
         // Devuelve false si la verificacion de esa tabla no se pudo completar.
-        private static bool EnvolverEnTryCatch(Action accion, string contexto)
+        // Una tabla que no se pudo leer NO cuenta como sana: se informa como
+        // diferencia. Si no, alcanzaba con hacer fallar la consulta (un bloqueo, un
+        // timeout) para que una manipulacion pasara por alto. Como el resultado
+        // incompleto no se reutiliza, el proximo pedido vuelve a verificar y un
+        // error pasajero se limpia solo.
+        private static bool EnvolverEnTryCatch(Action accion, List<DiferenciaIntegridad> diffs, string contexto)
         {
             try { accion(); return true; }
-            catch (SqlException ex) { Trace.TraceWarning($"[VerificadorIntegridad.{contexto}] " + ex.Message); return false; }
+            catch (SqlException ex)
+            {
+                Trace.TraceWarning($"[VerificadorIntegridad.{contexto}] " + ex.Message);
+                diffs.Add(new DiferenciaIntegridad
+                {
+                    Tabla = contexto.StartsWith("Verificar") ? contexto.Substring("Verificar".Length) : contexto,
+                    Fila = "",
+                    Clase = ClaseDiferencia.NoVerificada
+                });
+                return false;
+            }
         }
 
         private static void VerificarUsuarios(List<DiferenciaIntegridad> diffs)
@@ -522,7 +543,8 @@ namespace CotizadorSeguros.BO
         DvhFaltante,   // la fila no tiene DVH almacenado (posible borrado del digito)
         DvhDistinto,   // el DVH de la fila no coincide: la fila fue modificada
         DvvFaltante,   // falta el DVV agregado de la tabla teniendo baseline
-        DvvDistinto    // el DVV agregado de la tabla no coincide
+        DvvDistinto,   // el DVV agregado de la tabla no coincide
+        NoVerificada   // la tabla no se pudo leer (error SQL): no se la da por sana
     }
 
     // Una inconsistencia de integridad concreta. Reemplaza al string suelto para
@@ -537,7 +559,8 @@ namespace CotizadorSeguros.BO
         public string Stored { get; set; }   // valor almacenado (DVH/DVV), solo en *Distinto
         public string Actual { get; set; }   // valor recalculado, solo en *Distinto
 
-        public bool EsAgregado => Clase == ClaseDiferencia.DvvFaltante || Clase == ClaseDiferencia.DvvDistinto;
+        public bool EsAgregado => Clase == ClaseDiferencia.DvvFaltante || Clase == ClaseDiferencia.DvvDistinto
+                               || Clase == ClaseDiferencia.NoVerificada;
 
         // Donde ocurrio, legible: "Usuario #5 admin" o "Cliente (toda la tabla)".
         // Ubicacion y Problema se traducen al leerlos (el resultado de la
@@ -555,6 +578,7 @@ namespace CotizadorSeguros.BO
                     case ClaseDiferencia.DvhDistinto: return Textos.T("INTEGRIDAD_DVH_DISTINTO");
                     case ClaseDiferencia.DvvFaltante: return Textos.T("INTEGRIDAD_DVV_FALTANTE");
                     case ClaseDiferencia.DvvDistinto: return Textos.T("INTEGRIDAD_DVV_DISTINTO");
+                    case ClaseDiferencia.NoVerificada: return Textos.T("INTEGRIDAD_NO_VERIFICADA");
                     default: return Textos.T("INTEGRIDAD_INCONSISTENCIA");
                 }
             }
@@ -571,6 +595,7 @@ namespace CotizadorSeguros.BO
                     case ClaseDiferencia.DvhDistinto: return $"DVH {Tabla} {Fila}: stored={Stored} actual={Actual}";
                     case ClaseDiferencia.DvvFaltante: return $"DVV {Tabla} (agregado): falta el registro (posible manipulacion)";
                     case ClaseDiferencia.DvvDistinto: return $"DVV {Tabla} (agregado): stored={Stored} actual={Actual}";
+                    case ClaseDiferencia.NoVerificada: return $"{Tabla}: no se pudo verificar (error al leer la tabla)";
                     default: return $"{Tabla}: inconsistencia";
                 }
             }

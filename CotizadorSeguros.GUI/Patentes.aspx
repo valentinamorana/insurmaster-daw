@@ -7,10 +7,8 @@
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
             <h2 class="mb-0"><%: T("PATENTES_TIT") %></h2>
-            <small class="text-muted"><%: T("PATENTES_SUB") %></small>
+            <small class="text-muted"><%: T("PATENTES_SUB_FIJAS") %></small>
         </div>
-        <asp:Button ID="BtnNueva" runat="server" Text="Nueva patente" data-i18n="PATENTES_BTN_NUEVA" CssClass="btn btn-primary"
-            CausesValidation="false" OnClick="BtnNueva_Click" />
     </div>
 
     <asp:Panel ID="PanelMensaje" runat="server" Visible="false" CssClass="alert"></asp:Panel>
@@ -55,6 +53,9 @@
                     <asp:TemplateField HeaderText="Nombre" AccessibleHeaderText="COL_NOMBRE">
                         <ItemTemplate><%#: TComponente((CotizadorSeguros.Entity.Componente)Container.DataItem) %></ItemTemplate>
                     </asp:TemplateField>
+                    <asp:TemplateField HeaderText="Asignada a" AccessibleHeaderText="PATENTES_COL_ASIGNADA">
+                        <ItemTemplate><small><%#: DescribirUso((CotizadorSeguros.Entity.Componente)Container.DataItem) %></small></ItemTemplate>
+                    </asp:TemplateField>
                     <asp:TemplateField HeaderText="Origen" AccessibleHeaderText="PATENTES_COL_ORIGEN">
                         <ItemTemplate>
                             <span class='<%# (bool)Eval("EsSistema") ? "badge bg-secondary" : "badge bg-light text-dark border" %>'>
@@ -80,7 +81,7 @@
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h2 class="h5 modal-title" id="tituloModal" runat="server" data-i18n="PATENTES_TIT_NUEVA">Nueva patente</h2>
+                    <h2 class="h5 modal-title" id="tituloModal" runat="server" data-i18n="PATENTES_TIT_EDITAR">Editar patente</h2>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label='<%: T("BTN_CERRAR") %>'></button>
                 </div>
                 <div class="modal-body">
@@ -88,16 +89,8 @@
 
                     <div class="mb-3">
                         <label class="form-label" for="<%= TxtCodigo.ClientID %>"><%: T("COL_CODIGO") %></label>
-                        <asp:TextBox ID="TxtCodigo" runat="server" CssClass="form-control text-uppercase" placeholder="ABM_REPORTE" />
-                        <asp:Label ID="LblCodigoFijo" runat="server" Visible="false" CssClass="form-text" data-i18n="PATENTES_LBL_CODIGO_FIJO">
-                            El código de una patente del sistema no se puede cambiar.</asp:Label>
-                        <asp:RequiredFieldValidator ID="RfvCodigo" runat="server" ControlToValidate="TxtCodigo"
-                            ErrorMessage="Ingresá un código" data-i18n="PATENTES_VAL_CODIGO" CssClass="text-danger small" Display="Dynamic"
-                            ValidationGroup="PatenteForm" />
-                        <asp:RegularExpressionValidator ID="RevCodigo" runat="server" ControlToValidate="TxtCodigo"
-                            ValidationExpression="^[A-Z][A-Z0-9_]{2,49}$"
-                            ErrorMessage="Empieza con letra. Sólo mayúsculas, números y guión bajo." data-i18n="PATENTES_VAL_CODIGO_FORMATO"
-                            CssClass="text-danger small" Display="Dynamic" ValidationGroup="PatenteForm" />
+                        <asp:TextBox ID="TxtCodigo" runat="server" CssClass="form-control" Enabled="false" />
+                        <span class="form-text"><%: T("PATENTES_LBL_CODIGO_EN_CODIGO") %></span>
                     </div>
 
                     <div class="mb-0">
@@ -110,7 +103,7 @@
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-link text-secondary text-decoration-none" data-bs-dismiss="modal"><%: T("BTN_CANCELAR") %></button>
-                    <asp:Button ID="BtnGuardar" runat="server" Text="Crear patente" data-i18n="PATENTES_BTN_CREAR" CssClass="btn btn-primary"
+                    <asp:Button ID="BtnGuardar" runat="server" Text="Guardar cambios" data-i18n="BTN_GUARDAR_CAMBIOS" CssClass="btn btn-primary"
                         OnClick="BtnGuardar_Click" ValidationGroup="PatenteForm" />
                 </div>
             </div>

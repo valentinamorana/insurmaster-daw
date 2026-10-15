@@ -107,6 +107,7 @@
                             <%: T("COTIZAR_LBL_TOTAL_DESC") %>: <asp:Literal ID="LitDesc" runat="server" /><br />
                             <strong><%: T("COTIZAR_LBL_PRIMA_FINAL") %>: <asp:Literal ID="LitPF" runat="server" /></strong>
                         </h4>
+                        <p class="mb-0"><asp:Literal ID="LitTotalPeriodo" runat="server" /></p>
                         <p class="mt-3 mb-0">
                             <a id="LinkEmitir" runat="server" class="btn btn-primary" data-i18n="COTIZAR_BTN_EMITIR">Emitir póliza desde esta cotización</a>
                         </p>

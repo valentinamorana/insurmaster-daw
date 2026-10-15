@@ -82,6 +82,13 @@ namespace CotizadorSeguros.DAL
             Escribir(sql, ParametrosCliente(cliente, incluirId: true, esAlta: false));
         }
 
+        // Vuelve a habilitar un cliente dado de baja. El resto de la fila (y su DVH)
+        // lo escribe Modificar a continuacion.
+        public void Reactivar(int id)
+        {
+            Escribir("UPDATE Cliente SET Activo = 1 WHERE Id = @Id", new[] { Parametro("@Id", id) });
+        }
+
         public void Baja(int id, int? usuarioBaja, string dvh)
         {
             var sql = @"UPDATE Cliente SET Activo = 0, DVH = @DVH,

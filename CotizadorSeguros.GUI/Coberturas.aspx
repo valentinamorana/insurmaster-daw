@@ -103,42 +103,34 @@
                             <asp:RequiredFieldValidator ID="RfvPct" runat="server" ControlToValidate="TxtPct"
                                 ErrorMessage="Porcentaje requerido" data-i18n="COBERTURAS_VAL_PCT" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CobForm" />
-                            <asp:CompareValidator ID="CvPct" runat="server" ControlToValidate="TxtPct"
-                                Operator="DataTypeCheck" Type="Double" CultureInvariantValues="true"
+                            <asp:RegularExpressionValidator ID="CvPct" runat="server" ControlToValidate="TxtPct" ValidationExpression="^\s*\d{1,12}([.,]\d{1,4})?\s*$"
                                 ErrorMessage="Debe ser un numero valido" data-i18n="COBERTURAS_VAL_NUMERO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CobForm" />
-                            <asp:RangeValidator ID="RvPct" runat="server" ControlToValidate="TxtPct"
-                                MinimumValue="0" MaximumValue="200" Type="Double" CultureInvariantValues="true"
+                            <asp:CustomValidator ID="RvPct" runat="server" ControlToValidate="TxtPct" OnServerValidate="ValidarRangoDecimal" data-min="0" data-max="200"
                                 ErrorMessage="Entre 0 y 200" data-i18n="COBERTURAS_VAL_PCT_RANGO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CobForm" />
                         </div>
                         <div class="col-md-6"><label class="form-label" for="<%= TxtFranq.ClientID %>"><%: T("COBERTURAS_LBL_FRANQUICIA") %></label>
                             <asp:TextBox ID="TxtFranq" runat="server" CssClass="form-control" />
-                            <asp:CompareValidator ID="CvFranq" runat="server" ControlToValidate="TxtFranq"
-                                Operator="DataTypeCheck" Type="Double" CultureInvariantValues="true"
+                            <asp:RegularExpressionValidator ID="CvFranq" runat="server" ControlToValidate="TxtFranq" ValidationExpression="^\s*\d{1,12}([.,]\d{1,4})?\s*$"
                                 ErrorMessage="Debe ser un numero valido" data-i18n="COBERTURAS_VAL_NUMERO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CobForm" />
-                            <asp:RangeValidator ID="RvFranq" runat="server" ControlToValidate="TxtFranq"
-                                MinimumValue="0" MaximumValue="999999999" Type="Double" CultureInvariantValues="true"
+                            <asp:CustomValidator ID="RvFranq" runat="server" ControlToValidate="TxtFranq" OnServerValidate="ValidarRangoDecimal" data-min="0" data-max="999999999"
                                 ErrorMessage="Fuera de rango" data-i18n="COBERTURAS_VAL_RANGO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CobForm" />
-                            <asp:CompareValidator ID="CvFranqVsSuma" runat="server" ControlToValidate="TxtFranq"
-                                ControlToCompare="TxtSuma" Operator="LessThanEqual" Type="Double" CultureInvariantValues="true"
+                            <asp:CustomValidator ID="CvFranqVsSuma" runat="server" ControlToValidate="TxtFranq" OnServerValidate="ValidarComparacionDecimal" data-otro="TxtSuma" data-operador="LessThanEqual"
                                 ErrorMessage="Franquicia mayor a la suma" data-i18n="COBERTURAS_VAL_FRANQ_SUMA" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CobForm" />
                         </div>
                         <div class="col-md-6"><label class="form-label" for="<%= TxtLimite.ClientID %>"><%: T("COBERTURAS_LBL_LIMITE") %></label>
                             <asp:TextBox ID="TxtLimite" runat="server" CssClass="form-control" />
-                            <asp:CompareValidator ID="CvLimite" runat="server" ControlToValidate="TxtLimite"
-                                Operator="DataTypeCheck" Type="Double" CultureInvariantValues="true"
+                            <asp:RegularExpressionValidator ID="CvLimite" runat="server" ControlToValidate="TxtLimite" ValidationExpression="^\s*\d{1,12}([.,]\d{1,4})?\s*$"
                                 ErrorMessage="Debe ser un numero valido" data-i18n="COBERTURAS_VAL_NUMERO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CobForm" />
-                            <asp:RangeValidator ID="RvLimite" runat="server" ControlToValidate="TxtLimite"
-                                MinimumValue="0" MaximumValue="999999999" Type="Double" CultureInvariantValues="true"
+                            <asp:CustomValidator ID="RvLimite" runat="server" ControlToValidate="TxtLimite" OnServerValidate="ValidarRangoDecimal" data-min="0" data-max="999999999"
                                 ErrorMessage="Fuera de rango" data-i18n="COBERTURAS_VAL_RANGO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CobForm" />
-                            <asp:CompareValidator ID="CvLimiteVsSuma" runat="server" ControlToValidate="TxtLimite"
-                                ControlToCompare="TxtSuma" Operator="GreaterThanEqual" Type="Double" CultureInvariantValues="true"
+                            <asp:CustomValidator ID="CvLimiteVsSuma" runat="server" ControlToValidate="TxtLimite" OnServerValidate="ValidarComparacionDecimal" data-otro="TxtSuma" data-operador="GreaterThanEqual"
                                 ErrorMessage="Limite menor a la suma" data-i18n="COBERTURAS_VAL_LIMITE_SUMA" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CobForm" />
                         </div>
@@ -147,12 +139,10 @@
                             <asp:RequiredFieldValidator ID="RfvSuma" runat="server" ControlToValidate="TxtSuma"
                                 ErrorMessage="Suma requerida" data-i18n="COBERTURAS_VAL_SUMA" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CobForm" />
-                            <asp:CompareValidator ID="CvSuma" runat="server" ControlToValidate="TxtSuma"
-                                Operator="DataTypeCheck" Type="Double" CultureInvariantValues="true"
+                            <asp:RegularExpressionValidator ID="CvSuma" runat="server" ControlToValidate="TxtSuma" ValidationExpression="^\s*\d{1,12}([.,]\d{1,4})?\s*$"
                                 ErrorMessage="Debe ser un numero valido" data-i18n="COBERTURAS_VAL_NUMERO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CobForm" />
-                            <asp:RangeValidator ID="RvSuma" runat="server" ControlToValidate="TxtSuma"
-                                MinimumValue="0.01" MaximumValue="999999999" Type="Double" CultureInvariantValues="true"
+                            <asp:CustomValidator ID="RvSuma" runat="server" ControlToValidate="TxtSuma" OnServerValidate="ValidarRangoDecimal" data-min="0.01" data-max="999999999"
                                 ErrorMessage="Debe ser mayor a 0" data-i18n="COBERTURAS_VAL_SUMA_POSITIVA" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CobForm" />
                         </div>
@@ -161,12 +151,10 @@
                             <asp:RequiredFieldValidator ID="RfvPrima" runat="server" ControlToValidate="TxtPrima"
                                 ErrorMessage="Prima requerida" data-i18n="COBERTURAS_VAL_PRIMA" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CobForm" />
-                            <asp:CompareValidator ID="CvPrima" runat="server" ControlToValidate="TxtPrima"
-                                Operator="DataTypeCheck" Type="Double" CultureInvariantValues="true"
+                            <asp:RegularExpressionValidator ID="CvPrima" runat="server" ControlToValidate="TxtPrima" ValidationExpression="^\s*\d{1,12}([.,]\d{1,4})?\s*$"
                                 ErrorMessage="Debe ser un numero valido" data-i18n="COBERTURAS_VAL_NUMERO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CobForm" />
-                            <asp:RangeValidator ID="RvPrima" runat="server" ControlToValidate="TxtPrima"
-                                MinimumValue="0" MaximumValue="999999999" Type="Double" CultureInvariantValues="true"
+                            <asp:CustomValidator ID="RvPrima" runat="server" ControlToValidate="TxtPrima" OnServerValidate="ValidarRangoDecimal" data-min="0" data-max="999999999"
                                 ErrorMessage="Fuera de rango" data-i18n="COBERTURAS_VAL_RANGO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CobForm" />
                         </div>

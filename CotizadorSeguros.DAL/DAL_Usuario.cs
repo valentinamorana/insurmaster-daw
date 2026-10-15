@@ -97,6 +97,13 @@ namespace CotizadorSeguros.DAL
             Escribir(sql, ps);
         }
 
+        // Vuelve a habilitar un usuario dado de baja. El resto de la fila (y su
+        // DVH) lo escribe Actualizar en la misma unidad de trabajo.
+        public void Reactivar(int id)
+        {
+            Escribir("UPDATE Usuario SET Activo = 1 WHERE Id = @Id", new[] { Parametro("@Id", id) });
+        }
+
         public void ActualizarDVH(int id, string dvh)
         {
             Escribir("UPDATE Usuario SET DVH = @DVH WHERE Id = @Id",

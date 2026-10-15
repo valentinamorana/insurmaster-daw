@@ -112,34 +112,28 @@
                             <asp:RequiredFieldValidator ID="RfvValor" runat="server" ControlToValidate="TxtValor"
                                 ErrorMessage="Valor requerido" data-i18n="DESCUENTOS_VAL_VALOR" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="DescForm" />
-                            <asp:CompareValidator ID="CvValor" runat="server" ControlToValidate="TxtValor"
-                                Operator="DataTypeCheck" Type="Double" CultureInvariantValues="true"
+                            <asp:RegularExpressionValidator ID="CvValor" runat="server" ControlToValidate="TxtValor" ValidationExpression="^\s*\d{1,12}([.,]\d{1,4})?\s*$"
                                 ErrorMessage="Debe ser un numero valido" data-i18n="DESCUENTOS_VAL_NUMERO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="DescForm" />
-                            <asp:RangeValidator ID="RvValor" runat="server" ControlToValidate="TxtValor"
-                                MinimumValue="0" MaximumValue="999999999" Type="Double" CultureInvariantValues="true"
+                            <asp:CustomValidator ID="RvValor" runat="server" ControlToValidate="TxtValor" OnServerValidate="ValidarRangoDecimal" data-min="0" data-max="999999999"
                                 ErrorMessage="Valor fuera de rango" data-i18n="DESCUENTOS_VAL_VALOR_RANGO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="DescForm" />
                         </div>
                         <div class="col-md-6"><label class="form-label" for="<%= TxtValorExtra.ClientID %>"><%: T("DESCUENTOS_LBL_VALOR_EXTRA") %></label>
                             <asp:TextBox ID="TxtValorExtra" runat="server" CssClass="form-control" />
-                            <asp:CompareValidator ID="CvValorExtra" runat="server" ControlToValidate="TxtValorExtra"
-                                Operator="DataTypeCheck" Type="Double" CultureInvariantValues="true"
+                            <asp:RegularExpressionValidator ID="CvValorExtra" runat="server" ControlToValidate="TxtValorExtra" ValidationExpression="^\s*\d{1,12}([.,]\d{1,4})?\s*$"
                                 ErrorMessage="Debe ser un numero valido" data-i18n="DESCUENTOS_VAL_NUMERO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="DescForm" />
-                            <asp:RangeValidator ID="RvValorExtra" runat="server" ControlToValidate="TxtValorExtra"
-                                MinimumValue="0" MaximumValue="999999999" Type="Double" CultureInvariantValues="true"
+                            <asp:CustomValidator ID="RvValorExtra" runat="server" ControlToValidate="TxtValorExtra" OnServerValidate="ValidarRangoDecimal" data-min="0" data-max="999999999"
                                 ErrorMessage="Valor extra fuera de rango" data-i18n="DESCUENTOS_VAL_VALOR_EXTRA_RANGO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="DescForm" />
                         </div>
                         <div class="col-md-6"><label class="form-label" for="<%= TxtMontoMin.ClientID %>"><%: T("DESCUENTOS_LBL_MONTO_MIN") %></label>
                             <asp:TextBox ID="TxtMontoMin" runat="server" CssClass="form-control" />
-                            <asp:CompareValidator ID="CvMontoMin" runat="server" ControlToValidate="TxtMontoMin"
-                                Operator="DataTypeCheck" Type="Double" CultureInvariantValues="true"
+                            <asp:RegularExpressionValidator ID="CvMontoMin" runat="server" ControlToValidate="TxtMontoMin" ValidationExpression="^\s*\d{1,12}([.,]\d{1,4})?\s*$"
                                 ErrorMessage="Debe ser un numero valido" data-i18n="DESCUENTOS_VAL_NUMERO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="DescForm" />
-                            <asp:RangeValidator ID="RvMontoMin" runat="server" ControlToValidate="TxtMontoMin"
-                                MinimumValue="0" MaximumValue="999999999" Type="Double" CultureInvariantValues="true"
+                            <asp:CustomValidator ID="RvMontoMin" runat="server" ControlToValidate="TxtMontoMin" OnServerValidate="ValidarRangoDecimal" data-min="0" data-max="999999999"
                                 ErrorMessage="Monto minimo fuera de rango" data-i18n="DESCUENTOS_VAL_MONTO_MIN_RANGO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="DescForm" />
                         </div>

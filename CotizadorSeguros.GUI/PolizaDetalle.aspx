@@ -18,7 +18,8 @@
                         <tr><th class="ps-3"><%: T("POLIZAS_COL_PRODUCTO") %></th><td><asp:Literal ID="LitProducto" runat="server" /></td></tr>
                         <tr><th class="ps-3"><%: T("POLIZADETALLE_COL_COBERTURA") %></th><td><asp:Literal ID="LitCobertura" runat="server" /></td></tr>
                         <tr><th class="ps-3"><%: T("POLIZADETALLE_COL_VIGENCIA") %></th><td><asp:Literal ID="LitVigencia" runat="server" /></td></tr>
-                        <tr><th class="ps-3"><%: T("POLIZAS_COL_PRIMA") %></th><td><asp:Literal ID="LitPrima" runat="server" /></td></tr>
+                        <tr><th class="ps-3"><%: T("POLIZADETALLE_LBL_PRIMA_ANUAL") %></th><td><asp:Literal ID="LitPrima" runat="server" /></td></tr>
+                        <tr><th class="ps-3"><asp:Literal ID="LitEtiquetaPeriodo" runat="server" /></th><td><asp:Literal ID="LitTotalPeriodo" runat="server" /></td></tr>
                         <tr><th class="ps-3"><%: T("POLIZAS_LBL_FORMA_PAGO") %></th><td><asp:Literal ID="LitFormaPago" runat="server" /></td></tr>
                     </table>
                 </div>
@@ -119,8 +120,8 @@
                                         ErrorMessage="Ingresá los meses" data-i18n="POLIZADETALLE_VAL_MESES" CssClass="text-danger" Display="Dynamic"
                                         ValidationGroup="Renovar" />
                                     <asp:RangeValidator ID="RvMesesRenov" runat="server" ControlToValidate="TxtMesesRenov"
-                                        Type="Integer" MinimumValue="1" MaximumValue="60"
-                                        ErrorMessage="Entre 1 y 60 meses" data-i18n="POLIZADETALLE_VAL_MESES_RANGO" CssClass="text-danger" Display="Dynamic"
+                                        Type="Integer" MinimumValue="1" MaximumValue="24"
+                                        ErrorMessage="Entre 1 y 24 meses" data-i18n="POLIZADETALLE_VAL_MESES_RANGO" CssClass="text-danger" Display="Dynamic"
                                         ValidationGroup="Renovar" /></div>
                                 <asp:Button ID="BtnRenovar" runat="server" Text="Renovar" data-i18n="POLIZADETALLE_BTN_RENOVAR" CssClass="btn btn-primary" OnClick="BtnRenovar_Click" ValidationGroup="Renovar" />
                             </div>
@@ -140,19 +141,7 @@
                                         InitialValue="" ErrorMessage="Seleccioná un vehículo" data-i18n="POLIZADETALLE_VAL_VEHICULO" CssClass="text-danger" Display="Dynamic"
                                         ValidationGroup="AltaVehiculo" />
                                 </div>
-                                <div class="mb-3"><label class="form-label" for="<%= TxtPrimaAlta.ClientID %>"><%: T("POLIZADETALLE_LBL_PRIMA_VEH") %></label>
-                                    <asp:TextBox ID="TxtPrimaAlta" runat="server" CssClass="form-control" />
-                                    <asp:RequiredFieldValidator ID="RfvPrimaAlta" runat="server" ControlToValidate="TxtPrimaAlta"
-                                        ErrorMessage="Ingresá la prima" data-i18n="POLIZADETALLE_VAL_PRIMA" CssClass="text-danger" Display="Dynamic"
-                                        ValidationGroup="AltaVehiculo" />
-                                    <asp:CompareValidator ID="CvPrimaAlta" runat="server" ControlToValidate="TxtPrimaAlta"
-                                        Operator="DataTypeCheck" Type="Double" CultureInvariantValues="true"
-                                        ErrorMessage="Debe ser un número válido" data-i18n="POLIZADETALLE_VAL_PRIMA_NUMERO" CssClass="text-danger" Display="Dynamic"
-                                        ValidationGroup="AltaVehiculo" />
-                                    <asp:RangeValidator ID="RvPrimaAlta" runat="server" ControlToValidate="TxtPrimaAlta"
-                                        Type="Double" CultureInvariantValues="true" MinimumValue="0.01" MaximumValue="999999999"
-                                        ErrorMessage="Debe ser mayor a 0" data-i18n="VEHICULOS_VAL_VALOR_MAYOR" CssClass="text-danger" Display="Dynamic"
-                                        ValidationGroup="AltaVehiculo" /></div>
+                                <p class="form-text"><%: T("POLIZADETALLE_LBL_PRIMA_AUTO") %></p>
                                 <asp:Button ID="BtnAltaVeh" runat="server" Text="Agregar vehículo" data-i18n="POLIZADETALLE_BTN_AGREGAR_VEH" CssClass="btn btn-info text-white" OnClick="BtnAltaVeh_Click" ValidationGroup="AltaVehiculo" />
                             </div>
                         </div>

@@ -18,6 +18,10 @@ namespace CotizadorSeguros.BO.Endosos
         {
             if (p.Estado == EstadoPoliza.Cancelada || p.Estado == EstadoPoliza.Anulada)
                 throw new ExcepcionEstadoPoliza(Textos.T("ERR_ENDOSO_ACTIVAR_CANCELADA"));
+            // Reactivar es el inverso de suspender. Sobre una poliza que ya estaba
+            // vigente no cambiaba nada y aun asi dejaba un endoso en el historial.
+            if (p.Estado != EstadoPoliza.Suspendida)
+                throw new ExcepcionEstadoPoliza(Textos.T("ERR_ENDOSO_ACTIVAR_NO_SUSPENDIDA"));
 
             _estadoAnterior = p.Estado;
             _fechaActivacionAnterior = p.FechaActivacion;

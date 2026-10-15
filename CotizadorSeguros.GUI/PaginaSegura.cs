@@ -34,5 +34,62 @@ namespace CotizadorSeguros.GUI
         }
 
         protected bool UsuarioTienePatente(string codigo) => SesionSeguridad.TienePatente(codigo);
+
+        // ---- Numeros con decimales en los formularios ----
+        // El sitio corre en es-AR (se muestra "$ 1.234,56") pero los formularios
+        // parseaban con cultura invariante, donde la coma es separador de miles:
+        // "7,5" se guardaba como 75 y "1000,50" como 100050, y el punto lo
+        // rechazaba el validador. Ahora se acepta coma o punto como separador
+        // decimal y no se aceptan separadores de miles, asi no hay dos lecturas
+        // posibles de lo que se tipeo.
+        private static readonly System.Text.RegularExpressions.Regex FormatoDecimal =
+            new System.Text.RegularExpressions.Regex(@"^\d{1,12}([.,]\d{1,4})?$");
+
+        protected static bool TryDecimal(string texto, out decimal valor)
+        {
+            valor = 0m;
+            var limpio = (texto ?? "").Trim();
+            if (!FormatoDecimal.IsMatch(limpio)) return false;
+            return decimal.TryParse(limpio.Replace(',', '.'), System.Globalization.NumberStyles.AllowDecimalPoint,
+                System.Globalization.CultureInfo.InvariantCulture, out valor);
+        }
+
+        protected static decimal? LeerDecimal(string texto) =>
+            TryDecimal(texto, out var valor) ? valor : (decimal?)null;
+
+        // Para volver a cargar un valor en una caja de texto: con coma, como se
+        // muestra en el resto del sitio. Las cajas type="number" necesitan punto
+        // (lo exige el navegador): para esas, TextoDecimalNumber.
+        protected static string TextoDecimal(decimal? valor, string formato = "0.00") =>
+            valor?.ToString(formato, System.Globalization.CultureInfo.InvariantCulture).Replace('.', ',');
+
+        protected static string TextoDecimalNumber(decimal? valor, string formato = "0.####") =>
+            valor?.ToString(formato, System.Globalization.CultureInfo.InvariantCulture);
+
+        // Rango de un decimal (CustomValidator con data-min / data-max). Reemplaza
+        // al RangeValidator Type="Double", que lee el numero segun la cultura.
+        protected void ValidarRangoDecimal(object source, System.Web.UI.WebControls.ServerValidateEventArgs args)
+        {
+            var validador = (System.Web.UI.WebControls.CustomValidator)source;
+            var invariante = System.Globalization.CultureInfo.InvariantCulture;
+            var min = decimal.Parse(validador.Attributes["data-min"], invariante);
+            var max = decimal.Parse(validador.Attributes["data-max"], invariante);
+            // Si no es un numero, el error lo informa el validador de formato.
+            args.IsValid = !TryDecimal(args.Value, out var valor) || (valor >= min && valor <= max);
+        }
+
+        // Compara el control validado contra otro (data-otro) con data-operador
+        // LessThanEqual / GreaterThanEqual. Si alguno no es numero, no opina.
+        protected void ValidarComparacionDecimal(object source, System.Web.UI.WebControls.ServerValidateEventArgs args)
+        {
+            var validador = (System.Web.UI.WebControls.CustomValidator)source;
+            var otro = validador.NamingContainer.FindControl(validador.Attributes["data-otro"]) as System.Web.UI.WebControls.TextBox;
+            if (otro == null || !TryDecimal(args.Value, out var valor) || !TryDecimal(otro.Text, out var referencia))
+            {
+                args.IsValid = true;
+                return;
+            }
+            args.IsValid = validador.Attributes["data-operador"] == "GreaterThanEqual" ? valor >= referencia : valor <= referencia;
+        }
     }
 }
