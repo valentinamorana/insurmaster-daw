@@ -24,12 +24,15 @@ namespace CotizadorSeguros.DAL
                 try
                 {
                     EjecutarExclusivo(conexion,
-                        @"DECLARE @sqlDyn NVARCHAR(2000) =
+                        // Mismo cuidado que en el backup: QUOTENAME sobre un path de mas de
+                        // 128 caracteres da NULL y el restore "terminaba bien" sin restaurar.
+                        @"DECLARE @sqlDyn NVARCHAR(MAX) =
                             N'ALTER DATABASE ' + QUOTENAME(@Db) + N' SET SINGLE_USER WITH ROLLBACK IMMEDIATE;' +
-                            N'RESTORE DATABASE ' + QUOTENAME(@Db) + N' FROM DISK = N' + QUOTENAME(@Path, '''') +
+                            N'RESTORE DATABASE ' + QUOTENAME(@Db) + N' FROM DISK = N''' + REPLACE(@Path, '''', '''''') + N'''' +
                             N' WITH REPLACE, RECOVERY;' +
                             N'ALTER DATABASE ' + QUOTENAME(@Db) + N' SET MULTI_USER;';
-                          EXEC sp_executesql @sqlDyn, N'@Path NVARCHAR(260)', @Path = @Path;",
+                          IF @sqlDyn IS NULL THROW 50002, 'No se pudo armar la sentencia de restore.', 1;
+                          EXEC sp_executesql @sqlDyn;",
                         database, path);
                 }
                 catch
@@ -64,11 +67,14 @@ namespace CotizadorSeguros.DAL
                 JOIN msdb.dbo.backupmediafamily bmf ON bs.media_set_id = bmf.media_set_id
                 WHERE bs.database_name = @Db
                   AND bs.type = 'D'
+                  AND bs.name IN (@Manual, @Job)
                   AND bmf.physical_device_name = @Path";
             var resultado = EscribirEscalar(sql, new[]
             {
                 Parametro("@Db", database),
-                Parametro("@Path", path)
+                Parametro("@Path", path),
+                Parametro("@Manual", DAL_Backup.NombreBackupManual),
+                Parametro("@Job", DAL_Backup.NombreBackupJob)
             });
             return resultado != null && resultado != DBNull.Value && Convert.ToInt32(resultado) > 0;
         }

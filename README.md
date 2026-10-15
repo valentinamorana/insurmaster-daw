@@ -117,12 +117,18 @@ database/                → Scripts SQL (DDL consolidado, migraciones, jobs de 
 
 - **Contraseñas:** hash **PBKDF2** (irreversible) con sal por usuario; mínimo 8 caracteres con
   mayúscula, minúscula, número y carácter especial; **3 intentos** fallidos → bloqueo; desbloqueo
-  solo por Administrador/Webmaster.
+  por Administrador/Webmaster. El bloqueo de las cuentas que administran (patente `WEBMASTER` o
+  `ABM_USUARIO`) vence solo a los 15 minutos: el login es anónimo y, sin eso, cualquiera podía dejar
+  al sistema sin nadie que desbloquee. Cada usuario cambia su propia contraseña desde el menú de
+  usuario (`CambiarClave.aspx`).
 - **Datos sensibles:** cifrados **en el motor** con AES-256 (`ENCRYPTBYKEY`); se pueden descifrar
   desde SQL con permiso sobre el certificado. El DNI se busca y se mantiene único por `DniHash`
   (SHA-256 de su firma con el certificado, índice `UNIQUE`), sin agregar claves al código.
 - **Integridad:** **DVH** (SHA-256 por fila) y **DVV** (SHA-256 por tabla) en las 21 tablas
-  detectan manipulación directa de la BD; el sistema entra en modo mantenimiento. Cubre también el
+  detectan manipulación directa de la BD; el sistema entra en modo mantenimiento. Una tabla que no
+  se puede verificar (error al leerla) tampoco se da por sana. El DVH del cliente incluye todos sus
+  datos (zona, contacto, `Validado`, aprobación especial); **al actualizar una base existente el
+  Webmaster tiene que "Recalcular" una vez**, porque cambió la fórmula. Cubre también el
   árbol de seguridad (`Componente`, `FamiliaHijo`, `UsuarioComponente`), así un `INSERT` a mano no
   regala permisos. El login y el dashboard reutilizan la última verificación durante 60 s; la
   verificación lee en una transacción snapshot (no frena a las escrituras) y las tablas genéricas
@@ -150,12 +156,14 @@ tendría una integración productiva y se consume como tal.
 | Consumo | referencia de servicio en `Connected Services/ServiceReference1` (proxy WCF `RenaperServiceSoapClient`) |
 
 **Uso en el sistema.** En el alta y edición de clientes, el botón **Consultar RENAPER** trae los
-datos de identidad del documento y completa nombre, apellido y fecha de nacimiento. El resultado
-define el campo `Validado` del cliente, que es el que después habilita cotizar: una identidad sin
-registro en el padrón, o con el titular fallecido, deja al cliente sin validar.
+datos de identidad del documento y completa nombre, apellido y fecha de nacimiento. Al **guardar**,
+el servidor vuelve a consultar el servicio para el DNI que se está guardando y ese resultado define
+el campo `Validado` del cliente, que es el que después habilita cotizar: una identidad sin
+registro en el padrón, o con el titular fallecido, deja al cliente sin validar (y la pantalla lo
+avisa). La importación XML hace la misma consulta para los clientes que el archivo trae validados.
 
 **Padrón simulado.** Los documentos de los clientes sembrados (`304567899`, `201112222`,
-`278883337`) devuelven sus datos reales. Cualquier otro documento de 7 a 9 dígitos devuelve datos
+`278883337`) devuelven sus datos reales. Cualquier otro documento de 9 dígitos devuelve datos
 derivados del propio número (la misma consulta siempre responde lo mismo); los múltiplos de 100
 figuran como **fallecidos** y los documentos fuera de ese rango, como **no encontrados**.
 

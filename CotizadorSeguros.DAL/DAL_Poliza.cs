@@ -190,9 +190,10 @@ namespace CotizadorSeguros.DAL
             SellarFila(TablaVehiculos, polizaVehiculoId);
         });
 
-        // Numero de una poliza con cobertura vigente (Vigente/Renovada), distinta de la excluida,
-        // donde el vehiculo ya esta activo (sin baja). NULL si no esta asegurado en ninguna otra.
-        // Sirve para impedir doble cobertura del mismo vehiculo.
+        // Numero de una poliza en curso (Vigente/Renovada/Suspendida y sin vencer), distinta de la
+        // excluida, donde el vehiculo ya esta activo (sin baja). NULL si no esta asegurado en ninguna otra.
+        // Sirve para impedir doble cobertura del mismo vehiculo. La suspendida cuenta: se puede
+        // reactivar, y si mientras tanto el vehiculo entro en otra poliza quedaba asegurado dos veces.
         public string PolizaVigenteConVehiculo(int vehiculoId, int excluirPolizaId = 0)
         {
             var sql = @"
@@ -202,17 +203,52 @@ namespace CotizadorSeguros.DAL
                 WHERE pv.VehiculoId = @V
                   AND pv.FechaBaja IS NULL
                   AND p.Activo = 1
-                  AND p.Estado IN (@Vig, @Ren)
+                  AND p.Estado IN (@Vig, @Ren, @Sus)
+                  AND p.FechaFin >= @Hoy
                   AND p.Id <> @Excl";
             var tabla = Leer(sql, new[]
             {
                 Parametro("@V", vehiculoId),
                 Parametro("@Vig", (int)EstadoPoliza.Vigente),
                 Parametro("@Ren", (int)EstadoPoliza.Renovada),
+                Parametro("@Sus", (int)EstadoPoliza.Suspendida),
+                Parametro("@Hoy", DateTime.Today),
                 Parametro("@Excl", excluirPolizaId)
             });
             return tabla.Rows.Count == 0 ? null : tabla.Rows[0]["NumeroPoliza"].ToString();
         }
+
+        // Numero de una poliza en curso del cliente (mismo criterio), o NULL. El cliente
+        // no se puede dar de baja mientras tenga una: la poliza quedaria sin titular.
+        public string PolizaEnCursoDeCliente(int clienteId)
+        {
+            var sql = @"
+                SELECT TOP 1 NumeroPoliza
+                FROM Poliza
+                WHERE ClienteId = @C
+                  AND Activo = 1
+                  AND Estado IN (@Vig, @Ren, @Sus)
+                  AND FechaFin >= @Hoy";
+            var tabla = Leer(sql, new[]
+            {
+                Parametro("@C", clienteId),
+                Parametro("@Vig", (int)EstadoPoliza.Vigente),
+                Parametro("@Ren", (int)EstadoPoliza.Renovada),
+                Parametro("@Sus", (int)EstadoPoliza.Suspendida),
+                Parametro("@Hoy", DateTime.Today)
+            });
+            return tabla.Rows.Count == 0 ? null : tabla.Rows[0]["NumeroPoliza"].ToString();
+        }
+
+        // La prima de cada vehiculo activo acompana al cambio de cobertura de la poliza
+        // (se multiplica por el mismo factor), asi la suma de la flota sigue cerrando
+        // contra la prima total y una baja posterior resta el valor correcto.
+        public void EscalarPrimasVehiculos(int polizaId, decimal factor) => EscribirSellado(TablaVehiculos, () =>
+        {
+            Escribir("UPDATE PolizaVehiculo SET PrimaVehiculo = ROUND(PrimaVehiculo * @F, 2) WHERE PolizaId = @P AND FechaBaja IS NULL",
+                new[] { Parametro("@F", factor), Parametro("@P", polizaId) });
+            Sellar(TablaVehiculos, "PolizaId = @PSellar AND FechaBaja IS NULL", Parametro("@PSellar", polizaId));
+        });
 
         private void CargarRelaciones(Poliza p)
         {

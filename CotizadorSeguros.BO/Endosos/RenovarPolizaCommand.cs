@@ -15,6 +15,12 @@ namespace CotizadorSeguros.BO.Endosos
         public TipoEndoso TipoEndoso => TipoEndoso.Renovar;
         public string Descripcion => Textos.T("ENDOSO_DESC_RENOVAR", _meses);
         public int? EndosoId { get; private set; }
+        public int Meses => _meses;
+
+        // Tope de cobertura contratada hacia adelante. Sin esto la renovacion se
+        // podia repetir sin limite y una poliza recien emitida quedaba con anios de
+        // vigencia acumulada.
+        public const int MesesMaximosPorDelante = 24;
 
         public RenovarPolizaCommand(int meses)
         {
@@ -24,13 +30,22 @@ namespace CotizadorSeguros.BO.Endosos
 
         public void Ejecutar(Poliza p)
         {
-            if (p.Estado == EstadoPoliza.Cancelada)
+            if (p.Estado == EstadoPoliza.Cancelada || p.Estado == EstadoPoliza.Anulada)
                 throw new ExcepcionEstadoPoliza(Textos.T("ERR_ENDOSO_RENOVAR_CANCELADA"));
+            if (p.Estado == EstadoPoliza.Suspendida)
+                throw new ExcepcionEstadoPoliza(Textos.T("ERR_ENDOSO_POLIZA_SUSPENDIDA"));
+
+            // Una poliza ya vencida se renueva desde hoy, no desde su vencimiento
+            // (si no, la renovacion podia nacer vencida).
+            var desde = p.FechaFin < DateTime.Today ? DateTime.Today : p.FechaFin;
+            var nuevaFechaFin = desde.AddMonths(_meses);
+            if (nuevaFechaFin > DateTime.Today.AddMonths(MesesMaximosPorDelante))
+                throw new ExcepcionEndoso(Textos.T("ERR_ENDOSO_RENOVAR_TOPE", MesesMaximosPorDelante, p.FechaFin.ToString("dd/MM/yyyy")));
 
             _fechaFinAnterior = p.FechaFin;
             _estadoAnterior = p.Estado;
 
-            p.FechaFin = p.FechaFin.AddMonths(_meses);
+            p.FechaFin = nuevaFechaFin;
             p.Estado = EstadoPoliza.Renovada;
             Auditoria.AsignarModificacion(p);
             _dalPoliza.Actualizar(p);

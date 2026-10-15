@@ -98,9 +98,9 @@ namespace CotizadorSeguros.GUI
                 TxtCodigo.Text = d.Codigo;
                 TxtNombre.Text = d.Nombre;
                 DdlTipo.SelectedValue = ((int)d.Tipo).ToString();
-                TxtValor.Text = d.Valor.ToString("0.00", CultureInfo.InvariantCulture);
-                TxtValorExtra.Text = d.ValorExtra?.ToString("0.00", CultureInfo.InvariantCulture);
-                TxtMontoMin.Text = d.MontoMinimo?.ToString("0.00", CultureInfo.InvariantCulture);
+                TxtValor.Text = TextoDecimal(d.Valor);
+                TxtValorExtra.Text = TextoDecimal(d.ValorExtra);
+                TxtMontoMin.Text = TextoDecimal(d.MontoMinimo);
                 TxtFIni.Text = d.FechaInicioVigencia?.ToString("yyyy-MM-dd");
                 TxtFFin.Text = d.FechaFinVigencia?.ToString("yyyy-MM-dd");
                 ChkAprob.Checked = d.RequiereAprobacion;
@@ -127,9 +127,7 @@ namespace CotizadorSeguros.GUI
 
         private static decimal? ParseDec(string s)
         {
-            decimal v;
-            if (!string.IsNullOrWhiteSpace(s) && decimal.TryParse(s, NumberStyles.Number, CultureInfo.InvariantCulture, out v)) return v;
-            return null;
+            return LeerDecimal(s);
         }
         private static DateTime? ParseDate(string s)
         {

@@ -147,13 +147,16 @@ namespace CotizadorSeguros.GUI
                 if (DdlTipo.Items.FindByValue(v.TipoVehiculo) != null) DdlTipo.SelectedValue = v.TipoVehiculo;
                 TxtMotor.Text = v.NumeroMotor;
                 TxtChasis.Text = v.NumeroChasis;
-                TxtValorMercado.Text = v.ValorMercado?.ToString("0.00", CultureInfo.InvariantCulture);
+                TxtValorMercado.Text = TextoDecimalNumber(v.ValorMercado, "0.##");
                 Etiquetar(tituloModal, "VEHICULOS_TIT_EDITAR", v.Id);
                 Etiquetar(BtnGuardar, "BTN_GUARDAR_CAMBIOS");
+                PanelErrorModal.Visible = false;
+                AbrirModal(Modal);
             }
             else if (e.CommandName == "Eliminar")
             {
-                _boVeh.Baja(id); Mensaje(T("VEHICULOS_MSG_BAJA"), "alert-success"); Cargar();
+                try { _boVeh.Baja(id); Mensaje(T("VEHICULOS_MSG_BAJA"), "alert-success"); Cargar(); }
+                catch (Exception ex) { Mensaje(MensajeError(ex), "alert-danger"); }
             }
         }
 
@@ -170,11 +173,7 @@ namespace CotizadorSeguros.GUI
 
         private static decimal? ParseDec(string s)
         {
-            decimal v;
-            if (!string.IsNullOrWhiteSpace(s) &&
-                decimal.TryParse(s, NumberStyles.Number, CultureInfo.InvariantCulture, out v))
-                return v;
-            return null;
+            return LeerDecimal(s);
         }
 
         private void ErrorEnDialogo(string texto)

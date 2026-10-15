@@ -266,7 +266,7 @@ namespace CotizadorSeguros.BO
             {
                 ClienteId = c1.Id, Patente = "AB123CD", Marca = "Toyota", Modelo = "Corolla",
                 AnioFabricacion = 2018, TipoVehiculo = "SEDAN", ValorMercado = 5000000m,
-                NumeroMotor = "MTR-AB123", NumeroChasis = "CHS-AB123"
+                NumeroMotor = "MTR-AB123", NumeroChasis = "9BRBLWHE0J0012345"
             };
             boVehiculo.Alta(v1);
 
@@ -274,7 +274,7 @@ namespace CotizadorSeguros.BO
             {
                 ClienteId = c1.Id, Patente = "EF456GH", Marca = "Ford", Modelo = "EcoSport",
                 AnioFabricacion = 2022, TipoVehiculo = "SUV", ValorMercado = 10000000m,
-                NumeroMotor = "MTR-EF456", NumeroChasis = "CHS-EF456"
+                NumeroMotor = "MTR-EF456", NumeroChasis = "9BFZB55H0M8012345"
             };
             boVehiculo.Alta(v2);
 
@@ -282,7 +282,7 @@ namespace CotizadorSeguros.BO
             {
                 ClienteId = c2.Id, Patente = "IJ789KL", Marca = "Volkswagen", Modelo = "Gol",
                 AnioFabricacion = 2015, TipoVehiculo = "SEDAN", ValorMercado = 3000000m,
-                NumeroMotor = "MTR-IJ789", NumeroChasis = "CHS-IJ789"
+                NumeroMotor = "MTR-IJ789", NumeroChasis = "9BWAB45U0FT012345"
             };
             boVehiculo.Alta(v3);
 
@@ -290,7 +290,7 @@ namespace CotizadorSeguros.BO
             {
                 ClienteId = c3.Id, Patente = "MN012OP", Marca = "Chevrolet", Modelo = "S10",
                 AnioFabricacion = 2020, TipoVehiculo = "CAMIONETA", ValorMercado = 8000000m,
-                NumeroMotor = "MTR-MN012", NumeroChasis = "CHS-MN012"
+                NumeroMotor = "MTR-MN012", NumeroChasis = "9BG148FK0LC012345"
             };
             boVehiculo.Alta(v4);
 
@@ -298,7 +298,7 @@ namespace CotizadorSeguros.BO
             {
                 ClienteId = c3.Id, Patente = "QR345ST", Marca = "Honda", Modelo = "CG150",
                 AnioFabricacion = 2019, TipoVehiculo = "MOTO", ValorMercado = 1000000m,
-                NumeroMotor = "MTR-QR345", NumeroChasis = "CHS-QR345"
+                NumeroMotor = "MTR-QR345", NumeroChasis = "9C2JC4110KR012345"
             };
             boVehiculo.Alta(v5);
 

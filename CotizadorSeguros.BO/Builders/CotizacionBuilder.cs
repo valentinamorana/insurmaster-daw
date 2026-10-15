@@ -8,6 +8,7 @@ namespace CotizadorSeguros.BO.Builders
     {
         private Cotizacion _c = new Cotizacion();
         private static readonly Random _rand = new Random();
+        public const int DiasValidez = 15;
 
         public CotizacionBuilder ConCliente(int clienteId)
         {
@@ -30,7 +31,9 @@ namespace CotizadorSeguros.BO.Builders
         public CotizacionBuilder ConVigencia(int meses)
         {
             _c.VigenciaMeses = meses;
-            _c.VigenteHasta = DateTime.Today.AddMonths(meses);
+            // Validez de la oferta (regla de negocio: 15 dias). Antes duraba lo
+            // mismo que la poliza cotizada, y un precio de hace un anio seguia emitible.
+            _c.VigenteHasta = DateTime.Today.AddDays(DiasValidez);
             return this;
         }
 

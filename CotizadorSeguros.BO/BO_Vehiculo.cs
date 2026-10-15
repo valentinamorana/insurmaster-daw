@@ -9,6 +9,13 @@ namespace CotizadorSeguros.BO
     {
         private readonly DAL_Vehiculo _dal = new DAL_Vehiculo();
 
+        // Autos: AB123CD (Mercosur) y ABC123. Motos: A123BCD (Mercosur) y 123ABC.
+        // Las de moto faltaban: el sistema vende un producto de motos pero no
+        // dejaba cargar una moto con patente actual.
+        public const string PatronPatente = @"^([A-Za-z]{2,3}[0-9]{3}[A-Za-z]{0,2}|[A-Za-z][0-9]{3}[A-Za-z]{3}|[0-9]{3}[A-Za-z]{3})$";
+        private static readonly System.Text.RegularExpressions.Regex FormatoPatente =
+            new System.Text.RegularExpressions.Regex(PatronPatente);
+
         public List<Vehiculo> ListarPorCliente(int clienteId) => _dal.ListarPorCliente(clienteId);
 
         public Vehiculo ObtenerPorId(int id) => _dal.ObtenerPorId(id);
@@ -43,6 +50,10 @@ namespace CotizadorSeguros.BO
         {
             var v = _dal.ObtenerPorId(id);
             if (v == null) return;
+            // Un vehiculo con cobertura en curso no se da de baja: primero se lo saca
+            // de la poliza (endoso de baja) o se cancela la poliza.
+            var poliza = new DAL_Poliza().PolizaVigenteConVehiculo(id);
+            if (poliza != null) throw new ExcepcionNegocio(Textos.T("ERR_VEHICULO_BAJA_ASEGURADO", v.Patente, poliza));
             v.Activo = false;
             v.DVH = VerificadorIntegridad.CalcularDVH(v);
             _dal.Baja(id, Auditoria.UsuarioActual(), v.DVH);
@@ -53,6 +64,7 @@ namespace CotizadorSeguros.BO
         private static void Validar(Vehiculo v)
         {
             if (string.IsNullOrWhiteSpace(v.Patente)) throw new ExcepcionNegocio(Textos.T("ERR_VEHICULO_PATENTE"));
+            if (!FormatoPatente.IsMatch(v.Patente.Trim())) throw new ExcepcionNegocio(Textos.T("ERR_VEHICULO_PATENTE_FORMATO"));
             if (string.IsNullOrWhiteSpace(v.Marca)) throw new ExcepcionNegocio(Textos.T("ERR_VEHICULO_MARCA"));
             if (string.IsNullOrWhiteSpace(v.Modelo)) throw new ExcepcionNegocio(Textos.T("ERR_VEHICULO_MODELO"));
             if (v.AnioFabricacion < 1950 || v.AnioFabricacion > DateTime.Now.Year + 1)

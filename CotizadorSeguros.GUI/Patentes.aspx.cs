@@ -6,6 +6,11 @@ using CotizadorSeguros.Entity;
 
 namespace CotizadorSeguros.GUI
 {
+    // Las patentes las define el sistema: cada una nace con la funcionalidad que la
+    // controla (el PatentesRequeridas de una pagina, el menu, una regla del negocio).
+    // Una patente creada desde aca no habilitaba nada, porque ningun codigo la
+    // consultaba. Por eso la pantalla solo permite consultarlas, ver a quien estan
+    // asignadas y cambiar su nombre descriptivo; lo configurable son las familias.
     public partial class Patentes : PaginaSegura
     {
         protected override string[] PatentesRequeridas => new[] { "ABM_PATENTE" };
@@ -52,38 +57,25 @@ namespace CotizadorSeguros.GUI
             Cargar();
         }
 
+        // Familias que la incluyen y usuarios que la tienen asignada directamente.
+        protected string DescribirUso(Componente patente)
+        {
+            var familias = _bo.FamiliasQueContienen(patente.Id);
+            var usuarios = _bo.UsuariosConComponente(patente.Id);
+            if (familias.Count == 0 && usuarios.Count == 0) return T("PATENTES_LBL_SIN_ASIGNAR");
+            var partes = new System.Collections.Generic.List<string>();
+            if (familias.Count > 0) partes.Add(T("PATENTES_LBL_FAMILIAS", string.Join(", ", familias)));
+            if (usuarios.Count > 0) partes.Add(T("PATENTES_LBL_USUARIOS", string.Join(", ", usuarios)));
+            return string.Join(" · ", partes);
+        }
+
         // ---- Abrir el dialogo ----
-
-        protected void BtnNueva_Click(object sender, EventArgs e)
-        {
-            PrepararAlta();
-            AbrirModal(Modal);
-        }
-
-        private void PrepararAlta()
-        {
-            HfId.Value = "0";
-            TxtCodigo.Text = TxtNombre.Text = "";
-            TxtCodigo.Enabled = true;
-            LblCodigoFijo.Visible = false;
-            Etiquetar(tituloModal, "PATENTES_TIT_NUEVA");
-            Etiquetar(BtnGuardar, "PATENTES_BTN_CREAR");
-            PanelErrorModal.Visible = false;
-        }
 
         private void PrepararEdicion(Patente patente)
         {
             HfId.Value = patente.Id.ToString();
-            TxtCodigo.Text = patente.Codigo;
+            TxtCodigo.Text = patente.Codigo;   // solo lectura: lo usa el codigo fuente
             TxtNombre.Text = patente.Nombre;
-
-            // El codigo de una patente del sistema esta escrito en el PatentesRequeridas
-            // de alguna pagina: cambiarlo la dejaria inaccesible para todos.
-            TxtCodigo.Enabled = !patente.EsSistema;
-            LblCodigoFijo.Visible = patente.EsSistema;
-
-            Etiquetar(tituloModal, "PATENTES_TIT_EDITAR");
-            Etiquetar(BtnGuardar, "BTN_GUARDAR_CAMBIOS");
             PanelErrorModal.Visible = false;
         }
 
@@ -96,16 +88,9 @@ namespace CotizadorSeguros.GUI
             try
             {
                 int id = int.Parse(HfId.Value);
-                if (id > 0)
-                {
-                    _bo.ActualizarPatente(id, TxtCodigo.Text, TxtNombre.Text);
-                    Mensaje(T("PATENTES_MSG_ACTUALIZADA"), "alert-success");
-                }
-                else
-                {
-                    _bo.CrearPatente(TxtCodigo.Text, TxtNombre.Text);
-                    Mensaje(T("PATENTES_MSG_CREADA"), "alert-success");
-                }
+                if (id <= 0) return;
+                _bo.ActualizarNombrePatente(id, TxtNombre.Text);
+                Mensaje(T("PATENTES_MSG_ACTUALIZADA"), "alert-success");
                 Cargar();   // el dialogo no se reabre: queda cerrado tras guardar
             }
             catch (Exception ex)

@@ -26,8 +26,13 @@ namespace CotizadorSeguros.BO
         public int Alta(Cliente cliente)
         {
             ValidarCliente(cliente);
-            if (_dal.ObtenerPorDni(cliente.Dni) != null)
+            var anterior = _dal.ObtenerPorDni(cliente.Dni);
+            if (anterior != null && anterior.Activo)
                 throw new ExcepcionNegocio(Textos.T("ERR_CLIENTE_DNI_DUPLICADO"));
+            // El DNI de un cliente dado de baja quedaba "ya registrado" para siempre y
+            // no habia forma de volver a habilitarlo: el alta lo reactiva con los datos
+            // nuevos (mismo registro, conserva sus vehiculos e historial).
+            if (anterior != null) return Reactivar(anterior.Id, cliente);
             Auditoria.AsignarCreacion(cliente);
             var id = ControlarDniDuplicado(() => _dal.Alta(cliente));
             cliente.DVH = VerificadorIntegridad.CalcularDVH(cliente);
@@ -52,10 +57,30 @@ namespace CotizadorSeguros.BO
             BO_Bitacora.LogModificacion("Cliente", $"Modificacion Cliente #{cliente.Id} {cliente.Dni}");
         }
 
+        private int Reactivar(int id, Cliente cliente)
+        {
+            cliente.Id = id;
+            cliente.Activo = true;
+            Auditoria.AsignarModificacion(cliente);
+            cliente.DVH = VerificadorIntegridad.CalcularDVH(cliente);
+            using (var uow = new UnidadDeTrabajo())
+            {
+                _dal.Reactivar(id);
+                _dal.Modificar(cliente);
+                VerificadorIntegridad.RecalcularDVVCliente();
+                uow.Confirmar();
+            }
+            BO_Bitacora.LogAlta("Cliente", $"Reactivacion Cliente #{id} {cliente.Dni} {cliente.Apellido}, {cliente.Nombre}");
+            return id;
+        }
+
         public void Baja(int id)
         {
             var c = _dal.ObtenerPorId(id);
             if (c == null) return;
+            // Una poliza en curso no puede quedarse sin titular.
+            var poliza = new DAL_Poliza().PolizaEnCursoDeCliente(id);
+            if (poliza != null) throw new ExcepcionNegocio(Textos.T("ERR_CLIENTE_BAJA_CON_POLIZA", poliza));
             c.Activo = false;
             c.DVH = VerificadorIntegridad.CalcularDVH(c);
             _dal.Baja(id, Auditoria.UsuarioActual(), c.DVH);
@@ -109,7 +134,10 @@ namespace CotizadorSeguros.BO
 
         // Solo agrega: si algun DNI ya existe (en la base o repetido en el archivo)
         // o falta/es invalido algun campo, no se importa nada. Devuelve la cantidad dada de alta.
-        public int ImportarXml(Stream origen)
+        // identidadVerificada: consulta de identidad por DNI (la GUI pasa el
+        // servicio web). Si se indica, un cliente marcado Validado en el archivo
+        // solo queda validado si la consulta lo confirma.
+        public int ImportarXml(Stream origen, Func<string, bool> identidadVerificada = null)
         {
             ClientesXml doc;
             // Sin DTD: un archivo con entidades anidadas ("billion laughs") podria
@@ -156,6 +184,10 @@ namespace CotizadorSeguros.BO
 
             // Todo el lote en una sola transaccion: si falla una alta (o el DVV), no
             // queda ningun cliente del archivo a medio importar.
+            if (identidadVerificada != null)
+                foreach (var c in clientes.Where(x => x.Validado))
+                    c.Validado = identidadVerificada(c.Dni);
+
             using (var uow = new UnidadDeTrabajo())
             {
                 foreach (var c in clientes)
