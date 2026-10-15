@@ -141,6 +141,9 @@ namespace CotizadorSeguros.GUI
             LitPB.Text = c.PrimaBase.ToString("C2");
             LitDesc.Text = c.MontoDescuentos.ToString("C2");
             LitPF.Text = c.PrimaFinal.ToString("C2");
+            // La prima es anual: lo que se paga por la vigencia elegida es su proporcion.
+            LitTotalPeriodo.Text = HttpUtility.HtmlEncode(T("COTIZAR_LBL_TOTAL_PERIODO",
+                c.VigenciaMeses, BO_Poliza.PrimaDelPeriodo(c.PrimaFinal, c.VigenciaMeses).ToString("C2")));
 
             LinkEmitir.HRef = "Polizas.aspx?emitir=" + c.Id;
         }

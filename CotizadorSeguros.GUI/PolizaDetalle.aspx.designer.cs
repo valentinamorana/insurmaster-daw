@@ -8,6 +8,8 @@ namespace CotizadorSeguros.GUI {
         protected global::System.Web.UI.WebControls.Literal LitCobertura;
         protected global::System.Web.UI.WebControls.Literal LitVigencia;
         protected global::System.Web.UI.WebControls.Literal LitPrima;
+        protected global::System.Web.UI.WebControls.Literal LitEtiquetaPeriodo;
+        protected global::System.Web.UI.WebControls.Literal LitTotalPeriodo;
         protected global::System.Web.UI.WebControls.Literal LitFormaPago;
         protected global::System.Web.UI.WebControls.GridView GridVeh;
         protected global::System.Web.UI.WebControls.Panel PanelEndosos;
@@ -20,7 +22,6 @@ namespace CotizadorSeguros.GUI {
         protected global::System.Web.UI.WebControls.TextBox TxtMesesRenov;
         protected global::System.Web.UI.WebControls.Button BtnRenovar;
         protected global::System.Web.UI.WebControls.DropDownList DdlVehiculoAlta;
-        protected global::System.Web.UI.WebControls.TextBox TxtPrimaAlta;
         protected global::System.Web.UI.WebControls.Button BtnAltaVeh;
         protected global::System.Web.UI.WebControls.TextBox TxtMotivoCanc;
         protected global::System.Web.UI.WebControls.Button BtnCancelar;

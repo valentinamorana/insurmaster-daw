@@ -7,21 +7,39 @@ namespace CotizadorSeguros.DAL
 {
     public class DAL_Backup : BaseDAL
     {
-        // BACKUP DATABASE no acepta variable en TO DISK; QUOTENAME escapa el path.
+        // BACKUP DATABASE no acepta variable en TO DISK: el path se arma como literal.
+        //  - No se usa QUOTENAME para el path: devuelve NULL si el texto supera 128
+        //    caracteres, la sentencia entera quedaba NULL y sp_executesql no hacia
+        //    nada... pero la pantalla informaba "Backup OK". Se escapa la comilla a
+        //    mano y, si aun asi la sentencia quedara NULL, se corta con error.
+        //  - COMPRESSION solo si la edicion lo soporta: en Express (EngineEdition 4,
+        //    tambien LocalDB) el BACKUP ... WITH COMPRESSION falla siempre.
         public void EjecutarBackupFull(string ruta, string baseDatos = "CotizadorSeguros")
         {
             var sql = @"
-                DECLARE @sqlDyn NVARCHAR(2000) =
+                DECLARE @opciones NVARCHAR(100) = N'INIT, CHECKSUM';
+                IF CAST(SERVERPROPERTY('EngineEdition') AS INT) <> 4 SET @opciones = @opciones + N', COMPRESSION';
+                DECLARE @sqlDyn NVARCHAR(MAX) =
                     N'BACKUP DATABASE ' + QUOTENAME(@Db) +
-                    N' TO DISK = N' + QUOTENAME(@Path, '''') +
-                    N' WITH INIT, COMPRESSION, CHECKSUM, NAME = N''Manual webmaster'';';
+                    N' TO DISK = N''' + REPLACE(@Path, '''', '''''') + N'''' +
+                    N' WITH ' + @opciones + N', NAME = N''' + @Nombre + N''';';
+                IF @sqlDyn IS NULL THROW 50001, 'No se pudo armar la sentencia de backup.', 1;
                 EXEC sp_executesql @sqlDyn;";
             Escribir(sql, new[]
             {
                 Parametro("@Path", ruta),
-                Parametro("@Db", baseDatos)
+                Parametro("@Db", baseDatos),
+                Parametro("@Nombre", NombreBackupManual)
             });
         }
+
+        // Nombres con los que el sistema marca sus backups: el manual del webmaster y
+        // el FULL de los jobs (database/003_backup_jobs.sql). Solo esos se ofrecen
+        // para restaurar. Un backup de la misma base hecho por fuera (por ejemplo una
+        // copia de una version vieja del esquema) aparecia en la lista, y restaurarlo
+        // dejaba la aplicacion sin las tablas ni las claves que necesita.
+        internal const string NombreBackupManual = "Manual webmaster";
+        internal const string NombreBackupJob = "CotizadorSeguros - Full";
 
         public List<BackupInfo> Listar(string baseDatos = "CotizadorSeguros")
         {
@@ -36,8 +54,14 @@ namespace CotizadorSeguros.DAL
                 JOIN msdb.dbo.backupmediafamily bmf
                     ON bs.media_set_id = bmf.media_set_id
                 WHERE bs.database_name = @Db
+                  AND bs.name IN (@Manual, @Job)
                 ORDER BY bs.backup_finish_date DESC";
-            var tabla = Leer(sql, new[] { Parametro("@Db", baseDatos) });
+            var tabla = Leer(sql, new[]
+            {
+                Parametro("@Db", baseDatos),
+                Parametro("@Manual", NombreBackupManual),
+                Parametro("@Job", NombreBackupJob)
+            });
             var lista = new List<BackupInfo>();
             foreach (DataRow r in tabla.Rows)
             {

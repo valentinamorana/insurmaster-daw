@@ -27,8 +27,8 @@ namespace CotizadorSeguros.GUI {
         protected global::System.Web.UI.WebControls.TextBox TxtChasis;
         protected global::System.Web.UI.WebControls.TextBox TxtValorMercado;
         protected global::System.Web.UI.WebControls.RequiredFieldValidator RfvValor;
-        protected global::System.Web.UI.WebControls.CompareValidator CvValor;
-        protected global::System.Web.UI.WebControls.RangeValidator RvValor;
+        protected global::System.Web.UI.WebControls.RegularExpressionValidator CvValor;
+        protected global::System.Web.UI.WebControls.CustomValidator RvValor;
         protected global::System.Web.UI.WebControls.Button BtnGuardar;
         protected global::System.Web.UI.WebControls.GridView Grid;
     }

@@ -83,7 +83,7 @@
                                 ErrorMessage="Patente requerida" data-i18n="VEHICULOS_VAL_PATENTE" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="VehForm" />
                             <asp:RegularExpressionValidator ID="RevPatente" runat="server" ControlToValidate="TxtPatente"
-                                ValidationExpression="^[A-Za-z]{2,3}[0-9]{3}[A-Za-z]{0,2}$"
+                                ValidationExpression="^([A-Za-z]{2,3}[0-9]{3}[A-Za-z]{0,2}|[A-Za-z][0-9]{3}[A-Za-z]{3}|[0-9]{3}[A-Za-z]{3})$"
                                 ErrorMessage="Patente inválida" data-i18n="VEHICULOS_VAL_PATENTE_FORMATO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="VehForm" />
                         </div>
@@ -150,12 +150,10 @@
                             <asp:RequiredFieldValidator ID="RfvValor" runat="server" ControlToValidate="TxtValorMercado"
                                 ErrorMessage="Valor de mercado requerido" data-i18n="VEHICULOS_VAL_VALOR" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="VehForm" />
-                            <asp:CompareValidator ID="CvValor" runat="server" ControlToValidate="TxtValorMercado"
-                                Operator="DataTypeCheck" Type="Currency" CultureInvariantValues="true"
+                            <asp:RegularExpressionValidator ID="CvValor" runat="server" ControlToValidate="TxtValorMercado" ValidationExpression="^\s*\d{1,12}([.,]\d{1,4})?\s*$"
                                 ErrorMessage="Debe ser un numero valido" data-i18n="VEHICULOS_VAL_VALOR_NUMERO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="VehForm" />
-                            <asp:RangeValidator ID="RvValor" runat="server" ControlToValidate="TxtValorMercado"
-                                MinimumValue="1" MaximumValue="999999999" Type="Currency" CultureInvariantValues="true"
+                            <asp:CustomValidator ID="RvValor" runat="server" ControlToValidate="TxtValorMercado" OnServerValidate="ValidarRangoDecimal" data-min="1" data-max="999999999"
                                 ErrorMessage="Debe ser mayor a 0" data-i18n="VEHICULOS_VAL_VALOR_MAYOR" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="VehForm" />
                         </div>

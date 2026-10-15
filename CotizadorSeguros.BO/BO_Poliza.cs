@@ -104,6 +104,10 @@ namespace CotizadorSeguros.BO
             if (poliza == null) throw new ExcepcionNegocio(Textos.T("ERR_POLIZA_NO_EXISTE"));
             var primaAntes = poliza.Prima;
 
+            // Una poliza cuya vigencia ya termino solo admite renovarse o cancelarse.
+            if (EstaVencida(poliza) && !(comando is RenovarPolizaCommand) && !(comando is CancelarPolizaCommand))
+                throw new ExcepcionEstadoPoliza(Textos.T("ERR_ENDOSO_POLIZA_VENCIDA", poliza.FechaFin.ToString("dd/MM/yyyy")));
+
             // Atomico: el cambio del comando + DVH/DVV + version inmutable van juntos.
             using (var uow = new UnidadDeTrabajo())
             {
@@ -115,8 +119,11 @@ namespace CotizadorSeguros.BO
                 VerificadorIntegridad.RecalcularDVVPoliza();
 
                 // Nueva revision inmutable, con prima diferencial prorrateada por dias restantes.
+                // La renovacion no cambia la prima anual: lo que se cobra es el periodo que se agrega.
                 var vigencia = DateTime.Today;
-                var ajuste = CalcularAjusteProrrateado(poliza, primaAntes, poliza.Prima, vigencia);
+                var ajuste = comando is RenovarPolizaCommand renovacion
+                    ? PrimaDelPeriodo(poliza.Prima, renovacion.Meses)
+                    : CalcularAjusteProrrateado(poliza, primaAntes, poliza.Prima, vigencia);
                 GuardarVersion(poliza, comando.TipoEndoso, comando.EndosoId, null, vigencia, ajuste, comando.Descripcion);
 
                 uow.Confirmar();
@@ -175,8 +182,46 @@ namespace CotizadorSeguros.BO
         public void CambiarCobertura(int polizaId, int nuevoTipoCoberturaId) =>
             EjecutarEndoso(polizaId, new CambiarCoberturaCommand(nuevoTipoCoberturaId));
 
-        public void AltaVehiculoFlota(int polizaId, int vehiculoId, decimal primaVehiculo) =>
-            EjecutarEndoso(polizaId, new AltaVehiculoFlotaCommand(vehiculoId, primaVehiculo));
+        // La prima del vehiculo que se agrega la calcula el sistema con las mismas
+        // reglas de la cotizacion (producto, cobertura y factores vigentes de la
+        // poliza). Antes la escribia a mano quien hacia el endoso.
+        public void AltaVehiculoFlota(int polizaId, int vehiculoId) =>
+            EjecutarEndoso(polizaId, new AltaVehiculoFlotaCommand(vehiculoId, CalcularPrimaAltaVehiculo(polizaId, vehiculoId)));
+
+        public decimal CalcularPrimaAltaVehiculo(int polizaId, int vehiculoId)
+        {
+            var poliza = _dal.ObtenerPorId(polizaId);
+            if (poliza == null) throw new ExcepcionNegocio(Textos.T("ERR_POLIZA_NO_EXISTE"));
+            var vehiculo = new DAL_Vehiculo().ObtenerPorId(vehiculoId);
+            if (vehiculo == null || !vehiculo.Activo) throw new ExcepcionEndoso(Textos.T("ERR_ENDOSO_VEHICULO"));
+            if (poliza.Cliente == null || poliza.Producto == null || poliza.TipoCobertura == null)
+                throw new ExcepcionNegocio(Textos.T("ERR_POLIZA_NO_EXISTE"));
+            BO_Cotizacion.ValidarVehiculoParaProducto(vehiculo, poliza.Producto);
+            return new BO_Cotizacion().CalcularPrimaVehiculo(poliza.Cliente, vehiculo, poliza.Producto, poliza.TipoCobertura);
+        }
+
+        // ========== Vigencia ==========
+
+        // La prima que se guarda es ANUAL. Lo que cuesta un periodo de N meses es
+        // su proporcion: una poliza de 6 meses sale la mitad que una de 12.
+        public static decimal PrimaDelPeriodo(decimal primaAnual, int meses) =>
+            Math.Round(primaAnual * meses / 12m, 2);
+
+        public static int MesesDeVigencia(Poliza p)
+        {
+            var meses = (p.FechaFin.Year - p.FechaInicio.Year) * 12 + (p.FechaFin.Month - p.FechaInicio.Month);
+            if (p.FechaFin.Day < p.FechaInicio.Day) meses--;
+            return Math.Max(1, meses);
+        }
+
+        // Ningun proceso pasa las polizas a "Vencida": el estado guardado sigue
+        // siendo Vigente/Renovada/Suspendida aunque la fecha de fin ya paso. Se
+        // resuelve al leer (igual que las cotizaciones vencidas).
+        public static bool EstaVencida(Poliza p) =>
+            p != null && p.FechaFin.Date < DateTime.Today &&
+            (p.Estado == EstadoPoliza.Vigente || p.Estado == EstadoPoliza.Renovada || p.Estado == EstadoPoliza.Suspendida);
+
+        public static EstadoPoliza EstadoEfectivo(Poliza p) => EstaVencida(p) ? EstadoPoliza.Vencida : p.Estado;
 
         public void BajaVehiculoFlota(int polizaId, int polizaVehiculoId, string motivo) =>
             EjecutarEndoso(polizaId, new BajaVehiculoFlotaCommand(polizaVehiculoId, motivo));

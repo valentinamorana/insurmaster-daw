@@ -223,6 +223,7 @@ namespace CotizadorSeguros.BO
             A(M, "MENU_IDIOMA", "Idioma", "Language");
             A(M, "MENU_USUARIO", "Usuario", "User");
             A(M, "MENU_SALIR", "Salir", "Sign out");
+            A(M, "MENU_CAMBIAR_CLAVE", "Cambiar contraseña", "Change password");
             A(M, "MENU_TOGGLE", "Mostrar u ocultar el menú", "Toggle navigation");
             A(M, "MENU_FOOTER", "© 2026 InsurMaster. Todos los derechos reservados.", "© 2026 InsurMaster. All rights reserved.");
         }
@@ -262,6 +263,12 @@ namespace CotizadorSeguros.BO
             A(M, "PATENTES_MSG_BAJA", "Patente dada de baja.", "Permission deactivated.");
             A(M, "PATENTES_PH_BUSCAR", "Código o nombre", "Code or name");
             A(M, "PATENTES_PH_NOMBRE", "Reporte mensual", "Monthly report");
+            A(M, "PATENTES_SUB_FIJAS", "Permisos que define el sistema, uno por funcionalidad. Se reparten armando familias en la pantalla Familias.", "Permissions defined by the system, one per feature. They are handed out by building families in the Families screen.");
+            A(M, "PATENTES_COL_ASIGNADA", "Asignada a", "Assigned to");
+            A(M, "PATENTES_LBL_SIN_ASIGNAR", "Sin asignar", "Not assigned");
+            A(M, "PATENTES_LBL_FAMILIAS", "Familias: {0}", "Families: {0}");
+            A(M, "PATENTES_LBL_USUARIOS", "Usuarios: {0}", "Users: {0}");
+            A(M, "PATENTES_LBL_CODIGO_EN_CODIGO", "El código no se puede cambiar: lo usa el sistema para habilitar la funcionalidad.", "The code cannot be changed: the system uses it to enable the feature.");
         }
 
         private static void PantallaIdiomas()
@@ -470,6 +477,16 @@ namespace CotizadorSeguros.BO
         {
             const string M = "USUARIOS";
             A(M, "USUARIOS_TIT", "Usuarios", "Users");
+            A(M, "CAMBIARCLAVE_TIT", "Cambiar contraseña", "Change password");
+            A(M, "CAMBIARCLAVE_SUB", "Cambiá la contraseña con la que entrás al sistema.", "Change the password you use to sign in.");
+            A(M, "CAMBIARCLAVE_LBL_ACTUAL", "Contraseña actual", "Current password");
+            A(M, "CAMBIARCLAVE_LBL_NUEVA", "Contraseña nueva", "New password");
+            A(M, "CAMBIARCLAVE_LBL_REPETIR", "Repetir contraseña nueva", "Repeat new password");
+            A(M, "CAMBIARCLAVE_VAL_ACTUAL", "Ingresá tu contraseña actual", "Enter your current password");
+            A(M, "CAMBIARCLAVE_VAL_REPETIR", "Repetí la contraseña nueva", "Repeat the new password");
+            A(M, "CAMBIARCLAVE_VAL_COINCIDEN", "Las contraseñas no coinciden", "The passwords do not match");
+            A(M, "CAMBIARCLAVE_BTN_GUARDAR", "Cambiar contraseña", "Change password");
+            A(M, "CAMBIARCLAVE_MSG_OK", "Contraseña cambiada. La próxima vez entrá con la nueva.", "Password changed. Use the new one next time you sign in.");
             A(M, "USUARIOS_SUB", "Acceso al sistema y permisos asignados", "System access and assigned permissions");
             A(M, "USUARIOS_BTN_NUEVO", "Nuevo usuario", "New user");
             A(M, "USUARIOS_BTN_CREAR", "Crear usuario", "Create user");
@@ -700,6 +717,9 @@ namespace CotizadorSeguros.BO
             A(M, "CLIENTES_MSG_RENAPER_FALLECIDO", "El titular figura como fallecido.", "The holder is registered as deceased.");
             A(M, "CLIENTES_MSG_RENAPER_VERIFICADO", "Identidad verificada.", "Identity verified.");
             A(M, "CLIENTES_MSG_RENAPER_NO_DISPONIBLE", "El servicio de consulta no está disponible.", "The lookup service is not available.");
+            A(M, "CLIENTES_MSG_SIN_VALIDAR_NO_ENCONTRADO", "Queda SIN VALIDAR porque el DNI no figura en el padrón: no se le va a poder cotizar.", "It is NOT VALIDATED because the ID is not in the registry: quoting is not allowed.");
+            A(M, "CLIENTES_MSG_SIN_VALIDAR_FALLECIDO", "Queda SIN VALIDAR porque el titular figura como fallecido: no se le va a poder cotizar.", "It is NOT VALIDATED because the holder is recorded as deceased: quoting is not allowed.");
+            A(M, "CLIENTES_MSG_SIN_VALIDAR_SIN_SERVICIO", "Queda SIN VALIDAR porque el servicio de identidad no respondió. Editalo y guardalo de nuevo para reintentar.", "It is NOT VALIDATED because the identity service did not respond. Edit and save it again to retry.");
             A(M, "CLIENTES_PH_BUSCAR", "Apellido, nombre, DNI o email", "Last name, first name, ID or email");
             A(M, "CLIENTES_LBL_FILTRO_VALIDADO", "Validado RENAPER", "RENAPER validated");
         }
@@ -810,7 +830,10 @@ namespace CotizadorSeguros.BO
             A(M, "POLIZADETALLE_BTN_RENOVAR", "Renovar", "Renew");
             A(M, "POLIZADETALLE_LBL_MESES", "Meses adicionales", "Additional months");
             A(M, "POLIZADETALLE_VAL_MESES", "Ingresá los meses", "Enter the months");
-            A(M, "POLIZADETALLE_VAL_MESES_RANGO", "Entre 1 y 60 meses", "Between 1 and 60 months");
+            A(M, "POLIZADETALLE_VAL_MESES_RANGO", "Entre 1 y 24 meses", "Between 1 and 24 months");
+            A(M, "POLIZADETALLE_LBL_PRIMA_ANUAL", "Prima anual", "Annual premium");
+            A(M, "POLIZADETALLE_LBL_TOTAL_PERIODO", "Total del período ({0} meses)", "Total for the term ({0} months)");
+            A(M, "POLIZADETALLE_LBL_PRIMA_AUTO", "La prima del vehículo la calcula el sistema con el producto, la cobertura y los factores de la póliza.", "The vehicle premium is calculated by the system using the policy's product, coverage and factors.");
             A(M, "POLIZADETALLE_END_ALTA_VEH", "Alta de vehículo en flota", "Add vehicle to fleet");
             A(M, "POLIZADETALLE_VAL_VEHICULO", "Seleccioná un vehículo", "Select a vehicle");
             A(M, "POLIZADETALLE_LBL_PRIMA_VEH", "Prima del vehículo", "Vehicle premium");
@@ -874,7 +897,8 @@ namespace CotizadorSeguros.BO
             A(M, "COTIZAR_DESC_VACIO", "Sin descuentos aplicados.", "No discounts applied.");
             A(M, "COTIZAR_LBL_PRIMA_BASE", "Prima base", "Base premium");
             A(M, "COTIZAR_LBL_TOTAL_DESC", "Total descuentos", "Total discounts");
-            A(M, "COTIZAR_LBL_PRIMA_FINAL", "Prima final", "Final premium");
+            A(M, "COTIZAR_LBL_PRIMA_FINAL", "Prima final (anual)", "Final premium (annual)");
+            A(M, "COTIZAR_LBL_TOTAL_PERIODO", "Total por {0} meses de vigencia: {1}", "Total for a {0}-month term: {1}");
             A(M, "COTIZAR_BTN_EMITIR", "Emitir póliza desde esta cotización", "Issue policy from this quote");
         }
 
@@ -975,6 +999,23 @@ namespace CotizadorSeguros.BO
             A(M, "ERR_ENDOSO_CANCELAR_MOTIVO", "La cancelacion requiere un motivo.", "A reason is required to cancel.");
             A(M, "ERR_ENDOSO_YA_CANCELADA", "La poliza ya esta cancelada.", "The policy is already cancelled.");
             A(M, "ERR_ENDOSO_RENOVAR_MESES", "Meses de renovacion fuera de rango (1-24).", "Renewal months out of range (1-24).");
+            A(M, "ERR_ENDOSO_RENOVAR_TOPE", "La póliza no puede quedar con más de {0} meses de cobertura por delante (hoy vence el {1}).", "The policy cannot have more than {0} months of coverage ahead (it currently ends on {1}).");
+            A(M, "ERR_ENDOSO_ACTIVAR_NO_SUSPENDIDA", "Solo se puede reactivar una póliza suspendida.", "Only a suspended policy can be reactivated.");
+            A(M, "ERR_ENDOSO_POLIZA_SUSPENDIDA", "La póliza está suspendida: reactivala antes de hacer este endoso.", "The policy is suspended: reactivate it before this endorsement.");
+            A(M, "ERR_ENDOSO_POLIZA_VENCIDA", "La póliza venció el {0}: solo se puede renovar o cancelar.", "The policy expired on {0}: it can only be renewed or cancelled.");
+            A(M, "ERR_COTIZACION_REQUIERE_APROBACION", "Este cliente requiere aprobación especial: la cotización la tiene que hacer un supervisor.", "This customer requires special approval: the quote must be made by a supervisor.");
+            A(M, "ERR_COTIZACION_DESCUENTO_APROBACION", "El descuento \"{0}\" requiere aprobación: solo lo puede aplicar un supervisor.", "The discount \"{0}\" requires approval: only a supervisor can apply it.");
+            A(M, "ERR_COTIZACION_PRODUCTO_SOLO_MOTO", "El vehículo {0} no es una moto y el producto {1} solo cubre motos.", "Vehicle {0} is not a motorcycle and product {1} only covers motorcycles.");
+            A(M, "ERR_COTIZACION_PRODUCTO_SIN_MOTO", "El vehículo {0} es una moto y el producto {1} no cubre motos.", "Vehicle {0} is a motorcycle and product {1} does not cover motorcycles.");
+            A(M, "ERR_CLIENTE_BAJA_CON_POLIZA", "No se puede dar de baja: el cliente tiene la póliza {0} en curso. Cancelala primero.", "Cannot remove: the customer has policy {0} in force. Cancel it first.");
+            A(M, "ERR_VEHICULO_BAJA_ASEGURADO", "No se puede dar de baja: el vehículo {0} está asegurado en la póliza {1}. Sacalo de la póliza o cancelala primero.", "Cannot remove: vehicle {0} is insured under policy {1}. Remove it from the policy or cancel the policy first.");
+            A(M, "ERR_VEHICULO_PATENTE_FORMATO", "Patente inválida. Formatos: AB123CD o ABC123 (autos), A123BCD o 123ABC (motos).", "Invalid plate. Formats: AB123CD or ABC123 (cars), A123BCD or 123ABC (motorcycles).");
+            A(M, "ERR_USUARIO_CONTRASENA_ACTUAL", "La contraseña actual no es correcta.", "The current password is not correct.");
+            A(M, "ERR_USUARIO_CONTRASENA_IGUAL", "La contraseña nueva tiene que ser distinta de la actual.", "The new password must be different from the current one.");
+            A(M, "ERR_BACKUP_RUTA_LARGA", "La ruta es demasiado larga (máximo 259 caracteres con el nombre del archivo).", "The path is too long (259 characters maximum including the file name).");
+            A(M, "ERR_BACKUP_FALLO", "No se pudo hacer el backup: {0}", "The backup could not be completed: {0}");
+            A(M, "ERR_BACKUP_CARPETA", "la carpeta no existe o la cuenta de SQL Server no puede escribir en ella.", "the folder does not exist or the SQL Server account cannot write to it.");
+            A(M, "ERR_BACKUP_MOTOR", "el motor de base de datos devolvió el error {0}.", "the database engine returned error {0}.");
             A(M, "ERR_ENDOSO_RENOVAR_CANCELADA", "No se puede renovar una poliza cancelada.", "A cancelled policy cannot be renewed.");
             A(M, "ERR_ENDOSO_SUSPENDER_NO_VIGENTE", "Solo se puede suspender una poliza vigente.", "Only an active policy can be suspended.");
 
@@ -1173,6 +1214,7 @@ namespace CotizadorSeguros.BO
             A(M, "INTEGRIDAD_DVV_FALTANTE", "Falta el control de verificacion de la tabla (posible borrado)", "The table check value is missing (possible deletion)");
             A(M, "INTEGRIDAD_DVV_DISTINTO", "El control de verificacion de la tabla no coincide", "The table check value does not match");
             A(M, "INTEGRIDAD_INCONSISTENCIA", "Inconsistencia de integridad", "Integrity inconsistency");
+            A(M, "INTEGRIDAD_NO_VERIFICADA", "No se pudo verificar la tabla (error al leerla)", "The table could not be verified (read error)");
         }
     }
 }

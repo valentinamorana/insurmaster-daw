@@ -115,16 +115,14 @@
                         <asp:RequiredFieldValidator ID="RfvMult" runat="server" ControlToValidate="TxtMult"
                             ErrorMessage="Ingresá un multiplicador" data-i18n="FACTORES_VAL_MULT" CssClass="text-danger small" Display="Dynamic"
                             ValidationGroup="FactorForm" />
-                        <asp:CompareValidator ID="CvMult" runat="server" ControlToValidate="TxtMult"
-                            Operator="DataTypeCheck" Type="Double" CultureInvariantValues="true"
+                        <asp:RegularExpressionValidator ID="CvMult" runat="server" ControlToValidate="TxtMult" ValidationExpression="^\s*\d{1,12}([.,]\d{1,4})?\s*$"
                             ErrorMessage="Debe ser un número válido" data-i18n="FACTORES_VAL_NUMERO" CssClass="text-danger small" Display="Dynamic"
                             ValidationGroup="FactorForm" />
-                        <asp:RangeValidator ID="RvMult" runat="server" ControlToValidate="TxtMult"
-                            MinimumValue="0.0001" MaximumValue="9999.9999" Type="Double" CultureInvariantValues="true"
+                        <asp:CustomValidator ID="RvMult" runat="server" ControlToValidate="TxtMult" OnServerValidate="ValidarRangoDecimal" data-min="0.0001" data-max="9999.9999"
                             ErrorMessage="Fuera de rango" data-i18n="FACTORES_VAL_RANGO" CssClass="text-danger small" Display="Dynamic"
                             ValidationGroup="FactorForm" />
                         <asp:RegularExpressionValidator ID="RevMult" runat="server" ControlToValidate="TxtMult"
-                            ValidationExpression="^\d+(\.\d{1,4})?$"
+                            ValidationExpression="^\d+([.,]\d{1,4})?$"
                             ErrorMessage="Máximo 4 decimales" data-i18n="FACTORES_VAL_DECIMALES" CssClass="text-danger small" Display="Dynamic"
                             ValidationGroup="FactorForm" />
                     </div>
