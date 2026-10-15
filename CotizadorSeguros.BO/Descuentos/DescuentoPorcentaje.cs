@@ -34,6 +34,7 @@ namespace CotizadorSeguros.BO.Descuentos
                 case "CLIENTE_NUEVO":
                     return cliente != null && (DateTime.Today - cliente.FechaCreacion).TotalDays < 180;
                 case "MULTIPLES_VEH":
+                case "MULTIPLE_VEH":   // codigo con el que lo siembra DatosSemilla
                     return cantidadVehiculos >= 3;
                 case "PAGO_ANUAL":
                 case "VEHICULO_NUEVO":

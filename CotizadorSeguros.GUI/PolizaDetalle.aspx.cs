@@ -50,12 +50,19 @@ namespace CotizadorSeguros.GUI
 
             // Literal no codifica: todo dato que viene de la base pasa por HtmlEncode.
             LitNumero.Text = HttpUtility.HtmlEncode(p.NumeroPoliza);
-            LitEstado.Text = HttpUtility.HtmlEncode(TEnum(p.Estado));
+            // Estado efectivo: una poliza con la vigencia terminada se muestra Vencida.
+            LitEstado.Text = HttpUtility.HtmlEncode(TEnum(BO_Poliza.EstadoEfectivo(p)));
             LitCliente.Text = HttpUtility.HtmlEncode(p.Cliente?.NombreCompleto ?? "-");
             LitProducto.Text = HttpUtility.HtmlEncode(p.Producto?.Nombre ?? "-");
             LitCobertura.Text = HttpUtility.HtmlEncode(p.TipoCobertura?.Nombre ?? "-");
             LitVigencia.Text = $"{p.FechaInicio:dd/MM/yyyy} - {p.FechaFin:dd/MM/yyyy}";
             LitPrima.Text = p.Prima.ToString("C2");
+            var meses = BO_Poliza.MesesDeVigencia(p);
+            LitEtiquetaPeriodo.Text = HttpUtility.HtmlEncode(T("POLIZADETALLE_LBL_TOTAL_PERIODO", meses));
+            LitTotalPeriodo.Text = BO_Poliza.PrimaDelPeriodo(p.Prima, meses).ToString("C2");
+            // Los endosos solo se ofrecen a quien puede hacerlos (el servidor los
+            // rechazaba igual, pero el operador veia botones que no podia usar).
+            PanelEndosos.Visible = UsuarioTienePatente("ENDOSAR_POLIZA");
             LitFormaPago.Text = HttpUtility.HtmlEncode(TCodigo("FORMAPAGO_", p.FormaPago));
 
             GridVeh.DataSource = p.Vehiculos;
@@ -177,8 +184,7 @@ namespace CotizadorSeguros.GUI
             try
             {
                 int vid = int.Parse(DdlVehiculoAlta.SelectedValue);
-                decimal prima = decimal.Parse(TxtPrimaAlta.Text, CultureInfo.InvariantCulture);
-                _bo.AltaVehiculoFlota(PolizaId, vid, prima);
+                _bo.AltaVehiculoFlota(PolizaId, vid);
                 Mensaje(T("POLIZADETALLE_MSG_VEH_AGREGADO"), "alert-success");
                 CargarTodo();
             }

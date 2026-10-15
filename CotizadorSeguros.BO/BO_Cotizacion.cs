@@ -58,6 +58,11 @@ namespace CotizadorSeguros.BO
             var cliente = _dalCliente.ObtenerPorId(clienteId);
             if (cliente == null || !cliente.Activo) throw new ExcepcionNegocio(Textos.T("ERR_COTIZACION_CLIENTE"));
             if (!cliente.Validado) throw new ExcepcionNegocio(Textos.T("ERR_COTIZACION_CLIENTE_NO_VALIDADO"));
+            // "Requiere aprobacion especial" se cargaba en el cliente pero nadie lo
+            // consultaba. La aprobacion es que la cotizacion la haga quien puede
+            // endosar (supervisor / administrador).
+            if (cliente.RequiereAprobacionEspecial && !BO_Usuario.ActorTienePatente(PatenteAprobacion))
+                throw new ExcepcionNegocio(Textos.T("ERR_COTIZACION_REQUIERE_APROBACION"));
 
             var producto = _dalProducto.ObtenerPorId(productoId);
             if (producto == null || !producto.Activo) throw new ExcepcionNegocio(Textos.T("ERR_COTIZACION_PRODUCTO"));
@@ -73,8 +78,7 @@ namespace CotizadorSeguros.BO
                 var v = _dalVehiculo.ObtenerPorId(vid);
                 if (v == null || !v.Activo) throw new ExcepcionNegocio(Textos.T("ERR_COTIZACION_VEHICULO", vid));
                 if (v.ClienteId != clienteId) throw new ExcepcionNegocio(Textos.T("ERR_COTIZACION_VEHICULO_AJENO", v.Patente));
-                if (v.AnioFabricacion < producto.AnioMinimoVehiculo)
-                    throw new ExcepcionNegocio(Textos.T("ERR_COTIZACION_VEHICULO_ANIO", v.Patente, v.AnioFabricacion, producto.AnioMinimoVehiculo));
+                ValidarVehiculoParaProducto(v, producto);
 
                 // Mismo criterio que la emision: un vehiculo con cobertura vigente en
                 // otra poliza no se puede cotizar. Se corta aca para no dejar avanzar
@@ -96,9 +100,7 @@ namespace CotizadorSeguros.BO
             {
                 var fv = CalcularFactorVehiculo(v, cliente);
                 var primaBaseVeh = CalcularPrimaBaseVehiculo(v, producto);
-                var primaVehiculo = Math.Round(
-                    primaBaseVeh * fc.FactorTotal * fv.factorTotal * (1m + (tipoCob.PorcentajePrima / 100m)),
-                    2);
+                var primaVehiculo = PrimaDeVehiculo(primaBaseVeh, fc.FactorTotal, fv.factorTotal, tipoCob);
 
                 cotVehiculos.Add(new CotizacionVehiculo
                 {
@@ -124,6 +126,8 @@ namespace CotizadorSeguros.BO
                 {
                     var d = _dalDesc.ObtenerPorId(did);
                     if (d == null || !d.Activo) continue;
+                    if (d.RequiereAprobacion && !BO_Usuario.ActorTienePatente(PatenteAprobacion))
+                        throw new ExcepcionNegocio(Textos.T("ERR_COTIZACION_DESCUENTO_APROBACION", d.Nombre));
                     var calc = FactoryCalculadorDescuento.Crear(d);
                     if (!calc.EsAplicable(primaFinalSinDescuentos, cliente, vehiculos.Count)) continue;
 
@@ -171,6 +175,38 @@ namespace CotizadorSeguros.BO
                 $"vehiculos={vehiculos.Count} primaFinal={primaFinal:C2}");
 
             return cotizacion;
+        }
+
+        // Quien puede aprobar lo que "requiere aprobacion" (clientes y descuentos).
+        internal const string PatenteAprobacion = "ENDOSAR_POLIZA";
+
+        // Reglas del producto sobre el vehiculo. Las comparten la cotizacion y el
+        // alta de un vehiculo en una poliza ya emitida.
+        internal static void ValidarVehiculoParaProducto(Vehiculo v, Producto producto)
+        {
+            if (v.AnioFabricacion < producto.AnioMinimoVehiculo)
+                throw new ExcepcionNegocio(Textos.T("ERR_COTIZACION_VEHICULO_ANIO", v.Patente, v.AnioFabricacion, producto.AnioMinimoVehiculo));
+
+            // Un producto de motos solo cubre motos y uno de autos no las cubre.
+            // Sin esto un sedan se cotizaba con la prima base (menor) de moto.
+            var esMoto = string.Equals(v.TipoVehiculo, "MOTO", StringComparison.OrdinalIgnoreCase);
+            var productoDeMoto = string.Equals(producto.TipoSeguro, "MOTO", StringComparison.OrdinalIgnoreCase);
+            if (esMoto != productoDeMoto)
+                throw new ExcepcionNegocio(Textos.T(
+                    productoDeMoto ? "ERR_COTIZACION_PRODUCTO_SOLO_MOTO" : "ERR_COTIZACION_PRODUCTO_SIN_MOTO",
+                    v.Patente, producto.Nombre));
+        }
+
+        private static decimal PrimaDeVehiculo(decimal primaBaseVeh, decimal factorCliente, decimal factorVehiculo, TipoCobertura tipoCob) =>
+            Math.Round(primaBaseVeh * factorCliente * factorVehiculo * (1m + (tipoCob.PorcentajePrima / 100m)), 2);
+
+        // Prima (anual) de un vehiculo con las mismas reglas de la cotizacion. La
+        // usa el endoso de alta de vehiculo: antes esa prima se escribia a mano.
+        public decimal CalcularPrimaVehiculo(Cliente cliente, Vehiculo v, Producto producto, TipoCobertura tipoCob)
+        {
+            var fc = CalcularFactorCliente(cliente);
+            var fv = CalcularFactorVehiculo(v, cliente);
+            return PrimaDeVehiculo(CalcularPrimaBaseVehiculo(v, producto), fc.FactorTotal, fv.factorTotal, tipoCob);
         }
 
         public void CambiarEstado(int cotizacionId, EstadoCotizacion nuevoEstado)

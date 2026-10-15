@@ -32,21 +32,34 @@ namespace CotizadorSeguros.BO
                 BO_Bitacora.LogLoginFail(nombreUsuario, "usuario inactivo");
                 return ResultadoAcceso.Fallido(Textos.T("ERR_LOGIN_INACTIVO"));
             }
-            if (u.Bloqueado)
-            {
-                BO_Bitacora.LogLoginFail(nombreUsuario, "usuario bloqueado");
-                return ResultadoAcceso.Fallido(Textos.T("ERR_LOGIN_BLOQUEADO"));
-            }
-
             // La fila del propio usuario se controla siempre, sin esperar a la
             // verificacion global (que se reutiliza 60 s): un hash de contrasena
             // cambiado por SQL no entra, ni siquiera con la excepcion del webmaster.
+            // Va antes del control de bloqueo: el desbloqueo automatico de abajo
+            // vuelve a sellar la fila y no puede sellar una fila manipulada.
             if (!string.Equals(u.DVH, VerificadorIntegridad.CalcularDVH(u), StringComparison.Ordinal))
             {
                 BO_Bitacora.Log(TipoEventoBitacora.LoginFail, "Auth",
                     $"Login rechazado: el registro del usuario {u.NombreUsuario} fue alterado fuera del sistema (DVH)",
                     SeveridadBitacora.Critical);
                 return ResultadoAcceso.Fallido(Textos.T("ERR_LOGIN_NO_DISPONIBLE"));
+            }
+
+            if (u.Bloqueado && BloqueoAdministrativoVencido(u))
+            {
+                u.Bloqueado = false;
+                u.IntentosFallidos = 0;
+                u.DVH = VerificadorIntegridad.CalcularDVH(u);
+                _dal.Actualizar(u);
+                VerificadorIntegridad.RecalcularDVVUsuario();
+                BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Auth",
+                    $"Bloqueo de {u.NombreUsuario} levantado automaticamente a los {MinutosBloqueoAdministrativo} minutos (cuenta de administracion)",
+                    SeveridadBitacora.Warning);
+            }
+            if (u.Bloqueado)
+            {
+                BO_Bitacora.LogLoginFail(nombreUsuario, "usuario bloqueado");
+                return ResultadoAcceso.Fallido(Textos.T("ERR_LOGIN_BLOQUEADO"));
             }
 
             var diferencias = VerificadorIntegridad.VerificarSiVencida();
@@ -89,6 +102,58 @@ namespace CotizadorSeguros.BO
             return ResultadoAcceso.Exitoso(u);
         }
 
+        // Tres intentos fallidos bloquean la cuenta y solo la desbloquea quien
+        // administra usuarios. Pero el login es anonimo: cualquiera puede bloquear
+        // a proposito al webmaster y a los administradores, y ahi no queda nadie
+        // que desbloquee (ni que restaure si la integridad se rompe). Por eso el
+        // bloqueo de las cuentas que administran (WEBMASTER / ABM_USUARIO) vence
+        // solo; el del resto sigue necesitando a un administrador.
+        internal const int MinutosBloqueoAdministrativo = 15;
+
+        private static bool BloqueoAdministrativoVencido(Usuario u)
+        {
+            if (!u.TienePatente(PatenteWebmaster) && !u.TienePatente("ABM_USUARIO")) return false;
+            // El bloqueo es la ultima escritura sobre la fila (DAL_Usuario.Actualizar
+            // sella FechaModificacion): los intentos posteriores ya no la tocan.
+            var desde = u.FechaModificacion ?? u.FechaCreacion;
+            return (DateTime.Now - desde).TotalMinutes >= MinutosBloqueoAdministrativo;
+        }
+
+        // Cada usuario cambia su propia contrasena (antes solo podia hacerlo un
+        // administrador desde el ABM). Pide la actual para que una sesion
+        // abierta y desatendida no alcance para quedarse con la cuenta.
+        public void CambiarPasswordPropia(int usuarioId, string passwordActual, string passwordNueva)
+        {
+            var u = _dal.ObtenerPorId(usuarioId);
+            if (u == null || !u.Activo) throw new ExcepcionNegocio(Textos.T("ERR_USUARIO_NO_EXISTE"));
+            if (string.IsNullOrEmpty(passwordActual) || !Hashing.Verificar(passwordActual, u.PasswordHash))
+            {
+                BO_Bitacora.Log(TipoEventoBitacora.LoginFail, "Auth",
+                    $"Cambio de contrasena rechazado para {u.NombreUsuario}: contrasena actual incorrecta",
+                    SeveridadBitacora.Warning);
+                throw new ExcepcionNegocio(Textos.T("ERR_USUARIO_CONTRASENA_ACTUAL"));
+            }
+            ValidarPoliticaPassword(passwordNueva);
+            if (Hashing.Verificar(passwordNueva, u.PasswordHash))
+                throw new ExcepcionNegocio(Textos.T("ERR_USUARIO_CONTRASENA_IGUAL"));
+
+            u.PasswordHash = Hashing.Calcular(passwordNueva);
+            Auditoria.AsignarModificacion(u);
+            u.DVH = VerificadorIntegridad.CalcularDVH(u);
+            _dal.Actualizar(u);
+            VerificadorIntegridad.RecalcularDVVUsuario();
+            BO_Bitacora.LogModificacion("Usuario", $"Usuario #{u.Id} {u.NombreUsuario} cambio su contrasena");
+        }
+
+        // Para las reglas de negocio que dependen de quien opera (aprobaciones).
+        internal static bool ActorTienePatente(string codigo)
+        {
+            var actorId = Auditoria.UsuarioActual();
+            if (!actorId.HasValue) return true;   // semilla / procesos sin sesion
+            var actor = new DAL_Usuario().ObtenerPorId(actorId.Value);
+            return actor != null && actor.Activo && actor.TienePatente(codigo);
+        }
+
         public void CerrarSesion()
         {
             var idUsuario = Auditoria.UsuarioActual();
@@ -105,10 +170,17 @@ namespace CotizadorSeguros.BO
             if (string.IsNullOrWhiteSpace(nombreUsuario))
                 throw new ExcepcionNegocio(Textos.T("ERR_USUARIO_REQUERIDO"));
             ValidarPoliticaPassword(password);
-            if (_dal.Existe(nombreUsuario)) throw new ExcepcionNegocio(Textos.T("ERR_USUARIO_EXISTE"));
+            var anterior = _dal.ObtenerPorNombre(nombreUsuario);
+            if (anterior != null && anterior.Activo) throw new ExcepcionNegocio(Textos.T("ERR_USUARIO_EXISTE"));
 
             var componentes = ValidarComponentes(componentesIds);
             ValidarAsignacionWebmaster(componentes);
+
+            // El nombre de un usuario dado de baja no quedaba disponible nunca mas
+            // ("ya existe") y tampoco habia forma de volver a habilitarlo. El alta
+            // sobre un nombre dado de baja lo reactiva con los datos nuevos; el
+            // registro (y su historial en la bitacora) es el mismo.
+            if (anterior != null) return Reactivar(anterior, email, password, componentes);
 
             var u = new Usuario
             {
@@ -134,6 +206,34 @@ namespace CotizadorSeguros.BO
             VersionSeguridad.Marcar();
             BO_Bitacora.LogAlta("Usuario",
                 $"Alta Usuario #{u.Id} {nombreUsuario} ({email}) con [{DescribirComponentes(componentes)}]");
+            return u.Id;
+        }
+
+        private int Reactivar(Usuario u, string email, string password, List<Componente> componentes)
+        {
+            u.Email = email;
+            u.PasswordHash = Hashing.Calcular(password);
+            u.Bloqueado = false;
+            u.IntentosFallidos = 0;
+            u.Activo = true;
+            Auditoria.AsignarModificacion(u);
+            u.DVH = VerificadorIntegridad.CalcularDVH(u);
+
+            using (var uow = new UnidadDeTrabajo())
+            {
+                _dal.Reactivar(u.Id);
+                _dal.Actualizar(u);
+                _dal.QuitarTodosLosComponentes(u.Id);
+                foreach (var componenteId in componentes.Select(c => c.Id))
+                    AsignarVinculo(u.Id, componenteId);
+                VerificadorIntegridad.RecalcularDVVUsuario();
+                VerificadorIntegridad.RecalcularDVVUsuarioComponente();
+                uow.Confirmar();
+            }
+
+            VersionSeguridad.Marcar();
+            BO_Bitacora.LogAlta("Usuario",
+                $"Reactivacion Usuario #{u.Id} {u.NombreUsuario} ({email}) con [{DescribirComponentes(componentes)}]");
             return u.Id;
         }
 
@@ -184,7 +284,9 @@ namespace CotizadorSeguros.BO
         {
             var u = _dal.ObtenerPorId(usuarioId);
             if (u == null) return;
-            ValidarQuePuedeGestionar(u);
+            // Desbloquear no pide ser webmaster aunque el bloqueado lo sea: no
+            // cambia su contrasena ni sus permisos, solo le devuelve el acceso que
+            // un tercero le quito errando la clave tres veces.
             u.Bloqueado = false;
             u.IntentosFallidos = 0;
             Auditoria.AsignarModificacion(u);

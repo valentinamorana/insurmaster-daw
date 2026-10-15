@@ -77,7 +77,7 @@
                         <ItemTemplate><%#: Eval("Producto.Nombre") %></ItemTemplate>
                     </asp:TemplateField>
                     <asp:TemplateField HeaderText="Estado" AccessibleHeaderText="COL_ESTADO">
-                        <ItemTemplate><%#: TEnum(Eval("Estado")) %></ItemTemplate>
+                        <ItemTemplate><%#: TEnum(EstadoEfectivo(Container.DataItem)) %></ItemTemplate>
                     </asp:TemplateField>
                     <asp:BoundField DataField="Prima" HeaderText="Prima" AccessibleHeaderText="POLIZAS_COL_PRIMA" DataFormatString="{0:C2}" />
                     <asp:BoundField DataField="FechaInicio" HeaderText="Inicio" AccessibleHeaderText="POLIZAS_COL_INICIO" DataFormatString="{0:dd/MM/yyyy}" />

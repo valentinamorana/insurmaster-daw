@@ -98,6 +98,8 @@
                             <%: NombreUsuario ?? T("MENU_USUARIO") %>
                         </a>
                         <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item" href="CambiarClave.aspx"><%: T("MENU_CAMBIAR_CLAVE") %></a></li>
+                            <li><hr class="dropdown-divider" /></li>
                             <li><a class="dropdown-item" href="Logout.aspx"><%: T("MENU_SALIR") %></a></li>
                         </ul>
                     </li>

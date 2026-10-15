@@ -264,6 +264,13 @@
     <Compile Include="Mantenimiento.aspx.designer.cs">
       <DependentUpon>Mantenimiento.aspx</DependentUpon>
     </Compile>
+    <Compile Include="CambiarClave.aspx.cs">
+      <DependentUpon>CambiarClave.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="CambiarClave.aspx.designer.cs">
+      <DependentUpon>CambiarClave.aspx</DependentUpon>
+    </Compile>
     <Compile Include="Idiomas.aspx.cs">
       <DependentUpon>Idiomas.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
@@ -301,6 +308,7 @@
     <Content Include="BackupRestore.aspx" />
     <Content Include="Mantenimiento.aspx" />
     <Content Include="Idiomas.aspx" />
+    <Content Include="CambiarClave.aspx" />
   </ItemGroup>
   <ItemGroup>
     <None Include="packages.config" />

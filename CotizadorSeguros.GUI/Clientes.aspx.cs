@@ -95,6 +95,8 @@ namespace CotizadorSeguros.GUI
                 var c = int.Parse(HfId.Value) > 0
                     ? _bo.ObtenerPorId(int.Parse(HfId.Value))
                     : new Cliente();
+                var dniAnterior = c.Id > 0 ? c.Dni : null;
+                var estabaValidado = c.Id > 0 && c.Validado;
 
                 c.Dni = TxtDni.Text.Trim();
                 c.Nombre = TxtNombre.Text.Trim();
@@ -108,13 +110,28 @@ namespace CotizadorSeguros.GUI
                 c.CantidadSiniestros = Math.Max(0, siniestros);
                 c.AntecedentesNegativos = ChkAntecedentes.Checked;
                 c.RequiereAprobacionEspecial = ChkAprobacionEspecial.Checked;
-                if (HfRenaper.Value == "OK") c.Validado = true;
-                else if (HfRenaper.Value == "NO") c.Validado = false;
+
+                // Validado lo define la consulta al padron, y se hace aca, en el
+                // servidor y sobre el DNI que realmente se guarda. Antes dependia de
+                // un campo oculto del formulario: sin consultar el cliente quedaba
+                // validado, y alcanzaba con consultar un DNI y cambiarlo antes de
+                // guardar. Se consulta en el alta, si cambio el DNI o si el cliente
+                // todavia no estaba validado (asi una caida del servicio se reintenta).
+                var motivoSinValidar = (string)null;
+                if (c.Id == 0 || !estabaValidado || !string.Equals(dniAnterior, c.Dni, StringComparison.Ordinal))
+                {
+                    var identidad = ConsultarIdentidad(c.Dni);
+                    c.Validado = identidad == Identidad.Verificada;
+                    if (identidad == Identidad.NoEncontrada) motivoSinValidar = "CLIENTES_MSG_SIN_VALIDAR_NO_ENCONTRADO";
+                    else if (identidad == Identidad.Fallecido) motivoSinValidar = "CLIENTES_MSG_SIN_VALIDAR_FALLECIDO";
+                    else if (identidad == Identidad.SinServicio) motivoSinValidar = "CLIENTES_MSG_SIN_VALIDAR_SIN_SERVICIO";
+                }
 
                 if (c.Id == 0) _bo.Alta(c);
                 else _bo.Modificar(c);
 
-                Mensaje(T("CLIENTES_MSG_GUARDADO"), "alert-success");
+                if (motivoSinValidar == null) Mensaje(T("CLIENTES_MSG_GUARDADO"), "alert-success");
+                else Mensaje(T("CLIENTES_MSG_GUARDADO") + " " + T(motivoSinValidar), "alert-warning");
                 LimpiarForm();
                 Cargar();
             }
@@ -172,6 +189,24 @@ namespace CotizadorSeguros.GUI
             AbrirModal(Modal);
         }
 
+        private enum Identidad { Verificada, NoEncontrada, Fallecido, SinServicio }
+
+        // Resultado de la consulta al servicio web para un DNI.
+        private Identidad ConsultarIdentidad(string dni)
+        {
+            try
+            {
+                var persona = ConsultarPadron(dni);
+                if (persona == null || !persona.Encontrada) return Identidad.NoEncontrada;
+                return persona.Fallecido ? Identidad.Fallecido : Identidad.Verificada;
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError("[RENAPER] " + ex.GetType().Name + ": " + ex.Message);
+                return Identidad.SinServicio;
+            }
+        }
+
         private ServiceReference1.PersonaRenaper ConsultarPadron(string dni)
         {
             var cliente = new ServiceReference1.RenaperServiceSoapClient();
@@ -219,7 +254,10 @@ namespace CotizadorSeguros.GUI
             }
             try
             {
-                var cantidad = _bo.ImportarXml(FileXml.PostedFile.InputStream);
+                // Un cliente que el archivo trae como validado se vuelve a consultar en
+                // el padron: el import no es una forma de saltear la validacion.
+                var cantidad = _bo.ImportarXml(FileXml.PostedFile.InputStream,
+                    dni => ConsultarIdentidad(dni) == Identidad.Verificada);
                 Mensaje(string.Format(T("CLIENTES_MSG_IMPORTADOS"), cantidad), "alert-success");
                 Cargar();
             }
