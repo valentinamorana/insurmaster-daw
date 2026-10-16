@@ -85,6 +85,7 @@
     <Content Include="Content\Site.css" />
     <Content Include="Content\logo.svg" />
     <Content Include="Scripts\bootstrap.bundle.min.js" />
+    <Content Include="Scripts\fechas.js" />
     <Content Include="Web.config" />
   </ItemGroup>
   <ItemGroup>

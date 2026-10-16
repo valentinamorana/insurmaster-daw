@@ -43,19 +43,29 @@ namespace CotizadorSeguros.DAL
 
         public List<BackupInfo> Listar(string baseDatos = "CotizadorSeguros")
         {
+            // Una fila por archivo, la mas reciente: los backups automaticos rotan sobre
+            // archivos fijos (auto_lunes.bak...) con INIT, y msdb sigue registrando los
+            // backups pisados. Restaurar un archivo trae lo que tiene ahora (el ultimo
+            // backup escrito en el), que es lo que muestra esta fila.
             var sql = @"
-                SELECT TOP 50
-                    bmf.physical_device_name AS Path,
-                    bs.backup_finish_date    AS Fecha,
-                    bs.backup_size           AS Tamanio,
-                    bs.type                  AS Tipo,
-                    bs.user_name             AS UsuarioSql
-                FROM msdb.dbo.backupset bs
-                JOIN msdb.dbo.backupmediafamily bmf
-                    ON bs.media_set_id = bmf.media_set_id
-                WHERE bs.database_name = @Db
-                  AND bs.name IN (@Manual, @Job)
-                ORDER BY bs.backup_finish_date DESC";
+                SELECT TOP 50 Path, Fecha, Tamanio, Tipo, UsuarioSql
+                FROM (
+                    SELECT
+                        bmf.physical_device_name AS Path,
+                        bs.backup_finish_date    AS Fecha,
+                        bs.backup_size           AS Tamanio,
+                        bs.type                  AS Tipo,
+                        bs.user_name             AS UsuarioSql,
+                        ROW_NUMBER() OVER (PARTITION BY bmf.physical_device_name
+                                           ORDER BY bs.backup_finish_date DESC) AS Orden
+                    FROM msdb.dbo.backupset bs
+                    JOIN msdb.dbo.backupmediafamily bmf
+                        ON bs.media_set_id = bmf.media_set_id
+                    WHERE bs.database_name = @Db
+                      AND bs.name IN (@Manual, @Job)
+                ) b
+                WHERE Orden = 1
+                ORDER BY Fecha DESC";
             var tabla = Leer(sql, new[]
             {
                 Parametro("@Db", baseDatos),

@@ -39,6 +39,14 @@ namespace CotizadorSeguros.GUI
                 }
                 catch { /* bitacora puede no estar disponible */ }
             }
+
+            // Backup cada 24 h aunque nadie inicie sesion (ver BackupProgramado).
+            BackupProgramado.Iniciar();
+        }
+
+        protected void Application_End()
+        {
+            BackupProgramado.Detener();
         }
 
         protected void Session_Start()
@@ -134,8 +142,5 @@ namespace CotizadorSeguros.GUI
         {
         }
 
-        protected void Application_End()
-        {
-        }
     }
 }

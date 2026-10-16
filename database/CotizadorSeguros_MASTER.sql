@@ -4,7 +4,7 @@
 ================================================================================
   Que hace, en orden:
     [1/3] Crea la base CotizadorSeguros desde cero (CotizadorSeguros_DDL.sql):
-          22 tablas con PK, FK, CHECK e indices; DVH en todas las tablas; tabla
+          23 tablas con PK, FK, CHECK e indices; DVH en todas las tablas; tabla
           DigitoVerificador; Idioma y Traduccion; cifrado de columnas (master key
           + certificado CertInsurMaster + clave AES-256 ClaveInsurMaster);
           funcion dbo.fn_HashDni; vistas VW_ClienteCompleto y VW_PolizaActiva.
@@ -568,6 +568,19 @@ CREATE TABLE DigitoVerificador (
 );
 
 -- =============================================================================
+-- 7a. CONFIGURACION - parametros del sistema editables desde la app (sin DVH)
+--     Ej.: BACKUP_LOGIN_INTERVALO_MINUTOS (cada cuanto como maximo se hace el
+--     backup al iniciar sesion). La app tambien la crea al arrancar si falta.
+-- =============================================================================
+
+CREATE TABLE Configuracion (
+    Clave             NVARCHAR(50)  NOT NULL CONSTRAINT PK_Configuracion PRIMARY KEY,
+    Valor             NVARCHAR(200) NOT NULL,
+    FechaModificacion DATETIME2     NULL,
+    ModificadoPor     INT           NULL
+);
+
+-- =============================================================================
 -- 7b. MULTIIDIOMA - Idioma y Traduccion (catalogos, sin DVH)
 -- =============================================================================
 
@@ -644,7 +657,7 @@ FROM Poliza p
 WHERE p.Activo = 1 AND p.Estado IN (1, 6);
 GO
 
-PRINT '[1/3] Esquema creado: 22 tablas, claves de cifrado, funcion fn_HashDni y vistas.';
+PRINT '[1/3] Esquema creado: 23 tablas, claves de cifrado, funcion fn_HashDni y vistas.';
 GO
 
 
@@ -894,12 +907,12 @@ DECLARE @descifrado NVARCHAR(50) =
 -- El hash del DNI tiene que ser determinista (es lo que hace cumplir el UNIQUE).
 DECLARE @hashOk BIT = CASE WHEN dbo.fn_HashDni(N'30456789') = dbo.fn_HashDni(N'30456789') THEN 1 ELSE 0 END;
 
-PRINT CONCAT('  Tablas: ', @tablas, ' (esperadas 22) | Vistas: ', @vistas, ' (esperadas 2)');
+PRINT CONCAT('  Tablas: ', @tablas, ' (esperadas 23) | Vistas: ', @vistas, ' (esperadas 2)');
 PRINT CONCAT('  Snapshot isolation: ', IIF(@snapshot = 1, 'ON', 'OFF'),
              ' | Cifrado AES-256: ', IIF(@descifrado = N'prueba', 'OK', 'FALLA'),
              ' | fn_HashDni: ', IIF(@hashOk = 1, 'OK', 'FALLA'));
 
-IF @tablas <> 22 OR @vistas <> 2 OR @snapshot <> 1 OR ISNULL(@descifrado, N'') <> N'prueba' OR @hashOk <> 1
+IF @tablas <> 23 OR @vistas <> 2 OR @snapshot <> 1 OR ISNULL(@descifrado, N'') <> N'prueba' OR @hashOk <> 1
     RAISERROR('La verificacion final fallo: revisar los mensajes de arriba.', 16, 1);
 ELSE
     PRINT '  Verificacion final OK.';

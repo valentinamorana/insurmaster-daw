@@ -95,7 +95,7 @@ database/                → Scripts SQL (DDL consolidado, migraciones, jobs de 
 | **Versionado inmutable de pólizas** (`PolizaVersion`, append-only) | `Entity/PolizaVersion.cs`, `BO/BO_Poliza.cs` |
 | **Casos de uso de seguridad/backup** documentados (CU-07/08/09) | informe §3.3 |
 | **Servicio web SOAP** de consulta de identidad (RENAPER simulado), consumido desde el ABM de clientes | `GUI/RenaperService.asmx(.cs)`, `GUI/Connected Services/ServiceReference1` |
-| **Multiidioma con patrón Observer** + ABM de idiomas y traducciones | `BO/SujetoIdioma.cs`, `BO/BO_Idioma.cs`, `GUI/PaginaTraducible.cs`, `GUI/Idiomas.aspx` · §7 |
+| **Multiidioma con patrón Observer** + ABM de idiomas y traducciones | `BO/SujetoIdioma.cs`, `BO/BO_Idioma.cs`, `GUI/PaginaTraducible.cs`, `GUI/Idiomas.aspx` · §8 |
 
 ### 🔹 Tercera entrega (Clase 13/8)
 
@@ -110,6 +110,21 @@ database/                → Scripts SQL (DDL consolidado, migraciones, jobs de 
 | Mejoras | DNI único garantizado por la base (`Cliente.DniHash`); verificación de integridad reutilizada 60 s en el login |
 
 > El detalle (técnico y el marco teórico de Scrum/XP y CORBA) está en `Entrega Clase 13-8.md`.
+
+### 🔹 Mejoras posteriores (QA y usabilidad)
+
+| Mejora | Implementación |
+|--------|----------------|
+| **Backups automáticos** al iniciar sesión (todos los roles) y **cada 24 h** aunque nadie entre; intervalo configurable y archivos rotativos (ver §6) | `BO/BO_Backup.cs`, `BO/BackupProgramado.cs`, `GUI/Login.aspx.cs`, `GUI/BackupRestore.aspx` |
+| **Export XML filtrado**: exporta solo los clientes de la búsqueda; sin filtro pide confirmación | `GUI/Clientes.aspx.cs`, `BO/BO_Cliente.ExportarXml` |
+| **Import XML reactiva clientes dados de baja** (mismo registro, conserva historial) en vez de rechazar el DNI | `BO/BO_Cliente.ImportarXml` |
+| **Fechas en AAAA/MM/DD** en todo el sistema (grillas, PDFs, filtros) con campos de fecha propios y calendario | `GUI/PaginaTraducible.cs` (cultura), `GUI/Scripts/fechas.js` |
+| **Orden por columna** en Bitácora, Clientes, Cotizaciones, Pólizas y Usuarios (click: menor a mayor, otro click invierte) | `GUI/PaginaTraducible.cs` (`Ordenar`, `AlternarOrden`), `DAL/DAL_Bitacora.cs` |
+| **Paginador de la bitácora** (antes no se veían los eventos desde el 51) | `GUI/Bitacora.aspx` (`AllowCustomPaging`) |
+| **Dashboard** con indicadores, gráficos (cotizaciones/pólizas por mes, clientes por zona), accesos rápidos y actividad reciente, según permisos | `GUI/Default.aspx(.cs)` |
+| **Mapa de zonas** con el contorno real de Argentina, CABA y GBA trazados por General Paz, Riachuelo y la costa, detalle del AMBA y zonas sin área (RURAL) en la leyenda | `BO/MapaZonas.cs`, `GUI/FactoresRiesgo.aspx` |
+| **Login rediseñado** (panel de marca, íconos, mostrar contraseña) y **checkboxes** con el mismo diseño en toda la app | `GUI/Login.aspx`, `GUI/PaginaTraducible.EstilarCheckBoxes`, `Content/Site.css` |
+| Usuarios: se quitó la asignación de **patentes sueltas** (solo familias; las existentes se conservan) | `GUI/Usuarios.aspx(.cs)` |
 
 ---
 
@@ -142,7 +157,37 @@ database/                → Scripts SQL (DDL consolidado, migraciones, jobs de 
 
 ---
 
-## 6. Servicio web — consulta de identidad
+## 6. Backups
+
+| Backup | Cuándo | Archivo |
+|---|---|---|
+| **Manual** | Botón "Ejecutar backup" (Webmaster, `BackupRestore.aspx`) | `manual_AAAAMMDD_HHMMSS.bak`, único, nunca se pisa |
+| **Al iniciar sesión** | En cada login de cualquier rol, salvo que el último backup tenga menos que el intervalo configurado (por defecto **60 minutos**; 0 = en todos los logins) | Rotativo |
+| **Programado** | Un reloj dentro de la app (`BackupProgramado`, arranca en `Global.asax`) revisa cada hora y hace uno si el último tiene **24 h o más** | Rotativo |
+| **Jobs del SQL Server Agent** (opcional) | `database/003_backup_jobs.sql`; no existe en SQL Server Express | Los define el job |
+
+- **Rotativos:** los automáticos escriben en 7 archivos fijos, uno por día de la semana
+  (`auto_lunes.bak` … `auto_domingo.bak`), con `BACKUP ... WITH INIT`: cada uno guarda el último
+  backup de ese día y el disco queda acotado. Siempre hay un punto de restauración por cada uno de
+  los últimos 7 días.
+- **Todos usan el mismo backup** (`BO_Backup.HacerBackupFull`) y la misma carpeta: la carpeta de
+  backups por defecto del SQL Server.
+- El reloj y el intervalo del login miden contra el **historial de SQL Server** (`msdb`): cualquier
+  backup reinicia la cuenta y un reinicio de la app no la pierde. Con la integridad comprometida no
+  se hace ningún backup automático (no se guarda como punto de restauración una base adulterada).
+- La lista de la pantalla muestra **una fila por archivo** (la más reciente): restaurar un archivo
+  rotativo trae lo que dice la fila. La pantalla también muestra hace cuánto fue el último backup y
+  cuándo toca el próximo programado.
+- El **intervalo del login** se edita en la pantalla de Backup y se guarda en la tabla
+  `Configuracion` (clave `BACKUP_LOGIN_INTERVALO_MINUTOS`).
+- Avisos: el Dashboard informa el resultado del backup del login. Solo el Webmaster ve la ruta del
+  archivo y el detalle de un error.
+- **Producción:** para que el reloj no se apague, el deploy deja el app pool siempre activo (sin
+  *idle timeout*, `AlwaysRunning` y *preload*).
+
+---
+
+## 7. Servicio web — consulta de identidad
 
 La aplicación publica un **servicio web SOAP** (`RenaperService.asmx`) que **simula la consulta de
 identidad del RENAPER**: no se conecta a ningún organismo real, pero expone el mismo contrato que
@@ -169,7 +214,7 @@ figuran como **fallecidos** y los documentos fuera de ese rango, como **no encon
 
 ---
 
-## 7. Multiidioma — patrón Observer
+## 8. Multiidioma — patrón Observer
 
 Todos los textos de las pantallas salen de la tabla `Traduccion` (clave → texto por idioma) y el
 idioma en uso es de cada sesión. El cambio es dinámico: el mismo request que recibe el cambio ya
@@ -194,11 +239,15 @@ Convención: `PANTALLA_TIPO_NOMBRE` (`CLIENTES_BTN_NUEVO`); las claves `COMUN` (
 
 ---
 
-## 8. Puesta en marcha
+## 9. Puesta en marcha
 
-1. **Base de datos:** ejecutar `database/CotizadorSeguros_DDL.sql` en SQL Server (crea la base
+1. **Base de datos:** la forma más simple es `database/CotizadorSeguros_MASTER.sql`, que en un solo
+   script crea la base, el usuario de la app y (opcional) los jobs de backup; completar sus
+   variables y correrlo con `sqlcmd -S <servidor> -E -I -i database\CotizadorSeguros_MASTER.sql`.
+   También se puede ejecutar solo `database/CotizadorSeguros_DDL.sql` (crea la base
    `CotizadorSeguros` y todas las tablas). Opcional: `database/003_backup_jobs.sql` para los jobs
-   de respaldo (SQL Server Agent). Sobre una base existente, correr en orden las migraciones que
+   de respaldo (SQL Server Agent). La tabla `Configuracion` la crea la propia app al arrancar si
+   falta, así que una base anterior no necesita ningún script nuevo para los backups. Sobre una base existente, correr en orden las migraciones que
    falten: `005_idioma_traduccion.sql` (crea `Idioma` y `Traduccion`),
    `006_cifrado_sql_y_dvh.sql` (cifrado en el motor y DVH en todas las tablas) y
    `007_usuario_app_y_claves.sql` (usuario de la app sin `sa`, rotación de la master key, snapshot).
@@ -255,7 +304,7 @@ RENAPER (lo hace el paso "Ajustar Web.config" del workflow).
 
 ---
 
-## 9. Estructura del repositorio
+## 10. Estructura del repositorio
 
 ```
 insurmaster-daw/
@@ -271,7 +320,7 @@ insurmaster-daw/
 
 ---
 
-## 10. Autores
+## 11. Autores
 
 Equipo InsurMaster — Agustín Tamae Nakazato · Ignacio Garcia Gimenez · Valentina Morana
 Materia: Metodologías y Desarrollos Web — Docente: Ing. Claudio Milio — UAI, 2026.

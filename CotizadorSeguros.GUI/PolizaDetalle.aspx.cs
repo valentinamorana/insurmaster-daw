@@ -55,7 +55,7 @@ namespace CotizadorSeguros.GUI
             LitCliente.Text = HttpUtility.HtmlEncode(p.Cliente?.NombreCompleto ?? "-");
             LitProducto.Text = HttpUtility.HtmlEncode(p.Producto?.Nombre ?? "-");
             LitCobertura.Text = HttpUtility.HtmlEncode(p.TipoCobertura?.Nombre ?? "-");
-            LitVigencia.Text = $"{p.FechaInicio:dd/MM/yyyy} - {p.FechaFin:dd/MM/yyyy}";
+            LitVigencia.Text = $"{p.FechaInicio:yyyy/MM/dd} - {p.FechaFin:yyyy/MM/dd}";
             LitPrima.Text = p.Prima.ToString("C2");
             var meses = BO_Poliza.MesesDeVigencia(p);
             LitEtiquetaPeriodo.Text = HttpUtility.HtmlEncode(T("POLIZADETALLE_LBL_TOTAL_PERIODO", meses));

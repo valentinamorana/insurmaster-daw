@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Web.UI.WebControls;
 using CotizadorSeguros.BO;
@@ -30,15 +31,33 @@ namespace CotizadorSeguros.GUI
         {
             var texto = TxtBuscar.Text.Trim();
             var estado = DdlFiltroEstado.SelectedValue;
-            var vigenteAl = DateTime.TryParse(TxtFiltroDesde.Text, out var fecha) ? fecha.Date : (DateTime?)null;
-            var lista = _bo.ListarResumen()
+            var vigenteAl = TryFecha(TxtFiltroDesde.Text, out var fecha) ? fecha.Date : (DateTime?)null;
+            var filtradas = _bo.ListarResumen()
                 .Where(p => Contiene(texto, p.NumeroPoliza, p.Cliente?.NombreCompleto, p.Cliente?.Dni, p.Producto?.Nombre))
                 .Where(p => estado == "" || BO_Poliza.EstadoEfectivo(p).ToString() == estado)
-                .Where(p => vigenteAl == null || (p.FechaInicio.Date <= vigenteAl && p.FechaFin.Date >= vigenteAl))
-                .ToList();
+                .Where(p => vigenteAl == null || (p.FechaInicio.Date <= vigenteAl && p.FechaFin.Date >= vigenteAl));
+            var lista = Ordenar(Grid, filtradas, OrdenPolizas);
             Grid.DataSource = lista;
             Grid.DataBind();
             LitTotal.Text = T("LBL_RESULTADOS", lista.Count);
+        }
+
+        private static readonly Dictionary<string, Func<Poliza, object>> OrdenPolizas =
+            new Dictionary<string, Func<Poliza, object>>
+            {
+                ["Numero"] = p => p.NumeroPoliza,
+                ["Cliente"] = p => p.Cliente?.NombreCompleto,
+                ["Producto"] = p => p.Producto?.Nombre,
+                ["Estado"] = p => (int)BO_Poliza.EstadoEfectivo(p),
+                ["Prima"] = p => p.Prima,
+                ["Inicio"] = p => p.FechaInicio,
+                ["Fin"] = p => p.FechaFin
+            };
+
+        protected void Grid_Sorting(object sender, GridViewSortEventArgs e)
+        {
+            AlternarOrden(Grid, e.SortExpression);
+            CargarListado();
         }
 
         // Estado que se muestra: una poliza con la vigencia terminada figura Vencida.
@@ -110,7 +129,7 @@ namespace CotizadorSeguros.GUI
 
         protected void Grid_RowCommand(object sender, GridViewCommandEventArgs e)
         {
-            if (e.CommandName == "Page") return;   // paginado: lo maneja PageIndexChanging
+            if (e.CommandName == "Page" || e.CommandName == "Sort") return;   // paginado y orden: los manejan PageIndexChanging y Sorting
             int id = int.Parse(e.CommandArgument.ToString());
             if (e.CommandName == "DescargarPdf")
             {

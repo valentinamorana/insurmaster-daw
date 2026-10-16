@@ -40,7 +40,7 @@ namespace CotizadorSeguros.BO.Endosos
             var desde = p.FechaFin < DateTime.Today ? DateTime.Today : p.FechaFin;
             var nuevaFechaFin = desde.AddMonths(_meses);
             if (nuevaFechaFin > DateTime.Today.AddMonths(MesesMaximosPorDelante))
-                throw new ExcepcionEndoso(Textos.T("ERR_ENDOSO_RENOVAR_TOPE", MesesMaximosPorDelante, p.FechaFin.ToString("dd/MM/yyyy")));
+                throw new ExcepcionEndoso(Textos.T("ERR_ENDOSO_RENOVAR_TOPE", MesesMaximosPorDelante, p.FechaFin.ToString("yyyy/MM/dd")));
 
             _fechaFinAnterior = p.FechaFin;
             _estadoAnterior = p.Estado;

@@ -18,6 +18,10 @@ namespace CotizadorSeguros.DAL
         public DateTime? Hasta { get; set; }
         public int Pagina { get; set; } = 1;
         public int TamanioPagina { get; set; } = 50;
+        // Columna por la que se ordena (ver DAL_Bitacora.Ordenables); por defecto
+        // la fecha, del mas nuevo al mas viejo.
+        public string OrdenarPor { get; set; } = "Fecha";
+        public bool Ascendente { get; set; }
     }
 
     public class ResultadoBitacora
@@ -59,6 +63,32 @@ namespace CotizadorSeguros.DAL
             SellarAlta(Tabla, id);
             return id;
         });
+
+        // Columnas por las que se puede ordenar y su expresion SQL. Es una lista
+        // cerrada: el nombre que llega de la grilla nunca se concatena al SQL.
+        // La severidad se ordena por gravedad (no alfabeticamente). Descripcion e IP
+        // van cifradas y no se ofrecen.
+        private static readonly Dictionary<string, string> Ordenables =
+            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["Id"] = "Id",
+                ["Fecha"] = "Fecha",
+                ["Severidad"] = "CASE Severidad WHEN 'Info' THEN 1 WHEN 'Warning' THEN 2 WHEN 'Error' THEN 3 WHEN 'Critical' THEN 4 ELSE 0 END",
+                ["TipoEvento"] = "TipoEvento",
+                ["Modulo"] = "Modulo",
+                ["NombreUsuario"] = "NombreUsuario"
+            };
+
+        public static bool EsOrdenable(string columna) =>
+            !string.IsNullOrEmpty(columna) && Ordenables.ContainsKey(columna);
+
+        private static string OrderBy(FiltroBitacora filtro)
+        {
+            var sentido = filtro.Ascendente ? " ASC" : " DESC";
+            var expresion = EsOrdenable(filtro.OrdenarPor) ? Ordenables[filtro.OrdenarPor] : "Fecha";
+            // Id desempata (y deja el orden estable entre paginas).
+            return " ORDER BY " + expresion + sentido + ", Id" + sentido + " ";
+        }
 
         public ResultadoBitacora Listar(FiltroBitacora filtro)
         {
@@ -111,7 +141,7 @@ namespace CotizadorSeguros.DAL
             var parametrosPagina = parametros.Select(p => (SqlParameter)((ICloneable)p).Clone()).ToList();
             var offset = (filtro.Pagina - 1) * filtro.TamanioPagina;
             var sqlPage = "SELECT " + ColumnasSelect + " FROM EventoBitacora" + where +
-                          " ORDER BY Fecha DESC, Id DESC " +
+                          OrderBy(filtro) +
                           " OFFSET @Offset ROWS FETCH NEXT @Tamanio ROWS ONLY";
             parametrosPagina.Add(Parametro("@Offset", offset));
             parametrosPagina.Add(Parametro("@Tamanio", filtro.TamanioPagina));

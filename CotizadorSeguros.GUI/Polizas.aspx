@@ -46,7 +46,7 @@
                 </div>
                 <div class="col-md-3">
                     <label class="form-label small mb-1" for="<%= TxtFiltroDesde.ClientID %>"><%: T("POLIZAS_LBL_FILTRO_VIGENTE_AL") %></label>
-                    <asp:TextBox ID="TxtFiltroDesde" runat="server" CssClass="form-control form-control-sm" TextMode="Date" />
+                    <asp:TextBox ID="TxtFiltroDesde" runat="server" CssClass="form-control form-control-sm" MaxLength="10" placeholder="AAAA/MM/DD" data-i18n-placeholder="LBL_FORMATO_FECHA" data-fecha="true" autocomplete="off" inputmode="numeric" />
                 </div>
                 <div class="col-md-3 d-flex gap-2">
                     <asp:Button ID="BtnBuscar" runat="server" Text="Buscar" data-i18n="BTN_BUSCAR" CssClass="btn btn-sm btn-outline-primary"
@@ -67,21 +67,22 @@
             <asp:GridView ID="Grid" runat="server" AutoGenerateColumns="false" CssClass="table table-striped table-hover align-middle mb-0"
                           DataKeyNames="Id" OnRowCommand="Grid_RowCommand"
                           AllowPaging="true" PageSize="15" OnPageIndexChanging="Grid_PageIndexChanging"
+                          AllowSorting="true" OnSorting="Grid_Sorting"
                           PagerStyle-CssClass="p-2" PagerSettings-Mode="NumericFirstLast">
                 <Columns>
-                    <asp:BoundField DataField="NumeroPoliza" HeaderText="Numero" AccessibleHeaderText="POLIZAS_COL_NUMERO" />
-                    <asp:TemplateField HeaderText="Cliente" AccessibleHeaderText="POLIZAS_COL_CLIENTE">
+                    <asp:BoundField DataField="NumeroPoliza" HeaderText="Numero" AccessibleHeaderText="POLIZAS_COL_NUMERO" SortExpression="Numero" />
+                    <asp:TemplateField HeaderText="Cliente" AccessibleHeaderText="POLIZAS_COL_CLIENTE" SortExpression="Cliente">
                         <ItemTemplate><%#: Eval("Cliente.NombreCompleto") %></ItemTemplate>
                     </asp:TemplateField>
-                    <asp:TemplateField HeaderText="Producto" AccessibleHeaderText="POLIZAS_COL_PRODUCTO">
+                    <asp:TemplateField HeaderText="Producto" AccessibleHeaderText="POLIZAS_COL_PRODUCTO" SortExpression="Producto">
                         <ItemTemplate><%#: Eval("Producto.Nombre") %></ItemTemplate>
                     </asp:TemplateField>
-                    <asp:TemplateField HeaderText="Estado" AccessibleHeaderText="COL_ESTADO">
+                    <asp:TemplateField HeaderText="Estado" AccessibleHeaderText="COL_ESTADO" SortExpression="Estado">
                         <ItemTemplate><%#: TEnum(EstadoEfectivo(Container.DataItem)) %></ItemTemplate>
                     </asp:TemplateField>
-                    <asp:BoundField DataField="Prima" HeaderText="Prima" AccessibleHeaderText="POLIZAS_COL_PRIMA" DataFormatString="{0:C2}" />
-                    <asp:BoundField DataField="FechaInicio" HeaderText="Inicio" AccessibleHeaderText="POLIZAS_COL_INICIO" DataFormatString="{0:dd/MM/yyyy}" />
-                    <asp:BoundField DataField="FechaFin" HeaderText="Fin" AccessibleHeaderText="POLIZAS_COL_FIN" DataFormatString="{0:dd/MM/yyyy}" />
+                    <asp:BoundField DataField="Prima" HeaderText="Prima" AccessibleHeaderText="POLIZAS_COL_PRIMA" DataFormatString="{0:C2}" SortExpression="Prima" />
+                    <asp:BoundField DataField="FechaInicio" HeaderText="Inicio" AccessibleHeaderText="POLIZAS_COL_INICIO" DataFormatString="{0:yyyy/MM/dd}" SortExpression="Inicio" />
+                    <asp:BoundField DataField="FechaFin" HeaderText="Fin" AccessibleHeaderText="POLIZAS_COL_FIN" DataFormatString="{0:yyyy/MM/dd}" SortExpression="Fin" />
                     <asp:TemplateField HeaderText="Acciones" AccessibleHeaderText="POLIZAS_COL_ACCIONES">
                         <ItemTemplate>
                             <asp:HyperLink runat="server" CssClass="btn btn-sm btn-primary"

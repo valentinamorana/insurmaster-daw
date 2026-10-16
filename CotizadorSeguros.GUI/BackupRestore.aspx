@@ -26,6 +26,25 @@
                             ValidationGroup="BkpForm" />
                     </div>
                 </div>
+                <asp:Label ID="LblUltimoBackup" runat="server" CssClass="d-block small text-muted mt-2" />
+
+                <hr class="my-3" />
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <label class="form-label small mb-0" for="<%= TxtIntervaloLogin.ClientID %>"><%: T("BACKUP_LBL_INTERVALO_LOGIN") %></label>
+                    <asp:TextBox ID="TxtIntervaloLogin" runat="server" CssClass="form-control form-control-sm" TextMode="Number"
+                        min="0" max="1440" style="width: 6rem;" />
+                    <span class="small"><%: T("BACKUP_LBL_MINUTOS") %></span>
+                    <asp:Button ID="BtnGuardarIntervalo" runat="server" Text="Guardar" data-i18n="BACKUP_BTN_GUARDAR_INTERVALO"
+                        CssClass="btn btn-sm btn-outline-primary" OnClick="BtnGuardarIntervalo_Click" ValidationGroup="BkpIntervalo" />
+                    <asp:RequiredFieldValidator ID="RfvIntervalo" runat="server" ControlToValidate="TxtIntervaloLogin"
+                        ErrorMessage="Ingresá un número de minutos entre 0 y 1440." data-i18n="BACKUP_VAL_INTERVALO"
+                        CssClass="text-danger small" Display="Dynamic" ValidationGroup="BkpIntervalo" />
+                    <asp:RangeValidator ID="RvIntervalo" runat="server" ControlToValidate="TxtIntervaloLogin"
+                        Type="Integer" MinimumValue="0" MaximumValue="1440"
+                        ErrorMessage="Ingresá un número de minutos entre 0 y 1440." data-i18n="BACKUP_VAL_INTERVALO"
+                        CssClass="text-danger small" Display="Dynamic" ValidationGroup="BkpIntervalo" />
+                </div>
+                <small class="d-block text-muted mt-1"><%: T("BACKUP_AYUDA_INTERVALO_LOGIN") %></small>
             </div>
         </div>
 
@@ -42,7 +61,7 @@
                               AllowPaging="true" PageSize="10" OnPageIndexChanging="GridBackups_PageIndexChanging"
                               PagerStyle-CssClass="p-2" PagerSettings-Mode="NumericFirstLast">
                     <Columns>
-                        <asp:BoundField DataField="FechaBackup"   HeaderText="Fecha"   AccessibleHeaderText="COL_FECHA" DataFormatString="{0:dd/MM/yyyy HH:mm}" />
+                        <asp:BoundField DataField="FechaBackup"   HeaderText="Fecha"   AccessibleHeaderText="COL_FECHA" DataFormatString="{0:yyyy/MM/dd HH:mm}" />
                         <asp:TemplateField HeaderText="Tipo" AccessibleHeaderText="BACKUP_COL_TIPO">
                             <ItemTemplate><%#: TCodigo("BACKUP_TIPO_", Eval("Tipo")) %></ItemTemplate>
                         </asp:TemplateField>

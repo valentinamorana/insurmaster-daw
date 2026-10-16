@@ -51,9 +51,10 @@
         <div class="card-body p-0 table-responsive">
             <asp:GridView ID="Grid" runat="server" AutoGenerateColumns="false" CssClass="table table-hover align-middle mb-0" DataKeyNames="Id" OnRowCommand="Grid_RowCommand"
                 AllowPaging="true" PageSize="15" OnPageIndexChanging="Grid_PageIndexChanging"
+                AllowSorting="true" OnSorting="Grid_Sorting"
                 PagerStyle-CssClass="p-2" PagerSettings-Mode="NumericFirstLast">
                 <Columns>
-                    <asp:TemplateField HeaderText="Usuario" AccessibleHeaderText="USUARIOS_COL_USUARIO">
+                    <asp:TemplateField HeaderText="Usuario" AccessibleHeaderText="USUARIOS_COL_USUARIO" SortExpression="Usuario">
                         <ItemTemplate>
                             <div class="fw-semibold"><%#: Eval("NombreUsuario") %></div>
                             <small class="text-muted"><%#: Eval("Email") %></small>
@@ -62,13 +63,13 @@
                     <asp:TemplateField HeaderText="Asignaciones" AccessibleHeaderText="USUARIOS_COL_ASIGNACIONES">
                         <ItemTemplate><%# ChipsAsignaciones(Eval("Componentes")) %></ItemTemplate>
                     </asp:TemplateField>
-                    <asp:TemplateField HeaderText="Estado" AccessibleHeaderText="COL_ESTADO">
+                    <asp:TemplateField HeaderText="Estado" AccessibleHeaderText="COL_ESTADO" SortExpression="Estado">
                         <ItemTemplate>
                             <span class='<%# (bool)Eval("Bloqueado") ? "badge bg-danger" : "badge bg-success-subtle text-success-emphasis border border-success-subtle" %>'>
                                 <%#: (bool)Eval("Bloqueado") ? T("USUARIOS_LBL_BLOQUEADO") : T("LBL_ACTIVO") %></span>
                         </ItemTemplate>
                     </asp:TemplateField>
-                    <asp:BoundField DataField="UltimoAcceso" HeaderText="Último acceso" AccessibleHeaderText="USUARIOS_COL_ULTIMO_ACCESO" DataFormatString="{0:dd/MM/yyyy HH:mm}" />
+                    <asp:BoundField DataField="UltimoAcceso" HeaderText="Último acceso" AccessibleHeaderText="USUARIOS_COL_ULTIMO_ACCESO" DataFormatString="{0:yyyy/MM/dd HH:mm}" SortExpression="UltimoAcceso" />
                     <asp:TemplateField HeaderText="" ItemStyle-CssClass="text-end">
                         <ItemTemplate>
                             <asp:LinkButton runat="server" CssClass="btn btn-sm btn-outline-secondary" CommandName="Editar" CausesValidation="false" CommandArgument='<%# Eval("Id") %>' Text="Editar" data-i18n="BTN_EDITAR" />
@@ -136,16 +137,10 @@
                     <hr class="my-3" />
 
                     <div class="row g-4">
-                        <div class="col-md-6">
+                        <div class="col-12">
                             <h3 class="h6 text-uppercase text-muted small fw-semibold"><%: T("MENU_FAMILIAS") %></h3>
                             <div class="border rounded p-2" style="max-height: 200px; overflow-y: auto;">
-                                <asp:CheckBoxList ID="ChkFamilias" runat="server" CssClass="mb-0" />
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <h3 class="h6 text-uppercase text-muted small fw-semibold"><%: T("USUARIOS_LBL_PATENTES_SUELTAS") %></h3>
-                            <div class="border rounded p-2" style="max-height: 200px; overflow-y: auto;">
-                                <asp:CheckBoxList ID="ChkPatentes" runat="server" CssClass="mb-0" />
+                                <asp:CheckBoxList ID="ChkFamilias" runat="server" CssClass="lista-checks mb-0" />
                             </div>
                         </div>
                     </div>

@@ -25,6 +25,9 @@ namespace CotizadorSeguros.BO
 
         public List<Cotizacion> Listar() => _dal.Listar();
 
+        // Sin cliente/producto: para contar e indicadores (Dashboard).
+        public List<Cotizacion> ListarSinRelaciones() => _dal.Listar(incluirRelaciones: false);
+
         // Para la grilla: solo cliente y producto, leidos una vez en total y no por
         // fila (Listar() hace 6 consultas por cotizacion y tarda segundos).
         public List<Cotizacion> ListarResumen()

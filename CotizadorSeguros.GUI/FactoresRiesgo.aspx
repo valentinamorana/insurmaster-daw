@@ -160,6 +160,12 @@
                             <ul id="leyendaZonas" class="list-group list-group-flush small"></ul>
                         </div>
                     </div>
+                    <%-- A escala pais CABA y GBA son demasiado chicas para verse: un
+                         segundo mapa fijo sobre el AMBA las muestra con su color. --%>
+                    <div class="card mt-3">
+                        <div class="card-header"><h3 class="h6 mb-0"><%: T("FACTORES_LBL_MAPA_AMBA") %></h3></div>
+                        <div id="mapAmba" style="height: 230px; width: 100%;"></div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -182,6 +188,12 @@
             (function () {
                 var data = window.__zonasData || { zonas: {}, geojson: {} };
 
+                // Las claves de zona las carga el ABM: se escapan antes de armar HTML.
+                function esc(s) {
+                    return String(s).replace(/[&<>"']/g, function (c) {
+                        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+                    });
+                }
                 function colorPorMultiplicador(m) {
                     if (m == null) return '#9ca3af';
                     if (m < 0.95)  return '#16a34a';
@@ -200,11 +212,11 @@
                 function popup(feature) {
                     var clave = feature.properties.zona;
                     var info = data.zonas[clave] || {};
-                    var mult = info.multiplicador != null ? info.multiplicador.toFixed(2) + 'x' : '<%= HttpUtility.JavaScriptStringEncode(T("FACTORES_LBL_SIN_FACTOR")) %>';
+                    var mult = info.multiplicador != null ? info.multiplicador.toFixed(2) + 'x' : esc('<%= HttpUtility.JavaScriptStringEncode(T("FACTORES_LBL_SIN_FACTOR")) %>');
                     var clientes = info.clientes != null ? info.clientes : 0;
-                    return '<strong>' + clave + '</strong><br>'
-                         + '<%= HttpUtility.JavaScriptStringEncode(T("FACTORES_LBL_MAPA_MULT")) %> <strong>' + mult + '</strong><br>'
-                         + '<%= HttpUtility.JavaScriptStringEncode(T("FACTORES_LBL_MAPA_CLIENTES")) %> <strong>' + clientes + '</strong>';
+                    return '<strong>' + esc(clave) + '</strong><br>'
+                         + esc('<%= HttpUtility.JavaScriptStringEncode(T("FACTORES_LBL_MAPA_MULT")) %>') + ' <strong>' + mult + '</strong><br>'
+                         + esc('<%= HttpUtility.JavaScriptStringEncode(T("FACTORES_LBL_MAPA_CLIENTES")) %>') + ' <strong>' + clientes + '</strong>';
                 }
 
                 var map = L.map('map').setView([-38.0, -63.0], 4);
@@ -226,21 +238,64 @@
                     map.fitBounds(capa.getBounds(), { padding: [20, 20] });
                 }
 
+                // Mapa del AMBA: mismas zonas, encuadrado en CABA + GBA. En el mapa del
+                // pais se marca con un recuadro que zona muestra.
+                var ambaBounds = null;
+                capa.eachLayer(function (layer) {
+                    var z = layer.feature.properties.zona;
+                    if (z === 'CABA' || z === 'GBA') ambaBounds = ambaBounds ? ambaBounds.extend(layer.getBounds()) : L.latLngBounds(layer.getBounds().getSouthWest(), layer.getBounds().getNorthEast());
+                });
+                if (ambaBounds && document.getElementById('mapAmba')) {
+                    var mapAmba = L.map('mapAmba', { zoomControl: false, attributionControl: false, scrollWheelZoom: false });
+                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(mapAmba);
+                    var capaAmba = L.geoJSON(data.geojson, {
+                        style: styleFeature,
+                        onEachFeature: function (feature, layer) {
+                            layer.bindTooltip(popup(feature), { sticky: true });
+                            layer.on('mouseover', function () { layer.setStyle({ weight: 4, fillOpacity: 0.8 }); });
+                            layer.on('mouseout', function () { capaAmba.resetStyle(layer); });
+                        }
+                    }).addTo(mapAmba);
+                    mapAmba.fitBounds(ambaBounds, { padding: [8, 8] });
+                    L.rectangle(ambaBounds.pad(0.6), { color: '#22262b', weight: 1.5, dashArray: '4', fill: false, interactive: false }).addTo(map);
+                }
+
+                // Leyenda en dos grupos: las zonas que se dibujan en el mapa y las que no
+                // tienen un area geografica (RURAL, o cualquier zona nueva del ABM sin
+                // poligono). Esas se asignan por tipo de lugar, no por ubicacion.
                 var lista = document.getElementById('leyendaZonas');
-                Object.keys(data.zonas).sort().forEach(function (clave) {
+                function itemZona(clave) {
                     var info = data.zonas[clave];
                     var li = document.createElement('li');
                     li.className = 'list-group-item d-flex justify-content-between align-items-center';
                     var color = colorPorMultiplicador(info.multiplicador);
                     var mult = info.multiplicador != null ? info.multiplicador.toFixed(2) + 'x' : '-';
-                    li.innerHTML = '<span><span style="display:inline-block;width:14px;height:14px;background:' + color
-                                 + ';border:1px solid #ccc;margin-right:8px;vertical-align:middle;"></span>'
-                                 + clave + (info.tienePoligono ? '' : ' <small class="text-muted"><%= HttpUtility.JavaScriptStringEncode(T("FACTORES_LBL_SIN_POLIGONO")) %></small>')
-                                 + '</span>'
-                                 + '<span><span class="badge bg-secondary me-1">' + (info.clientes || 0) + '</span>'
-                                 + '<span class="badge bg-dark">' + mult + '</span></span>';
-                    lista.appendChild(li);
-                });
+                    var muestra = info.tienePoligono
+                        ? '<span class="zona-muestra" style="background:' + color + ';"></span>'
+                        : '<span class="zona-muestra zona-muestra-sin-area" style="border-color:' + color + ';"></span>';
+                    li.innerHTML = '<span>' + muestra + esc(clave) + '</span>'
+                                 + '<span><span class="badge bg-secondary me-1" title="' + esc('<%= HttpUtility.JavaScriptStringEncode(T("FACTORES_LBL_MAPA_CLIENTES")) %>') + '">' + (info.clientes || 0) + '</span>'
+                                 + '<span class="badge bg-dark" title="' + esc('<%= HttpUtility.JavaScriptStringEncode(T("FACTORES_LBL_MAPA_MULT")) %>') + '">' + mult + '</span></span>';
+                    return li;
+                }
+                function titulo(texto, nota) {
+                    var li = document.createElement('li');
+                    li.className = 'list-group-item bg-light py-1';
+                    li.innerHTML = '<span class="fw-semibold text-uppercase text-muted" style="font-size:.75rem;">' + esc(texto) + '</span>'
+                                 + (nota ? '<div class="text-muted" style="font-size:.75rem;">' + esc(nota) + '</div>' : '');
+                    return li;
+                }
+                var claves = Object.keys(data.zonas).sort();
+                var conArea = claves.filter(function (k) { return data.zonas[k].tienePoligono; });
+                var sinArea = claves.filter(function (k) { return !data.zonas[k].tienePoligono; });
+                if (conArea.length) {
+                    lista.appendChild(titulo('<%= HttpUtility.JavaScriptStringEncode(T("FACTORES_LBL_ZONAS_EN_MAPA")) %>'));
+                    conArea.forEach(function (k) { lista.appendChild(itemZona(k)); });
+                }
+                if (sinArea.length) {
+                    lista.appendChild(titulo('<%= HttpUtility.JavaScriptStringEncode(T("FACTORES_LBL_ZONAS_SIN_AREA")) %>', '<%= HttpUtility.JavaScriptStringEncode(T("FACTORES_AYUDA_ZONAS_SIN_AREA")) %>'));
+                    sinArea.forEach(function (k) { lista.appendChild(itemZona(k)); });
+                }
             })();
         </script>
     </asp:Panel>

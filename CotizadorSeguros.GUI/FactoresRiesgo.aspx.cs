@@ -184,12 +184,18 @@ namespace CotizadorSeguros.GUI
             bool esZona = clave == "Zona";
             PanelMapa.Visible = esZona;
             PanelLeafletAssets.Visible = esZona;
-            if (esZona)
-            {
-                var factores = _bo.ListarPorTipo(TipoFactor.Zona);
-                var conteos = _boCliente.ConteoPorZona();
-                ZonasJson = MapaZonas.ConstruirCarga(factores, conteos);
-            }
+        }
+
+        // Los datos del mapa se arman al final del ciclo: en Load todavia no se
+        // ejecuto el alta/edicion/baja del click, y el mapa mostraba las zonas de
+        // antes del cambio hasta el proximo postback.
+        protected override void OnPreRender(EventArgs e)
+        {
+            base.OnPreRender(e);
+            if (!PanelMapa.Visible) return;
+            var factores = _bo.ListarPorTipo(TipoFactor.Zona);
+            var conteos = _boCliente.ConteoPorZona();
+            ZonasJson = MapaZonas.ConstruirCarga(factores, conteos);
         }
 
         private void LimpiarForm()

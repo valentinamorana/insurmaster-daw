@@ -42,7 +42,7 @@
                             <asp:BoundField DataField="PrimaVehiculo" HeaderText="Prima" AccessibleHeaderText="POLIZAS_COL_PRIMA" DataFormatString="{0:C2}" />
                             <asp:TemplateField HeaderText="Estado" AccessibleHeaderText="COL_ESTADO">
                                 <ItemTemplate>
-                                    <%#: (object)Eval("FechaBaja") == null ? T("POLIZADETALLE_LBL_VEH_ACTIVO") : T("POLIZADETALLE_LBL_VEH_BAJA", Eval("FechaBaja", "{0:dd/MM/yy}")) %>
+                                    <%#: (object)Eval("FechaBaja") == null ? T("POLIZADETALLE_LBL_VEH_ACTIVO") : T("POLIZADETALLE_LBL_VEH_BAJA", Eval("FechaBaja", "{0:yyyy/MM/dd}")) %>
                                 </ItemTemplate>
                             </asp:TemplateField>
                             <asp:TemplateField HeaderText="">
@@ -179,7 +179,7 @@
                     <asp:TemplateField HeaderText="Endoso" AccessibleHeaderText="POLIZADETALLE_COL_ENDOSO">
                         <ItemTemplate><%#: TMotivo(Eval("NumeroEndoso")) %></ItemTemplate>
                     </asp:TemplateField>
-                    <asp:BoundField DataField="FechaVigencia" HeaderText="Vigencia" AccessibleHeaderText="POLIZADETALLE_COL_VIGENCIA" DataFormatString="{0:dd/MM/yyyy}" />
+                    <asp:BoundField DataField="FechaVigencia" HeaderText="Vigencia" AccessibleHeaderText="POLIZADETALLE_COL_VIGENCIA" DataFormatString="{0:yyyy/MM/dd}" />
                     <asp:TemplateField HeaderText="Tipo" AccessibleHeaderText="VEHICULOS_COL_TIPO">
                         <ItemTemplate><%#: TEnum(Eval("TipoEndoso")) %></ItemTemplate>
                     </asp:TemplateField>
@@ -202,7 +202,7 @@
                 AllowPaging="true" PageSize="10" OnPageIndexChanging="GridEndosos_PageIndexChanging"
                 PagerStyle-CssClass="p-2" PagerSettings-Mode="NumericFirstLast">
                 <Columns>
-                    <asp:BoundField DataField="FechaEndoso" HeaderText="Fecha" AccessibleHeaderText="COL_FECHA" DataFormatString="{0:dd/MM/yyyy HH:mm}" />
+                    <asp:BoundField DataField="FechaEndoso" HeaderText="Fecha" AccessibleHeaderText="COL_FECHA" DataFormatString="{0:yyyy/MM/dd HH:mm}" />
                     <asp:TemplateField HeaderText="Tipo" AccessibleHeaderText="VEHICULOS_COL_TIPO">
                         <ItemTemplate><%#: TEnum(Eval("TipoEndoso")) %></ItemTemplate>
                     </asp:TemplateField>

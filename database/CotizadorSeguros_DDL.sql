@@ -16,7 +16,7 @@
 
   Incluye:
       - Tablas operativas: Usuario, Componente, FamiliaHijo, UsuarioComponente,
-        Producto, TipoCobertura, FactorRiesgo, Descuento, Idioma, Traduccion, Cliente, Vehiculo,
+        Producto, TipoCobertura, FactorRiesgo, Descuento, Configuracion, Idioma, Traduccion, Cliente, Vehiculo,
         Cotizacion, CotizacionVehiculo, CotizacionDescuento, FactorRiesgoCliente,
         Poliza, PolizaVehiculo, EndosoPoliza, PolizaVersion.
       - Tabla EventoBitacora (auditoria de eventos del sistema).
@@ -531,6 +531,19 @@ CREATE TABLE DigitoVerificador (
     DVV           NVARCHAR(80)    NOT NULL,  -- tablas genericas: "v2:" + SHA-256 encadenado
     FechaCalculo  DATETIME        NOT NULL CONSTRAINT DF_DV_FechaCalculo DEFAULT GETDATE(),
     CONSTRAINT PK_DigitoVerificador PRIMARY KEY (Tabla)
+);
+
+-- =============================================================================
+-- 7a. CONFIGURACION - parametros del sistema editables desde la app (sin DVH)
+--     Ej.: BACKUP_LOGIN_INTERVALO_MINUTOS (cada cuanto como maximo se hace el
+--     backup al iniciar sesion). La app tambien la crea al arrancar si falta.
+-- =============================================================================
+
+CREATE TABLE Configuracion (
+    Clave             NVARCHAR(50)  NOT NULL CONSTRAINT PK_Configuracion PRIMARY KEY,
+    Valor             NVARCHAR(200) NOT NULL,
+    FechaModificacion DATETIME2     NULL,
+    ModificadoPor     INT           NULL
 );
 
 -- =============================================================================

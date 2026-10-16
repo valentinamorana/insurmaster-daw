@@ -18,6 +18,9 @@ namespace CotizadorSeguros.BO
 
         public List<Poliza> Listar() => _dal.Listar();
 
+        // Sin cliente/producto: para contar e indicadores (Dashboard).
+        public List<Poliza> ListarSinRelaciones() => _dal.Listar(incluirRelaciones: false);
+
         // Para la grilla: solo cliente y producto, leidos una vez en total y no por
         // fila (Listar() hace 4 consultas por poliza).
         public List<Poliza> ListarResumen()
@@ -106,7 +109,7 @@ namespace CotizadorSeguros.BO
 
             // Una poliza cuya vigencia ya termino solo admite renovarse o cancelarse.
             if (EstaVencida(poliza) && !(comando is RenovarPolizaCommand) && !(comando is CancelarPolizaCommand))
-                throw new ExcepcionEstadoPoliza(Textos.T("ERR_ENDOSO_POLIZA_VENCIDA", poliza.FechaFin.ToString("dd/MM/yyyy")));
+                throw new ExcepcionEstadoPoliza(Textos.T("ERR_ENDOSO_POLIZA_VENCIDA", poliza.FechaFin.ToString("yyyy/MM/dd")));
 
             // Atomico: el cambio del comando + DVH/DVV + version inmutable van juntos.
             using (var uow = new UnidadDeTrabajo())

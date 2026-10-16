@@ -11,11 +11,11 @@
             <div class="row g-3">
                 <div class="col-md-3">
                     <label class="form-label" for="<%= TxtDesde.ClientID %>"><%: T("BITACORA_LBL_DESDE") %></label>
-                    <asp:TextBox ID="TxtDesde" runat="server" CssClass="form-control" TextMode="Date" />
+                    <asp:TextBox ID="TxtDesde" runat="server" CssClass="form-control" MaxLength="10" placeholder="AAAA/MM/DD" data-i18n-placeholder="LBL_FORMATO_FECHA" data-fecha="true" autocomplete="off" inputmode="numeric" />
                 </div>
                 <div class="col-md-3">
                     <label class="form-label" for="<%= TxtHasta.ClientID %>"><%: T("BITACORA_LBL_HASTA") %></label>
-                    <asp:TextBox ID="TxtHasta" runat="server" CssClass="form-control" TextMode="Date" />
+                    <asp:TextBox ID="TxtHasta" runat="server" CssClass="form-control" MaxLength="10" placeholder="AAAA/MM/DD" data-i18n-placeholder="LBL_FORMATO_FECHA" data-fecha="true" autocomplete="off" inputmode="numeric" />
                     <asp:CustomValidator ID="CvalRango" runat="server"
                         OnServerValidate="CvalRango_ServerValidate"
                         ErrorMessage="Rango de fechas inválido" data-i18n="BITACORA_VAL_RANGO" CssClass="text-danger" Display="Dynamic"
@@ -80,13 +80,17 @@
                 </div>
                 <div class="col-12 mt-1">
                     <small class="text-muted"><%: T("BITACORA_AYUDA_DIAS") %></small>
+                    <%-- Sin d-block en los validadores: su !important pisaba el display:none
+                         de Display="Dynamic" y los dos mensajes quedaban siempre visibles. --%>
+                    <div>
                     <asp:RequiredFieldValidator ID="RfvDias" runat="server" ControlToValidate="TxtDias"
-                        ErrorMessage="Ingresá una cantidad de días entre 1 y 365." data-i18n="BITACORA_VAL_DIAS" CssClass="text-danger d-block" Display="Dynamic"
+                        ErrorMessage="Ingresá una cantidad de días entre 1 y 365." data-i18n="BITACORA_VAL_DIAS" CssClass="text-danger" Display="Dynamic"
                         ValidationGroup="BitPdf" />
                     <asp:RangeValidator ID="RvDias" runat="server" ControlToValidate="TxtDias"
                         Type="Integer" MinimumValue="1" MaximumValue="365"
-                        ErrorMessage="Ingresá una cantidad de días entre 1 y 365." data-i18n="BITACORA_VAL_DIAS" CssClass="text-danger d-block" Display="Dynamic"
+                        ErrorMessage="Ingresá una cantidad de días entre 1 y 365." data-i18n="BITACORA_VAL_DIAS" CssClass="text-danger" Display="Dynamic"
                         ValidationGroup="BitPdf" />
+                    </div>
                 </div>
             </div>
         </div>
@@ -100,24 +104,25 @@
         <div class="card-body p-0 table-responsive">
             <asp:GridView ID="GridEventos" runat="server" AutoGenerateColumns="false"
                           CssClass="table table-striped table-hover align-middle mb-0 small"
-                          AllowPaging="true" PageSize="50"
+                          AllowPaging="true" AllowCustomPaging="true" PageSize="50"
                           OnPageIndexChanging="GridEventos_PageIndexChanging"
+                          AllowSorting="true" OnSorting="GridEventos_Sorting"
                           DataKeyNames="Id">
                 <Columns>
-                    <asp:BoundField DataField="Id" HeaderText="#" />
-                    <asp:BoundField DataField="Fecha" HeaderText="Fecha" AccessibleHeaderText="COL_FECHA" DataFormatString="{0:dd/MM/yyyy HH:mm:ss}" />
-                    <asp:TemplateField HeaderText="Severidad" AccessibleHeaderText="BITACORA_LBL_SEVERIDAD">
+                    <asp:BoundField DataField="Id" HeaderText="#" SortExpression="Id" />
+                    <asp:BoundField DataField="Fecha" HeaderText="Fecha" AccessibleHeaderText="COL_FECHA" SortExpression="Fecha" DataFormatString="{0:yyyy/MM/dd HH:mm:ss}" />
+                    <asp:TemplateField HeaderText="Severidad" AccessibleHeaderText="BITACORA_LBL_SEVERIDAD" SortExpression="Severidad">
                         <ItemTemplate>
                             <span class='<%# SeveridadCss(Eval("Severidad")) %>'><%#: TEnum(Eval("Severidad")) %></span>
                         </ItemTemplate>
                     </asp:TemplateField>
-                    <asp:TemplateField HeaderText="Tipo" AccessibleHeaderText="BITACORA_COL_TIPO">
+                    <asp:TemplateField HeaderText="Tipo" AccessibleHeaderText="BITACORA_COL_TIPO" SortExpression="TipoEvento">
                         <ItemTemplate><%#: TEnum(Eval("TipoEvento")) %></ItemTemplate>
                     </asp:TemplateField>
-                    <asp:TemplateField HeaderText="Modulo" AccessibleHeaderText="BITACORA_LBL_MODULO">
+                    <asp:TemplateField HeaderText="Modulo" AccessibleHeaderText="BITACORA_LBL_MODULO" SortExpression="Modulo">
                         <ItemTemplate><%#: TModulo(Eval("Modulo")) %></ItemTemplate>
                     </asp:TemplateField>
-                    <asp:BoundField DataField="NombreUsuario" HeaderText="Usuario" AccessibleHeaderText="BITACORA_COL_USUARIO" />
+                    <asp:BoundField DataField="NombreUsuario" HeaderText="Usuario" AccessibleHeaderText="BITACORA_COL_USUARIO" SortExpression="NombreUsuario" />
                     <asp:BoundField DataField="IpAddress" HeaderText="IP" AccessibleHeaderText="BITACORA_COL_IP" />
                     <asp:BoundField DataField="Descripcion" HeaderText="Descripcion" AccessibleHeaderText="COL_DESCRIPCION" />
                 </Columns>
