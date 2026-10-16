@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Web;
 using System.Web.UI;
-using System.Web.UI.HtmlControls;
 using System.Web.UI.WebControls;
 using CotizadorSeguros.BO;
 using CotizadorSeguros.Entity;
@@ -17,8 +16,10 @@ namespace CotizadorSeguros.GUI
     // La "etiqueta" que une un control con su texto es el atributo
     // data-i18n="CLAVE" en el markup (el equivalente del Tag de WinForms).
     // AplicarTraducciones recorre el arbol de controles y, para cada uno que
-    // la tenga, reemplaza su texto por la traduccion. El HTML estatico usa
-    // <%: T("CLAVE") %> y, dentro de templates, <%# T("CLAVE") %>.
+    // la tenga, reemplaza su texto por la traduccion. Todos los textos de las
+    // pantallas son controles del Toolbox (asp:Label, asp:HyperLink...) con el texto
+    // en espanol en el markup: es lo que muestra la vista Diseno de Visual Studio,
+    // y en ejecucion se reemplaza por el del idioma actual.
     //
     // Si una clave no tiene traduccion en ningun idioma el control no se toca:
     // queda el literal del markup.
@@ -27,6 +28,7 @@ namespace CotizadorSeguros.GUI
         public const string AtributoClave = "data-i18n";
         public const string AtributoArgumento = "data-i18n-arg";
         public const string AtributoPlaceholder = "data-i18n-placeholder";
+        public const string AtributoAria = "data-i18n-aria";
         public const string ParametroIdioma = "idioma";
 
         private IDisposable _suscripcion;
@@ -324,6 +326,11 @@ namespace CotizadorSeguros.GUI
         {
             if (control == null) return;
 
+            // aria-label traducible en cualquier control del Toolbox (ej. el boton de
+            // cerrar de un modal, que no tiene texto visible): data-i18n-aria="CLAVE".
+            if (control is WebControl conAria && TryTexto(conAria.Attributes[AtributoAria], null, out var textoAria))
+                conAria.Attributes["aria-label"] = textoAria;
+
             switch (control)
             {
                 case GridView grilla:
@@ -357,10 +364,6 @@ namespace CotizadorSeguros.GUI
                     break;
                 case Label etiqueta:
                     if (TryTexto(etiqueta, out var textoEtiqueta)) etiqueta.Text = HttpUtility.HtmlEncode(textoEtiqueta);
-                    break;
-                case HtmlContainerControl contenedor:
-                    if (TryTexto(contenedor.Attributes[AtributoClave], contenedor.Attributes[AtributoArgumento], out var textoInterno))
-                        contenedor.InnerText = textoInterno;
                     break;
             }
 
@@ -432,19 +435,10 @@ namespace CotizadorSeguros.GUI
             else control.Attributes.Remove(AtributoArgumento);
         }
 
-        protected static void Etiquetar(HtmlControl control, string clave, object argumento = null)
-        {
-            control.Attributes[AtributoClave] = clave;
-            if (argumento != null) control.Attributes[AtributoArgumento] = argumento.ToString();
-            else control.Attributes.Remove(AtributoArgumento);
-        }
-
         // ---- Selector de idioma ----
 
-        protected System.Collections.Generic.List<Idioma> Idiomas => BO_Idioma.ListarActivos();
         protected int IdiomaActualId => IdiomaActual?.Id ?? 0;
         protected string CodigoIdioma => IdiomaActual?.Codigo ?? "es";
-        protected string UrlConIdioma(int idiomaId) => SelectorIdioma.UrlConIdioma(Request, idiomaId);
 
         // ---- Ayudas de UI compartidas por las paginas ----
 
@@ -500,6 +494,21 @@ namespace CotizadorSeguros.GUI
     // mismo query string y ?idioma=N agregado o reemplazado.
     internal static class SelectorIdioma
     {
+        // Arma el selector de idioma (Site.Master y Login): cada opcion lleva la URL
+        // de la pagina actual con ?idioma=N y el onchange del DropDownList navega ahi,
+        // sin postback. Solo se muestra si hay mas de un idioma activo para elegir.
+        public static void Llenar(DropDownList lista, Control contenedor, HttpRequest request, int idiomaActualId)
+        {
+            var idiomas = BO_Idioma.ListarActivos();
+            contenedor.Visible = idiomas.Count > 1;
+            lista.Items.Clear();
+            foreach (var idioma in idiomas)
+                lista.Items.Add(new ListItem(idioma.Nombre, UrlConIdioma(request, idioma.Id))
+                {
+                    Selected = idioma.Id == idiomaActualId
+                });
+        }
+
         public static string UrlConIdioma(HttpRequest request, int idiomaId)
         {
             var query = HttpUtility.ParseQueryString(request.Url.Query);

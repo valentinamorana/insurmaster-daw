@@ -39,6 +39,8 @@ namespace CotizadorSeguros.BO
             patente.DVH = VerificadorIntegridad.CalcularDVH(patente);
             using (var uow = new UnidadDeTrabajo())
             {
+                // Locks de integridad antes de escribir (ver VerificadorIntegridad.EscribirProtegido).
+                VerificadorIntegridad.BloquearParaEscritura(VerificadorIntegridad.TablaComponente, VerificadorIntegridad.TablaFamiliaHijo);
                 _dal.Actualizar(patente);
                 VerificadorIntegridad.RecalcularDVVComponente();
                 uow.Confirmar();
@@ -63,6 +65,7 @@ namespace CotizadorSeguros.BO
 
             using (var uow = new UnidadDeTrabajo())
             {
+                VerificadorIntegridad.BloquearParaEscritura(VerificadorIntegridad.TablaComponente, VerificadorIntegridad.TablaFamiliaHijo);
                 var id = _dal.AltaFamilia(familia);
                 familia.Id = id;
                 _dal.ActualizarDVH(id, VerificadorIntegridad.CalcularDVH(familia));
@@ -127,6 +130,7 @@ namespace CotizadorSeguros.BO
 
             using (var uow = new UnidadDeTrabajo())
             {
+                VerificadorIntegridad.BloquearParaEscritura(VerificadorIntegridad.TablaComponente, VerificadorIntegridad.TablaFamiliaHijo);
                 if (cambiaNombre)
                 {
                     _dal.Actualizar(familia);
@@ -176,6 +180,7 @@ namespace CotizadorSeguros.BO
 
             using (var uow = new UnidadDeTrabajo())
             {
+                VerificadorIntegridad.BloquearParaEscritura(VerificadorIntegridad.TablaComponente, VerificadorIntegridad.TablaFamiliaHijo);
                 // Una familia que se da de baja se vacia: sus aristas dejarian
                 // vinculos colgando de un nodo que ya no participa del arbol.
                 if (componente.EsFamilia) _dal.VaciarFamilia(id);

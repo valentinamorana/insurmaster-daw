@@ -1,17 +1,16 @@
 <%@ Page Title="Pólizas" Language="C#" MasterPageFile="~/Site.Master" CodeBehind="Polizas.aspx.cs" Inherits="CotizadorSeguros.GUI.Polizas" ClaveTitulo="POLIZAS_TIT" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="MainContent" runat="server">
-    <h2 class="mb-3"><%: T("POLIZAS_TIT") %></h2>
+    <h2 class="mb-3"><asp:Label runat="server" Text="Pólizas" data-i18n="POLIZAS_TIT" /></h2>
     <asp:Panel ID="PanelMensaje" runat="server" Visible="false" CssClass="alert"></asp:Panel>
 
-    <form runat="server">
     <asp:Panel ID="PanelEmitir" runat="server" CssClass="card tarjeta-modulo mb-3" Visible="false">
-        <div class="card-header"><strong><%: T("POLIZAS_TIT_EMITIR") %></strong></div>
+        <div class="card-header"><strong><asp:Label runat="server" Text="Emitir póliza" data-i18n="POLIZAS_TIT_EMITIR" /></strong></div>
         <div class="card-body">
-            <p><%: T("POLIZAS_LBL_COTIZACION") %> <asp:Literal ID="LitNumeroCot" runat="server" /> — <%: T("POLIZAS_COL_CLIENTE") %> <asp:Literal ID="LitClienteCot" runat="server" />
-                — <%: T("POLIZAS_COL_PRIMA") %> <asp:Literal ID="LitPrimaCot" runat="server" /></p>
+            <p><asp:Label runat="server" Text="Cotización" data-i18n="POLIZAS_LBL_COTIZACION" /> <asp:Literal ID="LitNumeroCot" runat="server" /> — <asp:Label runat="server" Text="Cliente" data-i18n="POLIZAS_COL_CLIENTE" /> <asp:Literal ID="LitClienteCot" runat="server" />
+                — <asp:Label runat="server" Text="Prima" data-i18n="POLIZAS_COL_PRIMA" /> <asp:Literal ID="LitPrimaCot" runat="server" /></p>
             <div class="mb-3" style="max-width:300px;">
-                <label class="form-label" for="<%= DdlFormaPago.ClientID %>"><%: T("POLIZAS_LBL_FORMA_PAGO") %></label>
+                <asp:Label runat="server" AssociatedControlID="DdlFormaPago" CssClass="form-label" Text="Forma de pago" data-i18n="POLIZAS_LBL_FORMA_PAGO" />
                 <asp:DropDownList ID="DdlFormaPago" runat="server" CssClass="form-select">
                     <asp:ListItem Value="CONTADO" data-i18n="FORMAPAGO_CONTADO">Contado</asp:ListItem>
                     <asp:ListItem Value="MENSUAL" data-i18n="FORMAPAGO_MENSUAL">Mensual</asp:ListItem>
@@ -36,16 +35,16 @@
         <div class="card-body">
             <div class="row g-2 align-items-end">
                 <div class="col-md-4">
-                    <label class="form-label small mb-1" for="<%= TxtBuscar.ClientID %>"><%: T("LBL_BUSCAR") %></label>
+                    <asp:Label runat="server" AssociatedControlID="TxtBuscar" CssClass="form-label small mb-1" Text="Buscar" data-i18n="LBL_BUSCAR" />
                     <asp:TextBox ID="TxtBuscar" runat="server" CssClass="form-control form-control-sm"
                         placeholder="Número, cliente o producto" data-i18n-placeholder="POLIZAS_PH_BUSCAR" />
                 </div>
                 <div class="col-md-2">
-                    <label class="form-label small mb-1" for="<%= DdlFiltroEstado.ClientID %>"><%: T("COL_ESTADO") %></label>
+                    <asp:Label runat="server" AssociatedControlID="DdlFiltroEstado" CssClass="form-label small mb-1" Text="Estado" data-i18n="COL_ESTADO" />
                     <asp:DropDownList ID="DdlFiltroEstado" runat="server" CssClass="form-select form-select-sm" />
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label small mb-1" for="<%= TxtFiltroDesde.ClientID %>"><%: T("POLIZAS_LBL_FILTRO_VIGENTE_AL") %></label>
+                    <asp:Label runat="server" AssociatedControlID="TxtFiltroDesde" CssClass="form-label small mb-1" Text="Vigente al" data-i18n="POLIZAS_LBL_FILTRO_VIGENTE_AL" />
                     <asp:TextBox ID="TxtFiltroDesde" runat="server" CssClass="form-control form-control-sm" MaxLength="10" placeholder="AAAA/MM/DD" data-i18n-placeholder="LBL_FORMATO_FECHA" data-fecha="true" autocomplete="off" inputmode="numeric" />
                 </div>
                 <div class="col-md-3 d-flex gap-2">
@@ -60,7 +59,7 @@
 
     <div class="card">
         <div class="card-header d-flex justify-content-between align-items-center">
-            <h3 class="h5 card-title mb-0"><%: T("POLIZAS_LBL_LISTADO") %></h3>
+            <h3 class="h5 card-title mb-0"><asp:Label runat="server" Text="Listado" data-i18n="POLIZAS_LBL_LISTADO" /></h3>
             <small class="text-muted"><asp:Literal ID="LitTotal" runat="server" /></small>
         </div>
         <div class="card-body p-0 table-responsive">
@@ -72,13 +71,13 @@
                 <Columns>
                     <asp:BoundField DataField="NumeroPoliza" HeaderText="Numero" AccessibleHeaderText="POLIZAS_COL_NUMERO" SortExpression="Numero" />
                     <asp:TemplateField HeaderText="Cliente" AccessibleHeaderText="POLIZAS_COL_CLIENTE" SortExpression="Cliente">
-                        <ItemTemplate><%#: Eval("Cliente.NombreCompleto") %></ItemTemplate>
+                        <ItemTemplate><asp:Literal runat="server" Mode="Encode" Text='<%# Eval("Cliente.NombreCompleto") %>' /></ItemTemplate>
                     </asp:TemplateField>
                     <asp:TemplateField HeaderText="Producto" AccessibleHeaderText="POLIZAS_COL_PRODUCTO" SortExpression="Producto">
-                        <ItemTemplate><%#: Eval("Producto.Nombre") %></ItemTemplate>
+                        <ItemTemplate><asp:Literal runat="server" Mode="Encode" Text='<%# Eval("Producto.Nombre") %>' /></ItemTemplate>
                     </asp:TemplateField>
                     <asp:TemplateField HeaderText="Estado" AccessibleHeaderText="COL_ESTADO" SortExpression="Estado">
-                        <ItemTemplate><%#: TEnum(EstadoEfectivo(Container.DataItem)) %></ItemTemplate>
+                        <ItemTemplate><asp:Literal runat="server" Mode="Encode" Text='<%# TEnum(EstadoEfectivo(Container.DataItem)) %>' /></ItemTemplate>
                     </asp:TemplateField>
                     <asp:BoundField DataField="Prima" HeaderText="Prima" AccessibleHeaderText="POLIZAS_COL_PRIMA" DataFormatString="{0:C2}" SortExpression="Prima" />
                     <asp:BoundField DataField="FechaInicio" HeaderText="Inicio" AccessibleHeaderText="POLIZAS_COL_INICIO" DataFormatString="{0:yyyy/MM/dd}" SortExpression="Inicio" />
@@ -92,9 +91,8 @@
                         </ItemTemplate>
                     </asp:TemplateField>
                 </Columns>
-                <EmptyDataTemplate><div class="p-3 text-muted"><%# T("POLIZAS_VACIO") %></div></EmptyDataTemplate>
+                <EmptyDataTemplate><div class="p-3 text-muted"><asp:Label runat="server" Text="Sin pólizas emitidas." data-i18n="POLIZAS_VACIO" /></div></EmptyDataTemplate>
             </asp:GridView>
         </div>
     </div>
-    </form>
 </asp:Content>

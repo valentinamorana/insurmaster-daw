@@ -126,6 +126,28 @@ namespace CotizadorSeguros.DAL
                 });
         }
 
+        // Pasa la cotizacion a Convertida SOLO si sigue Activa y vigente, en una sola sentencia.
+        // Devuelve false si no estaba Activa o ya vencio (otra emision la convirtio primero). Es el
+        // candado de la emision: con doble clic, dos requests leian la cotizacion
+        // Activa, pasaban la validacion y emitian dos polizas. El UPDATE toma el lock
+        // de la fila; el segundo espera, y al seguir ya no la encuentra Activa.
+        public bool ConvertirSiActiva(int id, int? usuario)
+        {
+            var filas = Escribir(@"
+                UPDATE Cotizacion SET Estado = @Conv, FechaModificacion = @F, ModificadoPor = @U
+                WHERE Id = @Id AND Estado = @Act AND VigenteHasta >= @Hoy",
+                new[]
+                {
+                    Parametro("@Conv", (int)EstadoCotizacion.Convertida),
+                    Parametro("@Act", (int)EstadoCotizacion.Activa),
+                    Parametro("@F", DateTime.Now),
+                    Parametro("@U", (object)usuario ?? DBNull.Value),
+                    Parametro("@Hoy", DateTime.Today),
+                    Parametro("@Id", id)
+                });
+            return filas == 1;
+        }
+
         public void ActualizarDVH(int id, string dvh)
         {
             Escribir("UPDATE Cotizacion SET DVH = @DVH WHERE Id = @Id",

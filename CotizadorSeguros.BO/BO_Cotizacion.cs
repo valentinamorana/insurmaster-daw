@@ -132,7 +132,7 @@ namespace CotizadorSeguros.BO
                     if (d.RequiereAprobacion && !BO_Usuario.ActorTienePatente(PatenteAprobacion))
                         throw new ExcepcionNegocio(Textos.T("ERR_COTIZACION_DESCUENTO_APROBACION", d.Nombre));
                     var calc = FactoryCalculadorDescuento.Crear(d);
-                    if (!calc.EsAplicable(primaFinalSinDescuentos, cliente, vehiculos.Count)) continue;
+                    if (!calc.EsAplicable(primaFinalSinDescuentos, cliente, vehiculos)) continue;
 
                     var monto = calc.Calcular(primaFinalSinDescuentos);
                     if (montoDescuentos + monto > topeDescuento)
@@ -163,10 +163,15 @@ namespace CotizadorSeguros.BO
                 .ConPrimas(primaBaseTotal, primaFinal)
                 .Build();
 
-            _dal.Alta(cotizacion);
+            // Alta (con su detalle) + DVH + DVV atomicos y serializados por tabla (ver
+            // VerificadorIntegridad.EscribirProtegido). DAL_Cotizacion.Alta participa
+            // de esta transaccion en vez de abrir la suya.
+            VerificadorIntegridad.EscribirProtegido(() =>
+            {
+                _dal.Alta(cotizacion);
+                VerificadorIntegridad.SellarCotizacion(cotizacion.Id);
+            }, VerificadorIntegridad.TablaCotizacion);
             cotizacion.DVH = VerificadorIntegridad.CalcularDVH(cotizacion);
-            _dal.ActualizarDVH(cotizacion.Id, cotizacion.DVH);
-            VerificadorIntegridad.RecalcularDVVCotizacion();
 
             // Cargar relaciones para respuesta
             cotizacion.Cliente = cliente;
@@ -214,14 +219,11 @@ namespace CotizadorSeguros.BO
 
         public void CambiarEstado(int cotizacionId, EstadoCotizacion nuevoEstado)
         {
-            _dal.ActualizarEstado(cotizacionId, nuevoEstado, Auditoria.UsuarioActual());
-            var c = _dal.ObtenerPorId(cotizacionId, incluirRelaciones: false);
-            if (c != null)
+            VerificadorIntegridad.EscribirProtegido(() =>
             {
-                c.DVH = VerificadorIntegridad.CalcularDVH(c);
-                _dal.ActualizarDVH(cotizacionId, c.DVH);
-            }
-            VerificadorIntegridad.RecalcularDVVCotizacion();
+                _dal.ActualizarEstado(cotizacionId, nuevoEstado, Auditoria.UsuarioActual());
+                VerificadorIntegridad.SellarCotizacion(cotizacionId);
+            }, VerificadorIntegridad.TablaCotizacion);
             BO_Bitacora.LogModificacion("Cotizacion",
                 $"Cambio estado Cotizacion #{cotizacionId} a {nuevoEstado}");
         }

@@ -145,7 +145,7 @@ namespace CotizadorSeguros.GUI
             LitTotalPeriodo.Text = HttpUtility.HtmlEncode(T("COTIZAR_LBL_TOTAL_PERIODO",
                 c.VigenciaMeses, BO_Poliza.PrimaDelPeriodo(c.PrimaFinal, c.VigenciaMeses).ToString("C2")));
 
-            LinkEmitir.HRef = "Polizas.aspx?emitir=" + c.Id;
+            LinkEmitir.NavigateUrl = "Polizas.aspx?emitir=" + c.Id;
         }
 
         private ListItem ItemSeleccione()

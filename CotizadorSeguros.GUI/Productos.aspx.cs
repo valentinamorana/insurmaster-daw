@@ -31,7 +31,7 @@ namespace CotizadorSeguros.GUI
                 .ToList();
             Grid.DataSource = lista;
             Grid.DataBind();
-            LitTotal.Text = T("LBL_RESULTADOS", lista.Count);
+            LitTotal.Text = System.Web.HttpUtility.HtmlEncode(T("LBL_RESULTADOS", lista.Count));
         }
 
         protected void BtnBuscar_Click(object sender, EventArgs e)

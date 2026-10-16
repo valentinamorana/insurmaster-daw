@@ -9,7 +9,7 @@
         protected global::System.Web.UI.WebControls.Panel PanelMensaje;
         protected global::System.Web.UI.WebControls.Button BtnNuevo;
         protected global::System.Web.UI.WebControls.Panel PanelErrorModal;
-        protected global::System.Web.UI.HtmlControls.HtmlGenericControl tituloModal;
+        protected global::System.Web.UI.WebControls.Label tituloModal;
         protected global::System.Web.UI.WebControls.HiddenField HfId;
         protected global::System.Web.UI.WebControls.HiddenField HfRenaper;
         protected global::System.Web.UI.WebControls.TextBox TxtDni;

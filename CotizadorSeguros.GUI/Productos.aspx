@@ -1,13 +1,12 @@
 <%@ Page Title="Productos" Language="C#" MasterPageFile="~/Site.Master" CodeBehind="Productos.aspx.cs" Inherits="CotizadorSeguros.GUI.Productos" ClaveTitulo="PRODUCTOS_TIT" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="MainContent" runat="server">
-    <form runat="server">
     <asp:HiddenField ID="HfId" runat="server" Value="0" />
 
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
-            <h2 class="mb-0"><%: T("PRODUCTOS_TIT") %></h2>
-            <small class="text-muted"><%: T("PRODUCTOS_SUB") %></small>
+            <h2 class="mb-0"><asp:Label runat="server" Text="Productos" data-i18n="PRODUCTOS_TIT" /></h2>
+            <small class="text-muted"><asp:Label runat="server" Text="Planes de seguro que se pueden cotizar" data-i18n="PRODUCTOS_SUB" /></small>
         </div>
         <asp:Button ID="BtnNuevo" runat="server" Text="Nuevo producto" data-i18n="PRODUCTOS_BTN_NUEVO" CssClass="btn btn-primary"
             CausesValidation="false" OnClick="BtnNuevo_Click" />
@@ -20,12 +19,12 @@
         <div class="card-body">
             <div class="row g-2 align-items-end">
                 <div class="col-md-5">
-                    <label class="form-label small mb-1" for="<%= TxtBuscar.ClientID %>"><%: T("LBL_BUSCAR") %></label>
+                    <asp:Label runat="server" AssociatedControlID="TxtBuscar" CssClass="form-label small mb-1" Text="Buscar" data-i18n="LBL_BUSCAR" />
                     <asp:TextBox ID="TxtBuscar" runat="server" CssClass="form-control form-control-sm"
                         placeholder="Nombre o descripción" data-i18n-placeholder="PRODUCTOS_PH_BUSCAR" />
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label small mb-1" for="<%= DdlFiltroTipo.ClientID %>"><%: T("PRODUCTOS_COL_TIPO") %></label>
+                    <asp:Label runat="server" AssociatedControlID="DdlFiltroTipo" CssClass="form-label small mb-1" Text="Tipo" data-i18n="PRODUCTOS_COL_TIPO" />
                     <asp:DropDownList ID="DdlFiltroTipo" runat="server" CssClass="form-select form-select-sm">
                         <asp:ListItem Value="" Text="Todos" data-i18n="LBL_TODOS" />
                         <asp:ListItem Value="AUTO_PARTICULAR" data-i18n="TIPOSEGURO_AUTO_PARTICULAR">Auto particular</asp:ListItem>
@@ -52,11 +51,11 @@
                 <Columns>
                     <asp:BoundField DataField="Nombre" HeaderText="Nombre" AccessibleHeaderText="COL_NOMBRE" />
                     <asp:TemplateField HeaderText="Tipo" AccessibleHeaderText="PRODUCTOS_COL_TIPO">
-                        <ItemTemplate><%#: TCodigo("TIPOSEGURO_", Eval("TipoSeguro")) %></ItemTemplate>
+                        <ItemTemplate><asp:Literal runat="server" Mode="Encode" Text='<%# TCodigo("TIPOSEGURO_", Eval("TipoSeguro")) %>' /></ItemTemplate>
                     </asp:TemplateField>
                     <asp:BoundField DataField="PrimaBase" HeaderText="Prima base" AccessibleHeaderText="PRODUCTOS_LBL_PRIMA_BASE" DataFormatString="{0:C2}" ItemStyle-CssClass="text-end" />
                     <asp:TemplateField HeaderText="Edad" AccessibleHeaderText="PRODUCTOS_COL_EDAD" ItemStyle-CssClass="text-nowrap">
-                        <ItemTemplate><%#: Eval("EdadMinima") %> – <%#: Eval("EdadMaxima") %></ItemTemplate>
+                        <ItemTemplate><asp:Literal runat="server" Mode="Encode" Text='<%# Eval("EdadMinima") %>' /> – <asp:Literal runat="server" Mode="Encode" Text='<%# Eval("EdadMaxima") %>' /></ItemTemplate>
                     </asp:TemplateField>
                     <asp:BoundField DataField="AnioMinimoVehiculo" HeaderText="Año mín. vehículo" AccessibleHeaderText="PRODUCTOS_COL_ANIO_MIN" />
                     <asp:TemplateField HeaderText="" ItemStyle-CssClass="text-end text-nowrap">
@@ -67,7 +66,7 @@
                         </ItemTemplate>
                     </asp:TemplateField>
                 </Columns>
-                <EmptyDataTemplate><div class="p-4 text-center text-muted"><%# T("PRODUCTOS_VACIO") %></div></EmptyDataTemplate>
+                <EmptyDataTemplate><div class="p-4 text-center text-muted"><asp:Label runat="server" Text="Todavía no hay productos." data-i18n="PRODUCTOS_VACIO" /></div></EmptyDataTemplate>
             </asp:GridView>
         </div>
     </div>
@@ -77,21 +76,21 @@
         <div class="modal-dialog modal-dialog-centered modal-lg">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h2 class="h5 modal-title" id="tituloModal" runat="server" data-i18n="PRODUCTOS_TIT_NUEVO">Nuevo producto</h2>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label='<%: T("BTN_CERRAR") %>'></button>
+                    <h2 class="h5 modal-title"><asp:Label ID="tituloModal" runat="server" ClientIDMode="Static" Text="Nuevo producto" data-i18n="PRODUCTOS_TIT_NUEVO" /></h2>
+                    <asp:HyperLink runat="server" NavigateUrl="#" CssClass="btn-close" data-bs-dismiss="modal" aria-label="Cerrar" data-i18n-aria="BTN_CERRAR" />
                 </div>
                 <div class="modal-body">
                     <asp:Panel ID="PanelErrorModal" runat="server" Visible="false" CssClass="alert alert-danger py-2"></asp:Panel>
 
                     <div class="row g-3">
                         <div class="col-md-7">
-                            <label class="form-label" for="<%= TxtNombre.ClientID %>"><%: T("COL_NOMBRE") %></label>
+                            <asp:Label runat="server" AssociatedControlID="TxtNombre" CssClass="form-label" Text="Nombre" data-i18n="COL_NOMBRE" />
                             <asp:TextBox ID="TxtNombre" runat="server" CssClass="form-control" />
                             <asp:RequiredFieldValidator runat="server" ID="RfvNombre" ControlToValidate="TxtNombre"
                                 ErrorMessage="Ingresá un nombre" data-i18n="PRODUCTOS_VAL_NOMBRE" CssClass="text-danger small" Display="Dynamic" ValidationGroup="pgProducto" />
                         </div>
                         <div class="col-md-5">
-                            <label class="form-label" for="<%= DdlTipoSeguro.ClientID %>"><%: T("PRODUCTOS_LBL_TIPO_SEGURO") %></label>
+                            <asp:Label runat="server" AssociatedControlID="DdlTipoSeguro" CssClass="form-label" Text="Tipo de seguro" data-i18n="PRODUCTOS_LBL_TIPO_SEGURO" />
                             <asp:DropDownList ID="DdlTipoSeguro" runat="server" CssClass="form-select">
                                 <asp:ListItem Value="" data-i18n="LBL_SELECCIONAR">Seleccionar…</asp:ListItem>
                                 <asp:ListItem Value="AUTO_PARTICULAR" data-i18n="TIPOSEGURO_AUTO_PARTICULAR">Auto particular</asp:ListItem>
@@ -103,7 +102,7 @@
                         </div>
 
                         <div class="col-md-4">
-                            <label class="form-label" for="<%= TxtPrima.ClientID %>"><%: T("PRODUCTOS_LBL_PRIMA_BASE") %></label>
+                            <asp:Label runat="server" AssociatedControlID="TxtPrima" CssClass="form-label" Text="Prima base" data-i18n="PRODUCTOS_LBL_PRIMA_BASE" />
                             <asp:TextBox ID="TxtPrima" runat="server" CssClass="form-control" />
                             <asp:RequiredFieldValidator runat="server" ID="RfvPrima" ControlToValidate="TxtPrima"
                                 ErrorMessage="Ingresá la prima" data-i18n="PRODUCTOS_VAL_PRIMA" CssClass="text-danger small" Display="Dynamic" ValidationGroup="pgProducto" />
@@ -113,7 +112,7 @@
                                 ErrorMessage="Fuera de rango" data-i18n="PRODUCTOS_VAL_RANGO" CssClass="text-danger small" Display="Dynamic" ValidationGroup="pgProducto" />
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label" for="<%= TxtEdadMin.ClientID %>"><%: T("PRODUCTOS_LBL_EDAD_MIN") %></label>
+                            <asp:Label runat="server" AssociatedControlID="TxtEdadMin" CssClass="form-label" Text="Edad mínima" data-i18n="PRODUCTOS_LBL_EDAD_MIN" />
                             <asp:TextBox ID="TxtEdadMin" runat="server" CssClass="form-control" Text="18" TextMode="Number" />
                             <asp:RequiredFieldValidator runat="server" ID="RfvEdadMin" ControlToValidate="TxtEdadMin"
                                 ErrorMessage="Requerida" data-i18n="PRODUCTOS_VAL_REQUERIDA" CssClass="text-danger small" Display="Dynamic" ValidationGroup="pgProducto" />
@@ -123,7 +122,7 @@
                                 ErrorMessage="No puede superar la máxima" data-i18n="PRODUCTOS_VAL_EDAD_MIN_MAX" CssClass="text-danger small" Display="Dynamic" ValidationGroup="pgProducto" />
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label" for="<%= TxtEdadMax.ClientID %>"><%: T("PRODUCTOS_LBL_EDAD_MAX") %></label>
+                            <asp:Label runat="server" AssociatedControlID="TxtEdadMax" CssClass="form-label" Text="Edad máxima" data-i18n="PRODUCTOS_LBL_EDAD_MAX" />
                             <asp:TextBox ID="TxtEdadMax" runat="server" CssClass="form-control" Text="75" TextMode="Number" />
                             <asp:RequiredFieldValidator runat="server" ID="RfvEdadMax" ControlToValidate="TxtEdadMax"
                                 ErrorMessage="Requerida" data-i18n="PRODUCTOS_VAL_REQUERIDA" CssClass="text-danger small" Display="Dynamic" ValidationGroup="pgProducto" />
@@ -132,7 +131,7 @@
                         </div>
 
                         <div class="col-md-4">
-                            <label class="form-label" for="<%= TxtAnioMin.ClientID %>"><%: T("PRODUCTOS_LBL_ANIO_MIN") %></label>
+                            <asp:Label runat="server" AssociatedControlID="TxtAnioMin" CssClass="form-label" Text="Año mínimo del vehículo" data-i18n="PRODUCTOS_LBL_ANIO_MIN" />
                             <asp:TextBox ID="TxtAnioMin" runat="server" CssClass="form-control" Text="1990" TextMode="Number" />
                             <asp:RequiredFieldValidator runat="server" ID="RfvAnioMin" ControlToValidate="TxtAnioMin"
                                 ErrorMessage="Requerido" data-i18n="PRODUCTOS_VAL_REQUERIDO" CssClass="text-danger small" Display="Dynamic" ValidationGroup="pgProducto" />
@@ -140,7 +139,7 @@
                                 ErrorMessage="Entre 1900 y 2100" data-i18n="PRODUCTOS_VAL_ANIO_RANGO" CssClass="text-danger small" Display="Dynamic" ValidationGroup="pgProducto" />
                         </div>
                         <div class="col-md-8">
-                            <label class="form-label" for="<%= TxtDesc.ClientID %>"><%: T("COL_DESCRIPCION") %></label>
+                            <asp:Label runat="server" AssociatedControlID="TxtDesc" CssClass="form-label" Text="Descripción" data-i18n="COL_DESCRIPCION" />
                             <asp:TextBox ID="TxtDesc" runat="server" CssClass="form-control" TextMode="MultiLine" Rows="2" />
                             <asp:RequiredFieldValidator runat="server" ID="RfvDesc" ControlToValidate="TxtDesc"
                                 ErrorMessage="Ingresá una descripción" data-i18n="PRODUCTOS_VAL_DESC" CssClass="text-danger small" Display="Dynamic" ValidationGroup="pgProducto" />
@@ -148,12 +147,11 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-link text-secondary text-decoration-none" data-bs-dismiss="modal"><%: T("BTN_CANCELAR") %></button>
+                    <asp:HyperLink runat="server" NavigateUrl="#" CssClass="btn btn-link text-secondary text-decoration-none" data-bs-dismiss="modal" Text="Cancelar" data-i18n="BTN_CANCELAR" />
                     <asp:Button ID="BtnGuardar" runat="server" Text="Crear producto" data-i18n="PRODUCTOS_BTN_CREAR" CssClass="btn btn-primary"
                         OnClick="BtnGuardar_Click" ValidationGroup="pgProducto" />
                 </div>
             </div>
         </div>
     </div>
-    </form>
 </asp:Content>

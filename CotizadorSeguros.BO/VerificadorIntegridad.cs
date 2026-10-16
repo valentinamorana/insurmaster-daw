@@ -166,6 +166,84 @@ namespace CotizadorSeguros.BO
             RecalcularDVVUsuarioComponente();
         }
 
+        // ---- Escrituras sobre tablas con DVH propio ----
+        // Toda escritura que cambia el DVH de una fila de estas tablas va por aca: el
+        // INSERT/UPDATE, el DVH y el DVV quedan en UNA transaccion, serializada por
+        // tabla con el applock que ya usa BaseDAL.EscribirSellado (mismo recurso
+        // "DVH:<tabla>"), tomado ANTES de escribir. Asi el DVV nunca se recalcula
+        // sobre filas a medio escribir de otra transaccion (deadlock o DVV que no
+        // cierra) y un error a mitad hace rollback de todo, en vez de dejar la fila
+        // escrita sin su DVH (falso "integridad comprometida").
+        //
+        // Si ya hay una UnidadDeTrabajo en el hilo (Emitir, ImportarXml, ...) se
+        // participa de ella: UnidadDeTrabajo no se puede anidar.
+        public static T EscribirProtegido<T>(Func<T> escritura, params string[] tablas)
+        {
+            if (UnidadDeTrabajo.Activa)
+            {
+                BloquearParaEscritura(tablas);
+                return escritura();
+            }
+            using (var uow = new UnidadDeTrabajo())
+            {
+                BloquearParaEscritura(tablas);
+                var resultado = escritura();
+                uow.Confirmar();
+                return resultado;
+            }
+        }
+
+        public static void EscribirProtegido(Action escritura, params string[] tablas) =>
+            EscribirProtegido(() => { escritura(); return 0; }, tablas);
+
+        // Orden fijo de toma de los locks: dos operaciones que bloquean las mismas
+        // tablas las toman en el mismo orden y no se cruzan (deadlock).
+        private static readonly string[] OrdenBloqueo =
+        {
+            TablaUsuario, TablaComponente, TablaFamiliaHijo, TablaUsuarioComponente,
+            TablaCliente, TablaVehiculo, TablaCotizacion, TablaPoliza, TablaPolizaVersion
+        };
+
+        // Para usar dentro de una UnidadDeTrabajo ya abierta, al principio (antes de
+        // la primera escritura).
+        public static void BloquearParaEscritura(params string[] tablas)
+        {
+            foreach (var tabla in tablas.Distinct().OrderBy(t => Array.IndexOf(OrdenBloqueo, t)))
+                _dalDV.BloquearParaEscritura(tabla);
+        }
+
+        // ---- Sellado "sobre lo guardado" ----
+        // Recalculan el DVH leyendo la fila tal como quedo en la base (no el objeto en
+        // memoria, que pudo leerse antes de que otro la cambiara o tener campos que el
+        // UPDATE no escribe) y refrescan el DVV. Van dentro de EscribirProtegido.
+        public static void SellarCliente(int id)
+        {
+            var c = _dalCliente.ObtenerPorId(id);
+            if (c != null) _dalCliente.ActualizarDVH(id, CalcularDVH(c));
+            RecalcularDVVCliente();
+        }
+
+        public static void SellarVehiculo(int id)
+        {
+            var v = _dalVehiculo.ObtenerPorId(id);
+            if (v != null) _dalVehiculo.ActualizarDVH(id, CalcularDVH(v));
+            RecalcularDVVVehiculo();
+        }
+
+        public static void SellarCotizacion(int id)
+        {
+            var c = _dalCotizacion.ObtenerPorId(id, incluirRelaciones: false);
+            if (c != null) _dalCotizacion.ActualizarDVH(id, CalcularDVH(c));
+            RecalcularDVVCotizacion();
+        }
+
+        public static void SellarUsuario(int id)
+        {
+            var u = _dalUsuario.ObtenerPorId(id);
+            if (u != null) _dalUsuario.ActualizarDVH(id, CalcularDVH(u));
+            RecalcularDVVUsuario();
+        }
+
         private static void RecalcularDVV(string tabla, Func<List<string>> obtenerDvhs)
         {
             // Dentro de una unidad de trabajo el error se propaga, para que haga rollback
@@ -181,44 +259,74 @@ namespace CotizadorSeguros.BO
         {
             try
             {
-                foreach (var u in _dalUsuario.Listar(incluirInactivos: true))
-                    _dalUsuario.ActualizarDVH(u.Id, CalcularDVH(u));
-                RecalcularDVVUsuario();
+                // Cada tabla en su propia transaccion con el applock de la tabla: el
+                // baseline no se cruza con una escritura en curso, y si falla a mitad
+                // no deja la tabla con la mitad de los DVH nuevos y el DVV viejo.
+                EscribirProtegido(() =>
+                {
+                    foreach (var u in _dalUsuario.Listar(incluirInactivos: true))
+                        _dalUsuario.ActualizarDVH(u.Id, CalcularDVH(u));
+                    RecalcularDVVUsuario();
+                }, TablaUsuario);
 
-                foreach (var c in _dalCliente.Listar(incluirInactivos: true))
-                    _dalCliente.ActualizarDVH(c.Id, CalcularDVH(c));
-                RecalcularDVVCliente();
-                // DniHash se deriva del DNI con el certificado: si se regenero el
-                // certificado (o se toco a mano), se vuelve a calcular.
-                _dalCliente.RecalcularDniHash();
+                EscribirProtegido(() =>
+                {
+                    foreach (var c in _dalCliente.Listar(incluirInactivos: true))
+                        _dalCliente.ActualizarDVH(c.Id, CalcularDVH(c));
+                    RecalcularDVVCliente();
+                    // DniHash se deriva del DNI con el certificado: si se regenero el
+                    // certificado (o se toco a mano), se vuelve a calcular.
+                    _dalCliente.RecalcularDniHash();
+                }, TablaCliente);
 
-                foreach (var p in _dalPoliza.Listar(incluirRelaciones: false))
-                    _dalPoliza.ActualizarDVH(p.Id, CalcularDVH(p));
-                RecalcularDVVPoliza();
+                EscribirProtegido(() =>
+                {
+                    foreach (var p in _dalPoliza.Listar(incluirRelaciones: false))
+                        _dalPoliza.ActualizarDVH(p.Id, CalcularDVH(p));
+                    RecalcularDVVPoliza();
+                }, TablaPoliza);
 
-                foreach (var v in _dalPolizaVersion.Listar())
-                    _dalPolizaVersion.ActualizarDVH(v.Id, CalcularDVH(v));
-                RecalcularDVVPolizaVersion();
+                EscribirProtegido(() =>
+                {
+                    foreach (var v in _dalPolizaVersion.Listar())
+                        _dalPolizaVersion.ActualizarDVH(v.Id, CalcularDVH(v));
+                    RecalcularDVVPolizaVersion();
+                }, TablaPolizaVersion);
 
-                foreach (var c in _dalCotizacion.Listar(incluirRelaciones: false))
-                    _dalCotizacion.ActualizarDVH(c.Id, CalcularDVH(c));
-                RecalcularDVVCotizacion();
+                EscribirProtegido(() =>
+                {
+                    foreach (var c in _dalCotizacion.Listar(incluirRelaciones: false))
+                        _dalCotizacion.ActualizarDVH(c.Id, CalcularDVH(c));
+                    RecalcularDVVCotizacion();
+                }, TablaCotizacion);
 
-                foreach (var v in _dalVehiculo.Listar(incluirInactivos: true))
-                    _dalVehiculo.ActualizarDVH(v.Id, CalcularDVH(v));
-                RecalcularDVVVehiculo();
+                EscribirProtegido(() =>
+                {
+                    foreach (var v in _dalVehiculo.Listar(incluirInactivos: true))
+                        _dalVehiculo.ActualizarDVH(v.Id, CalcularDVH(v));
+                    RecalcularDVVVehiculo();
+                }, TablaVehiculo);
 
-                foreach (var c in _dalPatente.ListarTodos(incluirInactivos: true))
-                    _dalPatente.ActualizarDVH(c.Id, CalcularDVH(c));
-                RecalcularDVVComponente();
+                EscribirProtegido(() =>
+                {
+                    foreach (var c in _dalPatente.ListarTodos(incluirInactivos: true))
+                        _dalPatente.ActualizarDVH(c.Id, CalcularDVH(c));
+                    RecalcularDVVComponente();
+                }, TablaComponente);
 
-                foreach (var v in _dalPatente.ListarVinculosFamilia())
-                    _dalPatente.ActualizarDVHVinculo(v.FamiliaId, v.HijoId, CalcularDVH(v));
-                RecalcularDVVFamiliaHijo();
+                EscribirProtegido(() =>
+                {
+                    foreach (var v in _dalPatente.ListarVinculosFamilia())
+                        _dalPatente.ActualizarDVHVinculo(v.FamiliaId, v.HijoId, CalcularDVH(v));
+                    RecalcularDVVFamiliaHijo();
+                }, TablaFamiliaHijo);
 
-                foreach (var v in _dalUsuario.ListarVinculosComponente())
-                    _dalUsuario.ActualizarDVHVinculo(v.UsuarioId, v.ComponenteId, CalcularDVH(v));
-                RecalcularDVVUsuarioComponente();
+                EscribirProtegido(() =>
+                {
+                    foreach (var v in _dalUsuario.ListarVinculosComponente())
+                        _dalUsuario.ActualizarDVHVinculo(v.UsuarioId, v.ComponenteId, CalcularDVH(v));
+                    RecalcularDVVUsuarioComponente();
+                }, TablaUsuarioComponente);
 
                 // Tablas con DVH generico (catalogos, detalle, bitacora, idiomas).
                 foreach (var tabla in DigitoVerificadorFila.TablasSelladas)
@@ -329,11 +437,12 @@ namespace CotizadorSeguros.BO
             VerificarTabla(
                 tabla:           TablaUsuario,
                 diffs:           diffs,
-                filas:           _dalUsuario.Listar(incluirInactivos: true),
+                filas:           LeerConDvv(TablaUsuario, () => _dalUsuario.Listar(incluirInactivos: true), out var dvv),
                 calcularDVH:     usuario => CalcularDVH(usuario),
                 leerDVHGuardado: usuario => usuario.DVH,
                 describirFila:   usuario => $"#{usuario.Id} {usuario.NombreUsuario}",
-                leerClaveOrden:  usuario => Clave(usuario.Id));
+                leerClaveOrden:  usuario => Clave(usuario.Id),
+                dvvGuardado:     dvv);
         }
 
         private static void VerificarClientes(List<DiferenciaIntegridad> diffs)
@@ -341,11 +450,12 @@ namespace CotizadorSeguros.BO
             VerificarTabla(
                 tabla:           TablaCliente,
                 diffs:           diffs,
-                filas:           _dalCliente.Listar(incluirInactivos: true),
+                filas:           LeerConDvv(TablaCliente, () => _dalCliente.Listar(incluirInactivos: true), out var dvv),
                 calcularDVH:     cliente => CalcularDVH(cliente),
                 leerDVHGuardado: cliente => cliente.DVH,
                 describirFila:   cliente => $"#{cliente.Id} {cliente.Dni}",
-                leerClaveOrden:  cliente => Clave(cliente.Id));
+                leerClaveOrden:  cliente => Clave(cliente.Id),
+                dvvGuardado:     dvv);
 
             // DniHash no entra al DVH (no es un dato de la entidad, se deriva del DNI):
             // se controla que corresponda al DNI. Si alguien lo cambiara, la busqueda por
@@ -363,11 +473,12 @@ namespace CotizadorSeguros.BO
             VerificarTabla(
                 tabla:           TablaPoliza,
                 diffs:           diffs,
-                filas:           _dalPoliza.Listar(incluirRelaciones: false),
+                filas:           LeerConDvv(TablaPoliza, () => _dalPoliza.Listar(incluirRelaciones: false), out var dvv),
                 calcularDVH:     poliza => CalcularDVH(poliza),
                 leerDVHGuardado: poliza => poliza.DVH,
                 describirFila:   poliza => $"#{poliza.Id} {poliza.NumeroPoliza}",
-                leerClaveOrden:  poliza => Clave(poliza.Id));
+                leerClaveOrden:  poliza => Clave(poliza.Id),
+                dvvGuardado:     dvv);
         }
 
         private static void VerificarPolizaVersiones(List<DiferenciaIntegridad> diffs)
@@ -375,11 +486,12 @@ namespace CotizadorSeguros.BO
             VerificarTabla(
                 tabla:           TablaPolizaVersion,
                 diffs:           diffs,
-                filas:           _dalPolizaVersion.Listar(),
+                filas:           LeerConDvv(TablaPolizaVersion, () => _dalPolizaVersion.Listar(), out var dvv),
                 calcularDVH:     version => CalcularDVH(version),
                 leerDVHGuardado: version => version.DVH,
                 describirFila:   version => $"#{version.Id} poliza {version.PolizaId} rev {version.NumeroRevision}",
-                leerClaveOrden:  version => Clave(version.Id));
+                leerClaveOrden:  version => Clave(version.Id),
+                dvvGuardado:     dvv);
         }
 
         private static void VerificarCotizaciones(List<DiferenciaIntegridad> diffs)
@@ -387,11 +499,12 @@ namespace CotizadorSeguros.BO
             VerificarTabla(
                 tabla:           TablaCotizacion,
                 diffs:           diffs,
-                filas:           _dalCotizacion.Listar(incluirRelaciones: false),
+                filas:           LeerConDvv(TablaCotizacion, () => _dalCotizacion.Listar(incluirRelaciones: false), out var dvv),
                 calcularDVH:     cotizacion => CalcularDVH(cotizacion),
                 leerDVHGuardado: cotizacion => cotizacion.DVH,
                 describirFila:   cotizacion => $"#{cotizacion.Id} {cotizacion.NumeroCotizacion}",
-                leerClaveOrden:  cotizacion => Clave(cotizacion.Id));
+                leerClaveOrden:  cotizacion => Clave(cotizacion.Id),
+                dvvGuardado:     dvv);
         }
 
         private static void VerificarVehiculos(List<DiferenciaIntegridad> diffs)
@@ -399,11 +512,12 @@ namespace CotizadorSeguros.BO
             VerificarTabla(
                 tabla:           TablaVehiculo,
                 diffs:           diffs,
-                filas:           _dalVehiculo.Listar(incluirInactivos: true),
+                filas:           LeerConDvv(TablaVehiculo, () => _dalVehiculo.Listar(incluirInactivos: true), out var dvv),
                 calcularDVH:     vehiculo => CalcularDVH(vehiculo),
                 leerDVHGuardado: vehiculo => vehiculo.DVH,
                 describirFila:   vehiculo => $"#{vehiculo.Id} {vehiculo.Patente}",
-                leerClaveOrden:  vehiculo => Clave(vehiculo.Id));
+                leerClaveOrden:  vehiculo => Clave(vehiculo.Id),
+                dvvGuardado:     dvv);
         }
 
         private static void VerificarComponentes(List<DiferenciaIntegridad> diffs)
@@ -411,11 +525,12 @@ namespace CotizadorSeguros.BO
             VerificarTabla(
                 tabla:           TablaComponente,
                 diffs:           diffs,
-                filas:           _dalPatente.ListarTodos(incluirInactivos: true),
+                filas:           LeerConDvv(TablaComponente, () => _dalPatente.ListarTodos(incluirInactivos: true), out var dvv),
                 calcularDVH:     componente => CalcularDVH(componente),
                 leerDVHGuardado: componente => componente.DVH,
                 describirFila:   componente => $"#{componente.Id} {componente.TipoComponente} {componente.Nombre}",
-                leerClaveOrden:  componente => Clave(componente.Id));
+                leerClaveOrden:  componente => Clave(componente.Id),
+                dvvGuardado:     dvv);
         }
 
         private static void VerificarVinculosFamilia(List<DiferenciaIntegridad> diffs)
@@ -423,11 +538,12 @@ namespace CotizadorSeguros.BO
             VerificarTabla(
                 tabla:           TablaFamiliaHijo,
                 diffs:           diffs,
-                filas:           _dalPatente.ListarVinculosFamilia(),
+                filas:           LeerConDvv(TablaFamiliaHijo, () => _dalPatente.ListarVinculosFamilia(), out var dvv),
                 calcularDVH:     vinculo => CalcularDVH(vinculo),
                 leerDVHGuardado: vinculo => vinculo.DVH,
                 describirFila:   vinculo => $"familia #{vinculo.FamiliaId} -> componente #{vinculo.HijoId}",
-                leerClaveOrden:  vinculo => vinculo.ClaveOrden);
+                leerClaveOrden:  vinculo => vinculo.ClaveOrden,
+                dvvGuardado:     dvv);
         }
 
         private static void VerificarVinculosUsuario(List<DiferenciaIntegridad> diffs)
@@ -435,11 +551,29 @@ namespace CotizadorSeguros.BO
             VerificarTabla(
                 tabla:           TablaUsuarioComponente,
                 diffs:           diffs,
-                filas:           _dalUsuario.ListarVinculosComponente(),
+                filas:           LeerConDvv(TablaUsuarioComponente, () => _dalUsuario.ListarVinculosComponente(), out var dvv),
                 calcularDVH:     vinculo => CalcularDVH(vinculo),
                 leerDVHGuardado: vinculo => vinculo.DVH,
                 describirFila:   vinculo => $"usuario #{vinculo.UsuarioId} -> componente #{vinculo.ComponenteId}",
-                leerClaveOrden:  vinculo => vinculo.ClaveOrden);
+                leerClaveOrden:  vinculo => vinculo.ClaveOrden,
+                dvvGuardado:     dvv);
+        }
+
+        // Filas + DVV de una tabla con DVH propio leidos juntos (SNAPSHOT o lock
+        // compartido de la tabla, ver DAL_DigitoVerificador.LeerConsistente). Antes se
+        // leian por separado y una escritura confirmada en el medio daba un DVV
+        // distinto falso.
+        private static List<T> LeerConDvv<T>(string tabla, Func<List<T>> listar, out string dvv)
+        {
+            string dvvLeido = null;
+            var filas = _dalDV.LeerConsistente(tabla, () =>
+            {
+                var resultado = listar();
+                dvvLeido = _dalDV.ObtenerDVV(tabla);
+                return resultado;
+            });
+            dvv = dvvLeido;
+            return filas;
         }
 
         // Tablas con DVH generico: el DAL ya devuelve, por fila, el DVH guardado y el

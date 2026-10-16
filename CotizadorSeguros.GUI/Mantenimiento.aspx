@@ -6,15 +6,18 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Sistema en mantenimiento</title>
-    <link rel="icon" type="image/svg+xml" href="Content/logo.svg" />
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link rel="icon" type="image/svg+xml" href="~/Content/logo.svg" />
+    <%-- Bootstrap local con <link> (no CDN ni bundle): asi la vista Diseno de Visual Studio
+         tambien lo carga. Site.css no se incluye: su padding-top para la barra fija y los
+         colores de la marca cambiarian el aspecto de esta pantalla. --%>
+    <link href="~/Content/bootstrap.min.css" rel="stylesheet" />
 </head>
 <body class="bg-light">
     <form id="form1" runat="server">
         <div class="container" style="max-width: 840px; margin-top: 4rem;">
             <div class="text-center mb-4">
-                <h1 class="h3 mb-2"><%: T("MANTENIMIENTO_TIT") %></h1>
-                <p class="text-muted mb-0"><%: T("MANTENIMIENTO_SUB") %></p>
+                <h1 class="h3 mb-2"><asp:Label runat="server" Text="Sistema en mantenimiento" data-i18n="MANTENIMIENTO_TIT" /></h1>
+                <p class="text-muted mb-0"><asp:Label runat="server" Text="El servicio no está disponible en este momento." data-i18n="MANTENIMIENTO_SUB" /></p>
             </div>
 
             <asp:Panel ID="PanelMensaje" runat="server" Visible="false" CssClass="alert"></asp:Panel>
@@ -22,7 +25,7 @@
             <asp:Panel ID="PanelWebmaster" runat="server" Visible="false">
                 <div class="card mb-3">
                     <div class="card-header d-flex justify-content-between align-items-center">
-                        <span><%: T("MANTENIMIENTO_LBL_DETECTADO") %></span>
+                        <span><asp:Label runat="server" Text="Qué se detectó" data-i18n="MANTENIMIENTO_LBL_DETECTADO" /></span>
                         <small class="text-muted"><asp:Literal ID="LitTotal" runat="server" /></small>
                     </div>
                     <div class="card-body p-0 table-responsive">
@@ -32,10 +35,10 @@
                             PagerStyle-CssClass="p-2" PagerSettings-Mode="NumericFirstLast">
                             <Columns>
                                 <asp:TemplateField HeaderText="Donde" AccessibleHeaderText="MANTENIMIENTO_COL_DONDE" HeaderStyle-Width="40%" ItemStyle-CssClass="text-nowrap">
-                                    <ItemTemplate><strong><%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("Ubicacion"))) %></strong></ItemTemplate>
+                                    <ItemTemplate><strong><asp:Literal runat="server" Mode="Encode" Text='<%# Convert.ToString(Eval("Ubicacion")) %>' /></strong></ItemTemplate>
                                 </asp:TemplateField>
                                 <asp:TemplateField HeaderText="Que paso" AccessibleHeaderText="MANTENIMIENTO_COL_QUE_PASO">
-                                    <ItemTemplate><%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("Problema"))) %></ItemTemplate>
+                                    <ItemTemplate><asp:Literal runat="server" Mode="Encode" Text='<%# Convert.ToString(Eval("Problema")) %>' /></ItemTemplate>
                                 </asp:TemplateField>
                             </Columns>
                         </asp:GridView>
@@ -45,8 +48,8 @@
                 <div class="card mb-3">
                     <div class="card-body d-flex justify-content-between align-items-center">
                         <div>
-                            <strong><%: T("MANTENIMIENTO_LBL_RECALCULAR") %></strong>
-                            <div class="small text-muted"><%: T("MANTENIMIENTO_LBL_RECALCULAR_DESC") %></div>
+                            <strong><asp:Label runat="server" Text="Recalcular dígito verificador" data-i18n="MANTENIMIENTO_LBL_RECALCULAR" /></strong>
+                            <div class="small text-muted"><asp:Label runat="server" Text="Aceptar los datos actuales como correctos." data-i18n="MANTENIMIENTO_LBL_RECALCULAR_DESC" /></div>
                         </div>
                         <asp:Button ID="BtnRecalcular" runat="server" Text="Recalcular" data-i18n="MANTENIMIENTO_BTN_RECALCULAR"
                             CssClass="btn btn-warning" CausesValidation="false"
@@ -55,7 +58,7 @@
                 </div>
 
                 <div class="card">
-                    <div class="card-header"><%: T("MANTENIMIENTO_LBL_RESTAURAR") %></div>
+                    <div class="card-header"><asp:Label runat="server" Text="Restaurar desde backup" data-i18n="MANTENIMIENTO_LBL_RESTAURAR" /></div>
                     <div class="card-body p-0 table-responsive">
                         <asp:GridView ID="GridBackups" runat="server" AutoGenerateColumns="false"
                                       CssClass="table table-striped mb-0 align-middle"
@@ -65,7 +68,7 @@
                             <Columns>
                                 <asp:BoundField DataField="FechaBackup"       HeaderText="Fecha" AccessibleHeaderText="COL_FECHA" DataFormatString="{0:yyyy/MM/dd HH:mm}" />
                                 <asp:TemplateField HeaderText="Tipo" AccessibleHeaderText="MANTENIMIENTO_COL_TIPO">
-                                    <ItemTemplate><%#: TCodigo("BACKUP_TIPO_", Eval("Tipo")) %></ItemTemplate>
+                                    <ItemTemplate><asp:Literal runat="server" Mode="Encode" Text='<%# TCodigo("BACKUP_TIPO_", Eval("Tipo")) %>' /></ItemTemplate>
                                 </asp:TemplateField>
                                 <asp:BoundField DataField="TamanioFormateado" HeaderText="Tamano" AccessibleHeaderText="MANTENIMIENTO_COL_TAMANO" ItemStyle-CssClass="text-end" />
                                 <asp:BoundField DataField="Ruta"              HeaderText="Archivo" AccessibleHeaderText="MANTENIMIENTO_COL_ARCHIVO" />
@@ -79,14 +82,14 @@
                                     </ItemTemplate>
                                 </asp:TemplateField>
                             </Columns>
-                            <EmptyDataTemplate><div class="p-3 text-muted"><%# T("MANTENIMIENTO_VACIO") %></div></EmptyDataTemplate>
+                            <EmptyDataTemplate><div class="p-3 text-muted"><asp:Label runat="server" Text="Sin backups disponibles." data-i18n="MANTENIMIENTO_VACIO" /></div></EmptyDataTemplate>
                         </asp:GridView>
                     </div>
                 </div>
             </asp:Panel>
 
             <div class="text-center mt-4">
-                <a href="Logout.aspx" class="btn btn-link text-muted"><%: T("MANTENIMIENTO_BTN_CERRAR_SESION") %></a>
+                <asp:HyperLink ID="LnkCerrarSesion" runat="server" NavigateUrl="~/Logout.aspx" CssClass="btn btn-link text-muted" Text="Cerrar sesión" data-i18n="MANTENIMIENTO_BTN_CERRAR_SESION" />
             </div>
         </div>
     </form>

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using CotizadorSeguros.Entity;
 
 namespace CotizadorSeguros.BO.Descuentos
@@ -14,11 +15,11 @@ namespace CotizadorSeguros.BO.Descuentos
             return Math.Min(Descuento.Valor, primaBase);
         }
 
-        public bool EsAplicable(decimal primaBase, Cliente cliente, int cantidadVehiculos)
+        public bool EsAplicable(decimal primaBase, Cliente cliente, IReadOnlyList<Vehiculo> vehiculos)
         {
             if (!Descuento.VigenteHoy() || !Descuento.Activo) return false;
             if (primaBase < Descuento.Valor) return false;
-            return DescuentoPorcentaje.EvaluarReglaPorCodigo(Descuento.Codigo, primaBase, cliente, cantidadVehiculos);
+            return DescuentoPorcentaje.EvaluarReglaPorCodigo(Descuento, primaBase, cliente, vehiculos);
         }
 
         public string Descripcion() => $"{Descuento.Nombre} (${Descuento.Valor:N2})";

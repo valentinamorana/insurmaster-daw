@@ -1,5 +1,4 @@
 <%@ Page Language="C#" CodeBehind="ErrorPage.aspx.cs" Inherits="CotizadorSeguros.GUI.ErrorPage" ClaveTitulo="ERROR_TIT" %>
-<%@ Import Namespace="System.Web.Optimization" %>
 
 <!DOCTYPE html>
 <html lang="<%: CodigoIdioma %>">
@@ -7,17 +6,24 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Error - InsurMaster</title>
-    <link rel="icon" type="image/svg+xml" href="Content/logo.svg" />
-    <%: Styles.Render("~/Content/css") %>
+    <link rel="icon" type="image/svg+xml" href="~/Content/logo.svg" />
+    <%-- Hojas de estilo con <link> (no con el bundle): asi la vista Diseno de Visual
+         Studio tambien carga Bootstrap y Site.css y muestra la pagina como en produccion. --%>
+    <link href="~/Content/bootstrap.min.css" rel="stylesheet" />
+    <link href="~/Content/Site.css" rel="stylesheet" />
 </head>
 <body class="bg-light">
     <div class="container" style="margin-top: 80px;">
-        <div class="marca"><svg class="logo" width="44" height="44" viewBox="-130 -160 260 300" aria-hidden="true"><path d="M0 -150 L118 -108 C118 -10 92 78 0 132 C-92 78 -118 -10 -118 -108 Z" fill="#8b1e2d"/><path d="M-70 10 L-56 -24 C-52 -33 -45 -38 -35 -38 L35 -38 C45 -38 52 -33 56 -24 L70 10 C78 12 82 18 82 26 L82 44 C82 48 79 51 75 51 L-75 51 C-79 51 -82 48 -82 44 L-82 26 C-82 18 -78 12 -70 10 Z" fill="#fff"/><path d="M-50 6 L-40 -20 C-38 -25 -34 -27 -29 -27 L29 -27 C34 -27 38 -25 40 -20 L50 6 Z" fill="#8b1e2d"/><circle cx="-50" cy="51" r="17" fill="#22262b"/><circle cx="50" cy="51" r="17" fill="#22262b"/></svg><span>Insur<span class="marca-acento">Master</span></span></div>
+        <div class="marca">
+            <asp:Image ID="ImgLogo" runat="server" ImageUrl="~/Content/logo.svg" Width="44" Height="44" CssClass="logo" AlternateText="" GenerateEmptyAlternateText="true" />
+            <span>Insur<span class="marca-acento">Master</span></span>
+        </div>
         <div class="alert alert-danger">
-            <h4 class="alert-heading"><%: T("ERROR_LBL_TITULO") %></h4>
-            <p><%: TextoError %></p>
+            <h4 class="alert-heading"><asp:Label runat="server" Text="Ha ocurrido un error" data-i18n="ERROR_LBL_TITULO" /></h4>
+            <%-- El texto se carga en el code-behind (clave que dejo Global.asax en sesion). --%>
+            <p><asp:Label ID="LblTextoError" runat="server" Text="Por favor, intente nuevamente." /></p>
             <hr/>
-            <a href="Default.aspx" class="btn btn-primary"><%: T("ERROR_BTN_INICIO") %></a>
+            <asp:HyperLink ID="LnkInicio" runat="server" NavigateUrl="~/Default.aspx" CssClass="btn btn-primary" Text="Volver al inicio" data-i18n="ERROR_BTN_INICIO" />
         </div>
     </div>
 </body>

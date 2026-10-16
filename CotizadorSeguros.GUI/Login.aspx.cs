@@ -1,6 +1,4 @@
 using System;
-using System.Collections.Generic;
-using System.Configuration;
 using System.Web.UI.WebControls;
 using CotizadorSeguros.BO;
 using CotizadorSeguros.Entity;
@@ -11,23 +9,6 @@ namespace CotizadorSeguros.GUI
     {
         private BO_Usuario _boUsuario = new BO_Usuario();
 
-        // Accesos rapidos por rol (botones Webmaster/Admin/Supervisor/Operador del login):
-        // eran solo para que el equipo pruebe rapido cada perfil. Quedan comentados
-        // para que no esten en el login real.
-        // private static readonly Dictionary<string, string> CredencialesDemo =
-        //     new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-        //     {
-        //         ["webmaster"]  = "DemoWebmaster#26",
-        //         ["admin"]      = "DemoAdmin#26",
-        //         ["supervisor"] = "DemoSupervisor#26",
-        //         ["operador"]   = "DemoOperador#26",
-        //     };
-
-        // private bool AccesosRapidosHabilitados =>
-        //     Request.IsLocal &&
-        //     string.Equals(ConfigurationManager.AppSettings["AccesosRapidos"], "true",
-        //                   StringComparison.OrdinalIgnoreCase);
-
         protected void Page_Load(object sender, EventArgs e)
         {
             if (SesionSeguridad.HaySesion)
@@ -37,7 +18,21 @@ namespace CotizadorSeguros.GUI
                 return;
             }
 
-            // PanelAccesosRapidos.Visible = AccesosRapidosHabilitados;
+            ArmarSelectorIdioma();
+            ArmarVerClave();
+        }
+
+        private void ArmarSelectorIdioma() => SelectorIdioma.Llenar(DdlIdioma, PhIdioma, Request, IdiomaActualId);
+
+        // Textos que usa el script de mostrar/ocultar contrasena (los alterna en
+        // aria-label y title). El aria-label inicial lo traduce PaginaTraducible
+        // por data-i18n-aria.
+        private void ArmarVerClave()
+        {
+            var mostrar = T("LOGIN_MOSTRAR_CLAVE");
+            LnkVerClave.ToolTip = mostrar;
+            LnkVerClave.Attributes["data-mostrar"] = mostrar;
+            LnkVerClave.Attributes["data-ocultar"] = T("LOGIN_OCULTAR_CLAVE");
         }
 
         protected void BtnLogin_Click(object sender, EventArgs e)
@@ -45,22 +40,12 @@ namespace CotizadorSeguros.GUI
             Ingresar(_boUsuario.IniciarSesion(TxtUsuario.Text, TxtContrasena.Text));
         }
 
-        // protected void BtnAccesoRapido_Click(object sender, EventArgs e)
-        // {
-        //     if (!AccesosRapidosHabilitados) return;
-
-        //     var rol = ((Button)sender).CommandArgument;
-        //     if (!CredencialesDemo.TryGetValue(rol, out var password)) return;
-
-        //     Ingresar(_boUsuario.IniciarSesion(rol, password));
-        // }
-
         private void Ingresar(ResultadoAcceso resultado)
         {
             if (!resultado.Exito)
             {
                 PanelError.Visible = true;
-                LblError.Text = resultado.MensajeError;
+                LblError.Text = System.Web.HttpUtility.HtmlEncode(resultado.MensajeError);
                 return;
             }
 

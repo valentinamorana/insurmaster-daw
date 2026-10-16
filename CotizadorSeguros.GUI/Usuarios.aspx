@@ -1,13 +1,12 @@
 <%@ Page Title="Usuarios" Language="C#" MasterPageFile="~/Site.Master" CodeBehind="Usuarios.aspx.cs" Inherits="CotizadorSeguros.GUI.Usuarios" ClaveTitulo="USUARIOS_TIT" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="MainContent" runat="server">
-    <form runat="server">
     <asp:HiddenField ID="HfId" runat="server" Value="0" />
 
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
-            <h2 class="mb-0"><%: T("USUARIOS_TIT") %></h2>
-            <small class="text-muted"><%: T("USUARIOS_SUB") %></small>
+            <h2 class="mb-0"><asp:Label runat="server" Text="Usuarios" data-i18n="USUARIOS_TIT" /></h2>
+            <small class="text-muted"><asp:Label runat="server" Text="Acceso al sistema y permisos asignados" data-i18n="USUARIOS_SUB" /></small>
         </div>
         <asp:Button ID="BtnNuevo" runat="server" Text="Nuevo usuario" data-i18n="USUARIOS_BTN_NUEVO" CssClass="btn btn-primary"
             CausesValidation="false" OnClick="BtnNuevo_Click" />
@@ -20,12 +19,12 @@
         <div class="card-body">
             <div class="row g-2 align-items-end">
                 <div class="col-md-4">
-                    <label class="form-label small mb-1" for="<%= TxtBuscar.ClientID %>"><%: T("LBL_BUSCAR") %></label>
+                    <asp:Label runat="server" AssociatedControlID="TxtBuscar" CssClass="form-label small mb-1" Text="Buscar" data-i18n="LBL_BUSCAR" />
                     <asp:TextBox ID="TxtBuscar" runat="server" CssClass="form-control form-control-sm"
                         placeholder="Usuario o email" data-i18n-placeholder="USUARIOS_PH_BUSCAR" />
                 </div>
                 <div class="col-md-2">
-                    <label class="form-label small mb-1" for="<%= DdlFiltroEstado.ClientID %>"><%: T("COL_ESTADO") %></label>
+                    <asp:Label runat="server" AssociatedControlID="DdlFiltroEstado" CssClass="form-label small mb-1" Text="Estado" data-i18n="COL_ESTADO" />
                     <asp:DropDownList ID="DdlFiltroEstado" runat="server" CssClass="form-select form-select-sm">
                         <asp:ListItem Value="" Text="Todos" data-i18n="LBL_TODOS" />
                         <asp:ListItem Value="A" Text="Activo" data-i18n="LBL_ACTIVO" />
@@ -33,7 +32,7 @@
                     </asp:DropDownList>
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label small mb-1" for="<%= DdlFiltroFamilia.ClientID %>"><%: T("USUARIOS_LBL_FILTRO_FAMILIA") %></label>
+                    <asp:Label runat="server" AssociatedControlID="DdlFiltroFamilia" CssClass="form-label small mb-1" Text="Familia asignada" data-i18n="USUARIOS_LBL_FILTRO_FAMILIA" />
                     <asp:DropDownList ID="DdlFiltroFamilia" runat="server" CssClass="form-select form-select-sm" />
                 </div>
                 <div class="col-md-3 d-flex gap-2">
@@ -56,17 +55,27 @@
                 <Columns>
                     <asp:TemplateField HeaderText="Usuario" AccessibleHeaderText="USUARIOS_COL_USUARIO" SortExpression="Usuario">
                         <ItemTemplate>
-                            <div class="fw-semibold"><%#: Eval("NombreUsuario") %></div>
-                            <small class="text-muted"><%#: Eval("Email") %></small>
+                            <div class="fw-semibold"><asp:Literal runat="server" Mode="Encode" Text='<%# Eval("NombreUsuario") %>' /></div>
+                            <small class="text-muted"><asp:Literal runat="server" Mode="Encode" Text='<%# Eval("Email") %>' /></small>
                         </ItemTemplate>
                     </asp:TemplateField>
                     <asp:TemplateField HeaderText="Asignaciones" AccessibleHeaderText="USUARIOS_COL_ASIGNACIONES">
-                        <ItemTemplate><%# ChipsAsignaciones(Eval("Componentes")) %></ItemTemplate>
+                        <ItemTemplate>
+                            <%-- Familia y patente suelta se ven distinto: son las dos formas de colgar a un usuario del arbol. --%>
+                            <asp:Repeater runat="server" DataSource='<%# Eval("Componentes") %>'>
+                                <ItemTemplate><asp:Label runat="server"
+                                    CssClass='<%# (bool)Eval("EsFamilia") ? "badge bg-primary-subtle text-primary-emphasis border border-primary-subtle me-1 mb-1" : "badge bg-light text-dark border me-1 mb-1" %>'
+                                    Text='<%# TextoChip(Container.DataItem) %>' /></ItemTemplate>
+                            </asp:Repeater>
+                            <asp:Label runat="server" CssClass="text-muted small" Text="Sin asignar" data-i18n="USUARIOS_LBL_SIN_ASIGNAR"
+                                Visible='<%# SinAsignaciones(Eval("Componentes")) %>' />
+                        </ItemTemplate>
                     </asp:TemplateField>
                     <asp:TemplateField HeaderText="Estado" AccessibleHeaderText="COL_ESTADO" SortExpression="Estado">
                         <ItemTemplate>
-                            <span class='<%# (bool)Eval("Bloqueado") ? "badge bg-danger" : "badge bg-success-subtle text-success-emphasis border border-success-subtle" %>'>
-                                <%#: (bool)Eval("Bloqueado") ? T("USUARIOS_LBL_BLOQUEADO") : T("LBL_ACTIVO") %></span>
+                            <asp:Label runat="server"
+                                CssClass='<%# (bool)Eval("Bloqueado") ? "badge bg-danger" : "badge bg-success-subtle text-success-emphasis border border-success-subtle" %>'
+                                Text='<%# HttpUtility.HtmlEncode((bool)Eval("Bloqueado") ? T("USUARIOS_LBL_BLOQUEADO") : T("LBL_ACTIVO")) %>' />
                         </ItemTemplate>
                     </asp:TemplateField>
                     <asp:BoundField DataField="UltimoAcceso" HeaderText="Último acceso" AccessibleHeaderText="USUARIOS_COL_ULTIMO_ACCESO" DataFormatString="{0:yyyy/MM/dd HH:mm}" SortExpression="UltimoAcceso" />
@@ -80,7 +89,7 @@
                         </ItemTemplate>
                     </asp:TemplateField>
                 </Columns>
-                <EmptyDataTemplate><div class="p-4 text-center text-muted"><%# T("USUARIOS_VACIO") %></div></EmptyDataTemplate>
+                <EmptyDataTemplate><div class="p-4 text-center text-muted"><asp:Label runat="server" Text="Todavía no hay usuarios." data-i18n="USUARIOS_VACIO" /></div></EmptyDataTemplate>
             </asp:GridView>
         </div>
     </div>
@@ -90,15 +99,15 @@
         <div class="modal-dialog modal-dialog-centered modal-lg">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h2 class="h5 modal-title" id="tituloModal" runat="server" data-i18n="USUARIOS_TIT_NUEVO">Nuevo usuario</h2>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label='<%: T("BTN_CERRAR") %>'></button>
+                    <h2 class="h5 modal-title"><asp:Label ID="tituloModal" runat="server" ClientIDMode="Static" Text="Nuevo usuario" data-i18n="USUARIOS_TIT_NUEVO" /></h2>
+                    <asp:HyperLink runat="server" NavigateUrl="#" CssClass="btn-close" data-bs-dismiss="modal" aria-label="Cerrar" data-i18n-aria="BTN_CERRAR" />
                 </div>
                 <div class="modal-body">
                     <asp:Panel ID="PanelErrorModal" runat="server" Visible="false" CssClass="alert alert-danger py-2"></asp:Panel>
 
                     <div class="row g-3">
                         <div class="col-md-6">
-                            <label class="form-label" for="<%= TxtUsuario.ClientID %>"><%: T("USUARIOS_LBL_USUARIO") %></label>
+                            <asp:Label runat="server" AssociatedControlID="TxtUsuario" CssClass="form-label" Text="Nombre de usuario" data-i18n="USUARIOS_LBL_USUARIO" />
                             <asp:TextBox ID="TxtUsuario" runat="server" CssClass="form-control" placeholder="jperez" />
                             <asp:RequiredFieldValidator ID="RfvUsuario" runat="server" ControlToValidate="TxtUsuario"
                                 ErrorMessage="Ingresá un usuario" data-i18n="USUARIOS_VAL_USUARIO" CssClass="text-danger small" Display="Dynamic"
@@ -109,7 +118,7 @@
                                 ValidationGroup="UsuarioForm" />
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label" for="<%= TxtEmail.ClientID %>"><%: T("USUARIOS_LBL_EMAIL") %></label>
+                            <asp:Label runat="server" AssociatedControlID="TxtEmail" CssClass="form-label" Text="Email" data-i18n="USUARIOS_LBL_EMAIL" />
                             <asp:TextBox ID="TxtEmail" runat="server" CssClass="form-control" TextMode="Email" placeholder="jperez@insurmaster.com" />
                             <asp:RequiredFieldValidator ID="RfvEmail" runat="server" ControlToValidate="TxtEmail"
                                 ErrorMessage="Ingresá un email" data-i18n="USUARIOS_VAL_EMAIL" CssClass="text-danger small" Display="Dynamic"
@@ -120,9 +129,9 @@
                                 ValidationGroup="UsuarioForm" />
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label" for="<%= TxtContrasena.ClientID %>"><%: T("USUARIOS_LBL_CONTRASENA") %></label>
+                            <asp:Label runat="server" AssociatedControlID="TxtContrasena" CssClass="form-label" Text="Contraseña" data-i18n="USUARIOS_LBL_CONTRASENA" />
                             <asp:TextBox ID="TxtContrasena" runat="server" CssClass="form-control" TextMode="Password" />
-                            <span class="form-text" id="ayudaContrasena" runat="server" data-i18n="USUARIOS_LBL_AYUDA_CONTRASENA">Mínimo 8, con mayúscula, minúscula, número y símbolo.</span>
+                            <asp:Label ID="ayudaContrasena" runat="server" CssClass="form-text" Text="Mínimo 8, con mayúscula, minúscula, número y símbolo." data-i18n="USUARIOS_LBL_AYUDA_CONTRASENA" />
                             <asp:CustomValidator ID="CvContrasena" runat="server" ControlToValidate="TxtContrasena"
                                 ValidateEmptyText="true" OnServerValidate="CvContrasena_Validate"
                                 ErrorMessage="Ingresá una contraseña" data-i18n="USUARIOS_VAL_CONTRASENA" CssClass="text-danger small" Display="Dynamic"
@@ -138,7 +147,7 @@
 
                     <div class="row g-4">
                         <div class="col-12">
-                            <h3 class="h6 text-uppercase text-muted small fw-semibold"><%: T("MENU_FAMILIAS") %></h3>
+                            <h3 class="h6 text-uppercase text-muted small fw-semibold"><asp:Label runat="server" Text="Familias" data-i18n="MENU_FAMILIAS" /></h3>
                             <div class="border rounded p-2" style="max-height: 200px; overflow-y: auto;">
                                 <asp:CheckBoxList ID="ChkFamilias" runat="server" CssClass="lista-checks mb-0" />
                             </div>
@@ -146,12 +155,11 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-link text-secondary text-decoration-none" data-bs-dismiss="modal"><%: T("BTN_CANCELAR") %></button>
+                    <asp:HyperLink runat="server" NavigateUrl="#" CssClass="btn btn-link text-secondary text-decoration-none" data-bs-dismiss="modal" Text="Cancelar" data-i18n="BTN_CANCELAR" />
                     <asp:Button ID="BtnGuardar" runat="server" Text="Crear usuario" data-i18n="USUARIOS_BTN_CREAR" CssClass="btn btn-primary"
                         OnClick="BtnGuardar_Click" ValidationGroup="UsuarioForm" />
                 </div>
             </div>
         </div>
     </div>
-    </form>
 </asp:Content>

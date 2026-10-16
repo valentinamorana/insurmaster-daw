@@ -433,6 +433,9 @@ CREATE TABLE Poliza (
 CREATE INDEX IX_Poliza_Estado   ON Poliza(Estado) WHERE Activo = 1;
 CREATE INDEX IX_Poliza_Cliente  ON Poliza(ClienteId) WHERE Activo = 1;
 CREATE INDEX IX_Poliza_Vigencia ON Poliza(FechaInicio, FechaFin);
+-- Una cotizacion se emite una sola vez: respaldo en la base del control de
+-- BO_Poliza.Emitir (antes un doble clic emitia dos polizas de la misma cotizacion).
+CREATE UNIQUE INDEX UX_Poliza_Cotizacion ON Poliza(CotizacionId) WHERE Activo = 1;
 
 CREATE TABLE PolizaVehiculo (
     Id              INT             IDENTITY(1,1) NOT NULL,

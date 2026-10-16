@@ -48,7 +48,7 @@ namespace CotizadorSeguros.GUI
                 return;
             }
 
-            // Literal no codifica: todo dato que viene de la base pasa por HtmlEncode.
+            // Label.Text no codifica: todo dato que viene de la base pasa por HtmlEncode.
             LitNumero.Text = HttpUtility.HtmlEncode(p.NumeroPoliza);
             // Estado efectivo: una poliza con la vigencia terminada se muestra Vencida.
             LitEstado.Text = HttpUtility.HtmlEncode(TEnum(BO_Poliza.EstadoEfectivo(p)));
@@ -58,7 +58,7 @@ namespace CotizadorSeguros.GUI
             LitVigencia.Text = $"{p.FechaInicio:yyyy/MM/dd} - {p.FechaFin:yyyy/MM/dd}";
             LitPrima.Text = p.Prima.ToString("C2");
             var meses = BO_Poliza.MesesDeVigencia(p);
-            LitEtiquetaPeriodo.Text = HttpUtility.HtmlEncode(T("POLIZADETALLE_LBL_TOTAL_PERIODO", meses));
+            Etiquetar(LitEtiquetaPeriodo, "POLIZADETALLE_LBL_TOTAL_PERIODO", meses);
             LitTotalPeriodo.Text = BO_Poliza.PrimaDelPeriodo(p.Prima, meses).ToString("C2");
             // Los endosos solo se ofrecen a quien puede hacerlos (el servidor los
             // rechazaba igual, pero el operador veia botones que no podia usar).

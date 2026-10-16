@@ -14,6 +14,7 @@ namespace CotizadorSeguros.BO
             // Tabla de parametros (intervalo del backup de login): una base creada
             // antes de que existiera la recibe aca.
             new DAL_Configuracion().AsegurarTabla();
+            AsegurarCotizacionUnicaPorPoliza();
             SembrarAutenticacion();
             SembrarCatalogo();
             SembrarTransacciones();
@@ -52,6 +53,34 @@ namespace CotizadorSeguros.BO
                 BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Integridad",
                     "Baseline inicial de DVH/DVV en: " + string.Join(", ", selladas),
                     SeveridadBitacora.Warning);
+        }
+
+        // -------- Migracion: indice unico Poliza(CotizacionId) --------
+        // Una base creada antes del indice lo recibe al arrancar. Si ya hay
+        // cotizaciones emitidas dos veces (el doble clic que esto corrige) no se puede
+        // crear: se avisa en la bitacora y el arranque sigue. BO_Poliza.Emitir ya
+        // impide duplicados nuevos aunque el indice falte; el indice es el respaldo.
+        private static void AsegurarCotizacionUnicaPorPoliza()
+        {
+            try
+            {
+                var resultado = new DAL_Poliza().AsegurarIndiceCotizacionUnica();
+                if (resultado == 0)
+                    BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Integridad",
+                        "Migracion: indice unico " + DAL_Poliza.IndiceCotizacionUnica + " creado (una poliza por cotizacion)",
+                        SeveridadBitacora.Info);
+                else if (resultado > 0)
+                {
+                    var mensaje = $"Migracion: no se creo el indice unico {DAL_Poliza.IndiceCotizacionUnica}: " +
+                                  $"{resultado} cotizaciones tienen mas de una poliza activa. Dar de baja (Activo = 0) la poliza sobrante de cada una y reiniciar.";
+                    System.Diagnostics.Trace.TraceWarning("[DatosSemilla] " + mensaje);
+                    BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Integridad", mensaje, SeveridadBitacora.Warning);
+                }
+            }
+            catch (System.Data.SqlClient.SqlException ex)
+            {
+                System.Diagnostics.Trace.TraceWarning("[DatosSemilla.AsegurarCotizacionUnicaPorPoliza] " + ex.Message);
+            }
         }
 
         // -------- Auth: patentes + familias + usuarios --------

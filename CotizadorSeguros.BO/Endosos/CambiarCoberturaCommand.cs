@@ -34,7 +34,9 @@ namespace CotizadorSeguros.BO.Endosos
                 throw new ExcepcionEndoso(Textos.T("ERR_ENDOSO_MISMA_COBERTURA"));
 
             var nuevaCob = _dalTC.ObtenerPorId(_nuevaCoberturaId);
-            if (nuevaCob == null) throw new ExcepcionEndoso(Textos.T("ERR_ENDOSO_COBERTURA_NO_ENCONTRADA"));
+            // Una cobertura dada de baja ya no se vende: tampoco se puede pasar a ella
+            // por endoso (la cotizacion ya exige que este activa).
+            if (nuevaCob == null || !nuevaCob.Activo) throw new ExcepcionEndoso(Textos.T("ERR_ENDOSO_COBERTURA_NO_ENCONTRADA"));
 
             var coberturaAnterior = p.TipoCobertura != null && p.TipoCobertura.Id == p.TipoCoberturaId
                 ? p.TipoCobertura

@@ -1,14 +1,13 @@
 <%@ Page Title="Vehículos" Language="C#" MasterPageFile="~/Site.Master" CodeBehind="Vehiculos.aspx.cs" Inherits="CotizadorSeguros.GUI.Vehiculos" ClaveTitulo="VEHICULOS_TIT" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="MainContent" runat="server">
-    <form runat="server">
     <asp:HiddenField ID="HfVehId" runat="server" Value="0" />
     <asp:HiddenField ID="HfClienteId" runat="server" />
 
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
-            <h2 class="mb-0"><%: T("VEHICULOS_TIT") %></h2>
-            <small class="text-muted"><%: T("VEHICULOS_SUB") %> &middot; <asp:Literal ID="LblCliente" runat="server" /></small>
+            <h2 class="mb-0"><asp:Label runat="server" Text="Vehículos" data-i18n="VEHICULOS_TIT" /></h2>
+            <small class="text-muted"><asp:Label runat="server" Text="Unidades aseguradas por cliente" data-i18n="VEHICULOS_SUB" /> &middot; <asp:Label ID="LblCliente" runat="server" Text="Cliente" /></small>
         </div>
         <asp:Button ID="BtnNuevo" runat="server" Text="Nuevo vehículo" data-i18n="VEHICULOS_BTN_NUEVO" CssClass="btn btn-primary"
             CausesValidation="false" OnClick="BtnNuevo_Click" />
@@ -21,12 +20,12 @@
         <div class="card-body">
             <div class="row g-2 align-items-end">
                 <div class="col-md-6">
-                    <label class="form-label small mb-1" for="<%= TxtBuscar.ClientID %>"><%: T("LBL_BUSCAR") %></label>
+                    <asp:Label runat="server" AssociatedControlID="TxtBuscar" CssClass="form-label small mb-1" Text="Buscar" data-i18n="LBL_BUSCAR" />
                     <asp:TextBox ID="TxtBuscar" runat="server" CssClass="form-control form-control-sm"
                         placeholder="Patente, marca, modelo, motor o chasis" data-i18n-placeholder="VEHICULOS_PH_BUSCAR" />
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label small mb-1" for="<%= DdlFiltroTipo.ClientID %>"><%: T("VEHICULOS_COL_TIPO") %></label>
+                    <asp:Label runat="server" AssociatedControlID="DdlFiltroTipo" CssClass="form-label small mb-1" Text="Tipo" data-i18n="VEHICULOS_COL_TIPO" />
                     <asp:DropDownList ID="DdlFiltroTipo" runat="server" CssClass="form-select form-select-sm" />
                 </div>
                 <div class="col-md-3 d-flex gap-2">
@@ -50,7 +49,7 @@
                         <asp:BoundField DataField="Patente" HeaderText="Patente" AccessibleHeaderText="VEHICULOS_COL_PATENTE" />
                         <asp:BoundField DataField="DescripcionCompleta" HeaderText="Descripcion" AccessibleHeaderText="COL_DESCRIPCION" />
                         <asp:TemplateField HeaderText="Tipo" AccessibleHeaderText="VEHICULOS_COL_TIPO">
-                            <ItemTemplate><%#: TCodigo("TIPOVEHICULO_", Eval("TipoVehiculo")) %></ItemTemplate>
+                            <ItemTemplate><asp:Literal runat="server" Mode="Encode" Text='<%# TCodigo("TIPOVEHICULO_", Eval("TipoVehiculo")) %>' /></ItemTemplate>
                         </asp:TemplateField>
                         <asp:BoundField DataField="ValorAsegurado" HeaderText="Valor aseg." AccessibleHeaderText="VEHICULOS_COL_VALOR" DataFormatString="{0:C0}" />
                         <asp:TemplateField HeaderText="Acciones" AccessibleHeaderText="VEHICULOS_COL_ACCIONES">
@@ -61,7 +60,7 @@
                             </ItemTemplate>
                         </asp:TemplateField>
                     </Columns>
-                    <EmptyDataTemplate><div class="p-3 text-muted"><%# T("VEHICULOS_VACIO") %></div></EmptyDataTemplate>
+                    <EmptyDataTemplate><div class="p-3 text-muted"><asp:Label runat="server" Text="Sin vehiculos para este cliente." data-i18n="VEHICULOS_VACIO" /></div></EmptyDataTemplate>
                 </asp:GridView>
         </div>
     </div>
@@ -71,13 +70,13 @@
         <div class="modal-dialog modal-dialog-centered modal-lg">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h2 class="h5 modal-title" id="tituloModal" runat="server" data-i18n="VEHICULOS_TIT_NUEVO">Nuevo vehículo</h2>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label='<%: T("BTN_CERRAR") %>'></button>
+                    <h2 class="h5 modal-title"><asp:Label ID="tituloModal" runat="server" ClientIDMode="Static" Text="Nuevo vehículo" data-i18n="VEHICULOS_TIT_NUEVO" /></h2>
+                    <asp:HyperLink runat="server" NavigateUrl="#" CssClass="btn-close" data-bs-dismiss="modal" aria-label="Cerrar" data-i18n-aria="BTN_CERRAR" />
                 </div>
                 <div class="modal-body">
                     <asp:Panel ID="PanelErrorModal" runat="server" Visible="false" CssClass="alert alert-danger py-2"></asp:Panel>
                     <div class="row g-3">
-                        <div class="col-md-6"><label class="form-label" for="<%= TxtPatente.ClientID %>"><%: T("VEHICULOS_COL_PATENTE") %></label>
+                        <div class="col-md-6"><asp:Label runat="server" AssociatedControlID="TxtPatente" CssClass="form-label" Text="Patente" data-i18n="VEHICULOS_COL_PATENTE" />
                             <asp:TextBox ID="TxtPatente" runat="server" CssClass="form-control" />
                             <asp:RequiredFieldValidator ID="RfvPatente" runat="server" ControlToValidate="TxtPatente"
                                 ErrorMessage="Patente requerida" data-i18n="VEHICULOS_VAL_PATENTE" CssClass="text-danger small" Display="Dynamic"
@@ -87,7 +86,7 @@
                                 ErrorMessage="Patente inválida" data-i18n="VEHICULOS_VAL_PATENTE_FORMATO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="VehForm" />
                         </div>
-                        <div class="col-md-6"><label class="form-label" for="<%= TxtMarca.ClientID %>"><%: T("VEHICULOS_LBL_MARCA") %></label>
+                        <div class="col-md-6"><asp:Label runat="server" AssociatedControlID="TxtMarca" CssClass="form-label" Text="Marca" data-i18n="VEHICULOS_LBL_MARCA" />
                             <asp:TextBox ID="TxtMarca" runat="server" CssClass="form-control" />
                             <asp:RequiredFieldValidator ID="RfvMarca" runat="server" ControlToValidate="TxtMarca"
                                 ErrorMessage="Marca requerida" data-i18n="VEHICULOS_VAL_MARCA" CssClass="text-danger small" Display="Dynamic"
@@ -97,7 +96,7 @@
                                 ErrorMessage="Marca inválida" data-i18n="VEHICULOS_VAL_MARCA_FORMATO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="VehForm" />
                         </div>
-                        <div class="col-md-6"><label class="form-label" for="<%= TxtModelo.ClientID %>"><%: T("VEHICULOS_LBL_MODELO") %></label>
+                        <div class="col-md-6"><asp:Label runat="server" AssociatedControlID="TxtModelo" CssClass="form-label" Text="Modelo" data-i18n="VEHICULOS_LBL_MODELO" />
                             <asp:TextBox ID="TxtModelo" runat="server" CssClass="form-control" />
                             <asp:RequiredFieldValidator ID="RfvModelo" runat="server" ControlToValidate="TxtModelo"
                                 ErrorMessage="Modelo requerido" data-i18n="VEHICULOS_VAL_MODELO" CssClass="text-danger small" Display="Dynamic"
@@ -107,7 +106,7 @@
                                 ErrorMessage="Modelo inválido" data-i18n="VEHICULOS_VAL_MODELO_FORMATO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="VehForm" />
                         </div>
-                        <div class="col-md-6"><label class="form-label" for="<%= TxtAnio.ClientID %>"><%: T("VEHICULOS_LBL_ANIO") %></label>
+                        <div class="col-md-6"><asp:Label runat="server" AssociatedControlID="TxtAnio" CssClass="form-label" Text="Anio de fabricacion" data-i18n="VEHICULOS_LBL_ANIO" />
                             <asp:TextBox ID="TxtAnio" runat="server" CssClass="form-control" TextMode="Number" />
                             <asp:RequiredFieldValidator ID="RfvAnio" runat="server" ControlToValidate="TxtAnio"
                                 ErrorMessage="Anio requerido" data-i18n="VEHICULOS_VAL_ANIO" CssClass="text-danger small" Display="Dynamic"
@@ -117,7 +116,7 @@
                                 ErrorMessage="Anio fuera de rango (1950 al proximo)" data-i18n="VEHICULOS_VAL_ANIO_RANGO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="VehForm" />
                         </div>
-                        <div class="col-md-6"><label class="form-label" for="<%= DdlTipo.ClientID %>"><%: T("VEHICULOS_COL_TIPO") %></label>
+                        <div class="col-md-6"><asp:Label runat="server" AssociatedControlID="DdlTipo" CssClass="form-label" Text="Tipo" data-i18n="VEHICULOS_COL_TIPO" />
                             <asp:DropDownList ID="DdlTipo" runat="server" CssClass="form-select">
                                 <asp:ListItem Value="SEDAN" data-i18n="TIPOVEHICULO_SEDAN">Sedán</asp:ListItem>
                                 <asp:ListItem Value="FAMILIAR" data-i18n="TIPOVEHICULO_FAMILIAR">Familiar</asp:ListItem>
@@ -131,21 +130,21 @@
                                 <asp:ListItem Value="MOTO" data-i18n="TIPOVEHICULO_MOTO">Moto</asp:ListItem>
                             </asp:DropDownList>
                         </div>
-                        <div class="col-md-6"><label class="form-label" for="<%= TxtMotor.ClientID %>"><%: T("VEHICULOS_LBL_MOTOR") %></label>
+                        <div class="col-md-6"><asp:Label runat="server" AssociatedControlID="TxtMotor" CssClass="form-label" Text="Numero de motor" data-i18n="VEHICULOS_LBL_MOTOR" />
                             <asp:TextBox ID="TxtMotor" runat="server" CssClass="form-control" />
                             <asp:RegularExpressionValidator ID="RevMotor" runat="server" ControlToValidate="TxtMotor"
                                 ValidationExpression="^[A-Za-z0-9\-\.]{5,30}$"
                                 ErrorMessage="Motor inválido" data-i18n="VEHICULOS_VAL_MOTOR_FORMATO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="VehForm" />
                         </div>
-                        <div class="col-md-6"><label class="form-label" for="<%= TxtChasis.ClientID %>"><%: T("VEHICULOS_LBL_CHASIS") %></label>
+                        <div class="col-md-6"><asp:Label runat="server" AssociatedControlID="TxtChasis" CssClass="form-label" Text="Numero de chasis" data-i18n="VEHICULOS_LBL_CHASIS" />
                             <asp:TextBox ID="TxtChasis" runat="server" CssClass="form-control" />
                             <asp:RegularExpressionValidator ID="RevChasis" runat="server" ControlToValidate="TxtChasis"
                                 ValidationExpression="^[A-HJ-NPR-Za-hj-npr-z0-9]{11,17}$"
                                 ErrorMessage="Chasis inválido" data-i18n="VEHICULOS_VAL_CHASIS_FORMATO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="VehForm" />
                         </div>
-                        <div class="col-md-6"><label class="form-label" for="<%= TxtValorMercado.ClientID %>"><%: T("VEHICULOS_LBL_VALOR_MERCADO") %></label>
+                        <div class="col-md-6"><asp:Label runat="server" AssociatedControlID="TxtValorMercado" CssClass="form-label" Text="Valor de mercado" data-i18n="VEHICULOS_LBL_VALOR_MERCADO" />
                             <asp:TextBox ID="TxtValorMercado" runat="server" CssClass="form-control" TextMode="Number" step="0.01" />
                             <asp:RequiredFieldValidator ID="RfvValor" runat="server" ControlToValidate="TxtValorMercado"
                                 ErrorMessage="Valor de mercado requerido" data-i18n="VEHICULOS_VAL_VALOR" CssClass="text-danger small" Display="Dynamic"
@@ -160,12 +159,11 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-link text-secondary text-decoration-none" data-bs-dismiss="modal"><%: T("BTN_CANCELAR") %></button>
+                    <asp:HyperLink runat="server" NavigateUrl="#" CssClass="btn btn-link text-secondary text-decoration-none" data-bs-dismiss="modal" Text="Cancelar" data-i18n="BTN_CANCELAR" />
                     <asp:Button ID="BtnGuardar" runat="server" Text="Crear vehículo" data-i18n="VEHICULOS_BTN_CREAR" CssClass="btn btn-primary"
                         OnClick="BtnGuardar_Click" ValidationGroup="VehForm" />
                 </div>
             </div>
         </div>
     </div>
-    </form>
 </asp:Content>

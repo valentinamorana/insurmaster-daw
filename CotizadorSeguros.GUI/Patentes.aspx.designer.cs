@@ -9,7 +9,7 @@ namespace CotizadorSeguros.GUI {
         protected global::System.Web.UI.WebControls.HiddenField HfId;
         protected global::System.Web.UI.WebControls.Panel PanelMensaje;
         protected global::System.Web.UI.WebControls.GridView Grid;
-        protected global::System.Web.UI.HtmlControls.HtmlGenericControl tituloModal;
+        protected global::System.Web.UI.WebControls.Label tituloModal;
         protected global::System.Web.UI.WebControls.Panel PanelErrorModal;
         protected global::System.Web.UI.WebControls.TextBox TxtCodigo;
         protected global::System.Web.UI.WebControls.TextBox TxtNombre;

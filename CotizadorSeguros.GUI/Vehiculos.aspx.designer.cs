@@ -6,13 +6,13 @@ namespace CotizadorSeguros.GUI {
         protected global::System.Web.UI.WebControls.Button BtnBuscar;
         protected global::System.Web.UI.WebControls.Button BtnLimpiar;
         protected global::System.Web.UI.WebControls.Literal LitTotal;
-        protected global::System.Web.UI.WebControls.Literal LblCliente;
+        protected global::System.Web.UI.WebControls.Label LblCliente;
         protected global::System.Web.UI.WebControls.Panel PanelMensaje;
         protected global::System.Web.UI.WebControls.Button BtnNuevo;
         protected global::System.Web.UI.WebControls.Panel PanelErrorModal;
         protected global::System.Web.UI.WebControls.HiddenField HfClienteId;
         protected global::System.Web.UI.WebControls.HiddenField HfVehId;
-        protected global::System.Web.UI.HtmlControls.HtmlGenericControl tituloModal;
+        protected global::System.Web.UI.WebControls.Label tituloModal;
         protected global::System.Web.UI.WebControls.TextBox TxtPatente;
         protected global::System.Web.UI.WebControls.RequiredFieldValidator RfvPatente;
         protected global::System.Web.UI.WebControls.TextBox TxtMarca;

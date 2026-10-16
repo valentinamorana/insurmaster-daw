@@ -1,13 +1,12 @@
 <%@ Page Title="Descuentos" Language="C#" MasterPageFile="~/Site.Master" CodeBehind="Descuentos.aspx.cs" Inherits="CotizadorSeguros.GUI.Descuentos" ClaveTitulo="DESCUENTOS_TIT" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="MainContent" runat="server">
-    <form runat="server">
     <asp:HiddenField ID="HfId" runat="server" Value="0" />
 
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
-            <h2 class="mb-0"><%: T("DESCUENTOS_TIT") %></h2>
-            <small class="text-muted"><%: T("DESCUENTOS_SUB") %></small>
+            <h2 class="mb-0"><asp:Label runat="server" Text="Descuentos" data-i18n="DESCUENTOS_TIT" /></h2>
+            <small class="text-muted"><asp:Label runat="server" Text="Promociones aplicables a una cotizacion" data-i18n="DESCUENTOS_SUB" /></small>
         </div>
         <asp:Button ID="BtnNuevo" runat="server" Text="Nuevo descuento" data-i18n="DESCUENTOS_BTN_NUEVO" CssClass="btn btn-primary"
             CausesValidation="false" OnClick="BtnNuevo_Click" />
@@ -20,12 +19,12 @@
         <div class="card-body">
             <div class="row g-2 align-items-end">
                 <div class="col-md-5">
-                    <label class="form-label small mb-1" for="<%= TxtBuscar.ClientID %>"><%: T("LBL_BUSCAR") %></label>
+                    <asp:Label runat="server" AssociatedControlID="TxtBuscar" CssClass="form-label small mb-1" Text="Buscar" data-i18n="LBL_BUSCAR" />
                     <asp:TextBox ID="TxtBuscar" runat="server" CssClass="form-control form-control-sm"
                         placeholder="Código, nombre o descripción" data-i18n-placeholder="DESCUENTOS_PH_BUSCAR" />
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label small mb-1" for="<%= DdlFiltroTipo.ClientID %>"><%: T("DESCUENTOS_COL_TIPO") %></label>
+                    <asp:Label runat="server" AssociatedControlID="DdlFiltroTipo" CssClass="form-label small mb-1" Text="Tipo" data-i18n="DESCUENTOS_COL_TIPO" />
                     <asp:DropDownList ID="DdlFiltroTipo" runat="server" CssClass="form-select form-select-sm">
                         <asp:ListItem Value="" Text="Todos" data-i18n="LBL_TODOS" />
                         <asp:ListItem Value="1" Text="Porcentaje" data-i18n="DESCUENTOS_LBL_PORCENTAJE" />
@@ -53,7 +52,7 @@
                         <asp:BoundField DataField="Codigo" HeaderText="Codigo" AccessibleHeaderText="COL_CODIGO" />
                         <asp:BoundField DataField="Nombre" HeaderText="Nombre" AccessibleHeaderText="COL_NOMBRE" />
                         <asp:TemplateField HeaderText="Tipo" AccessibleHeaderText="DESCUENTOS_COL_TIPO">
-                            <ItemTemplate><%#: TEnum(Eval("Tipo")) %></ItemTemplate>
+                            <ItemTemplate><asp:Literal runat="server" Mode="Encode" Text='<%# TEnum(Eval("Tipo")) %>' /></ItemTemplate>
                         </asp:TemplateField>
                         <asp:BoundField DataField="Valor" HeaderText="Valor" AccessibleHeaderText="DESCUENTOS_COL_VALOR" DataFormatString="{0:N2}" />
                         <asp:TemplateField HeaderText="">
@@ -64,7 +63,7 @@
                             </ItemTemplate>
                         </asp:TemplateField>
                     </Columns>
-                    <EmptyDataTemplate><div class="p-3 text-muted"><%# T("DESCUENTOS_VACIO") %></div></EmptyDataTemplate>
+                    <EmptyDataTemplate><div class="p-3 text-muted"><asp:Label runat="server" Text="Sin descuentos registrados." data-i18n="DESCUENTOS_VACIO" /></div></EmptyDataTemplate>
                 </asp:GridView>
         </div>
     </div>
@@ -74,13 +73,13 @@
         <div class="modal-dialog modal-dialog-centered modal-lg">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h2 class="h5 modal-title" id="tituloModal" runat="server" data-i18n="DESCUENTOS_TIT_NUEVO">Nuevo descuento</h2>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label='<%: T("BTN_CERRAR") %>'></button>
+                    <h2 class="h5 modal-title"><asp:Label ID="tituloModal" runat="server" ClientIDMode="Static" Text="Nuevo descuento" data-i18n="DESCUENTOS_TIT_NUEVO" /></h2>
+                    <asp:HyperLink runat="server" NavigateUrl="#" CssClass="btn-close" data-bs-dismiss="modal" aria-label="Cerrar" data-i18n-aria="BTN_CERRAR" />
                 </div>
                 <div class="modal-body">
                     <asp:Panel ID="PanelErrorModal" runat="server" Visible="false" CssClass="alert alert-danger py-2"></asp:Panel>
                     <div class="row g-3">
-                        <div class="col-md-6"><label class="form-label" for="<%= TxtCodigo.ClientID %>"><%: T("COL_CODIGO") %></label>
+                        <div class="col-md-6"><asp:Label runat="server" AssociatedControlID="TxtCodigo" CssClass="form-label" Text="Código" data-i18n="COL_CODIGO" />
                             <asp:TextBox ID="TxtCodigo" runat="server" CssClass="form-control" />
                             <asp:RequiredFieldValidator ID="RfvCodigo" runat="server" ControlToValidate="TxtCodigo"
                                 ErrorMessage="Codigo requerido" data-i18n="DESCUENTOS_VAL_CODIGO" CssClass="text-danger small" Display="Dynamic"
@@ -90,13 +89,13 @@
                                 ErrorMessage="Codigo inválido" data-i18n="DESCUENTOS_VAL_CODIGO_FORMATO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="DescForm" />
                         </div>
-                        <div class="col-md-6"><label class="form-label" for="<%= TxtNombre.ClientID %>"><%: T("COL_NOMBRE") %></label>
+                        <div class="col-md-6"><asp:Label runat="server" AssociatedControlID="TxtNombre" CssClass="form-label" Text="Nombre" data-i18n="COL_NOMBRE" />
                             <asp:TextBox ID="TxtNombre" runat="server" CssClass="form-control" />
                             <asp:RequiredFieldValidator ID="RfvNombre" runat="server" ControlToValidate="TxtNombre"
                                 ErrorMessage="Nombre requerido" data-i18n="DESCUENTOS_VAL_NOMBRE" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="DescForm" />
                         </div>
-                        <div class="col-md-6"><label class="form-label" for="<%= DdlTipo.ClientID %>"><%: T("DESCUENTOS_COL_TIPO") %></label>
+                        <div class="col-md-6"><asp:Label runat="server" AssociatedControlID="DdlTipo" CssClass="form-label" Text="Tipo" data-i18n="DESCUENTOS_COL_TIPO" />
                             <asp:DropDownList ID="DdlTipo" runat="server" CssClass="form-select">
                                 <asp:ListItem Value="1" data-i18n="DESCUENTOS_LBL_PORCENTAJE">Porcentaje</asp:ListItem>
                                 <asp:ListItem Value="2" data-i18n="DESCUENTOS_LBL_MONTO_FIJO">Monto fijo</asp:ListItem>
@@ -107,7 +106,7 @@
                                 ErrorMessage="Tipo requerido" data-i18n="DESCUENTOS_VAL_TIPO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="DescForm" />
                         </div>
-                        <div class="col-md-6"><label class="form-label" for="<%= TxtValor.ClientID %>"><%: T("DESCUENTOS_LBL_VALOR") %></label>
+                        <div class="col-md-6"><asp:Label runat="server" AssociatedControlID="TxtValor" CssClass="form-label" Text="Valor (% o $)" data-i18n="DESCUENTOS_LBL_VALOR" />
                             <asp:TextBox ID="TxtValor" runat="server" CssClass="form-control" />
                             <asp:RequiredFieldValidator ID="RfvValor" runat="server" ControlToValidate="TxtValor"
                                 ErrorMessage="Valor requerido" data-i18n="DESCUENTOS_VAL_VALOR" CssClass="text-danger small" Display="Dynamic"
@@ -119,7 +118,7 @@
                                 ErrorMessage="Valor fuera de rango" data-i18n="DESCUENTOS_VAL_VALOR_RANGO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="DescForm" />
                         </div>
-                        <div class="col-md-6"><label class="form-label" for="<%= TxtValorExtra.ClientID %>"><%: T("DESCUENTOS_LBL_VALOR_EXTRA") %></label>
+                        <div class="col-md-6"><asp:Label runat="server" AssociatedControlID="TxtValorExtra" CssClass="form-label" Text="Valor extra (escalonado)" data-i18n="DESCUENTOS_LBL_VALOR_EXTRA" />
                             <asp:TextBox ID="TxtValorExtra" runat="server" CssClass="form-control" />
                             <asp:RegularExpressionValidator ID="CvValorExtra" runat="server" ControlToValidate="TxtValorExtra" ValidationExpression="^\s*\d{1,12}([.,]\d{1,4})?\s*$"
                                 ErrorMessage="Debe ser un numero valido" data-i18n="DESCUENTOS_VAL_NUMERO" CssClass="text-danger small" Display="Dynamic"
@@ -128,7 +127,7 @@
                                 ErrorMessage="Valor extra fuera de rango" data-i18n="DESCUENTOS_VAL_VALOR_EXTRA_RANGO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="DescForm" />
                         </div>
-                        <div class="col-md-6"><label class="form-label" for="<%= TxtMontoMin.ClientID %>"><%: T("DESCUENTOS_LBL_MONTO_MIN") %></label>
+                        <div class="col-md-6"><asp:Label runat="server" AssociatedControlID="TxtMontoMin" CssClass="form-label" Text="Monto minimo (escalonado)" data-i18n="DESCUENTOS_LBL_MONTO_MIN" />
                             <asp:TextBox ID="TxtMontoMin" runat="server" CssClass="form-control" />
                             <asp:RegularExpressionValidator ID="CvMontoMin" runat="server" ControlToValidate="TxtMontoMin" ValidationExpression="^\s*\d{1,12}([.,]\d{1,4})?\s*$"
                                 ErrorMessage="Debe ser un numero valido" data-i18n="DESCUENTOS_VAL_NUMERO" CssClass="text-danger small" Display="Dynamic"
@@ -137,10 +136,10 @@
                                 ErrorMessage="Monto minimo fuera de rango" data-i18n="DESCUENTOS_VAL_MONTO_MIN_RANGO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="DescForm" />
                         </div>
-                        <div class="col-md-6"><label class="form-label" for="<%= TxtFIni.ClientID %>"><%: T("DESCUENTOS_LBL_VIGENCIA_DESDE") %></label>
+                        <div class="col-md-6"><asp:Label runat="server" AssociatedControlID="TxtFIni" CssClass="form-label" Text="Vigencia desde" data-i18n="DESCUENTOS_LBL_VIGENCIA_DESDE" />
                             <asp:TextBox ID="TxtFIni" runat="server" CssClass="form-control" MaxLength="10" placeholder="AAAA/MM/DD" data-i18n-placeholder="LBL_FORMATO_FECHA" data-fecha="true" autocomplete="off" inputmode="numeric" />
                         </div>
-                        <div class="col-md-6"><label class="form-label" for="<%= TxtFFin.ClientID %>"><%: T("DESCUENTOS_LBL_VIGENCIA_HASTA") %></label>
+                        <div class="col-md-6"><asp:Label runat="server" AssociatedControlID="TxtFFin" CssClass="form-label" Text="Vigencia hasta" data-i18n="DESCUENTOS_LBL_VIGENCIA_HASTA" />
                             <asp:TextBox ID="TxtFFin" runat="server" CssClass="form-control" MaxLength="10" placeholder="AAAA/MM/DD" data-i18n-placeholder="LBL_FORMATO_FECHA" data-fecha="true" autocomplete="off" inputmode="numeric" />
                             <asp:CustomValidator ID="CvalVigencia" runat="server"
                                 OnServerValidate="CvalVigencia_ServerValidate"
@@ -149,9 +148,9 @@
                         </div>
                         <div class="col-md-6 form-check">
                             <asp:CheckBox ID="ChkAprob" runat="server" />
-                            <label class="form-check-label" for="<%= ChkAprob.ClientID %>"><%: T("DESCUENTOS_LBL_REQUIERE_APROB") %></label>
+                            <asp:Label runat="server" AssociatedControlID="ChkAprob" CssClass="form-check-label" Text="Requiere aprobación" data-i18n="DESCUENTOS_LBL_REQUIERE_APROB" />
                         </div>
-                        <div class="col-md-6"><label class="form-label" for="<%= TxtDesc.ClientID %>"><%: T("COL_DESCRIPCION") %></label>
+                        <div class="col-md-6"><asp:Label runat="server" AssociatedControlID="TxtDesc" CssClass="form-label" Text="Descripción" data-i18n="COL_DESCRIPCION" />
                             <asp:TextBox ID="TxtDesc" runat="server" CssClass="form-control" />
                             <asp:RegularExpressionValidator ID="RevDesc" runat="server" ControlToValidate="TxtDesc"
                                 ValidationExpression="^[\s\S]{0,500}$"
@@ -161,12 +160,11 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-link text-secondary text-decoration-none" data-bs-dismiss="modal"><%: T("BTN_CANCELAR") %></button>
+                    <asp:HyperLink runat="server" NavigateUrl="#" CssClass="btn btn-link text-secondary text-decoration-none" data-bs-dismiss="modal" Text="Cancelar" data-i18n="BTN_CANCELAR" />
                     <asp:Button ID="BtnGuardar" runat="server" Text="Crear descuento" data-i18n="DESCUENTOS_BTN_CREAR" CssClass="btn btn-primary"
                         OnClick="BtnGuardar_Click" ValidationGroup="DescForm" />
                 </div>
             </div>
         </div>
     </div>
-    </form>
 </asp:Content>

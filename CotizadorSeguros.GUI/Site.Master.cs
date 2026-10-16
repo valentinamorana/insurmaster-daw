@@ -5,9 +5,9 @@ using CotizadorSeguros.Entity;
 
 namespace CotizadorSeguros.GUI
 {
-    // El master tambien es observer del idioma: el menu, el selector y el pie
-    // son HTML estatico con <%: T("...") %>, que se evalua al renderizar con el
-    // idioma que recibio en OnNext.
+    // El master tambien es observer del idioma. El menu, el selector y el pie son
+    // controles del Toolbox con data-i18n (los traduce la pagina, que recorre todo
+    // el arbol incluido el master); aca se decide que opciones ve cada usuario.
     public partial class Site : System.Web.UI.MasterPage, IObserver<Idioma>
     {
         private IDisposable _suscripcion;
@@ -31,6 +31,43 @@ namespace CotizadorSeguros.GUI
             }
         }
 
+        // El menu se arma en PreRender: si una accion de la pagina cambio permisos
+        // o idioma, ya se ve reflejado.
+        protected override void OnPreRender(EventArgs e)
+        {
+            base.OnPreRender(e);
+            ArmarMenu();
+            ArmarSelectorIdioma();
+            LnkUsuario.Text = System.Web.HttpUtility.HtmlEncode(NombreUsuario ?? T("MENU_USUARIO"));
+            Cuerpo.Attributes["data-txt-calendario"] = T("LBL_ABRIR_CALENDARIO");
+        }
+
+        private void ArmarMenu()
+        {
+            bool P(string codigo) => UsuarioTienePatente(codigo);
+
+            PhClientes.Visible = P("ABM_CLIENTE");
+            PhCotizaciones.Visible = P("COTIZAR");
+            PhPolizas.Visible = P("EMITIR_POLIZA") || P("ENDOSAR_POLIZA");
+
+            PhProductos.Visible = P("ABM_PRODUCTO");
+            PhCoberturas.Visible = P("ABM_COBERTURA");
+            PhFactores.Visible = P("ABM_FACTOR");
+            PhDescuentos.Visible = P("ABM_DESCUENTO");
+            PhCatalogos.Visible = PhProductos.Visible || PhCoberturas.Visible || PhFactores.Visible || PhDescuentos.Visible;
+
+            PhUsuarios.Visible = P("ABM_USUARIO");
+            PhFamilias.Visible = P("ABM_FAMILIA");
+            PhPatentes.Visible = P("ABM_PATENTE");
+            PhIdiomas.Visible = P("ABM_IDIOMA");
+            PhBitacora.Visible = P("VER_BITACORA");
+            PhBackup.Visible = P("WEBMASTER");
+            PhSeguridad.Visible = PhUsuarios.Visible || PhFamilias.Visible || PhPatentes.Visible
+                                  || PhIdiomas.Visible || PhBitacora.Visible || PhBackup.Visible;
+        }
+
+        private void ArmarSelectorIdioma() => SelectorIdioma.Llenar(DdlIdioma, PhIdioma, Request, IdiomaActualId);
+
         protected override void OnUnload(EventArgs e)
         {
             _suscripcion?.Dispose();
@@ -47,10 +84,8 @@ namespace CotizadorSeguros.GUI
 
         protected string T(string clave) => SujetoIdioma.Actual.Traducir(clave);
 
-        protected List<Idioma> Idiomas => BO_Idioma.ListarActivos();
         protected int IdiomaActualId => IdiomaActual?.Id ?? 0;
         protected string CodigoIdioma => IdiomaActual?.Codigo ?? "es";
-        protected string UrlConIdioma(int idiomaId) => SelectorIdioma.UrlConIdioma(Request, idiomaId);
 
         protected bool UsuarioTienePatente(string codigo) => SesionSeguridad.TienePatente(codigo);
 

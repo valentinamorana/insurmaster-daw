@@ -8,6 +8,7 @@ namespace CotizadorSeguros.GUI
 {
     public partial class Cotizaciones
     {
+        protected global::System.Web.UI.WebControls.HyperLink LinkNueva;
         protected global::System.Web.UI.WebControls.Panel PanelFiltros;
         protected global::System.Web.UI.WebControls.TextBox TxtBuscar;
         protected global::System.Web.UI.WebControls.DropDownList DdlFiltroEstado;

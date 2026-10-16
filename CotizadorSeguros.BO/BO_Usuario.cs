@@ -50,8 +50,7 @@ namespace CotizadorSeguros.BO
                 u.Bloqueado = false;
                 u.IntentosFallidos = 0;
                 u.DVH = VerificadorIntegridad.CalcularDVH(u);
-                _dal.Actualizar(u);
-                VerificadorIntegridad.RecalcularDVVUsuario();
+                GuardarProtegido(u);
                 BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Auth",
                     $"Bloqueo de {u.NombreUsuario} levantado automaticamente a los {MinutosBloqueoAdministrativo} minutos (cuenta de administracion)",
                     SeveridadBitacora.Warning);
@@ -79,14 +78,17 @@ namespace CotizadorSeguros.BO
                     // El bloqueo SI integra el DVH: al activarlo recalculamos la integridad.
                     u.Bloqueado = true;
                     u.DVH = VerificadorIntegridad.CalcularDVH(u);
-                    _dal.Actualizar(u);
-                    VerificadorIntegridad.RecalcularDVVUsuario();
+                    GuardarProtegido(u);
                 }
                 else
                 {
                     // IntentosFallidos ya no integra el DVH: persistimos el contador
-                    // sin recalcular la integridad en cada intento fallido.
-                    _dal.Actualizar(u);
+                    // sin recalcular la integridad en cada intento fallido. Solo se
+                    // escriben las columnas de acceso: con Actualizar se reescribian
+                    // Email/PasswordHash/DVH con lo leido al empezar el login, y si un
+                    // administrador habia cambiado al usuario entremedio se perdia su
+                    // cambio y el DVV dejaba de cerrar.
+                    _dal.ActualizarAcceso(u.Id, u.IntentosFallidos, u.UltimoAcceso);
                 }
                 BO_Bitacora.LogLoginFail(nombreUsuario, "contrasena incorrecta (intento " + u.IntentosFallidos + ")");
                 return ResultadoAcceso.Fallido(Textos.T("ERR_LOGIN_INVALIDO"));
@@ -96,7 +98,7 @@ namespace CotizadorSeguros.BO
             // recalcular DVH/DVV en el login exitoso.
             u.IntentosFallidos = 0;
             u.UltimoAcceso = DateTime.Now;
-            _dal.Actualizar(u);
+            _dal.ActualizarAcceso(u.Id, u.IntentosFallidos, u.UltimoAcceso);
 
             BO_Bitacora.LogLoginOk(u.NombreUsuario, u.Id);
             return ResultadoAcceso.Exitoso(u);
@@ -140,8 +142,7 @@ namespace CotizadorSeguros.BO
             u.PasswordHash = Hashing.Calcular(passwordNueva);
             Auditoria.AsignarModificacion(u);
             u.DVH = VerificadorIntegridad.CalcularDVH(u);
-            _dal.Actualizar(u);
-            VerificadorIntegridad.RecalcularDVVUsuario();
+            GuardarProtegido(u);
             BO_Bitacora.LogModificacion("Usuario", $"Usuario #{u.Id} {u.NombreUsuario} cambio su contrasena");
         }
 
@@ -192,6 +193,10 @@ namespace CotizadorSeguros.BO
 
             using (var uow = new UnidadDeTrabajo())
             {
+                // Locks de integridad de las tablas que se escriben, antes de la primera
+                // escritura (ver VerificadorIntegridad.EscribirProtegido). Igual en
+                // Reactivar, Modificar y Baja.
+                VerificadorIntegridad.BloquearParaEscritura(VerificadorIntegridad.TablaUsuario, VerificadorIntegridad.TablaUsuarioComponente);
                 var id = _dal.Alta(u);
                 u.DVH = VerificadorIntegridad.CalcularDVH(u);
                 _dal.ActualizarDVH(id, u.DVH);
@@ -221,12 +226,14 @@ namespace CotizadorSeguros.BO
 
             using (var uow = new UnidadDeTrabajo())
             {
+                VerificadorIntegridad.BloquearParaEscritura(VerificadorIntegridad.TablaUsuario, VerificadorIntegridad.TablaUsuarioComponente);
                 _dal.Reactivar(u.Id);
                 _dal.Actualizar(u);
                 _dal.QuitarTodosLosComponentes(u.Id);
                 foreach (var componenteId in componentes.Select(c => c.Id))
                     AsignarVinculo(u.Id, componenteId);
-                VerificadorIntegridad.RecalcularDVVUsuario();
+                // DVH sobre la fila tal como quedo guardada, con el lock tomado.
+                VerificadorIntegridad.SellarUsuario(u.Id);
                 VerificadorIntegridad.RecalcularDVVUsuarioComponente();
                 uow.Confirmar();
             }
@@ -264,10 +271,25 @@ namespace CotizadorSeguros.BO
 
             using (var uow = new UnidadDeTrabajo())
             {
-                _dal.Actualizar(u);
+                VerificadorIntegridad.BloquearParaEscritura(VerificadorIntegridad.TablaUsuario, VerificadorIntegridad.TablaUsuarioComponente);
+                // Se relee con el lock tomado: un login fallido simultaneo pudo cambiar
+                // Bloqueado/IntentosFallidos, y Actualizar escribe la fila entera.
+                var actual = _dal.ObtenerPorId(usuarioId) ?? u;
+                actual.Email = u.Email;
+                // Sin contrasena nueva no se toca: el hash leido antes del lock podria
+                // pisar un cambio de contrasena hecho en paralelo.
+                if (cambiaPassword) actual.PasswordHash = u.PasswordHash;
+                actual.FechaModificacion = u.FechaModificacion;
+                actual.ModificadoPor = u.ModificadoPor;
+                _dal.Actualizar(actual);
+                // La diferencia de familias/patentes se recalcula sobre lo que hay ahora
+                // (otro administrador pudo editar al mismo usuario mientras tanto).
+                var vigentes = actual.Componentes.Select(c => c.Id).ToList();
+                agregados = deseados.Except(vigentes).ToList();
+                quitados = vigentes.Except(deseados).ToList();
                 foreach (var componenteId in quitados) _dal.QuitarComponente(usuarioId, componenteId);
                 foreach (var componenteId in agregados) AsignarVinculo(usuarioId, componenteId);
-                VerificadorIntegridad.RecalcularDVVUsuario();
+                VerificadorIntegridad.SellarUsuario(usuarioId);
                 VerificadorIntegridad.RecalcularDVVUsuarioComponente();
                 uow.Confirmar();
             }
@@ -291,8 +313,7 @@ namespace CotizadorSeguros.BO
             u.IntentosFallidos = 0;
             Auditoria.AsignarModificacion(u);
             u.DVH = VerificadorIntegridad.CalcularDVH(u);
-            _dal.Actualizar(u);
-            VerificadorIntegridad.RecalcularDVVUsuario();
+            GuardarProtegido(u);
             BO_Bitacora.LogModificacion("Usuario", $"Desbloqueo de Usuario #{usuarioId} {u.NombreUsuario}");
         }
 
@@ -310,15 +331,29 @@ namespace CotizadorSeguros.BO
 
             using (var uow = new UnidadDeTrabajo())
             {
+                VerificadorIntegridad.BloquearParaEscritura(VerificadorIntegridad.TablaUsuario, VerificadorIntegridad.TablaUsuarioComponente);
                 _dal.QuitarTodosLosComponentes(id);
                 _dal.Baja(id, Auditoria.UsuarioActual(), u.DVH);
-                VerificadorIntegridad.RecalcularDVVUsuario();
+                // DVH recalculado sobre la fila guardada (u se leyo antes del lock).
+                VerificadorIntegridad.SellarUsuario(id);
                 VerificadorIntegridad.RecalcularDVVUsuarioComponente();
                 uow.Confirmar();
             }
 
             VersionSeguridad.Marcar();
             BO_Bitacora.LogBaja("Usuario", $"Baja Usuario #{id} {u.NombreUsuario}");
+        }
+
+        // Guarda la fila del usuario (cambio que afecta el DVH) con su DVH y el DVV en
+        // una transaccion serializada por tabla (VerificadorIntegridad.EscribirProtegido).
+        // El DVH se recalcula sobre lo guardado: u se leyo antes de tomar el lock.
+        private void GuardarProtegido(Usuario u)
+        {
+            VerificadorIntegridad.EscribirProtegido(() =>
+            {
+                _dal.Actualizar(u);
+                VerificadorIntegridad.SellarUsuario(u.Id);
+            }, VerificadorIntegridad.TablaUsuario);
         }
 
         // ---- Asignacion de componentes ----

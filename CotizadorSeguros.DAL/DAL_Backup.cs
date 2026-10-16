@@ -14,10 +14,17 @@ namespace CotizadorSeguros.DAL
         //    mano y, si aun asi la sentencia quedara NULL, se corta con error.
         //  - COMPRESSION solo si la edicion lo soporta: en Express (EngineEdition 4,
         //    tambien LocalDB) el BACKUP ... WITH COMPRESSION falla siempre.
+        //  - COPY_ONLY: los FULL de la app (manual, al iniciar sesion y el programado)
+        //    son copias sueltas. Sin COPY_ONLY cada uno pasaba a ser la base diferencial
+        //    de la base de datos, y los DIFFERENTIAL de los jobs del SQL Agent
+        //    (database/003_backup_jobs.sql) quedaban atados a un .bak de la app que
+        //    rota o se borra: la cadena FULL del domingo + DIFF dejaba de restaurarse.
+        //    Un COPY_ONLY sigue siendo type 'D' en msdb (con is_copy_only = 1) y se
+        //    restaura solo con RECOVERY, asi que Listar y EsBackupFullValido lo aceptan.
         public void EjecutarBackupFull(string ruta, string baseDatos = "CotizadorSeguros")
         {
             var sql = @"
-                DECLARE @opciones NVARCHAR(100) = N'INIT, CHECKSUM';
+                DECLARE @opciones NVARCHAR(100) = N'COPY_ONLY, INIT, CHECKSUM';
                 IF CAST(SERVERPROPERTY('EngineEdition') AS INT) <> 4 SET @opciones = @opciones + N', COMPRESSION';
                 DECLARE @sqlDyn NVARCHAR(MAX) =
                     N'BACKUP DATABASE ' + QUOTENAME(@Db) +

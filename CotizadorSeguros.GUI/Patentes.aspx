@@ -1,13 +1,12 @@
 <%@ Page Title="Patentes" Language="C#" MasterPageFile="~/Site.Master" CodeBehind="Patentes.aspx.cs" Inherits="CotizadorSeguros.GUI.Patentes" ClaveTitulo="PATENTES_TIT" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="MainContent" runat="server">
-    <form runat="server">
     <asp:HiddenField ID="HfId" runat="server" Value="0" />
 
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
-            <h2 class="mb-0"><%: T("PATENTES_TIT") %></h2>
-            <small class="text-muted"><%: T("PATENTES_SUB_FIJAS") %></small>
+            <h2 class="mb-0"><asp:Label runat="server" Text="Patentes" data-i18n="PATENTES_TIT" /></h2>
+            <small class="text-muted"><asp:Label runat="server" Text="Permisos que define el sistema, uno por funcionalidad. Se reparten armando familias en la pantalla Familias." data-i18n="PATENTES_SUB_FIJAS" /></small>
         </div>
     </div>
 
@@ -18,12 +17,12 @@
         <div class="card-body">
             <div class="row g-2 align-items-end">
                 <div class="col-md-5">
-                    <label class="form-label small mb-1" for="<%= TxtBuscar.ClientID %>"><%: T("LBL_BUSCAR") %></label>
+                    <asp:Label runat="server" AssociatedControlID="TxtBuscar" CssClass="form-label small mb-1" Text="Buscar" data-i18n="LBL_BUSCAR" />
                     <asp:TextBox ID="TxtBuscar" runat="server" CssClass="form-control form-control-sm"
                         placeholder="Código o nombre" data-i18n-placeholder="PATENTES_PH_BUSCAR" />
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label small mb-1" for="<%= DdlFiltroOrigen.ClientID %>"><%: T("PATENTES_COL_ORIGEN") %></label>
+                    <asp:Label runat="server" AssociatedControlID="DdlFiltroOrigen" CssClass="form-label small mb-1" Text="Origen" data-i18n="PATENTES_COL_ORIGEN" />
                     <asp:DropDownList ID="DdlFiltroOrigen" runat="server" CssClass="form-select form-select-sm">
                         <asp:ListItem Value="" Text="Todos" data-i18n="LBL_TODOS" />
                         <asp:ListItem Value="S" Text="Sistema" data-i18n="PATENTES_LBL_SISTEMA" />
@@ -48,18 +47,19 @@
                 PagerStyle-CssClass="p-2" PagerSettings-Mode="NumericFirstLast">
                 <Columns>
                     <asp:TemplateField HeaderText="Codigo" AccessibleHeaderText="COL_CODIGO">
-                        <ItemTemplate><code><%#: Eval("Codigo") %></code></ItemTemplate>
+                        <ItemTemplate><code><asp:Literal runat="server" Mode="Encode" Text='<%# Eval("Codigo") %>' /></code></ItemTemplate>
                     </asp:TemplateField>
                     <asp:TemplateField HeaderText="Nombre" AccessibleHeaderText="COL_NOMBRE">
-                        <ItemTemplate><%#: TComponente((CotizadorSeguros.Entity.Componente)Container.DataItem) %></ItemTemplate>
+                        <ItemTemplate><asp:Literal runat="server" Mode="Encode" Text='<%# TComponente((CotizadorSeguros.Entity.Componente)Container.DataItem) %>' /></ItemTemplate>
                     </asp:TemplateField>
                     <asp:TemplateField HeaderText="Asignada a" AccessibleHeaderText="PATENTES_COL_ASIGNADA">
-                        <ItemTemplate><small><%#: DescribirUso((CotizadorSeguros.Entity.Componente)Container.DataItem) %></small></ItemTemplate>
+                        <ItemTemplate><small><asp:Literal runat="server" Mode="Encode" Text='<%# DescribirUso((CotizadorSeguros.Entity.Componente)Container.DataItem) %>' /></small></ItemTemplate>
                     </asp:TemplateField>
                     <asp:TemplateField HeaderText="Origen" AccessibleHeaderText="PATENTES_COL_ORIGEN">
                         <ItemTemplate>
-                            <span class='<%# (bool)Eval("EsSistema") ? "badge bg-secondary" : "badge bg-light text-dark border" %>'>
-                                <%#: (bool)Eval("EsSistema") ? T("PATENTES_LBL_SISTEMA") : T("PATENTES_LBL_PROPIA") %></span>
+                            <asp:Label runat="server"
+                                CssClass='<%# (bool)Eval("EsSistema") ? "badge bg-secondary" : "badge bg-light text-dark border" %>'
+                                Text='<%# HttpUtility.HtmlEncode((bool)Eval("EsSistema") ? T("PATENTES_LBL_SISTEMA") : T("PATENTES_LBL_PROPIA")) %>' />
                         </ItemTemplate>
                     </asp:TemplateField>
                     <asp:TemplateField HeaderText="" ItemStyle-CssClass="text-end">
@@ -71,7 +71,7 @@
                         </ItemTemplate>
                     </asp:TemplateField>
                 </Columns>
-                <EmptyDataTemplate><div class="p-4 text-center text-muted"><%# T("PATENTES_VACIO") %></div></EmptyDataTemplate>
+                <EmptyDataTemplate><div class="p-4 text-center text-muted"><asp:Label runat="server" Text="Todavía no hay patentes." data-i18n="PATENTES_VACIO" /></div></EmptyDataTemplate>
             </asp:GridView>
         </div>
     </div>
@@ -81,20 +81,20 @@
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h2 class="h5 modal-title" id="tituloModal" runat="server" data-i18n="PATENTES_TIT_EDITAR">Editar patente</h2>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label='<%: T("BTN_CERRAR") %>'></button>
+                    <h2 class="h5 modal-title"><asp:Label ID="tituloModal" runat="server" ClientIDMode="Static" Text="Editar patente" data-i18n="PATENTES_TIT_EDITAR" /></h2>
+                    <asp:HyperLink runat="server" NavigateUrl="#" CssClass="btn-close" data-bs-dismiss="modal" aria-label="Cerrar" data-i18n-aria="BTN_CERRAR" />
                 </div>
                 <div class="modal-body">
                     <asp:Panel ID="PanelErrorModal" runat="server" Visible="false" CssClass="alert alert-danger py-2"></asp:Panel>
 
                     <div class="mb-3">
-                        <label class="form-label" for="<%= TxtCodigo.ClientID %>"><%: T("COL_CODIGO") %></label>
+                        <asp:Label runat="server" AssociatedControlID="TxtCodigo" CssClass="form-label" Text="Código" data-i18n="COL_CODIGO" />
                         <asp:TextBox ID="TxtCodigo" runat="server" CssClass="form-control" Enabled="false" />
-                        <span class="form-text"><%: T("PATENTES_LBL_CODIGO_EN_CODIGO") %></span>
+                        <asp:Label runat="server" CssClass="form-text" Text="El código no se puede cambiar: lo usa el sistema para habilitar la funcionalidad." data-i18n="PATENTES_LBL_CODIGO_EN_CODIGO" />
                     </div>
 
                     <div class="mb-0">
-                        <label class="form-label" for="<%= TxtNombre.ClientID %>"><%: T("COL_NOMBRE") %></label>
+                        <asp:Label runat="server" AssociatedControlID="TxtNombre" CssClass="form-label" Text="Nombre" data-i18n="COL_NOMBRE" />
                         <asp:TextBox ID="TxtNombre" runat="server" CssClass="form-control" placeholder="Reporte mensual" data-i18n-placeholder="PATENTES_PH_NOMBRE" />
                         <asp:RequiredFieldValidator ID="RfvNombre" runat="server" ControlToValidate="TxtNombre"
                             ErrorMessage="Ingresá un nombre" data-i18n="PATENTES_VAL_NOMBRE" CssClass="text-danger small" Display="Dynamic"
@@ -102,12 +102,11 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-link text-secondary text-decoration-none" data-bs-dismiss="modal"><%: T("BTN_CANCELAR") %></button>
+                    <asp:HyperLink runat="server" NavigateUrl="#" CssClass="btn btn-link text-secondary text-decoration-none" data-bs-dismiss="modal" Text="Cancelar" data-i18n="BTN_CANCELAR" />
                     <asp:Button ID="BtnGuardar" runat="server" Text="Guardar cambios" data-i18n="BTN_GUARDAR_CAMBIOS" CssClass="btn btn-primary"
                         OnClick="BtnGuardar_Click" ValidationGroup="PatenteForm" />
                 </div>
             </div>
         </div>
     </div>
-    </form>
 </asp:Content>

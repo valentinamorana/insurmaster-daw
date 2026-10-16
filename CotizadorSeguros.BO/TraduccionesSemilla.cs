@@ -1077,6 +1077,9 @@ namespace CotizadorSeguros.BO
             A(M, "ERR_BITACORA_DIAS", "La cantidad de días tiene que estar entre 1 y {0}.", "The number of days must be between 1 and {0}.");
             A(M, "ERR_BACKUP_SOLO_LOCAL", "El backup solo se puede guardar en una carpeta local del servidor.", "The backup can only be saved to a local folder on the server.");
             A(M, "ERR_BACKUP_INTERVALO", "El intervalo tiene que estar entre 0 y {0} minutos.", "The interval must be between 0 and {0} minutes.");
+            A(M, "ERR_DESCUENTO_ESCALONADO_EXTRA", "El descuento escalonado requiere un valor extra mayor a 0.", "A tiered discount requires an extra value greater than 0.");
+            A(M, "ERR_DESCUENTO_ESCALONADO_MINIMO", "El descuento escalonado requiere un monto mínimo mayor a 0.", "A tiered discount requires a minimum amount greater than 0.");
+            A(M, "ERR_DESCUENTO_ESCALONADO_TOPE", "El porcentaje base más el extra no puede superar el 100%.", "Base plus extra percentage cannot exceed 100%.");
             A(M, "ERR_RESTORE_RUTA", "Ruta de backup requerida.", "A backup path is required.");
             A(M, "ERR_RESTORE_BACKUP_DESCONOCIDO", "El archivo no corresponde a un backup Full conocido de esta base.", "The file is not a known full backup of this database.");
 

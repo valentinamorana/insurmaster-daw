@@ -1,4 +1,5 @@
 using System;
+using System.Web;
 
 namespace CotizadorSeguros.GUI
 {
@@ -6,6 +7,7 @@ namespace CotizadorSeguros.GUI
     {
         protected void Page_Load(object sender, EventArgs e)
         {
+            LblTextoError.Text = HttpUtility.HtmlEncode(TextoError);
         }
 
         // Global.asax deja en sesion la CLAVE del mensaje (no el texto ya

@@ -53,6 +53,19 @@ namespace CotizadorSeguros.BO
             if (d.Valor < 0) throw new ExcepcionNegocio(Textos.T("ERR_DESCUENTO_VALOR"));
             if (d.Tipo == TipoDescuento.Porcentaje && d.Valor > 100)
                 throw new ExcepcionNegocio(Textos.T("ERR_DESCUENTO_PORCENTAJE"));
+
+            // El escalonado necesita sus tres datos (ver DescuentoEscalonado): sin
+            // ValorExtra o sin MontoMinimo se comportaba como un porcentaje comun o
+            // aplicaba el adicional sobre toda la prima, sin aviso.
+            if (d.Tipo == TipoDescuento.Escalonado)
+            {
+                if (!d.ValorExtra.HasValue || d.ValorExtra.Value <= 0)
+                    throw new ExcepcionNegocio(Textos.T("ERR_DESCUENTO_ESCALONADO_EXTRA"));
+                if (!d.MontoMinimo.HasValue || d.MontoMinimo.Value <= 0)
+                    throw new ExcepcionNegocio(Textos.T("ERR_DESCUENTO_ESCALONADO_MINIMO"));
+                if (d.Valor + d.ValorExtra.Value > 100)
+                    throw new ExcepcionNegocio(Textos.T("ERR_DESCUENTO_ESCALONADO_TOPE"));
+            }
         }
     }
 }

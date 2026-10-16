@@ -97,6 +97,20 @@ namespace CotizadorSeguros.DAL
             Escribir(sql, ps);
         }
 
+        // Solo las marcas de acceso del login, que NO integran el DVH. No toca el DVH ni
+        // FechaModificacion (el desbloqueo automatico cuenta desde la ultima
+        // modificacion real, el bloqueo), asi que no necesita el lock de integridad.
+        public void ActualizarAcceso(int id, int intentosFallidos, DateTime? ultimoAcceso)
+        {
+            Escribir("UPDATE Usuario SET IntentosFallidos = @IF, UltimoAcceso = @UA WHERE Id = @Id",
+                new[]
+                {
+                    Parametro("@IF", intentosFallidos),
+                    Parametro("@UA", (object)ultimoAcceso ?? DBNull.Value),
+                    Parametro("@Id", id)
+                });
+        }
+
         // Vuelve a habilitar un usuario dado de baja. El resto de la fila (y su
         // DVH) lo escribe Actualizar en la misma unidad de trabajo.
         public void Reactivar(int id)

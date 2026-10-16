@@ -26,6 +26,6 @@ namespace CotizadorSeguros.GUI {
         protected global::System.Web.UI.WebControls.Literal LitDesc;
         protected global::System.Web.UI.WebControls.Literal LitPF;
         protected global::System.Web.UI.WebControls.Literal LitTotalPeriodo;
-        protected global::System.Web.UI.HtmlControls.HtmlAnchor LinkEmitir;
+        protected global::System.Web.UI.WebControls.HyperLink LinkEmitir;
     }
 }
