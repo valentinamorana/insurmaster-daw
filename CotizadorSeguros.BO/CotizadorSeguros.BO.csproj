@@ -128,11 +128,9 @@
     <Compile Include="SujetoIdioma.cs" />
     <Compile Include="TraduccionesSemilla.cs" />
     <Compile Include="Textos.cs" />
-    <Compile Include="Builders\ClienteBuilder.cs" />
     <Compile Include="Builders\VehiculoBuilder.cs" />
     <Compile Include="Builders\CotizacionBuilder.cs" />
     <Compile Include="Builders\PolizaBuilder.cs" />
-    <Compile Include="Factories\ClienteFactory.cs" />
     <Compile Include="Factories\PolizaFactory.cs" />
     <Compile Include="Descuentos\ICalculadorDescuento.cs" />
     <Compile Include="Descuentos\DescuentoPorcentaje.cs" />

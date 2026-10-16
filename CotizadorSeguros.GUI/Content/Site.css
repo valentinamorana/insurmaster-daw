@@ -114,15 +114,6 @@ main.body-content {
     --bs-btn-active-border-color: #414a52;
 }
 
-.bg-info {
-    background-color: #5b6670 !important;
-    color: #fff !important;
-}
-
-.border-info {
-    border-color: #5b6670 !important;
-}
-
 /* Gris secundario un tono mas oscuro: el #6c757d de Bootstrap no llega al
    contraste minimo (4.5:1) sobre el fondo gris de la pagina y de los card-header. */
 .btn-outline-secondary {
@@ -148,16 +139,6 @@ main.body-content {
 }
 
 .form-check-input:checked {
-    background-color: var(--im-acento);
-    border-color: var(--im-acento);
-}
-
-.page-link {
-    color: var(--im-acento);
-}
-
-.active > .page-link,
-.page-link.active {
     background-color: var(--im-acento);
     border-color: var(--im-acento);
 }

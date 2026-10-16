@@ -44,11 +44,35 @@ namespace CotizadorSeguros.GUI
         protected void BtnRecalcular_Click(object sender, EventArgs e)
         {
             if (!EsWebmaster()) return;
-            VerificadorIntegridad.RecalcularTodo();
-            BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Integridad",
-                "Webmaster restablecio el baseline de DVH/DVV desde mantenimiento.",
-                SeveridadBitacora.Warning);
+            // La BO vuelve a controlar todo (webmaster verificado y que las
+            // diferencias no toquen la seguridad); aca solo se informa.
+            switch (VerificadorIntegridad.RecalcularTodo())
+            {
+                case ResultadoRecalculo.SeguridadAlterada:
+                    Mensaje(T("MANTENIMIENTO_MSG_RECALCULO_SEGURIDAD"), "alert-danger");
+                    CargarDetalle();
+                    CargarBackups();
+                    return;
+                case ResultadoRecalculo.SinPermiso:
+                    return;
+                case ResultadoRecalculo.Error:
+                    Mensaje(T("MANTENIMIENTO_MSG_RECALCULO_ERROR"), "alert-warning");
+                    CargarDetalle();
+                    CargarBackups();
+                    return;
+                case ResultadoRecalculo.Realizado:
+                    BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Integridad",
+                        "Webmaster restablecio el baseline de DVH/DVV desde mantenimiento.",
+                        SeveridadBitacora.Warning);
+                    break;
+            }
             VolverSiSano(T("MANTENIMIENTO_MSG_RECALCULO_PENDIENTE"));
+        }
+
+        protected void LnkCerrarSesion_Click(object sender, EventArgs e)
+        {
+            SesionSeguridad.Salir();
+            Response.Redirect("Login.aspx", true);
         }
 
         protected void GridBackups_RowCommand(object sender, GridViewCommandEventArgs e)
@@ -92,6 +116,12 @@ namespace CotizadorSeguros.GUI
             GridDetalle.DataSource = diferencias;
             GridDetalle.DataBind();
             LitTotal.Text = System.Web.HttpUtility.HtmlEncode(T("LBL_RESULTADOS", diferencias.Count));
+
+            // Con diferencias en usuarios o permisos no se ofrece Recalcular (la BO lo
+            // rechazaria igual): se explica por que y queda solo restaurar.
+            var seguridad = VerificadorIntegridad.SeguridadComprometida;
+            BtnRecalcular.Visible = !seguridad;
+            PanelRecalcularBloqueado.Visible = seguridad;
         }
 
         protected void GridDetalle_PageIndexChanging(object sender, GridViewPageEventArgs e)
@@ -112,7 +142,22 @@ namespace CotizadorSeguros.GUI
             catch (Exception ex) { Mensaje(T("MANTENIMIENTO_MSG_LISTAR_ERROR", MensajeError(ex)), "alert-warning"); }
         }
 
-        private bool EsWebmaster() => SesionSeguridad.TienePatente("WEBMASTER");
+        // No alcanza con el arbol cacheado en la sesion: con la integridad
+        // comprometida ese arbol puede venir de vinculos agregados por SQL. WEBMASTER
+        // se calcula contra la base, solo con filas cuyo DVH coincide. Se calcula
+        // una vez por request.
+        private bool? _esWebmaster;
+
+        private bool EsWebmaster()
+        {
+            if (!_esWebmaster.HasValue)
+            {
+                var id = SesionSeguridad.IdUsuario;
+                _esWebmaster = id.HasValue && SesionSeguridad.TienePatente("WEBMASTER")
+                               && BO_Usuario.EsWebmasterConfiable(id.Value);
+            }
+            return _esWebmaster.Value;
+        }
 
         private void Redirigir(string pagina)
         {

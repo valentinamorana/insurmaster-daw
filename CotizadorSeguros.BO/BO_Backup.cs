@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Data.SqlClient;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using CotizadorSeguros.DAL;
@@ -30,9 +32,15 @@ namespace CotizadorSeguros.BO
         public const int IntervaloLoginPorDefecto = 60;
         public const int IntervaloLoginMaximo = 1440;
 
+        // Piso del intervalo efectivo. Con el intervalo en 0 ("en todos los logins")
+        // cualquiera que pudiera loguearse en bucle disparaba un BACKUP de la base
+        // entera por pedido (disco, CPU y E/S del servidor). Como mucho uno por minuto.
+        public static readonly TimeSpan IntervaloLoginMinimo = TimeSpan.FromMinutes(1);
+
         private readonly DAL_Configuracion _dalConfig = new DAL_Configuracion();
 
-        // Minutos minimos entre dos backups de login (0 = en todos los logins).
+        // Minutos minimos entre dos backups de login (0 = en todos los logins, con el
+        // piso de IntervaloLoginMinimo).
         public int IntervaloLoginMinutos()
         {
             try
@@ -41,27 +49,113 @@ namespace CotizadorSeguros.BO
                        && minutos >= 0 && minutos <= IntervaloLoginMaximo
                     ? minutos : IntervaloLoginPorDefecto;
             }
-            catch (System.Data.SqlClient.SqlException) { return IntervaloLoginPorDefecto; }
+            catch (SqlException) { return IntervaloLoginPorDefecto; }
+        }
+
+        // Intervalo que realmente se aplica (el configurado, con el piso).
+        private TimeSpan IntervaloLoginEfectivo()
+        {
+            var configurado = TimeSpan.FromMinutes(IntervaloLoginMinutos());
+            return configurado < IntervaloLoginMinimo ? IntervaloLoginMinimo : configurado;
         }
 
         public void GuardarIntervaloLogin(int minutos)
         {
+            BO_Usuario.ExigirWebmasterConfiable("intervalo del backup al iniciar sesion");
             if (minutos < 0 || minutos > IntervaloLoginMaximo)
                 throw new ExcepcionNegocio(Textos.T("ERR_BACKUP_INTERVALO", IntervaloLoginMaximo));
             var anterior = IntervaloLoginMinutos();
-            _dalConfig.Guardar(ClaveIntervaloLogin, minutos.ToString(), Auditoria.UsuarioActual());
+            try
+            {
+                GuardarConfiguracion(ClaveIntervaloLogin, minutos.ToString());
+            }
+            catch (SqlException ex)
+            {
+                // Antes la SqlException (por ejemplo, la tabla Configuracion no
+                // existe tras restaurar un backup viejo y la cuenta de la app no la
+                // puede crear) llegaba sin atrapar a la pagina.
+                Trace.TraceError("[Backup] no se pudo guardar el intervalo: " + ex.Message);
+                throw new ExcepcionNegocio(Textos.T("ERR_BACKUP_INTERVALO_GUARDAR"));
+            }
             BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Backup",
                 $"Intervalo del backup al iniciar sesion: {anterior} -> {minutos} minutos",
                 SeveridadBitacora.Info);
         }
 
-        // Devuelve la ruta del backup, o null si se salteo porque el ultimo es reciente.
-        public string HacerBackupAlIniciarSesion()
+        // Si la tabla falta (base restaurada de antes de que existiera), se crea y
+        // se reintenta una vez.
+        private void GuardarConfiguracion(string clave, string valor)
         {
-            var ultimo = UltimoBackup();
-            if (ultimo.HasValue && DateTime.Now - ultimo.Value < TimeSpan.FromMinutes(IntervaloLoginMinutos()))
-                return null;
-            return HacerBackupFull(DirectorioBackup(), OrigenBackup.Login);
+            try { _dalConfig.Guardar(clave, valor, Auditoria.UsuarioActual()); }
+            catch (SqlException)
+            {
+                _dalConfig.AsegurarTabla();
+                _dalConfig.Guardar(clave, valor, Auditoria.UsuarioActual());
+            }
+        }
+
+        // Devuelve la ruta del backup, o null si se salteo (el ultimo es reciente u
+        // otro proceso esta haciendo un backup automatico en este momento).
+        public string HacerBackupAlIniciarSesion() =>
+            BackupAutomaticoExclusivo(OrigenBackup.Login, TocaBackupDeLogin, out _);
+
+        private bool TocaBackupDeLogin(DateTime? ultimo) =>
+            !ultimo.HasValue || DateTime.Now - ultimo.Value >= IntervaloLoginEfectivo();
+
+        // ---- Orquestacion del backup del login ----
+        // Antes la decidia Login.aspx.cs (que hacer, que mensaje armar, que ve cada
+        // rol); ahora la GUI solo muestra el aviso que devuelve esto. Mismo
+        // comportamiento y mismos textos:
+        //  - Con la integridad comprometida no se hace (no se guarda como punto de
+        //    restauracion una base adulterada) y no hay aviso.
+        //  - Si falla no corta el ingreso: se avisa en el Dashboard.
+        //  - La ruta del archivo y el detalle de un error solo los ve el webmaster
+        //    (es quien administra los backups); el resto ve un aviso sin datos del
+        //    servidor. El "salteado" solo se le informa al webmaster.
+        public ResultadoBackupLogin BackupAlIniciarSesion(bool esWebmaster)
+        {
+            if (VerificadorIntegridad.Comprometido) return ResultadoBackupLogin.SinAviso;
+            try
+            {
+                DateTime? anterior = null;
+                try { anterior = UltimoBackup(); }
+                catch (SqlException) { /* sin historial: igual se hace el backup */ }
+
+                var path = BackupAutomaticoExclusivo(OrigenBackup.Login, TocaBackupDeLogin, out var estado);
+                if (estado == EstadoBackupAutomatico.EnCurso)
+                    return esWebmaster
+                        ? new ResultadoBackupLogin(TipoAvisoBackup.Salteado, Textos.T("BACKUP_MSG_AUTO_EN_CURSO"))
+                        : ResultadoBackupLogin.SinAviso;
+                if (path == null)
+                {
+                    // El ultimo backup es mas nuevo que el intervalo: no se repite.
+                    if (esWebmaster && anterior.HasValue)
+                        return new ResultadoBackupLogin(TipoAvisoBackup.Salteado, Textos.T("BACKUP_MSG_AUTO_SALTEADO",
+                            HaceCuanto(anterior.Value), (int)IntervaloLoginEfectivo().TotalMinutes));
+                    return ResultadoBackupLogin.SinAviso;
+                }
+
+                string aviso;
+                if (esWebmaster)
+                    aviso = anterior.HasValue
+                        ? Textos.T("BACKUP_MSG_AUTO_OK", path, HaceCuanto(anterior.Value))
+                        : Textos.T("BACKUP_MSG_AUTO_PRIMERO", path);
+                else
+                    aviso = anterior.HasValue
+                        ? Textos.T("BACKUP_MSG_AUTO_OK_USUARIO", HaceCuanto(anterior.Value))
+                        : Textos.T("BACKUP_MSG_AUTO_PRIMERO_USUARIO");
+                return new ResultadoBackupLogin(TipoAvisoBackup.Realizado, aviso);
+            }
+            catch (Exception ex)
+            {
+                Trace.TraceError("[Backup automatico] " + ex.GetType().Name + ": " + ex.Message);
+                // Un error de negocio ya viene traducido; cualquier otro (SQL, IO) sale
+                // generico para no filtrar detalles del servidor.
+                var detalle = ex is ExcepcionNegocio ? ex.Message : Textos.T("ERROR_MSG_INESPERADO");
+                return new ResultadoBackupLogin(TipoAvisoBackup.Error, esWebmaster
+                    ? Textos.T("BACKUP_MSG_AUTO_ERROR", detalle)
+                    : Textos.T("BACKUP_MSG_AUTO_ERROR_USUARIO"));
+            }
         }
 
         // Los backups automaticos (login y reloj de 24 h) rotan sobre 7 archivos, uno
@@ -75,7 +169,36 @@ namespace CotizadorSeguros.BO
             "auto_" + DiasArchivo[(int)fecha.DayOfWeek] + ".bak";
 
         // Backup del reloj de BackupProgramado (cada 24 h), tambien el mismo backup.
-        public string HacerBackupProgramado() => HacerBackupFull(DirectorioBackup(), OrigenBackup.Programado);
+        // Decide si toca con el lock entre procesos tomado: devuelve la ruta, o null
+        // si todavia no tocaba u otro proceso esta haciendo un backup automatico.
+        public string HacerBackupProgramado() =>
+            BackupAutomaticoExclusivo(OrigenBackup.Programado,
+                ultimo => DateTime.Now >= ProximoBackupAutomatico(ultimo), out _);
+
+        // ---- Backups automaticos: uno por vez entre todos los procesos ----
+        // Recurso del applock (ver DAL_Backup.ConLockExclusivo). Login y programado
+        // comparten el mismo: escriben el mismo archivo rotativo.
+        private const string RecursoBackupAutomatico = "InsurMaster:BackupAutomatico";
+
+        private enum EstadoBackupAutomatico { Realizado, NoTocaba, EnCurso }
+
+        // La decision ("toca?") se toma DENTRO del lock y contra el historial de msdb:
+        // si dos logins llegan juntos, el segundo espera a nada (timeout 0) y se
+        // saltea; si llega justo despues, ve el backup del primero y no repite.
+        private string BackupAutomaticoExclusivo(OrigenBackup origen, Func<DateTime?, bool> toca,
+                                                 out EstadoBackupAutomatico estado)
+        {
+            string path = null;
+            var resultado = EstadoBackupAutomatico.NoTocaba;
+            var obtenido = _dal.ConLockExclusivo(RecursoBackupAutomatico, () =>
+            {
+                if (!toca(UltimoBackup())) return;
+                path = EjecutarBackupFull(DirectorioBackup(), origen);
+                resultado = EstadoBackupAutomatico.Realizado;
+            });
+            estado = obtenido ? resultado : EstadoBackupAutomatico.EnCurso;
+            return path;
+        }
 
         // Cada cuanto tiene que haber un backup, como minimo.
         public static readonly TimeSpan IntervaloBackupAutomatico = TimeSpan.FromHours(24);
@@ -99,7 +222,16 @@ namespace CotizadorSeguros.BO
 
         public enum OrigenBackup { Manual, Login, Programado }
 
-        public string HacerBackupFull(string directorio, OrigenBackup origen = OrigenBackup.Manual)
+        // Backup manual (boton "Ejecutar backup"): solo el webmaster, verificado en
+        // la BO ademas de en la pagina. Los automaticos (login de cualquier rol y el
+        // reloj sin sesion) no pasan por aca, sino por BackupAutomaticoExclusivo.
+        public string HacerBackupFull(string directorio)
+        {
+            BO_Usuario.ExigirWebmasterConfiable("backup manual");
+            return EjecutarBackupFull(directorio, OrigenBackup.Manual);
+        }
+
+        private string EjecutarBackupFull(string directorio, OrigenBackup origen)
         {
             if (string.IsNullOrWhiteSpace(directorio))
                 throw new ExcepcionNegocio(Textos.T("ERR_BACKUP_DIRECTORIO"));
@@ -119,12 +251,12 @@ namespace CotizadorSeguros.BO
                 throw new ExcepcionNegocio(Textos.T("ERR_BACKUP_RUTA_LARGA"));
 
             try { _dal.EjecutarBackupFull(pathCompleto); }
-            catch (System.Data.SqlClient.SqlException ex)
+            catch (SqlException ex)
             {
                 // El motivo real (carpeta inexistente, sin permisos de la cuenta de
                 // SQL Server) es lo unico que le sirve al webmaster para resolverlo;
                 // antes veia "error inesperado".
-                System.Diagnostics.Trace.TraceError("[Backup] " + ex.Message);
+                Trace.TraceError("[Backup] " + ex.Message);
                 throw new ExcepcionNegocio(Textos.T("ERR_BACKUP_FALLO", MotivoLegible(ex)));
             }
 
@@ -139,9 +271,9 @@ namespace CotizadorSeguros.BO
 
         // Error 3201: no se puede abrir el dispositivo (carpeta inexistente o sin
         // permiso de escritura para la cuenta de servicio de SQL Server).
-        private static string MotivoLegible(System.Data.SqlClient.SqlException ex)
+        private static string MotivoLegible(SqlException ex)
         {
-            foreach (System.Data.SqlClient.SqlError e in ex.Errors)
+            foreach (SqlError e in ex.Errors)
                 if (e.Number == 3201) return Textos.T("ERR_BACKUP_CARPETA");
             return Textos.T("ERR_BACKUP_MOTOR", ex.Number);
         }
@@ -149,5 +281,24 @@ namespace CotizadorSeguros.BO
         public List<BackupInfo> Listar() => _dal.Listar();
 
         public string ObtenerDirectorioDefault() => _dal.ObtenerDirectorioDefault();
+    }
+
+    // Que paso con el backup del login, para que la GUI muestre el aviso. Texto
+    // null = no hay nada que avisar.
+    public enum TipoAvisoBackup { Ninguno, Salteado, Realizado, Error }
+
+    public sealed class ResultadoBackupLogin
+    {
+        public static readonly ResultadoBackupLogin SinAviso = new ResultadoBackupLogin(TipoAvisoBackup.Ninguno, null);
+
+        public ResultadoBackupLogin(TipoAvisoBackup tipo, string texto)
+        {
+            Tipo = tipo;
+            Texto = texto;
+        }
+
+        public TipoAvisoBackup Tipo { get; }
+        public string Texto { get; }
+        public bool HayAviso => !string.IsNullOrEmpty(Texto);
     }
 }

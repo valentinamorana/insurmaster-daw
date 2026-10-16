@@ -1,6 +1,5 @@
 using System;
 using System.Diagnostics;
-using System.Web;
 using CotizadorSeguros.DAL;
 using CotizadorSeguros.Entity;
 
@@ -127,28 +126,12 @@ namespace CotizadorSeguros.BO
         }
         public static System.Collections.Generic.List<string> ListarModulos() => _dal.ListarModulosDistintos();
 
-        // Handler es null durante Application_Start; lo usamos para detectar
-        // ese contexto sin generar HttpException al acceder a Request/Session.
-        private static bool EnContextoDeRequest()
-        {
-            var ctx = HttpContext.Current;
-            return ctx != null && ctx.Handler != null;
-        }
+        // Quien opera y desde que IP lo informa la GUI a traves de ContextoUsuario
+        // (ver Auditoria.cs): la BO no lee la sesion web. Sin proveedor o fuera de
+        // un request (Application_Start, hilos de fondo) no hay usuario ni IP.
+        private static string NombreUsuarioActual() => ContextoUsuario.NombreUsuario;
 
-        private static string NombreUsuarioActual()
-        {
-            if (!EnContextoDeRequest()) return null;
-            return HttpContext.Current.Session?["NombreUsuario"] as string;
-        }
-
-        private static string IpClienteActual()
-        {
-            if (!EnContextoDeRequest()) return null;
-            var req = HttpContext.Current.Request;
-            var ip = req.UserHostAddress;
-            if (string.IsNullOrEmpty(ip)) ip = req.ServerVariables["REMOTE_ADDR"];
-            return ip;
-        }
+        private static string IpClienteActual() => ContextoUsuario.IpCliente;
 
         private static string Truncar(string s, int max)
         {

@@ -221,7 +221,13 @@
     </div>
 
     <div class="card mt-3">
-        <div class="card-header"><h3 class="h5 card-title mb-0"><asp:Label runat="server" Text="Historial de endosos" data-i18n="POLIZADETALLE_LBL_ENDOSOS" /></h3></div>
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <h3 class="h5 card-title mb-0"><asp:Label runat="server" Text="Historial de endosos" data-i18n="POLIZADETALLE_LBL_ENDOSOS" /></h3>
+            <%-- Command (undo): visible solo si el ultimo endoso de la poliza lo hizo
+                 esta sesion y sigue sin revertir, y el usuario tiene ENDOSAR_POLIZA. --%>
+            <asp:Button ID="BtnDeshacer" runat="server" Text="Deshacer último endoso" data-i18n="POLIZADETALLE_BTN_DESHACER"
+                CssClass="btn btn-sm btn-outline-danger" OnClick="BtnDeshacer_Click" CausesValidation="false" Visible="false" />
+        </div>
         <div class="card-body p-0 table-responsive">
             <asp:GridView ID="GridEndosos" runat="server" AutoGenerateColumns="false" CssClass="table table-striped align-middle mb-0"
                 AllowPaging="true" PageSize="10" OnPageIndexChanging="GridEndosos_PageIndexChanging"
@@ -240,7 +246,12 @@
                     <asp:TemplateField HeaderText="Despues" AccessibleHeaderText="POLIZADETALLE_COL_DESPUES">
                         <ItemTemplate><asp:Literal runat="server" Mode="Encode" Text='<%# TDatosEndoso(Eval("DatosNuevos")) %>' /></ItemTemplate>
                     </asp:TemplateField>
-                    <asp:CheckBoxField DataField="Revertido" HeaderText="Revertido" AccessibleHeaderText="POLIZADETALLE_COL_REVERTIDO" />
+                    <asp:TemplateField HeaderText="Revertido" AccessibleHeaderText="POLIZADETALLE_COL_REVERTIDO">
+                        <ItemTemplate>
+                            <asp:Label runat="server" CssClass="badge text-bg-secondary" Visible='<%# (bool)Eval("Revertido") %>'
+                                Text='<%# HttpUtility.HtmlEncode(T("POLIZADETALLE_LBL_REVERTIDO_EL", Eval("FechaReversion", "{0:yyyy/MM/dd HH:mm}"))) %>' />
+                        </ItemTemplate>
+                    </asp:TemplateField>
                 </Columns>
                 <EmptyDataTemplate><div class="p-3 text-muted"><asp:Label runat="server" Text="Sin endosos registrados." data-i18n="POLIZADETALLE_ENDOSOS_VACIO" /></div></EmptyDataTemplate>
             </asp:GridView>

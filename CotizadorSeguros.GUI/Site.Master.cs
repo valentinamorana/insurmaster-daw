@@ -31,6 +31,16 @@ namespace CotizadorSeguros.GUI
             }
         }
 
+        // Cierre de sesion por POST: el postback lleva el __VIEWSTATE atado a la
+        // sesion (ViewStateUserKey, PaginaTraducible) y la cookie IM_Auth es
+        // SameSite=Lax, asi que otro sitio no lo puede disparar. Redirect con
+        // endResponse = true: la pagina no sigue (PreRender, render) sin sesion.
+        protected void LnkSalir_Click(object sender, EventArgs e)
+        {
+            SesionSeguridad.Salir();
+            Response.Redirect("Login.aspx", true);
+        }
+
         // El menu se arma en PreRender: si una accion de la pagina cambio permisos
         // o idioma, ya se ve reflejado.
         protected override void OnPreRender(EventArgs e)

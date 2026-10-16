@@ -4,7 +4,6 @@ using System.Linq;
 using System.Web;
 using System.Web.UI.WebControls;
 using CotizadorSeguros.BO;
-using CotizadorSeguros.DAL;
 using CotizadorSeguros.Entity;
 
 namespace CotizadorSeguros.GUI
@@ -102,10 +101,12 @@ namespace CotizadorSeguros.GUI
         protected void BtnRestablecer_Click(object sender, EventArgs e)
         {
             if (!UsuarioTienePatente("WEBMASTER")) return;  // doble check defensivo
-            VerificadorIntegridad.RecalcularTodo();
-            BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Integridad",
-                "Webmaster reseteo baseline de DVH/DVV. Los datos actuales quedan como referencia.",
-                SeveridadBitacora.Warning);
+            // La BO puede rechazarlo (p. ej. diferencias en usuarios o permisos): solo
+            // se registra el reseteo si realmente se hizo.
+            if (VerificadorIntegridad.RecalcularTodo() == ResultadoRecalculo.Realizado)
+                BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Integridad",
+                    "Webmaster reseteo baseline de DVH/DVV. Los datos actuales quedan como referencia.",
+                    SeveridadBitacora.Warning);
             Response.Redirect("Default.aspx", false);
             Context.ApplicationInstance.CompleteRequest();
         }
@@ -135,10 +136,12 @@ namespace CotizadorSeguros.GUI
                 Agregar("clientes", "DASHBOARD_KPI_CLIENTES", "~/Clientes.aspx",
                     () => new BO_Cliente().Listar().Count.ToString("N0"));
 
+            // Cotizaciones vigentes con el mismo criterio que la grilla de Cotizaciones
+            // (BO_Cotizacion.EstadoEfectivo: una Activa con la vigencia pasada es Vencida).
             if (UsuarioTienePatente("COTIZAR"))
                 Agregar("cotizaciones", "DASHBOARD_KPI_COTIZACIONES", "~/Cotizaciones.aspx",
                     () => new BO_Cotizacion().ListarSinRelaciones()
-                        .Count(c => c.Activo && c.Estado == EstadoCotizacion.Activa && c.VigenteHasta.Date >= DateTime.Today)
+                        .Count(c => c.Activo && BO_Cotizacion.EstadoEfectivo(c) == EstadoCotizacion.Activa)
                         .ToString("N0"));
 
             if (UsuarioTienePatente("EMITIR_POLIZA") || UsuarioTienePatente("ENDOSAR_POLIZA"))

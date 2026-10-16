@@ -252,11 +252,129 @@ namespace CotizadorSeguros.BO
             catch (SqlException ex) when (!UnidadDeTrabajo.Activa) { Trace.TraceWarning($"[VerificadorIntegridad.RecalcularDVV {tabla}] " + ex.Message); }
         }
 
-        // ---- Reset baseline completo: recalcula DVH de cada fila y DVV agregado ----
-        // Lo invoca el webmaster desde el dashboard cuando audito los cambios y
-        // confirma que los datos actuales son correctos.
-        public static void RecalcularTodo()
+        // ---- Arbol de seguridad confiable ----
+        // Con la integridad comprometida, el arbol de seguridad tal como esta en la
+        // base puede ser justamente lo adulterado: alcanza un INSERT en
+        // UsuarioComponente hacia la familia Webmaster para "ser" webmaster, entrar
+        // en mantenimiento y Recalcular, sellando el propio ascenso. Por eso, para
+        // las decisiones que permiten salir del modo mantenimiento (entrar,
+        // restaurar, recalcular), la patente se calcula solo con lo que tiene su DVH
+        // en regla: la fila del usuario, sus vinculos, los componentes y las
+        // aristas familia-hijo. Un vinculo agregado o modificado por fuera queda
+        // afuera. Se calcula siempre contra la base (no contra el arbol cacheado en
+        // la sesion) y sin esperar a la verificacion global (que se reutiliza 60 s).
+        // Limite conocido: el DVH no lleva clave secreta, asi que quien conozca la
+        // formula puede calcularlo; esto cierra la manipulacion "a mano" sin DVH.
+        public static bool TienePatenteConfiable(int usuarioId, string codigo)
         {
+            if (string.IsNullOrWhiteSpace(codigo)) return false;
+            try
+            {
+                var usuario = _dalUsuario.ObtenerPorId(usuarioId);
+                if (usuario == null || !usuario.Activo || !DvhCoincide(usuario.DVH, CalcularDVH(usuario))) return false;
+
+                var componentes = _dalPatente.ListarTodos()
+                    .Where(c => DvhCoincide(c.DVH, CalcularDVH(c)))
+                    .ToDictionary(c => c.Id);
+                var hijos = _dalPatente.ListarVinculosFamilia()
+                    .Where(v => DvhCoincide(v.DVH, CalcularDVH(v)))
+                    .ToLookup(v => v.FamiliaId, v => v.HijoId);
+                var pendientes = new Stack<int>(_dalUsuario.ListarVinculosComponente()
+                    .Where(v => v.UsuarioId == usuarioId && DvhCoincide(v.DVH, CalcularDVH(v)))
+                    .Select(v => v.ComponenteId));
+
+                // Recorrido propio (no el del Composite): el arbol que arma la DAL ya
+                // trae enganchadas todas las aristas, incluidas las adulteradas.
+                // El set de visitados corta un ciclo armado por SQL.
+                var visitados = new HashSet<int>();
+                while (pendientes.Count > 0)
+                {
+                    var id = pendientes.Pop();
+                    if (!visitados.Add(id) || !componentes.TryGetValue(id, out var componente)) continue;
+                    if (!componente.EsFamilia)
+                    {
+                        if (string.Equals(componente.Codigo, codigo, StringComparison.OrdinalIgnoreCase)) return true;
+                        continue;
+                    }
+                    foreach (var hijo in hijos[id]) pendientes.Push(hijo);
+                }
+                return false;
+            }
+            catch (SqlException ex)
+            {
+                // Sin poder leer el arbol no se concede nada.
+                Trace.TraceWarning("[VerificadorIntegridad.TienePatenteConfiable] " + ex.Message);
+                return false;
+            }
+        }
+
+        private static bool DvhCoincide(string guardado, string calculado) =>
+            !string.IsNullOrEmpty(guardado) && string.Equals(guardado, calculado, StringComparison.Ordinal);
+
+        // ---- Diferencias en las tablas de seguridad ----
+        // Usuario, Componente, FamiliaHijo y UsuarioComponente definen quien puede
+        // hacer que. Una diferencia ahi NO se puede "aceptar como correcta" con
+        // Recalcular: seria sellar como validos permisos o contrasenas cambiados por
+        // fuera del sistema (incluido el del propio webmaster que recalcula). Lo
+        // unico que sale de ese estado es restaurar un backup.
+        // Una tabla que NO se pudo leer (ClaseDiferencia.NoVerificada) no cuenta como
+        // alterada: un timeout o un bloqueo pasajero no es evidencia de manipulacion y
+        // no debe mandar al webmaster a restaurar un backup. Tampoco se da por sana:
+        // RecalcularTodo se niega a sellar mientras haya tablas sin verificar.
+        private static readonly HashSet<string> TablasSeguridad = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            TablaUsuario, TablaComponente, TablaFamiliaHijo, TablaUsuarioComponente
+        };
+
+        public static bool EsDeSeguridad(DiferenciaIntegridad diferencia) =>
+            diferencia != null && diferencia.Clase != ClaseDiferencia.NoVerificada
+            && TablasSeguridad.Contains(diferencia.Tabla ?? "");
+
+        // Segun la ultima verificacion. Lo usa Mantenimiento para explicar por que
+        // no se ofrece Recalcular.
+        public static bool SeguridadComprometida => UltimasDiferencias.Any(EsDeSeguridad);
+
+        // ---- Reset baseline completo: recalcula DVH de cada fila y DVV agregado ----
+        // Lo invoca el webmaster (mantenimiento o dashboard) cuando audito los
+        // cambios y confirma que los datos actuales son correctos. Devuelve si se
+        // hizo; los rechazos quedan en la bitacora.
+        public static ResultadoRecalculo RecalcularTodo()
+        {
+            // Defensa en profundidad: la GUI ya lo restringe al webmaster, pero la BO
+            // no depende de eso. WEBMASTER verificado contra los DVH (ver arriba).
+            if (!BO_Usuario.ActorEsWebmasterConfiable())
+            {
+                BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Integridad",
+                    "Recalculo de DVH/DVV rechazado: el usuario no tiene WEBMASTER verificado",
+                    SeveridadBitacora.Warning);
+                return ResultadoRecalculo.SinPermiso;
+            }
+
+            // Verificacion completa en el momento (no la reutilizada de 60 s): si las
+            // diferencias tocan la seguridad, no se aceptan; solo restaurar.
+            var diferencias = Verificar();
+            var deSeguridad = diferencias.Where(EsDeSeguridad).ToList();
+            if (deSeguridad.Count > 0)
+            {
+                BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Integridad",
+                    $"Recalculo de DVH/DVV rechazado: {deSeguridad.Count} diferencia(s) en tablas de seguridad (" +
+                    string.Join(", ", deSeguridad.Select(d => d.Tabla).Distinct()) + "). Solo se puede restaurar un backup.",
+                    SeveridadBitacora.Critical);
+                return ResultadoRecalculo.SeguridadAlterada;
+            }
+
+            // Sellar una tabla que no se pudo leer seria aprobar a ciegas lo que tenga:
+            // se informa el error y se puede reintentar cuando la lectura funcione.
+            var sinVerificar = diferencias.Where(d => d.Clase == ClaseDiferencia.NoVerificada).ToList();
+            if (sinVerificar.Count > 0)
+            {
+                BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Integridad",
+                    "Recalculo de DVH/DVV no realizado: no se pudieron leer " +
+                    string.Join(", ", sinVerificar.Select(d => d.Tabla).Distinct()) + ". Reintentar.",
+                    SeveridadBitacora.Warning);
+                return ResultadoRecalculo.Error;
+            }
+
             try
             {
                 // Cada tabla en su propia transaccion con el applock de la tabla: el
@@ -333,8 +451,13 @@ namespace CotizadorSeguros.BO
                     _dalDV.SellarTabla(tabla);
 
                 Verificar();  // refresca UltimasDiferencias (deberia quedar vacia)
+                return ResultadoRecalculo.Realizado;
             }
-            catch (SqlException ex) { Trace.TraceWarning("[VerificadorIntegridad.RecalcularTodo] " + ex.Message); }
+            catch (SqlException ex)
+            {
+                Trace.TraceWarning("[VerificadorIntegridad.RecalcularTodo] " + ex.Message);
+                return ResultadoRecalculo.Error;
+            }
         }
 
         // ---- Verificar integridad (lectura) ----
@@ -669,6 +792,15 @@ namespace CotizadorSeguros.BO
                     Stored = dvvStored, Actual = dvvActual
                 });
         }
+    }
+
+    // Resultado de VerificadorIntegridad.RecalcularTodo.
+    public enum ResultadoRecalculo
+    {
+        Realizado,          // baseline recalculado (puede quedar algo si fallo la lectura)
+        SinPermiso,         // el actor no tiene WEBMASTER verificado (o no hay sesion)
+        SeguridadAlterada,  // diferencias en Usuario/Componente/FamiliaHijo/UsuarioComponente: solo restore
+        Error               // error de SQL a mitad del recalculo
     }
 
     // Tipo de inconsistencia detectada por VerificadorIntegridad.

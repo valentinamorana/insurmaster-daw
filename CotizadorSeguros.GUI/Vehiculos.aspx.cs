@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Linq;
 using System.Web.UI.WebControls;
 using CotizadorSeguros.BO;
+using CotizadorSeguros.BO.Builders;
 using CotizadorSeguros.Entity;
 
 namespace CotizadorSeguros.GUI
@@ -100,18 +101,27 @@ namespace CotizadorSeguros.GUI
             {
                 int clienteId = int.Parse(HfClienteId.Value);
                 int id = int.Parse(HfVehId.Value);
-                var v = id > 0 ? _boVeh.ObtenerPorId(id) : new Vehiculo { ClienteId = clienteId };
-                v.Patente = TxtPatente.Text.Trim().ToUpperInvariant();
-                v.Marca = TxtMarca.Text.Trim();
-                v.Modelo = TxtModelo.Text.Trim();
                 int anio; int.TryParse(TxtAnio.Text, out anio);
-                v.AnioFabricacion = anio;
-                v.NumeroMotor = string.IsNullOrWhiteSpace(TxtMotor.Text) ? null : TxtMotor.Text.Trim();
-                v.NumeroChasis = string.IsNullOrWhiteSpace(TxtChasis.Text) ? null : TxtChasis.Text.Trim();
-                v.TipoVehiculo = DdlTipo.SelectedValue;
-
-                v.ValorMercado = ParseDec(TxtValorMercado.Text);
-                v.ValorAsegurado = v.ValorMercado;
+                // Builder: el alta parte de un vehiculo nuevo del cliente; la
+                // modificacion, del guardado (conserva lo que el formulario no edita).
+                // La normalizacion (mayusculas, opcionales vacios) la hace el builder.
+                VehiculoBuilder builder;
+                if (id > 0)
+                {
+                    var existente = _boVeh.ObtenerPorId(id);
+                    if (existente == null) { Mensaje(T("ERROR_MSG_INESPERADO"), "alert-danger"); Cargar(); return; }
+                    builder = VehiculoBuilder.Desde(existente);
+                }
+                else
+                {
+                    builder = new VehiculoBuilder().ConCliente(clienteId).ComoNuevo();
+                }
+                var v = builder
+                    .ConDatosBasicos(TxtPatente.Text, TxtMarca.Text, TxtModelo.Text, anio)
+                    .ConIdentificadores(TxtMotor.Text, TxtChasis.Text)
+                    .ConTipo(DdlTipo.SelectedValue)
+                    .ConValores(ParseDec(TxtValorMercado.Text), null)
+                    .Build();
 
                 if (v.Id == 0) _boVeh.Alta(v);
                 else _boVeh.Modificar(v);

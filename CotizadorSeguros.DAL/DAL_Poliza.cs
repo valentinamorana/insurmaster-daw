@@ -39,16 +39,6 @@ namespace CotizadorSeguros.DAL
             return p;
         }
 
-        public Poliza ObtenerPorNumero(string numero, bool incluirRelaciones = true)
-        {
-            var sql = "SELECT " + Cols + " FROM Poliza WHERE NumeroPoliza = @N";
-            var tabla = Leer(sql, new[] { Parametro("@N", numero) });
-            if (tabla.Rows.Count == 0) return null;
-            var p = Mapear(tabla.Rows[0]);
-            if (incluirRelaciones) CargarRelaciones(p);
-            return p;
-        }
-
         public int Alta(Poliza p)
         {
             IniciarTransaccion();
@@ -175,6 +165,23 @@ namespace CotizadorSeguros.DAL
                 new[] { Parametro("@Id", polizaVehiculoId) });
             SellarFila(TablaVehiculos, polizaVehiculoId);
         });
+
+        // Deja una fila de la flota exactamente como estaba antes de un endoso (lo usa
+        // el deshacer de los comandos): baja, motivo y prima. Reactivar/Escalar no
+        // sirven para eso, porque la baja vuelve con fecha nueva y escalar redondea.
+        public void RestaurarFilaVehiculo(int polizaVehiculoId, DateTime? fechaBaja, string motivoBaja, decimal primaVehiculo) =>
+            EscribirSellado(TablaVehiculos, () =>
+            {
+                Escribir(@"UPDATE PolizaVehiculo SET FechaBaja = @F, MotivoBaja = " + Cifrar("@M") + ", PrimaVehiculo = @Prima WHERE Id = @Id",
+                    new[]
+                    {
+                        Parametro("@F", (object)fechaBaja ?? DBNull.Value),
+                        Parametro("@M", (object)motivoBaja ?? DBNull.Value),
+                        Parametro("@Prima", primaVehiculo),
+                        Parametro("@Id", polizaVehiculoId)
+                    });
+                SellarFila(TablaVehiculos, polizaVehiculoId);
+            });
 
         // Re-alta de un vehiculo que ya estuvo en la flota: reactiva la fila historica
         // (en vez de insertar una nueva, que chocaria contra UQ_PolizaVehiculo) y le fija

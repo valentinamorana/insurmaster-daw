@@ -1,3 +1,6 @@
+using System;
+using System.Data.SqlClient;
+using System.Diagnostics;
 using CotizadorSeguros.DAL;
 using CotizadorSeguros.Entity;
 
@@ -9,6 +12,11 @@ namespace CotizadorSeguros.BO
 
         public void RestaurarFull(string path)
         {
+            // Defensa en profundidad: la pagina ya lo restringe, pero la BO exige
+            // WEBMASTER verificado contra los DVH (con la integridad comprometida el
+            // arbol de la base puede ser lo adulterado; ver BO_Usuario).
+            BO_Usuario.ExigirWebmasterConfiable("restore");
+
             if (string.IsNullOrWhiteSpace(path))
                 throw new ExcepcionNegocio(Textos.T("ERR_RESTORE_RUTA"));
 
@@ -17,11 +25,55 @@ namespace CotizadorSeguros.BO
 
             _dal.RestaurarFull(path);
 
+            DespuesDelRestore();
+
             // Operacion destructiva: se reemplazo toda la base. El log queda sobre la
             // BD ya restaurada, que es el estado final correcto.
             BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Restore",
                 $"Restore Full ejecutado por webmaster desde {path}",
                 SeveridadBitacora.Critical);
+
+            // Se re-verifica con la base nueva (y despues del log, que escribe en la
+            // bitacora sellada): sin esto el sistema seguia en mantenimiento, o fuera
+            // de el, segun la verificacion de la base anterior hasta que venciera.
+            VerificadorIntegridad.Verificar();
+        }
+
+        // La base restaurada es otra: lo que el proceso tenia en memoria sobre la
+        // anterior queda viejo, y un backup de antes de una migracion no trae lo que
+        // el arranque agrega (DatosSemilla.Inicializar), que no se vuelve a correr.
+        private static void DespuesDelRestore()
+        {
+            // Permisos cacheados en las sesiones abiertas: se recargan en el proximo
+            // request (el arbol de seguridad restaurado puede ser distinto).
+            VersionSeguridad.Marcar();
+
+            // Tabla de parametros (intervalo del backup de login).
+            try { new DAL_Configuracion().AsegurarTabla(); }
+            catch (SqlException ex)
+            {
+                Trace.TraceWarning("[Restore] no se pudo asegurar la tabla Configuracion: " + ex.Message);
+            }
+
+            // Indice unico Poliza(CotizacionId): misma migracion que hace
+            // DatosSemilla.AsegurarCotizacionUnicaPorPoliza al arrancar.
+            try
+            {
+                var resultado = new DAL_Poliza().AsegurarIndiceCotizacionUnica();
+                if (resultado == 0)
+                    BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Integridad",
+                        "Restore: indice unico " + DAL_Poliza.IndiceCotizacionUnica + " creado (una poliza por cotizacion)",
+                        SeveridadBitacora.Info);
+                else if (resultado > 0)
+                    BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Integridad",
+                        $"Restore: no se creo el indice unico {DAL_Poliza.IndiceCotizacionUnica}: " +
+                        $"{resultado} cotizaciones tienen mas de una poliza activa. Dar de baja (Activo = 0) la poliza sobrante de cada una y reiniciar.",
+                        SeveridadBitacora.Warning);
+            }
+            catch (SqlException ex)
+            {
+                Trace.TraceWarning("[Restore] no se pudo asegurar el indice " + DAL_Poliza.IndiceCotizacionUnica + ": " + ex.Message);
+            }
         }
     }
 }

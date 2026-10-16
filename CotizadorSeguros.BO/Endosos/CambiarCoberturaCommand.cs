@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using CotizadorSeguros.DAL;
 using CotizadorSeguros.Entity;
 
@@ -13,6 +15,10 @@ namespace CotizadorSeguros.BO.Endosos
         private int _coberturaIdAnterior;
         private decimal _primaAnterior;
         private decimal _factor;
+        // Prima de cada vehiculo activo antes del cambio (PolizaVehiculo.Id -> prima).
+        // Deshacer las restaura tal cual: dividir por el factor no vuelve al valor
+        // original, porque cada multiplicacion ya se redondeo a 2 decimales.
+        private Dictionary<int, decimal> _primasVehiculosAnteriores = new Dictionary<int, decimal>();
 
         public TipoEndoso TipoEndoso => TipoEndoso.CambiarCobertura;
         public string Descripcion => Textos.T("ENDOSO_DESC_CAMBIAR_COBERTURA", _nuevaCoberturaId);
@@ -45,6 +51,9 @@ namespace CotizadorSeguros.BO.Endosos
             _coberturaIdAnterior = p.TipoCoberturaId;
             _primaAnterior = p.Prima;
             _factor = FactorDeCambio(coberturaAnterior, nuevaCob);
+            _primasVehiculosAnteriores = (p.Vehiculos ?? new List<PolizaVehiculo>())
+                .Where(pv => !pv.FechaBaja.HasValue)
+                .ToDictionary(pv => pv.Id, pv => pv.PrimaVehiculo);
 
             p.TipoCoberturaId = _nuevaCoberturaId;
             p.TipoCobertura = nuevaCob;
@@ -66,10 +75,17 @@ namespace CotizadorSeguros.BO.Endosos
 
         public void Deshacer(Poliza p)
         {
+            // Se vuelve a la cobertura anterior aunque hoy este dada de baja: deshacer
+            // no "vende" una cobertura nueva, restaura el estado que la poliza ya tenia.
             p.TipoCoberturaId = _coberturaIdAnterior;
             p.TipoCobertura = _dalTC.ObtenerPorId(_coberturaIdAnterior);
             p.Prima = _primaAnterior;
-            if (_factor > 0m) EscalarVehiculos(p, 1m / _factor);
+            foreach (var par in _primasVehiculosAnteriores)
+            {
+                _dalPoliza.RestaurarFilaVehiculo(par.Key, null, null, par.Value);
+                var pv = p.Vehiculos?.FirstOrDefault(x => x.Id == par.Key);
+                if (pv != null) pv.PrimaVehiculo = par.Value;
+            }
             Auditoria.AsignarModificacion(p);
             _dalPoliza.Actualizar(p);
             if (EndosoId.HasValue) _dalEndoso.MarcarRevertido(EndosoId.Value);

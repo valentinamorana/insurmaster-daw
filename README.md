@@ -27,7 +27,7 @@ por patentes y familias, dígitos verificadores de integridad y política de bac
 
 | Capa | Tecnología |
 |------|-----------|
-| Presentación | ASP.NET **WebForms** (.NET Framework 4.8), Master Page, Bootstrap |
+| Presentación | ASP.NET **WebForms** (.NET Framework 4.8), Master Page, Bootstrap 5.3 (archivos locales en `Content/` y `Scripts/`, sin NuGet) |
 | Servicios | **ASMX/SOAP** (servicio propio) consumido con **WCF** (referencia de servicio) |
 | Negocio | C# (biblioteca de clases) |
 | Acceso a datos | **ADO.NET puro** (`SqlConnection`/`SqlCommand`/`SqlDataAdapter`), sin ORM |
@@ -52,11 +52,19 @@ database/                → Scripts SQL (DDL consolidado, migraciones, jobs de 
 **Patrones de diseño** (en `CotizadorSeguros.BO`):
 
 - **Strategy** — cálculo de descuentos (`Descuentos/ICalculadorDescuento` + estrategias + factory).
-- **Command** — endosos de póliza (`Endosos/IPolizaCommand` + comandos + invoker con historial/undo).
+- **Command** — endosos de póliza (`Endosos/IPolizaCommand` + 7 comandos con `Ejecutar()`/`Deshacer()` +
+  `PolizaCommandInvoker`). `GUI/PolizaDetalle.aspx` guarda un invoker por póliza en `Session` y ejecuta
+  todos los endosos a través de él; el botón **Deshacer último endoso** llama a
+  `BO_Poliza.DeshacerUltimoEndoso`, que revierte el comando bajo la misma `UnidadDeTrabajo` y lock de
+  integridad que el endoso (DVH/DVV de la póliza, nueva revisión inmutable en `PolizaVersion` con el ajuste
+  inverso) y marca el endoso como revertido (columna *Revertido* del historial). Solo se puede deshacer el
+  **último endoso no revertido** de la póliza (si otro usuario endosó después, no se puede); el historial
+  guarda hasta 10 comandos y un comando entra o sale de él recién cuando la transacción se confirmó.
 - **Composite** — árbol de seguridad Usuario–Familia–Patente (`Entity/Componente`, `Familia`, `Patente`).
-- **Builder** — construcción de entidades complejas (`Builders/`).
+- **Builder** — construcción de entidades complejas (`Builders/`): `CotizacionBuilder` y `PolizaBuilder`
+  (cotizar/emitir) y `VehiculoBuilder` (alta y modificación de vehículos en `GUI/Vehiculos.aspx`).
 - **Observer** — multiidioma: `BO/SujetoIdioma` (`IObservable<Idioma>`) notifica a las páginas y al master (`GUI/PaginaTraducible`, `Site.Master`, `IObserver<Idioma>`) cuando cambia el idioma.
-- Complementarios: **Factory** (`Factories/`), **Unit of Work** (`DAL/UnidadDeTrabajo`), **Template Method** (`DAL/BaseDAL`).
+- Complementarios: **Factory** (`Factories/PolizaFactory`: póliza a partir de una cotización), **Unit of Work** (`DAL/UnidadDeTrabajo`), **Template Method** (`DAL/BaseDAL`).
 
 ---
 
@@ -312,7 +320,8 @@ insurmaster-daw/
 ├─ CotizadorSeguros.BO/       # lógica de negocio + patrones + seguridad
 ├─ CotizadorSeguros.DAL/      # acceso a datos (ADO.NET), cifrado, transacciones
 ├─ CotizadorSeguros.Entity/   # entidades de dominio
-├─ database/                  # DDL consolidado, migraciones 003–007, jobs de backup
+├─ database/                  # DDL consolidado, migraciones 005–007, jobs de backup (003)
+│  └─ legacy/                 # migraciones viejas ya incluidas en el DDL (004)
 ├─ .github/workflows/         # build y deploy a IIS
 ├─ Entrega Clase 13-8.md      # detalle de la tercera entrega + marco teórico
 └─ CotizadorSeguros.sln

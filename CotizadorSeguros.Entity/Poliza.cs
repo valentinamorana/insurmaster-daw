@@ -9,7 +9,6 @@ namespace CotizadorSeguros.Entity
         public string NumeroPoliza { get; set; }
 
         public int CotizacionId { get; set; }
-        public Cotizacion Cotizacion { get; set; }
 
         public int ClienteId { get; set; }
         public Cliente Cliente { get; set; }
@@ -38,7 +37,8 @@ namespace CotizadorSeguros.Entity
         public int? ModificadoPor { get; set; }
         public bool Activo { get; set; } = true;
 
-        // Digito Verificador Horizontal (Modulo 11 de los campos criticos).
+        // Digito Verificador Horizontal: SHA-256 de los campos criticos de la fila
+        // (VerificadorIntegridad.CalcularDVH).
         public string DVH { get; set; }
 
         public List<PolizaVehiculo> Vehiculos { get; set; } = new List<PolizaVehiculo>();

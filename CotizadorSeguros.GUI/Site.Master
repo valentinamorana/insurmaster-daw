@@ -103,7 +103,10 @@
                         <ul class="dropdown-menu dropdown-menu-end">
                             <li><asp:HyperLink runat="server" NavigateUrl="~/CambiarClave.aspx" CssClass="dropdown-item" Text="Cambiar contraseña" data-i18n="MENU_CAMBIAR_CLAVE" /></li>
                             <li><hr class="dropdown-divider" /></li>
-                            <li><asp:HyperLink runat="server" NavigateUrl="~/Logout.aspx" CssClass="dropdown-item" Text="Salir" data-i18n="MENU_SALIR" /></li>
+                            <%-- Salir es un postback (no un link a Logout.aspx): un GET que cierra
+                                 la sesion se puede disparar desde cualquier sitio (CSRF). --%>
+                            <li><asp:LinkButton ID="LnkSalir" runat="server" CssClass="dropdown-item" Text="Salir" data-i18n="MENU_SALIR"
+                                CausesValidation="false" OnClick="LnkSalir_Click" /></li>
                         </ul>
                     </li>
                 </ul>

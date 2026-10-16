@@ -138,12 +138,6 @@ namespace CotizadorSeguros.DAL
             RecalcularDVV(Tabla);
         });
 
-        public void EliminarPorIdioma(int idiomaId) => EscribirSellado(Tabla, () =>
-        {
-            Escribir("DELETE FROM Traduccion WHERE IdiomaId = @IdiomaId", new[] { Parametro("@IdiomaId", idiomaId) });
-            RecalcularDVV(Tabla);
-        });
-
         internal static Traduccion Mapear(DataRow r)
         {
             return new Traduccion

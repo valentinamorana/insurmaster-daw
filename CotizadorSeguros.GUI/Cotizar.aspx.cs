@@ -99,6 +99,9 @@ namespace CotizadorSeguros.GUI
                 int coberturaId = int.Parse(DdlCobertura.SelectedValue);
                 int vigencia = int.Parse(DdlVigencia.SelectedValue);
 
+                // Controles de entrada del formulario ("no eligio nada"), con el texto de
+                // la pantalla. Las reglas de negocio (cliente activo y validado, tope de
+                // vehiculos, vigencia, edad del producto, etc.) las aplica BO_Cotizacion.Cotizar.
                 if (clienteId == 0) throw new ExcepcionNegocio(T("COTIZAR_VAL_CLIENTE"));
                 if (productoId == 0) throw new ExcepcionNegocio(T("COTIZAR_VAL_PRODUCTO"));
                 if (coberturaId == 0) throw new ExcepcionNegocio(T("COTIZAR_VAL_COBERTURA"));

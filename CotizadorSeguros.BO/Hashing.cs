@@ -12,7 +12,8 @@ namespace CotizadorSeguros.BO
     // SHA-256 de una sola pasada (formato legado "<sal-hex>:<hash-hex>") es demasiado
     // rapido y vulnerable a fuerza bruta/diccionario en GPU. Verificar() sigue
     // soportando el formato legado para no romper hashes ya almacenados; los nuevos
-    // (alta / cambio de password) usan PBKDF2.
+    // (alta / cambio de password) usan PBKDF2, y los legados se re-hashean a PBKDF2
+    // en el primer login exitoso (NecesitaRehash, BO_Usuario.IniciarSesion).
     public static class Hashing
     {
         private const int BytesDeSal = 16;
@@ -62,6 +63,32 @@ namespace CotizadorSeguros.BO
 
             return false;
         }
+
+        // El formato legado (SHA-256 de una pasada) o un PBKDF2 con menos iteraciones
+        // que las actuales se reemplazan en el primer login exitoso: es el unico
+        // momento en que tenemos la contrasena en claro para volver a hashearla.
+        // Sin esto, un hash legado quedaba para siempre (hasta que el usuario
+        // cambiara la contrasena) y era el mas facil de romper si se filtraba la tabla.
+        public static bool NecesitaRehash(string almacenado)
+        {
+            if (string.IsNullOrEmpty(almacenado)) return false;
+            var partes = almacenado.Split(':');
+            if (partes.Length == 2) return true;   // legado
+            if (partes.Length == 4 && partes[0] == PrefijoPbkdf2)
+                return int.TryParse(partes[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out var iter)
+                       && iter < Iteraciones;
+            return false;
+        }
+
+        // Verificacion contra un hash de relleno, con el mismo costo que una real. La
+        // usa el login cuando el usuario no existe, esta inactivo o bloqueado: si en
+        // esos casos se contestara al instante, el tiempo de respuesta revelaria que
+        // nombres de usuario existen aunque el mensaje sea el mismo.
+        private static readonly Lazy<string> _hashDeRelleno =
+            new Lazy<string>(() => Calcular(Guid.NewGuid().ToString("N")));
+
+        public static void VerificarDeRelleno(string password) =>
+            Verificar(password ?? string.Empty, _hashDeRelleno.Value);
 
         private static byte[] Pbkdf2(string password, byte[] sal, int iteraciones, int bytes)
         {

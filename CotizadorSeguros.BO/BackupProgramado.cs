@@ -34,7 +34,9 @@ namespace CotizadorSeguros.BO
             _reloj = null;
         }
 
-        // Devuelve la ruta del backup si hizo uno, null si todavia no tocaba.
+        // Devuelve la ruta del backup si hizo uno, null si todavia no tocaba (o si
+        // otro proceso estaba haciendo un backup automatico). Corre sin sesion: los
+        // backups automaticos no exigen WEBMASTER (ver BO_Backup).
         public static string Revisar()
         {
             // Una revision por vez (el timer no espera a que termine la anterior).
@@ -50,9 +52,12 @@ namespace CotizadorSeguros.BO
                     return null;
                 }
 
-                var bo = new BO_Backup();
-                if (DateTime.Now < BO_Backup.ProximoBackupAutomatico(bo.UltimoBackup())) return null;
-                return bo.HacerBackupProgramado();
+                // El "toca?" y el backup corren con un applock de SQL Server tomado
+                // (BO_Backup.HacerBackupProgramado): el Interlocked de arriba solo
+                // ordena este proceso, y con web garden o un reciclado solapado de
+                // IIS hay otro reloj igual en otro proceso. Si el lock lo tiene otro
+                // (o un login esta haciendo su backup), esta revision se saltea.
+                return new BO_Backup().HacerBackupProgramado();
             }
             catch (Exception ex)
             {

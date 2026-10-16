@@ -60,7 +60,7 @@ namespace CotizadorSeguros.GUI
             {
                 int id = int.Parse(HfId.Value);
                 var d = id > 0 ? _bo.ObtenerPorId(id) : new Descuento();
-                d.Codigo = TxtCodigo.Text.Trim().ToUpperInvariant();
+                d.Codigo = TxtCodigo.Text;   // BO_Descuento lo normaliza (trim + mayusculas)
                 d.Nombre = TxtNombre.Text.Trim();
                 d.Tipo = (TipoDescuento)int.Parse(DdlTipo.SelectedValue);
                 d.Valor = ParseDec(TxtValor.Text) ?? 0m;
@@ -122,7 +122,9 @@ namespace CotizadorSeguros.GUI
                 return;
             }
 
-            args.IsValid = !(okIni && okFin) || ini <= fin;
+            // Formato: responsabilidad de la pantalla. La regla inicio <= fin es de
+            // negocio y vive en BO_Descuento (que la vuelve a controlar al guardar).
+            args.IsValid = BO_Descuento.VigenciaValida(okIni ? ini : (DateTime?)null, okFin ? fin : (DateTime?)null);
         }
 
         private static decimal? ParseDec(string s)

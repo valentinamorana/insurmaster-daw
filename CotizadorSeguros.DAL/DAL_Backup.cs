@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Data;
+using System.Data.SqlClient;
 using CotizadorSeguros.Entity;
 
 namespace CotizadorSeguros.DAL
@@ -38,6 +39,52 @@ namespace CotizadorSeguros.DAL
                 Parametro("@Db", baseDatos),
                 Parametro("@Nombre", NombreBackupManual)
             });
+        }
+
+        // ---- Exclusion entre procesos para los backups automaticos ----
+        // El "uno por vez" en memoria (Interlocked en BackupProgramado) no alcanza:
+        // con web garden, un reciclado solapado de IIS o dos logins simultaneos hay
+        // varios procesos/hilos, y dos podian escribir a la vez el mismo
+        // auto_<dia>.bak (WITH INIT) o hacer dos backups seguidos. Se usa un applock
+        // de SQL Server de SESION (no de transaccion: BACKUP no corre dentro de una)
+        // sobre una conexion propia que queda abierta mientras dura la accion, con
+        // timeout 0: si otro proceso lo tiene, no se espera, se saltea.
+        // Devuelve false si el lock lo tenia otro (la accion no se ejecuto).
+        public bool ConLockExclusivo(string recurso, Action accion)
+        {
+            using (var conexion = new SqlConnection(CadenaConexion))
+            {
+                conexion.Open();
+                using (var cmd = new SqlCommand(@"
+                    DECLARE @r INT;
+                    EXEC @r = sp_getapplock @Resource = @Recurso, @LockMode = 'Exclusive',
+                                            @LockOwner = 'Session', @LockTimeout = 0;
+                    SELECT @r;", conexion))
+                {
+                    cmd.Parameters.Add(new SqlParameter("@Recurso", SqlDbType.NVarChar, 255) { Value = recurso });
+                    if (Convert.ToInt32(cmd.ExecuteScalar()) < 0) return false;
+                }
+                try
+                {
+                    accion();
+                }
+                finally
+                {
+                    // Al cerrarse la conexion el lock de sesion se libera igual; se
+                    // libera explicito para no depender del reset del pool.
+                    try
+                    {
+                        using (var cmd = new SqlCommand(
+                            "EXEC sp_releaseapplock @Resource = @Recurso, @LockOwner = 'Session';", conexion))
+                        {
+                            cmd.Parameters.Add(new SqlParameter("@Recurso", SqlDbType.NVarChar, 255) { Value = recurso });
+                            cmd.ExecuteNonQuery();
+                        }
+                    }
+                    catch (SqlException) { /* best-effort: el Dispose de la conexion lo libera */ }
+                }
+                return true;
+            }
         }
 
         // Nombres con los que el sistema marca sus backups: el manual del webmaster y
