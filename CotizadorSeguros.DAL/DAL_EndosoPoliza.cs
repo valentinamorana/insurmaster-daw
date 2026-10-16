@@ -15,7 +15,7 @@ namespace CotizadorSeguros.DAL
 
         public List<EndosoPoliza> ListarPorPoliza(int polizaId)
         {
-            var sql = "SELECT " + Cols + " FROM EndosoPoliza WHERE PolizaId = @P ORDER BY FechaEndoso DESC";
+            var sql = "SELECT " + Cols + " FROM EndosoPoliza WHERE PolizaId = @P ORDER BY FechaEndoso DESC, Id DESC";
             var tabla = Leer(sql, new[] { Parametro("@P", polizaId) });
             var lista = new List<EndosoPoliza>();
             foreach (DataRow r in tabla.Rows) lista.Add(Mapear(r));
@@ -29,9 +29,12 @@ namespace CotizadorSeguros.DAL
             return tabla.Rows.Count == 0 ? null : Mapear(tabla.Rows[0]);
         }
 
+        // Ultimo endoso vigente (no revertido) de la poliza: es el unico que se puede
+        // deshacer (BO_Poliza.DeshacerUltimoEndoso). Id como desempate: dos endosos
+        // pueden caer en el mismo instante de FechaEndoso.
         public EndosoPoliza UltimoNoRevertido(int polizaId)
         {
-            var sql = "SELECT TOP 1 " + Cols + " FROM EndosoPoliza WHERE PolizaId = @P AND Revertido = 0 ORDER BY FechaEndoso DESC";
+            var sql = "SELECT TOP 1 " + Cols + " FROM EndosoPoliza WHERE PolizaId = @P AND Revertido = 0 ORDER BY FechaEndoso DESC, Id DESC";
             var tabla = Leer(sql, new[] { Parametro("@P", polizaId) });
             return tabla.Rows.Count == 0 ? null : Mapear(tabla.Rows[0]);
         }

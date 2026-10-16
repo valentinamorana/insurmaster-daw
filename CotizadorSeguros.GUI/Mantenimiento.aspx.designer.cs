@@ -7,7 +7,9 @@ namespace CotizadorSeguros.GUI
         protected global::System.Web.UI.WebControls.GridView GridDetalle;
         protected global::System.Web.UI.WebControls.Literal LitTotal;
         protected global::System.Web.UI.WebControls.Button BtnRecalcular;
+        protected global::System.Web.UI.WebControls.Panel PanelRecalcularBloqueado;
+        protected global::System.Web.UI.WebControls.Label LblRecalcularBloqueado;
         protected global::System.Web.UI.WebControls.GridView GridBackups;
-        protected global::System.Web.UI.WebControls.HyperLink LnkCerrarSesion;
+        protected global::System.Web.UI.WebControls.LinkButton LnkCerrarSesion;
     }
 }

@@ -6,6 +6,7 @@ using System.Web;
 using System.Web.UI.WebControls;
 using CotizadorSeguros.BO;
 using CotizadorSeguros.BO.Documentos;
+using CotizadorSeguros.BO.Endosos;
 using CotizadorSeguros.Entity;
 
 namespace CotizadorSeguros.GUI
@@ -25,9 +26,62 @@ namespace CotizadorSeguros.GUI
             get { int id; int.TryParse(Request.QueryString["id"], out id); return id; }
         }
 
+        // Invoker del patron Command, uno por poliza y por sesion (Session es InProc:
+        // los comandos guardan en memoria el estado previo que necesitan para
+        // deshacer). Cada endoso de esta pagina pasa por el, asi el ultimo se puede
+        // deshacer; BO_Poliza controla que siga siendo el ultimo endoso en la base.
+        private string ClaveInvoker => "PolizaInvoker_" + PolizaId;
+
+        // Para no acumular invokers en la sesion: se guardan los de las ultimas
+        // polizas endosadas (los mas viejos se descartan) y uno que queda vacio
+        // despues de deshacer se borra.
+        private const int MaxInvokersEnSesion = 5;
+        private const string ClaveOrdenInvokers = "PolizaInvokers_Orden";
+
+        private PolizaCommandInvoker Invoker
+        {
+            get
+            {
+                var invoker = Session[ClaveInvoker] as PolizaCommandInvoker;
+                if (invoker == null)
+                {
+                    invoker = new PolizaCommandInvoker(PolizaId);
+                    Session[ClaveInvoker] = invoker;
+                }
+                RecordarInvoker();
+                return invoker;
+            }
+        }
+
+        // Pone esta poliza como la mas reciente y descarta los invokers que pasan el limite.
+        private void RecordarInvoker()
+        {
+            var orden = Session[ClaveOrdenInvokers] as List<string> ?? new List<string>();
+            orden.Remove(ClaveInvoker);
+            orden.Add(ClaveInvoker);
+            while (orden.Count > MaxInvokersEnSesion)
+            {
+                Session.Remove(orden[0]);
+                orden.RemoveAt(0);
+            }
+            Session[ClaveOrdenInvokers] = orden;
+        }
+
+        private void OlvidarInvokerSiVacio()
+        {
+            var invoker = InvokerSiExiste;
+            if (invoker == null || invoker.TieneComandosParaDeshacer) return;
+            Session.Remove(ClaveInvoker);
+            (Session[ClaveOrdenInvokers] as List<string>)?.Remove(ClaveInvoker);
+        }
+
+        // Sin crear el invoker: solo mirar la pagina no debe dejar nada en Session.
+        private PolizaCommandInvoker InvokerSiExiste => Session[ClaveInvoker] as PolizaCommandInvoker;
+
         protected void Page_Load(object sender, EventArgs e)
         {
             BtnCancelar.OnClientClick = Confirmar("POLIZADETALLE_CONFIRMAR_CANCELAR");
+            BtnDeshacer.OnClientClick = Confirmar("POLIZADETALLE_CONFIRMAR_DESHACER");
             if (PolizaId <= 0)
             {
                 Response.Redirect("Polizas.aspx", false);
@@ -73,6 +127,7 @@ namespace CotizadorSeguros.GUI
 
             GridEndosos.DataSource = _bo.ListarEndosos(p.Id);
             GridEndosos.DataBind();
+            ActualizarDeshacer();
 
             // Coberturas para cambio
             DdlNuevaCobertura.Items.Clear();
@@ -118,7 +173,7 @@ namespace CotizadorSeguros.GUI
                 int polizaVehiculoId = int.Parse(e.CommandArgument.ToString());
                 try
                 {
-                    _bo.BajaVehiculoFlota(PolizaId, polizaVehiculoId, T("POLIZADETALLE_MOTIVO_BAJA_VEH"));
+                    _bo.BajaVehiculoFlota(PolizaId, polizaVehiculoId, T("POLIZADETALLE_MOTIVO_BAJA_VEH"), Invoker);
                     Mensaje(T("POLIZADETALLE_MSG_VEH_BAJA"), "alert-success");
                     CargarTodo();
                 }
@@ -130,14 +185,14 @@ namespace CotizadorSeguros.GUI
         {
             if (!PuedeEndosar()) return;
             if (!Page.IsValid) return;
-            try { _bo.Suspender(PolizaId, TxtMotivoSusp.Text); Mensaje(T("POLIZADETALLE_MSG_SUSPENDIDA"), "alert-success"); CargarTodo(); }
+            try { _bo.Suspender(PolizaId, TxtMotivoSusp.Text, Invoker); Mensaje(T("POLIZADETALLE_MSG_SUSPENDIDA"), "alert-success"); CargarTodo(); }
             catch (Exception ex) { Mensaje(MensajeError(ex), "alert-danger"); }
         }
 
         protected void BtnReactivar_Click(object sender, EventArgs e)
         {
             if (!PuedeEndosar()) return;
-            try { _bo.Reactivar(PolizaId); Mensaje(T("POLIZADETALLE_MSG_REACTIVADA"), "alert-success"); CargarTodo(); }
+            try { _bo.Reactivar(PolizaId, Invoker); Mensaje(T("POLIZADETALLE_MSG_REACTIVADA"), "alert-success"); CargarTodo(); }
             catch (Exception ex) { Mensaje(MensajeError(ex), "alert-danger"); }
         }
 
@@ -145,7 +200,7 @@ namespace CotizadorSeguros.GUI
         {
             if (!PuedeEndosar()) return;
             if (!Page.IsValid) return;
-            try { _bo.Cancelar(PolizaId, TxtMotivoCanc.Text); Mensaje(T("POLIZADETALLE_MSG_CANCELADA"), "alert-success"); CargarTodo(); }
+            try { _bo.Cancelar(PolizaId, TxtMotivoCanc.Text, Invoker); Mensaje(T("POLIZADETALLE_MSG_CANCELADA"), "alert-success"); CargarTodo(); }
             catch (Exception ex) { Mensaje(MensajeError(ex), "alert-danger"); }
         }
 
@@ -156,7 +211,7 @@ namespace CotizadorSeguros.GUI
             try
             {
                 int meses; int.TryParse(TxtMesesRenov.Text, out meses);
-                _bo.Renovar(PolizaId, meses);
+                _bo.Renovar(PolizaId, meses, Invoker);
                 Mensaje(T("POLIZADETALLE_MSG_RENOVADA", meses), "alert-success");
                 CargarTodo();
             }
@@ -170,7 +225,7 @@ namespace CotizadorSeguros.GUI
             try
             {
                 int nueva = int.Parse(DdlNuevaCobertura.SelectedValue);
-                _bo.CambiarCobertura(PolizaId, nueva);
+                _bo.CambiarCobertura(PolizaId, nueva, Invoker);
                 Mensaje(T("POLIZADETALLE_MSG_COB_CAMBIADA"), "alert-success");
                 CargarTodo();
             }
@@ -184,11 +239,36 @@ namespace CotizadorSeguros.GUI
             try
             {
                 int vid = int.Parse(DdlVehiculoAlta.SelectedValue);
-                _bo.AltaVehiculoFlota(PolizaId, vid);
+                _bo.AltaVehiculoFlota(PolizaId, vid, Invoker);
                 Mensaje(T("POLIZADETALLE_MSG_VEH_AGREGADO"), "alert-success");
                 CargarTodo();
             }
             catch (Exception ex) { Mensaje(MensajeError(ex), "alert-danger"); }
+        }
+
+        protected void BtnDeshacer_Click(object sender, EventArgs e)
+        {
+            if (!PuedeEndosar()) return;
+            try
+            {
+                var deshecho = _bo.DeshacerUltimoEndoso(PolizaId, InvokerSiExiste);
+                OlvidarInvokerSiVacio();
+                Mensaje(T("POLIZADETALLE_MSG_ENDOSO_DESHECHO", deshecho.Descripcion), "alert-success");
+                CargarTodo();
+            }
+            catch (Exception ex)
+            {
+                Mensaje(MensajeError(ex), "alert-danger");
+                // Pudo dejar de ser deshacible (otro usuario endoso entre medio).
+                ActualizarDeshacer();
+            }
+        }
+
+        // El boton aparece solo si hay algo que esta sesion pueda deshacer y el
+        // usuario puede endosar. El servidor lo vuelve a controlar al hacer clic.
+        private void ActualizarDeshacer()
+        {
+            BtnDeshacer.Visible = UsuarioTienePatente("ENDOSAR_POLIZA") && _bo.PuedeDeshacer(PolizaId, InvokerSiExiste);
         }
 
         protected void BtnPdf_Click(object sender, EventArgs e)

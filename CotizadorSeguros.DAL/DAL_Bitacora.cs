@@ -8,28 +8,8 @@ using CotizadorSeguros.Entity;
 
 namespace CotizadorSeguros.DAL
 {
-    public class FiltroBitacora
-    {
-        public int? UsuarioId { get; set; }
-        public string Modulo { get; set; }
-        public TipoEventoBitacora? TipoEvento { get; set; }
-        public SeveridadBitacora? Severidad { get; set; }
-        public DateTime? Desde { get; set; }
-        public DateTime? Hasta { get; set; }
-        public int Pagina { get; set; } = 1;
-        public int TamanioPagina { get; set; } = 50;
-        // Columna por la que se ordena (ver DAL_Bitacora.Ordenables); por defecto
-        // la fecha, del mas nuevo al mas viejo.
-        public string OrdenarPor { get; set; } = "Fecha";
-        public bool Ascendente { get; set; }
-    }
-
-    public class ResultadoBitacora
-    {
-        public List<EventoBitacora> Eventos { get; set; } = new List<EventoBitacora>();
-        public int TotalRegistros { get; set; }
-    }
-
+    // FiltroBitacora y ResultadoBitacora viven en CotizadorSeguros.Entity: los arma
+    // la GUI y no deben obligarla a referenciar la capa de datos.
     public class DAL_Bitacora : BaseDAL
     {
         private const string Tabla = "EventoBitacora";
@@ -64,8 +44,9 @@ namespace CotizadorSeguros.DAL
             return id;
         });
 
-        // Columnas por las que se puede ordenar y su expresion SQL. Es una lista
-        // cerrada: el nombre que llega de la grilla nunca se concatena al SQL.
+        // Expresion SQL de cada columna ordenable. Las claves son las de
+        // FiltroBitacora.ColumnasOrdenables (lista cerrada en Entity, que tambien
+        // consulta la GUI): el nombre que llega de la grilla nunca se concatena al SQL.
         // La severidad se ordena por gravedad (no alfabeticamente). Descripcion e IP
         // van cifradas y no se ofrecen.
         private static readonly Dictionary<string, string> Ordenables =
@@ -79,13 +60,13 @@ namespace CotizadorSeguros.DAL
                 ["NombreUsuario"] = "NombreUsuario"
             };
 
-        public static bool EsOrdenable(string columna) =>
-            !string.IsNullOrEmpty(columna) && Ordenables.ContainsKey(columna);
-
         private static string OrderBy(FiltroBitacora filtro)
         {
             var sentido = filtro.Ascendente ? " ASC" : " DESC";
-            var expresion = EsOrdenable(filtro.OrdenarPor) ? Ordenables[filtro.OrdenarPor] : "Fecha";
+            // Se consulta el diccionario (no solo FiltroBitacora.EsOrdenable) para no
+            // romper si alguien agrega una columna en Entity sin su expresion SQL aca.
+            var expresion = !string.IsNullOrEmpty(filtro.OrdenarPor) && Ordenables.ContainsKey(filtro.OrdenarPor)
+                ? Ordenables[filtro.OrdenarPor] : "Fecha";
             // Id desempata (y deja el orden estable entre paginas).
             return " ORDER BY " + expresion + sentido + ", Id" + sentido + " ";
         }

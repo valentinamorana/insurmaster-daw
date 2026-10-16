@@ -10,6 +10,9 @@ namespace CotizadorSeguros.BO.Endosos
         private readonly DAL_EndosoPoliza _dalEndoso = new DAL_EndosoPoliza();
         private EstadoPoliza _estadoAnterior;
         private DateTime? _fechaActivacionAnterior;
+        // Ejecutar borra FechaSuspension: sin guardarla, deshacer la reactivacion
+        // dejaba una poliza Suspendida sin fecha de suspension.
+        private DateTime? _fechaSuspensionAnterior;
         public TipoEndoso TipoEndoso => TipoEndoso.Activar;
         public string Descripcion => Textos.T("ENDOSO_DESC_ACTIVAR");
         public int? EndosoId { get; private set; }
@@ -25,6 +28,7 @@ namespace CotizadorSeguros.BO.Endosos
 
             _estadoAnterior = p.Estado;
             _fechaActivacionAnterior = p.FechaActivacion;
+            _fechaSuspensionAnterior = p.FechaSuspension;
 
             p.Estado = EstadoPoliza.Vigente;
             p.FechaActivacion = DateTime.Now;
@@ -47,6 +51,7 @@ namespace CotizadorSeguros.BO.Endosos
         {
             p.Estado = _estadoAnterior;
             p.FechaActivacion = _fechaActivacionAnterior;
+            p.FechaSuspension = _fechaSuspensionAnterior;
             Auditoria.AsignarModificacion(p);
             _dalPoliza.Actualizar(p);
             if (EndosoId.HasValue) _dalEndoso.MarcarRevertido(EndosoId.Value);

@@ -553,7 +553,7 @@ Responsabilidades: Implementar reglas de negocio, coordinar flujos, aplicar vali
 
 Clases principales: BO\_Usuario, BO\_Cliente, BO\_Cotizacion, BO\_Poliza, BO\_Producto, BO\_TipoCobertura, BO\_FactorRiesgo, BO\_Descuento, BO\_Vehiculo, BO\_Patente, BO\_Idioma, BO\_Bitacora, BO\_Backup, BO\_Restore, VerificadorIntegridad, Hashing, SujetoIdioma, Auditoria, DatosSemilla, TraduccionesSemilla, ClienteXml.
 
-Subcarpetas: Builders/ (CotizacionBuilder, PolizaBuilder, ClienteBuilder, VehiculoBuilder), Descuentos/ (ICalculadorDescuento \+ 3 implementaciones \+ Factory), Endosos/ (IPolizaCommand \+ 7 comandos \+ PolizaCommandInvoker), Factories/ (ClienteFactory, PolizaFactory), Documentos/ (GeneradorPdfPoliza).
+Subcarpetas: Builders/ (CotizacionBuilder, PolizaBuilder, VehiculoBuilder), Descuentos/ (ICalculadorDescuento \+ 3 implementaciones \+ Factory), Endosos/ (IPolizaCommand \+ 7 comandos \+ PolizaCommandInvoker), Factories/ (PolizaFactory), Documentos/ (GeneradorPdfPoliza).
 
 ### 
 
@@ -619,7 +619,7 @@ Descuentos sembrados en base de datos por DatosSemilla.cs:
 
 **Patrón 3 — COMMAND (BO/Endosos/)**
 
-Los endosos implementan Command. IPolizaCommand define Ejecutar(Poliza) y Deshacer(Poliza). Comandos concretos: ActivarPolizaCommand, SuspenderPolizaCommand, CancelarPolizaCommand, RenovarPolizaCommand, CambiarCoberturaCommand, AltaVehiculoFlotaCommand, BajaVehiculoFlotaCommand. PolizaCommandInvoker mantiene un Stack con historial de hasta 10 comandos y permite DeshacerUltimo(). Cada comando registra su propio EndosoPoliza en la BD con snapshot del estado anterior.
+Los endosos implementan Command. IPolizaCommand define Ejecutar(Poliza) y Deshacer(Poliza). Comandos concretos: ActivarPolizaCommand, SuspenderPolizaCommand, CancelarPolizaCommand, RenovarPolizaCommand, CambiarCoberturaCommand, AltaVehiculoFlotaCommand, BajaVehiculoFlotaCommand. PolizaCommandInvoker mantiene, por póliza, un historial de hasta 10 comandos (descarta el más viejo) y permite deshacer el último: la pantalla PolizaDetalle guarda un invoker por póliza en la sesión y el botón "Deshacer último endoso" llama a BO_Poliza.DeshacerUltimoEndoso, que solo revierte el último endoso no revertido de la póliza y lo registra como una nueva versión. Cada comando registra su propio EndosoPoliza en la BD con snapshot del estado anterior.
 
 **Patrón 4 — COMPOSITE (Entity/Componente.cs, Patente.cs, Familia.cs)**
 

@@ -101,19 +101,12 @@ namespace CotizadorSeguros.GUI
             Cargar();
         }
 
+        // Ayuda visual: marca el campo antes de guardar. La regla (edad entre 18 y 120)
+        // es de negocio y la define BO_Cliente, que la vuelve a controlar en el alta,
+        // la modificacion y el import XML.
         protected void CvalFechaNac_ServerValidate(object source, ServerValidateEventArgs args)
         {
-            if (!TryFecha(args.Value, out var fecha))
-            {
-                args.IsValid = false;
-                return;
-            }
-
-            var hoy = DateTime.Today;
-            int edad = hoy.Year - fecha.Year;
-            if (fecha.Date > hoy.AddYears(-edad)) edad--;
-
-            args.IsValid = edad >= 18 && edad <= 120;
+            args.IsValid = TryFecha(args.Value, out var fecha) && BO_Cliente.EdadValida(fecha);
         }
 
         protected void BtnGuardar_Click(object sender, EventArgs e)

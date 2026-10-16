@@ -14,6 +14,13 @@ namespace CotizadorSeguros.BO.Endosos
         private readonly decimal _primaVehiculo;
         private int _polizaVehiculoIdCreado;
         private decimal _primaAnteriorPoliza;
+        // Si el alta reactivo una fila historica (el vehiculo ya habia estado en la
+        // flota), deshacer la deja como estaba: con su baja, motivo y prima
+        // originales, no con una baja nueva y la prima del alta revertida.
+        private bool _reactivoFilaExistente;
+        private DateTime? _fechaBajaAnterior;
+        private string _motivoBajaAnterior;
+        private decimal _primaVehiculoAnterior;
 
         public TipoEndoso TipoEndoso => TipoEndoso.AltaVehiculo;
         public string Descripcion => Textos.T("ENDOSO_DESC_ALTA_VEHICULO", _vehiculoId);
@@ -50,6 +57,10 @@ namespace CotizadorSeguros.BO.Endosos
 
             if (existente != null)
             {
+                _reactivoFilaExistente = true;
+                _fechaBajaAnterior = existente.FechaBaja;
+                _motivoBajaAnterior = existente.MotivoBaja;
+                _primaVehiculoAnterior = existente.PrimaVehiculo;
                 _dalPoliza.ReactivarVehiculo(existente.Id, _primaVehiculo);
                 existente.FechaBaja = null;
                 existente.MotivoBaja = null;
@@ -89,9 +100,20 @@ namespace CotizadorSeguros.BO.Endosos
 
         public void Deshacer(Poliza p)
         {
-            // No borramos fisicamente: damos de baja con motivo "reversion"
-            if (_polizaVehiculoIdCreado > 0)
+            if (_reactivoFilaExistente)
+            {
+                // La fila ya existia: vuelve a su baja original (fecha, motivo y prima).
+                _dalPoliza.RestaurarFilaVehiculo(_polizaVehiculoIdCreado, _fechaBajaAnterior, _motivoBajaAnterior, _primaVehiculoAnterior);
+            }
+            else if (_polizaVehiculoIdCreado > 0)
+            {
+                // Fila nueva: no se borra fisicamente (queda la traza en la flota), se
+                // da de baja con motivo "reversion". Si mas adelante se vuelve a dar de
+                // alta el mismo vehiculo, el alta reactiva esta fila.
                 _dalPoliza.DarBajaVehiculo(_polizaVehiculoIdCreado, Textos.T("ENDOSO_MOTIVO_REVERSION_ALTA"));
+            }
+            // Valor absoluto anterior: BO_Poliza solo deja deshacer el ULTIMO endoso
+            // de la poliza, asi que no hay cambios posteriores de prima que pisar.
             p.Prima = _primaAnteriorPoliza;
             Auditoria.AsignarModificacion(p);
             _dalPoliza.Actualizar(p);

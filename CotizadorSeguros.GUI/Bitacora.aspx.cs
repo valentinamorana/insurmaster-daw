@@ -3,7 +3,6 @@ using System.Globalization;
 using System.Linq;
 using System.Web.UI.WebControls;
 using CotizadorSeguros.BO;
-using CotizadorSeguros.DAL;
 using CotizadorSeguros.Entity;
 
 namespace CotizadorSeguros.GUI
@@ -77,7 +76,7 @@ namespace CotizadorSeguros.GUI
 
         protected void GridEventos_Sorting(object sender, GridViewSortEventArgs e)
         {
-            if (!DAL_Bitacora.EsOrdenable(e.SortExpression)) return;
+            if (!FiltroBitacora.EsOrdenable(e.SortExpression)) return;
             AlternarOrden(GridEventos, e.SortExpression);
             Cargar();
         }

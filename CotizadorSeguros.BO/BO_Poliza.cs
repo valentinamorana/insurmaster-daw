@@ -39,7 +39,6 @@ namespace CotizadorSeguros.BO
             return lista;
         }
         public Poliza ObtenerPorId(int id) => _dal.ObtenerPorId(id);
-        public Poliza ObtenerPorNumero(string numero) => _dal.ObtenerPorNumero(numero);
 
         public Poliza Emitir(int cotizacionId, string formaPago = "CONTADO")
         {
@@ -120,8 +119,13 @@ namespace CotizadorSeguros.BO
 
         // ========== ENDOSOS ==========
 
+        // Con invoker (la GUI pasa el de la poliza, guardado en Session) el comando
+        // queda en su historial y despues se puede deshacer. Sin invoker es un
+        // endoso "one-shot": se aplica igual pero no queda para deshacer.
         public void EjecutarEndoso(int polizaId, IPolizaCommand comando, PolizaCommandInvoker invoker = null)
         {
+            if (invoker != null && invoker.PolizaId != polizaId)
+                throw new ExcepcionEndoso(Textos.T("ERR_ENDOSO_INVOKER"));
             var poliza = _dal.ObtenerPorId(polizaId);
             if (poliza == null) throw new ExcepcionNegocio(Textos.T("ERR_POLIZA_NO_EXISTE"));
             var primaAntes = poliza.Prima;
@@ -161,68 +165,136 @@ namespace CotizadorSeguros.BO
                 uow.Confirmar();
             }
 
+            // Recien con la transaccion confirmada el comando entra al historial: antes
+            // entraba al ejecutarse y, si algo fallaba despues (DVH, version, commit),
+            // quedaba para "deshacer" un endoso que nunca se grabo.
+            // Se guarda el endoso releido (tipo y fecha como quedaron en la base) para
+            // reconocerlo despues al deshacer. Si la relectura falla, el endoso ya esta
+            // grabado: entra igual, y se lo reconoce por Id y tipo.
+            if (invoker != null)
+            {
+                EndosoPoliza grabado = null;
+                try { if (comando.EndosoId.HasValue) grabado = _dalEndoso.ObtenerPorId(comando.EndosoId.Value); }
+                catch (Exception ex) { System.Diagnostics.Trace.TraceError("[Endoso] no se pudo releer el endoso #" + comando.EndosoId + ": " + ex.Message); }
+                invoker.Registrar(comando, grabado);
+            }
+
             BO_Bitacora.LogEndoso(comando.GetType().Name, polizaId,
                 $"poliza={poliza.NumeroPoliza ?? polizaId.ToString()} estado={poliza.Estado}");
         }
 
+        // Hay algo para deshacer en esta poliza con este invoker: el ultimo comando
+        // del historial tiene que ser el ULTIMO endoso no revertido de la poliza en
+        // la base. Si otro usuario (u otra pestana con otra sesion) endoso despues,
+        // deshacer el nuestro pisaria su cambio. Lo usa la GUI para mostrar el boton.
+        public bool PuedeDeshacer(int polizaId, PolizaCommandInvoker invoker)
+        {
+            if (invoker?.Ultimo == null || invoker.PolizaId != polizaId) return false;
+            return EsElUltimoEndoso(invoker, _dalEndoso.UltimoNoRevertido(polizaId));
+        }
+
+        // El ultimo comando del invoker corresponde al ultimo endoso no revertido de
+        // la base: mismo Id, poliza y tipo y, si se pudo releer al registrarlo, misma
+        // fecha. Con el Id solo, un restore de un backup anterior podia hacer que el
+        // numero apuntara a OTRO endoso y se deshiciera un cambio ajeno.
+        private static bool EsElUltimoEndoso(PolizaCommandInvoker invoker, EndosoPoliza ultimoEnBase)
+        {
+            var comando = invoker.Ultimo;
+            if (comando == null || !comando.EndosoId.HasValue || ultimoEnBase == null) return false;
+            if (ultimoEnBase.Id != comando.EndosoId.Value || ultimoEnBase.PolizaId != invoker.PolizaId
+                || ultimoEnBase.TipoEndoso != comando.TipoEndoso) return false;
+            var registrado = invoker.EndosoDelUltimo;
+            return registrado == null || registrado.FechaEndoso == ultimoEnBase.FechaEndoso;
+        }
+
+        // Deshace el ultimo endoso ejecutado con este invoker. Mismo esquema que
+        // EjecutarEndoso: una UnidadDeTrabajo con el lock de integridad de
+        // Poliza/PolizaVersion tomado ANTES de leer y escribir (serializa contra
+        // endosos y otras reversiones de la misma poliza), DVH de la poliza + DVV,
+        // y una revision inmutable nueva en PolizaVersion (append-only: la reversion
+        // no borra historia, la agrega). El endoso revertido queda marcado
+        // (EndosoPoliza.Revertido/FechaReversion) por el Deshacer() del comando.
         public IPolizaCommand DeshacerUltimoEndoso(int polizaId, PolizaCommandInvoker invoker)
         {
-            if (invoker == null) throw new ExcepcionEndoso(Textos.T("ERR_ENDOSO_INVOKER"));
-            var poliza = _dal.ObtenerPorId(polizaId);
-            if (poliza == null) throw new ExcepcionNegocio(Textos.T("ERR_POLIZA_NO_EXISTE"));
-            var primaAntes = poliza.Prima;
+            // Sin invoker (sesion nueva o vencida) no hay historial: nada que deshacer.
+            if (invoker == null || !invoker.TieneComandosParaDeshacer)
+                throw new ExcepcionEndoso(Textos.T("ERR_ENDOSO_NADA_PARA_DESHACER"));
+            if (invoker.PolizaId != polizaId)
+                throw new ExcepcionEndoso(Textos.T("ERR_ENDOSO_INVOKER"));
+            if (_dal.ObtenerPorId(polizaId, incluirRelaciones: false) == null)
+                throw new ExcepcionNegocio(Textos.T("ERR_POLIZA_NO_EXISTE"));
 
             IPolizaCommand deshecho;
+            Poliza poliza;
             using (var uow = new UnidadDeTrabajo())
             {
                 VerificadorIntegridad.BloquearParaEscritura(VerificadorIntegridad.TablaPoliza, VerificadorIntegridad.TablaPolizaVersion);
-                poliza = _dal.ObtenerPorId(polizaId) ?? poliza;
-                primaAntes = poliza.Prima;
+                // Releida con el lock tomado (y con vehiculos: los comandos de flota los usan).
+                poliza = _dal.ObtenerPorId(polizaId);
+                if (poliza == null) throw new ExcepcionNegocio(Textos.T("ERR_POLIZA_NO_EXISTE"));
+                var primaAntes = poliza.Prima;
 
+                // Solo el ultimo endoso no revertido. Se controla aca, con el lock, y
+                // no solo al mostrar el boton: entre el render y el clic otro usuario
+                // pudo endosar o revertir.
+                if (!EsElUltimoEndoso(invoker, _dalEndoso.UltimoNoRevertido(polizaId)))
+                    throw new ExcepcionEndoso(Textos.T("ERR_ENDOSO_DESHACER_NO_ULTIMO"));
+
+                // Deshace sin sacarlo de la pila: si algo de aca abajo falla, el
+                // rollback deja todo como estaba y el comando se puede reintentar.
                 deshecho = invoker.DeshacerUltimo(poliza);
-                if (deshecho == null) { uow.Confirmar(); return null; }
 
                 poliza.DVH = VerificadorIntegridad.CalcularDVH(poliza);
                 _dal.ActualizarDVH(polizaId, poliza.DVH);
                 VerificadorIntegridad.RecalcularDVVPoliza();
 
-                // La reversion es append-only: agrega una nueva revision (no borra historial).
+                // Ajuste de la revision: el inverso del endoso. La renovacion no cambia
+                // la prima anual (cobro el periodo agregado): revertirla devuelve ese
+                // periodo. El resto, la diferencia de prima prorrateada como un endoso.
                 var vigencia = DateTime.Today;
-                var ajuste = CalcularAjusteProrrateado(poliza, primaAntes, poliza.Prima, vigencia);
-                GuardarVersion(poliza, deshecho.TipoEndoso, null, null, vigencia, ajuste,
+                var ajuste = deshecho is RenovarPolizaCommand renovacion
+                    ? -PrimaDelPeriodo(poliza.Prima, renovacion.Meses)
+                    : CalcularAjusteProrrateado(poliza, primaAntes, poliza.Prima, vigencia);
+                // La revision apunta al endoso que revierte (EndosoId) para la traza.
+                GuardarVersion(poliza, deshecho.TipoEndoso, deshecho.EndosoId, null, vigencia, ajuste,
                     Textos.T("ENDOSO_MOTIVO_REVERSION", deshecho.Descripcion));
 
                 uow.Confirmar();
             }
 
+            // Fuera de la pila recien con la transaccion confirmada.
+            invoker.QuitarUltimo(deshecho);
+
             BO_Bitacora.Log(TipoEventoBitacora.Endoso, "Poliza",
-                $"Reversion de endoso {deshecho.GetType().Name} en Poliza #{polizaId}",
+                $"Reversion de endoso {deshecho.GetType().Name} (endoso #{deshecho.EndosoId}) en Poliza #{polizaId}: " +
+                $"poliza={poliza.NumeroPoliza} estado={poliza.Estado}",
                 SeveridadBitacora.Warning);
             return deshecho;
         }
 
-        // Helpers que crean comandos directamente sin necesidad de Invoker (useful para llamadas one-shot)
+        // Atajos por tipo de endoso. Con invoker el endoso se puede deshacer despues;
+        // sin el es one-shot.
 
-        public void Suspender(int polizaId, string motivo) =>
-            EjecutarEndoso(polizaId, new SuspenderPolizaCommand(motivo));
+        public void Suspender(int polizaId, string motivo, PolizaCommandInvoker invoker = null) =>
+            EjecutarEndoso(polizaId, new SuspenderPolizaCommand(motivo), invoker);
 
-        public void Reactivar(int polizaId) =>
-            EjecutarEndoso(polizaId, new ActivarPolizaCommand());
+        public void Reactivar(int polizaId, PolizaCommandInvoker invoker = null) =>
+            EjecutarEndoso(polizaId, new ActivarPolizaCommand(), invoker);
 
-        public void Cancelar(int polizaId, string motivo) =>
-            EjecutarEndoso(polizaId, new CancelarPolizaCommand(motivo));
+        public void Cancelar(int polizaId, string motivo, PolizaCommandInvoker invoker = null) =>
+            EjecutarEndoso(polizaId, new CancelarPolizaCommand(motivo), invoker);
 
-        public void Renovar(int polizaId, int meses) =>
-            EjecutarEndoso(polizaId, new RenovarPolizaCommand(meses));
+        public void Renovar(int polizaId, int meses, PolizaCommandInvoker invoker = null) =>
+            EjecutarEndoso(polizaId, new RenovarPolizaCommand(meses), invoker);
 
-        public void CambiarCobertura(int polizaId, int nuevoTipoCoberturaId) =>
-            EjecutarEndoso(polizaId, new CambiarCoberturaCommand(nuevoTipoCoberturaId));
+        public void CambiarCobertura(int polizaId, int nuevoTipoCoberturaId, PolizaCommandInvoker invoker = null) =>
+            EjecutarEndoso(polizaId, new CambiarCoberturaCommand(nuevoTipoCoberturaId), invoker);
 
         // La prima del vehiculo que se agrega la calcula el sistema con las mismas
         // reglas de la cotizacion (producto, cobertura y factores vigentes de la
         // poliza). Antes la escribia a mano quien hacia el endoso.
-        public void AltaVehiculoFlota(int polizaId, int vehiculoId) =>
-            EjecutarEndoso(polizaId, new AltaVehiculoFlotaCommand(vehiculoId, CalcularPrimaAltaVehiculo(polizaId, vehiculoId)));
+        public void AltaVehiculoFlota(int polizaId, int vehiculoId, PolizaCommandInvoker invoker = null) =>
+            EjecutarEndoso(polizaId, new AltaVehiculoFlotaCommand(vehiculoId, CalcularPrimaAltaVehiculo(polizaId, vehiculoId)), invoker);
 
         public decimal CalcularPrimaAltaVehiculo(int polizaId, int vehiculoId)
         {
@@ -265,8 +337,8 @@ namespace CotizadorSeguros.BO
 
         public static EstadoPoliza EstadoEfectivo(Poliza p) => EstaVencida(p) ? EstadoPoliza.Vencida : p.Estado;
 
-        public void BajaVehiculoFlota(int polizaId, int polizaVehiculoId, string motivo) =>
-            EjecutarEndoso(polizaId, new BajaVehiculoFlotaCommand(polizaVehiculoId, motivo));
+        public void BajaVehiculoFlota(int polizaId, int polizaVehiculoId, string motivo, PolizaCommandInvoker invoker = null) =>
+            EjecutarEndoso(polizaId, new BajaVehiculoFlotaCommand(polizaVehiculoId, motivo), invoker);
 
         public List<EndosoPoliza> ListarEndosos(int polizaId) => _dalEndoso.ListarPorPoliza(polizaId);
 

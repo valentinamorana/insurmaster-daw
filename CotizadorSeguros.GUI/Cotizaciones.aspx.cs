@@ -25,7 +25,7 @@ namespace CotizadorSeguros.GUI
             var estado = DdlFiltroEstado.SelectedValue;
             var filtradas = _boCot.ListarResumen()
                 .Where(c => Contiene(texto, c.NumeroCotizacion, c.Cliente?.NombreCompleto, c.Cliente?.Dni, c.Producto?.Nombre))
-                .Where(c => estado == "" || EstadoEfectivo(c.Estado, c.VigenteHasta).ToString() == estado);
+                .Where(c => estado == "" || BO_Cotizacion.EstadoEfectivo(c).ToString() == estado);
             var lista = Ordenar(Grid, filtradas, OrdenCotizaciones);
             Grid.DataSource = lista;
             Grid.DataBind();
@@ -41,7 +41,7 @@ namespace CotizadorSeguros.GUI
                 ["Fecha"] = c => c.Fecha,
                 ["VigenteHasta"] = c => c.VigenteHasta,
                 ["Prima"] = c => c.PrimaFinal,
-                ["Estado"] = c => (int)EstadoEfectivo(c.Estado, c.VigenteHasta)
+                ["Estado"] = c => (int)BO_Cotizacion.EstadoEfectivo(c)
             };
 
         protected void Grid_Sorting(object sender, GridViewSortEventArgs e)
@@ -70,17 +70,12 @@ namespace CotizadorSeguros.GUI
             Cargar();
         }
 
-        // Estado de negocio que ve el usuario: una cotizacion Activa con la vigencia
-        // vencida se muestra (y se filtra) como Vencida. Ver TextoEstado.
-        private static EstadoCotizacion EstadoEfectivo(EstadoCotizacion estado, DateTime vigenteHasta) =>
-            estado == EstadoCotizacion.Activa && vigenteHasta.Date < DateTime.Today ? EstadoCotizacion.Vencida : estado;
-
-        // La cotizacion nunca se marca Vencida automaticamente (no hay proceso que lo
-        // haga), asi que aca se muestra "Vencida" cuando sigue Activa pero la vigencia
-        // ya paso: es el estado real de negocio de cara al usuario.
+        // Una cotizacion Activa con la vigencia vencida se muestra (y se filtra y ordena)
+        // como Vencida: ningun proceso la marca asi en la base. La regla es de negocio y
+        // esta en BO_Cotizacion.EstadoEfectivo; aca solo se adapta lo que da Eval().
         // El badge es un asp:Label de la grilla: CssEstado da el color y TextoEstado el texto.
         private static EstadoCotizacion EstadoEfectivo(object estadoObj, object vigenteHastaObj) =>
-            EstadoEfectivo((EstadoCotizacion)Convert.ToInt32(estadoObj), Convert.ToDateTime(vigenteHastaObj));
+            BO_Cotizacion.EstadoEfectivo((EstadoCotizacion)Convert.ToInt32(estadoObj), Convert.ToDateTime(vigenteHastaObj));
 
         protected string TextoEstado(object estadoObj, object vigenteHastaObj)
         {
@@ -107,13 +102,10 @@ namespace CotizadorSeguros.GUI
             }
         }
 
-        // Solo se ofrece emitir si sigue activa, no vencio, y el usuario puede emitir.
-        protected bool PuedeEmitir(object estadoObj, object vigenteHastaObj)
-        {
-            var estado = (EstadoCotizacion)Convert.ToInt32(estadoObj);
-            return estado == EstadoCotizacion.Activa
-                   && Convert.ToDateTime(vigenteHastaObj).Date >= DateTime.Today
-                   && UsuarioTienePatente("EMITIR_POLIZA");
-        }
+        // Solo se ofrece emitir si la cotizacion es emitible (regla de BO_Cotizacion:
+        // activa y no vencida) y el usuario tiene el permiso.
+        protected bool PuedeEmitir(object estadoObj, object vigenteHastaObj) =>
+            BO_Cotizacion.PuedeEmitir((EstadoCotizacion)Convert.ToInt32(estadoObj), Convert.ToDateTime(vigenteHastaObj))
+            && UsuarioTienePatente("EMITIR_POLIZA");
     }
 }

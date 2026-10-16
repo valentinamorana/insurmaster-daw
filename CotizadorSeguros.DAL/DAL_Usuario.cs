@@ -72,12 +72,18 @@ namespace CotizadorSeguros.DAL
             return id;
         }
 
-        public void Actualizar(Usuario u)
+        // incluirAcceso: escribe tambien Bloqueado, IntentosFallidos y UltimoAcceso.
+        // Solo para quien los fija a proposito (desbloquear, reactivar). Sin el, una
+        // edicion o cambio de contrasena escribia los valores leidos antes y podia
+        // borrar un intento de login registrado en el medio (RegistrarIntento suma
+        // sin el lock de integridad) o pisar un bloqueo recien aplicado.
+        public void Actualizar(Usuario u, bool incluirAcceso = false)
         {
             var actualizaPwd = !string.IsNullOrEmpty(u.PasswordHash);
             var sql = @"
                 UPDATE Usuario SET
-                    Email = " + Cifrar("@E") + @", Bloqueado = @B, IntentosFallidos = @IF, UltimoAcceso = @UA,
+                    Email = " + Cifrar("@E") + @",
+                    " + (incluirAcceso ? "Bloqueado = @B, IntentosFallidos = @IF, UltimoAcceso = @UA," : "") + @"
                     " + (actualizaPwd ? "PasswordHash = @P," : "") + @"
                     DVH = @DVH,
                     FechaModificacion = @FM, ModificadoPor = @MP
@@ -109,6 +115,62 @@ namespace CotizadorSeguros.DAL
                     Parametro("@UA", (object)ultimoAcceso ?? DBNull.Value),
                     Parametro("@Id", id)
                 });
+        }
+
+        // Reserva un intento de login: suma 1 a IntentosFallidos en el motor y
+        // devuelve el valor nuevo, o null si la cuenta ya esta bloqueada. Antes el
+        // contador se leia, se incrementaba en memoria y se escribia: N intentos en
+        // paralelo leian el mismo valor, todos pasaban el control y se probaban N
+        // contrasenas aunque el limite fuera 3. Con el incremento atomico cada
+        // intento recibe un numero distinto y el que pasa el limite ni se evalua.
+        public int? RegistrarIntento(int id)
+        {
+            var valor = EscribirEscalar(@"
+                UPDATE Usuario SET IntentosFallidos = IntentosFallidos + 1
+                OUTPUT inserted.IntentosFallidos
+                WHERE Id = @Id AND Bloqueado = 0",
+                new[] { Parametro("@Id", id) });
+            return valor == null || valor == DBNull.Value ? (int?)null : Convert.ToInt32(valor);
+        }
+
+        // Bloquea / desbloquea solo esas columnas (Actualizar escribia la fila entera
+        // con lo leido al empezar el login y podia pisar un cambio hecho en el
+        // medio). Desbloquear tambien reinicia el contador. FechaModificacion marca
+        // el momento del bloqueo (de ahi cuenta el desbloqueo automatico de las
+        // cuentas de administracion). Bloqueado integra el DVH: el llamador sella la
+        // fila en la misma transaccion. Devuelve false si ya estaba en ese estado.
+        // minimoIntentos: al bloquear por intentos fallidos, solo si el contador sigue
+        // en el limite. Un login correcto en paralelo (doble clic en "Ingresar") lo
+        // vuelve a 0, y entonces el otro pedido no debe bloquear la cuenta.
+        public bool CambiarBloqueo(int id, bool bloqueado, int? minimoIntentos = null)
+        {
+            return Escribir(@"
+                UPDATE Usuario SET Bloqueado = @B,
+                       IntentosFallidos = CASE WHEN @B = 1 THEN IntentosFallidos ELSE 0 END,
+                       FechaModificacion = @FM
+                WHERE Id = @Id AND Bloqueado <> @B
+                  AND (@Min IS NULL OR IntentosFallidos >= @Min)",
+                new[]
+                {
+                    Parametro("@B", bloqueado),
+                    Parametro("@FM", DateTime.Now),
+                    Parametro("@Min", (object)minimoIntentos ?? DBNull.Value),
+                    Parametro("@Id", id)
+                }) > 0;
+        }
+
+        // Reemplaza el hash de la contrasena (re-hash del formato legado en el login)
+        // solo si sigue siendo el que se verifico: si la contrasena se cambio en el
+        // medio, no se pisa. El llamador sella la fila (PasswordHash integra el DVH).
+        public bool ActualizarPasswordHash(int id, string hashAnterior, string hashNuevo)
+        {
+            return Escribir("UPDATE Usuario SET PasswordHash = @Nuevo WHERE Id = @Id AND PasswordHash = @Anterior",
+                new[]
+                {
+                    Parametro("@Nuevo", hashNuevo),
+                    Parametro("@Anterior", hashAnterior),
+                    Parametro("@Id", id)
+                }) > 0;
         }
 
         // Vuelve a habilitar un usuario dado de baja. El resto de la fila (y su

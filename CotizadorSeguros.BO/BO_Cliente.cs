@@ -174,9 +174,7 @@ namespace CotizadorSeguros.BO
             if (doc?.Items == null || doc.Items.Count == 0)
                 throw new ExcepcionNegocio(Textos.T("ERR_CLIENTE_XML_VACIO"));
 
-            var zonas = new HashSet<string>(
-                new BO_FactorRiesgo().ListarPorTipo(TipoFactor.Zona).Select(z => z.Clave),
-                StringComparer.OrdinalIgnoreCase);
+            var zonas = ZonasValidas();
             var dnisArchivo = new HashSet<string>();
             // Los DNI ya registrados se leen una sola vez (descifrar la tabla por cada
             // cliente del archivo seria un escaneo completo por fila).
@@ -241,7 +239,7 @@ namespace CotizadorSeguros.BO
             return clientes.Count;
         }
 
-        private static Cliente ConvertirDesdeXml(ClienteXml x, HashSet<string> zonas, List<string> errores)
+        private static Cliente ConvertirDesdeXml(ClienteXml x, ICollection<string> zonas, List<string> errores)
         {
             string Requerido(string valor, string campo, bool permiteVacio = false)
             {
@@ -274,15 +272,8 @@ namespace CotizadorSeguros.BO
                 RequiereAprobacionEspecial = Booleano(x.RequiereAprobacionEspecial, "RequiereAprobacionEspecial")
             };
 
-            // Mismas reglas que el formulario de alta.
-            if (c.Dni != null && !Regex.IsMatch(c.Dni, @"^\d{8,10}$")) errores.Add(Textos.T("ERR_CLIENTE_XML_DNI"));
-            if (c.Nombre != null && !Regex.IsMatch(c.Nombre, @"^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$")) errores.Add(Textos.T("ERR_CLIENTE_XML_NOMBRE"));
-            if (c.Apellido != null && !Regex.IsMatch(c.Apellido, @"^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$")) errores.Add(Textos.T("ERR_CLIENTE_XML_APELLIDO"));
-            if (!string.IsNullOrEmpty(c.Email) && !Regex.IsMatch(c.Email, @"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$"))
-                errores.Add(Textos.T("ERR_CLIENTE_XML_EMAIL"));
-            if (!string.IsNullOrEmpty(c.Telefono) && !Regex.IsMatch(c.Telefono, @"^[0-9+\-\s()]{6,20}$"))
-                errores.Add(Textos.T("ERR_CLIENTE_XML_TELEFONO"));
-            if (c.CodigoPostal != null && !zonas.Contains(c.CodigoPostal)) errores.Add(Textos.T("ERR_CLIENTE_XML_ZONA", c.CodigoPostal));
+            // Mismas reglas que el alta manual: las dos usan ErroresDeFormato / ErrorDeEdad.
+            errores.AddRange(ErroresDeFormato(c, zonas));
 
             var fecha = Requerido(x.FechaNacimiento, "FechaNacimiento");
             if (fecha != null)
@@ -292,14 +283,16 @@ namespace CotizadorSeguros.BO
                 else
                 {
                     c.FechaNacimiento = f;
-                    if (c.Edad < 18 || c.Edad > 120) errores.Add(Textos.T("ERR_CLIENTE_XML_EDAD"));
+                    var errorEdad = ErrorDeEdad(c);
+                    if (errorEdad != null) errores.Add(errorEdad);
                 }
             }
 
             var siniestros = Requerido(x.CantidadSiniestros, "CantidadSiniestros");
             if (siniestros != null)
             {
-                if (!int.TryParse(siniestros, NumberStyles.None, CultureInfo.InvariantCulture, out var s) || s > 100)
+                // En el archivo el error dice el nombre del campo y el formato esperado.
+                if (!int.TryParse(siniestros, NumberStyles.None, CultureInfo.InvariantCulture, out var s) || !SiniestrosValidos(s))
                     errores.Add(Textos.T("ERR_CLIENTE_XML_SINIESTROS"));
                 else c.CantidadSiniestros = s;
             }
@@ -310,13 +303,99 @@ namespace CotizadorSeguros.BO
             return errores.Count == 0 ? c : null;
         }
 
+        // ---------- Reglas del cliente ----------
+        // Una sola definicion para el alta / modificacion manual y el import XML. Antes
+        // el formato de DNI, nombre, email, telefono, la zona y el rango de edad 18-120
+        // solo los controlaban los validadores de Clientes.aspx: el alta manual llegaba
+        // a la BO sin esos controles y el import tenia su propia copia de las reglas.
+        // Los validadores de la pantalla quedan como ayuda visual (avisan antes del
+        // postback), pero la regla que vale es esta.
+
+        public const int EdadMinima = 18;
+        public const int EdadMaxima = 120;
+        public const int SiniestrosMaximo = 100;
+
+        private static readonly Regex RxDni = new Regex(@"^\d{8,10}$");
+        private static readonly Regex RxNombre = new Regex(@"^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$");
+        private static readonly Regex RxEmail = new Regex(@"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$");
+        private static readonly Regex RxTelefono = new Regex(@"^[0-9+\-\s()]{6,20}$");
+
+        // Edad dentro del rango asegurable. Publica para que el CustomValidator de la
+        // pantalla avise con la misma regla (y los mismos limites) que la BO.
+        public static bool EdadValida(DateTime fechaNacimiento)
+        {
+            var edad = new Cliente { FechaNacimiento = fechaNacimiento }.Edad;
+            return edad >= EdadMinima && edad <= EdadMaxima;
+        }
+
+        private static bool SiniestrosValidos(int cantidad) => cantidad >= 0 && cantidad <= SiniestrosMaximo;
+
+        // Zonas existentes (claves de los factores de tipo Zona): un cliente con una
+        // zona que no existe se cotizaba con el factor por defecto sin aviso.
+        private static HashSet<string> ZonasValidas() => new HashSet<string>(
+            new BO_FactorRiesgo().ListarPorTipo(TipoFactor.Zona).Select(z => z.Clave),
+            StringComparer.OrdinalIgnoreCase);
+
+        // Formato de los datos presentes. Lo que falta lo informa cada caller con su
+        // propio mensaje (el import dice que campo del archivo falta).
+        private static List<string> ErroresDeFormato(Cliente c, ICollection<string> zonas)
+        {
+            var errores = new List<string>();
+            if (c.Dni != null && !RxDni.IsMatch(c.Dni)) errores.Add(Textos.T("ERR_CLIENTE_XML_DNI"));
+            if (c.Nombre != null && !RxNombre.IsMatch(c.Nombre)) errores.Add(Textos.T("ERR_CLIENTE_XML_NOMBRE"));
+            if (c.Apellido != null && !RxNombre.IsMatch(c.Apellido)) errores.Add(Textos.T("ERR_CLIENTE_XML_APELLIDO"));
+            if (!string.IsNullOrEmpty(c.Email) && !RxEmail.IsMatch(c.Email)) errores.Add(Textos.T("ERR_CLIENTE_XML_EMAIL"));
+            if (!string.IsNullOrEmpty(c.Telefono) && !RxTelefono.IsMatch(c.Telefono)) errores.Add(Textos.T("ERR_CLIENTE_XML_TELEFONO"));
+            if (!string.IsNullOrEmpty(c.CodigoPostal) && !zonas.Contains(c.CodigoPostal))
+                errores.Add(Textos.T("ERR_CLIENTE_XML_ZONA", c.CodigoPostal));
+            return errores;
+        }
+
+        private static string ErrorDeEdad(Cliente c) =>
+            EdadValida(c.FechaNacimiento) ? null : Textos.T("ERR_CLIENTE_XML_EDAD");
+
+        // Validacion del alta y la modificacion manual (y de la reactivacion por alta).
+        // Primero los obligatorios, con su mensaje de siempre; despues todas las reglas
+        // de formato juntas, para que el usuario vea todos los errores de una vez.
         private static void ValidarCliente(Cliente c)
         {
-            if (string.IsNullOrWhiteSpace(c.Dni)) throw new ExcepcionNegocio(Textos.T("ERR_CLIENTE_DNI_REQUERIDO"));
-            if (string.IsNullOrWhiteSpace(c.Nombre)) throw new ExcepcionNegocio(Textos.T("ERR_CLIENTE_NOMBRE_REQUERIDO"));
-            if (string.IsNullOrWhiteSpace(c.Apellido)) throw new ExcepcionNegocio(Textos.T("ERR_CLIENTE_APELLIDO_REQUERIDO"));
-            if (c.Edad < 18) throw new ExcepcionNegocio(Textos.T("ERR_CLIENTE_MENOR_EDAD"));
-            if (c.CantidadSiniestros < 0) throw new ExcepcionNegocio(Textos.T("ERR_CLIENTE_SINIESTROS"));
+            if (c == null) throw new ExcepcionNegocio(Textos.T("ERR_CLIENTE_DNI_REQUERIDO"));
+            Normalizar(c);
+
+            if (string.IsNullOrEmpty(c.Dni)) throw new ExcepcionNegocio(Textos.T("ERR_CLIENTE_DNI_REQUERIDO"));
+            if (string.IsNullOrEmpty(c.Nombre)) throw new ExcepcionNegocio(Textos.T("ERR_CLIENTE_NOMBRE_REQUERIDO"));
+            if (string.IsNullOrEmpty(c.Apellido)) throw new ExcepcionNegocio(Textos.T("ERR_CLIENTE_APELLIDO_REQUERIDO"));
+            if (c.FechaNacimiento == default(DateTime)) throw new ExcepcionNegocio(Textos.T("ERR_CLIENTE_FECHA_NAC_REQUERIDA"));
+            // La zona define el factor de riesgo de la prima: sin zona se cotizaba como
+            // INTERIOR por defecto. El formulario ya la pedia; ahora tambien la BO.
+            if (string.IsNullOrEmpty(c.CodigoPostal)) throw new ExcepcionNegocio(Textos.T("ERR_CLIENTE_ZONA_REQUERIDA"));
+
+            var errores = ErroresDeFormato(c, ZonasValidas());
+            var errorEdad = ErrorDeEdad(c);
+            if (errorEdad != null) errores.Add(errorEdad);
+            if (!SiniestrosValidos(c.CantidadSiniestros)) errores.Add(Textos.T("ERR_CLIENTE_SINIESTROS"));
+
+            if (errores.Count > 0)
+            {
+                // Los textos compartidos con el import empiezan en minuscula (van despues
+                // de "Cliente N:"); como mensaje suelto se muestra con mayuscula inicial.
+                var texto = string.Join("; ", errores);
+                throw new ExcepcionNegocio(char.ToUpper(texto[0], CultureInfo.CurrentCulture) + texto.Substring(1));
+            }
+        }
+
+        // Mismo criterio que el import: sin espacios alrededor y los opcionales vacios
+        // como null (antes lo hacia el code-behind de Clientes.aspx).
+        private static void Normalizar(Cliente c)
+        {
+            string Limpio(string s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
+            c.Dni = Limpio(c.Dni);
+            c.Nombre = Limpio(c.Nombre);
+            c.Apellido = Limpio(c.Apellido);
+            c.Email = Limpio(c.Email);
+            c.Telefono = Limpio(c.Telefono);
+            c.Direccion = Limpio(c.Direccion);
+            c.CodigoPostal = Limpio(c.CodigoPostal);
         }
     }
 }

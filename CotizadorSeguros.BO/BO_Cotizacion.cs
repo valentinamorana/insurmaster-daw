@@ -217,6 +217,28 @@ namespace CotizadorSeguros.BO
             return PrimaDeVehiculo(CalcularPrimaBaseVehiculo(v, producto), fc.FactorTotal, fv.factorTotal, tipoCob);
         }
 
+        // ---------- Estado efectivo ----------
+        // Ningun proceso pasa las cotizaciones a "Vencida": el estado guardado sigue
+        // Activa aunque la vigencia ya haya pasado. El estado real de negocio se
+        // calcula aca (igual que BO_Poliza.EstadoEfectivo) para que la grilla, el
+        // filtro, el orden y el Dashboard usen el mismo criterio y no uno cada pagina.
+
+        public static bool EstaVencida(EstadoCotizacion estado, DateTime vigenteHasta) =>
+            estado == EstadoCotizacion.Activa && vigenteHasta.Date < DateTime.Today;
+
+        public static EstadoCotizacion EstadoEfectivo(EstadoCotizacion estado, DateTime vigenteHasta) =>
+            EstaVencida(estado, vigenteHasta) ? EstadoCotizacion.Vencida : estado;
+
+        public static EstadoCotizacion EstadoEfectivo(Cotizacion c) => EstadoEfectivo(c.Estado, c.VigenteHasta);
+
+        // Una cotizacion se puede convertir en poliza solo si sigue activa y no vencio.
+        // El permiso del usuario (EMITIR_POLIZA) lo controla la pagina: esto es solo
+        // la regla sobre la cotizacion.
+        public static bool PuedeEmitir(EstadoCotizacion estado, DateTime vigenteHasta) =>
+            EstadoEfectivo(estado, vigenteHasta) == EstadoCotizacion.Activa;
+
+        public static bool PuedeEmitir(Cotizacion c) => c != null && c.Activo && PuedeEmitir(c.Estado, c.VigenteHasta);
+
         public void CambiarEstado(int cotizacionId, EstadoCotizacion nuevoEstado)
         {
             VerificadorIntegridad.EscribirProtegido(() =>
@@ -233,8 +255,8 @@ namespace CotizadorSeguros.BO
             var fEdad = ObtenerMultiplicadorEdad(c.Edad);
             var fAntec = ObtenerMultiplicadorAntecedentes(c.CantidadSiniestros);
             var fHist = c.AntecedentesNegativos
-                ? (BuscarFactor(TipoFactor.Historial, "CON_OBS")?.Multiplicador ?? 1.10m)
-                : (BuscarFactor(TipoFactor.Historial, "LIMPIO")?.Multiplicador ?? 0.95m);
+                ? (BuscarFactor(TipoFactor.Historial, BO_FactorRiesgo.ClaveHistorialConObs)?.Multiplicador ?? 1.10m)
+                : (BuscarFactor(TipoFactor.Historial, BO_FactorRiesgo.ClaveHistorialLimpio)?.Multiplicador ?? 0.95m);
 
             return new FactorRiesgoCliente
             {
@@ -284,9 +306,18 @@ namespace CotizadorSeguros.BO
         private decimal ObtenerMultiplicadorAntecedentes(int siniestros)
         {
             var todos = _dalFactor.ListarPorTipo(TipoFactor.Antecedentes);
-            var clave = siniestros >= 4 ? "4+" : siniestros.ToString();
+            var clave = ClaveAntecedentes(siniestros);
             return todos.FirstOrDefault(x => x.Clave == clave)?.Multiplicador ?? 1m;
         }
+
+        // A partir de esta cantidad de siniestros todos caen en la misma clave ("4+").
+        internal const int SiniestrosTope = 4;
+
+        // Clave del factor de antecedentes para una cantidad de siniestros: "0".."3"
+        // o "4+". BO_FactorRiesgo valida las claves contra esto, asi que una clave que
+        // el calculo nunca buscaria (ej. "5" o "2-3") se rechaza al cargarla.
+        internal static string ClaveAntecedentes(int siniestros) =>
+            siniestros >= SiniestrosTope ? SiniestrosTope + "+" : siniestros.ToString();
 
         private decimal ObtenerMultiplicadorZona(string zonaCp)
         {
@@ -296,23 +327,42 @@ namespace CotizadorSeguros.BO
 
         private FactorRiesgo BuscarFactor(TipoFactor tipo, string clave) => _dalFactor.Buscar(tipo, clave);
 
-        private static bool RangoIncluyeValor(string clave, int valor)
+        private static bool RangoIncluyeValor(string clave, int valor) =>
+            TryParseRango(clave, out var min, out var max) && valor >= min && (!max.HasValue || valor <= max.Value);
+
+        // Interpreta la clave de un factor por rango (Edad, AntiguedadVehiculo):
+        // "18-25" (de 18 a 25 inclusive), "66+" (66 o mas) o "3" (exactamente 3).
+        // Es la unica definicion del formato: la usa el calculo de la prima y la
+        // validacion del ABM (BO_FactorRiesgo), para que una clave mal escrita se
+        // rechace al guardarla en vez de quedar cargada y no aplicarse nunca.
+        internal static bool TryParseRango(string clave, out int min, out int? max)
         {
-            if (string.IsNullOrEmpty(clave)) return false;
+            min = 0; max = null;
+            if (string.IsNullOrWhiteSpace(clave)) return false;
+            // Sin signo ni separadores (como antes, se toleran espacios alrededor de cada numero).
+            const System.Globalization.NumberStyles soloDigitos =
+                System.Globalization.NumberStyles.AllowLeadingWhite | System.Globalization.NumberStyles.AllowTrailingWhite;
+            var ci = System.Globalization.CultureInfo.InvariantCulture;
             if (clave.Contains("-"))
             {
                 var partes = clave.Split('-');
-                if (partes.Length == 2 && int.TryParse(partes[0], out int min) && int.TryParse(partes[1], out int max))
-                    return valor >= min && valor <= max;
+                if (partes.Length == 2 && int.TryParse(partes[0], soloDigitos, ci, out min) && int.TryParse(partes[1], soloDigitos, ci, out var hasta)
+                    && min <= hasta)
+                {
+                    max = hasta;
+                    return true;
+                }
             }
             else if (clave.EndsWith("+"))
             {
-                if (int.TryParse(clave.TrimEnd('+'), out int min)) return valor >= min;
+                if (int.TryParse(clave.Substring(0, clave.Length - 1), soloDigitos, ci, out min)) return true;
             }
-            else if (int.TryParse(clave, out int unico))
+            else if (int.TryParse(clave, soloDigitos, ci, out min))
             {
-                return valor == unico;
+                max = min;
+                return true;
             }
+            min = 0;
             return false;
         }
     }

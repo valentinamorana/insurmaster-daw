@@ -41,6 +41,7 @@
     <Compile Include="IAuditable.cs" />
     <Compile Include="ResultadoAcceso.cs" />
     <Compile Include="BackupInfo.cs" />
+    <Compile Include="FiltroBitacora.cs" />
     <Compile Include="Cliente.cs" />
     <Compile Include="Vehiculo.cs" />
     <Compile Include="TipoCobertura.cs" />

@@ -77,16 +77,14 @@ namespace CotizadorSeguros.GUI
                 int id = int.Parse(HfId.Value);
                 var f = id > 0 ? _bo.ObtenerPorId(id) : new FactorRiesgo();
                 f.Tipo = tipo;
-                f.Clave = (TxtClave.Text ?? string.Empty).Trim();
-                if (tipo == TipoFactor.Zona || tipo == TipoFactor.TipoVehiculo || tipo == TipoFactor.Historial)
-                {
-                    f.Clave = f.Clave.ToUpperInvariant();
-                }
+                // La normalizacion (trim, mayusculas en los codigos) y la validacion del
+                // formato de la clave las hace BO_FactorRiesgo: valen para cualquier alta.
+                f.Clave = TxtClave.Text;
 
                 decimal mult;
                 TryDecimal(TxtMult.Text, out mult);
                 f.Multiplicador = mult;
-                f.Descripcion = string.IsNullOrWhiteSpace(TxtDesc.Text) ? null : TxtDesc.Text.Trim();
+                f.Descripcion = TxtDesc.Text;
 
                 if (f.Id == 0) _bo.Alta(f);
                 else _bo.Modificar(f);

@@ -1,7 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Data.SqlClient;
+using System.Diagnostics;
 using System.Linq;
-using System.Web;
 using CotizadorSeguros.DAL;
 using CotizadorSeguros.Entity;
 
@@ -20,78 +21,95 @@ namespace CotizadorSeguros.BO
                 return ResultadoAcceso.Fallido(Textos.T("ERR_LOGIN_REQUERIDOS"));
             }
 
+            // Un unico mensaje para usuario inexistente, inactivo, bloqueado o
+            // contrasena incorrecta. Antes cada caso tenia el suyo ("Usuario
+            // inactivo", "Usuario bloqueado...") y el login anonimo servia para
+            // averiguar que nombres de usuario existen. El motivo real queda en la
+            // bitacora. En esos casos igual se calcula un hash de relleno, para que
+            // el tiempo de respuesta tampoco lo delate.
             var u = _dal.ObtenerPorNombre(nombreUsuario);
-            if (u == null)
+            if (u == null || !u.Activo)
             {
-                BO_Bitacora.LogLoginFail(nombreUsuario, "usuario no existe");
-                return ResultadoAcceso.Fallido(Textos.T("ERR_LOGIN_INVALIDO"));
+                Hashing.VerificarDeRelleno(password);
+                BO_Bitacora.LogLoginFail(nombreUsuario, u == null ? "usuario no existe" : "usuario inactivo");
+                return LoginFallido();
             }
 
-            if (!u.Activo)
-            {
-                BO_Bitacora.LogLoginFail(nombreUsuario, "usuario inactivo");
-                return ResultadoAcceso.Fallido(Textos.T("ERR_LOGIN_INACTIVO"));
-            }
             // La fila del propio usuario se controla siempre, sin esperar a la
             // verificacion global (que se reutiliza 60 s): un hash de contrasena
             // cambiado por SQL no entra, ni siquiera con la excepcion del webmaster.
-            // Va antes del control de bloqueo: el desbloqueo automatico de abajo
-            // vuelve a sellar la fila y no puede sellar una fila manipulada.
-            if (!string.Equals(u.DVH, VerificadorIntegridad.CalcularDVH(u), StringComparison.Ordinal))
+            // Va antes de cualquier escritura (desbloqueo automatico, contador,
+            // bloqueo): no se escribe ni se vuelve a sellar una fila manipulada.
+            // "No disponible" solo se informa a quien dio la contrasena correcta;
+            // al resto, el mensaje generico (no revela que el usuario existe).
+            if (!DvhUsuarioCoincide(u))
             {
+                var claveCorrecta = Hashing.Verificar(password, u.PasswordHash);
                 BO_Bitacora.Log(TipoEventoBitacora.LoginFail, "Auth",
                     $"Login rechazado: el registro del usuario {u.NombreUsuario} fue alterado fuera del sistema (DVH)",
                     SeveridadBitacora.Critical);
-                return ResultadoAcceso.Fallido(Textos.T("ERR_LOGIN_NO_DISPONIBLE"));
+                return claveCorrecta ? ResultadoAcceso.Fallido(Textos.T("ERR_LOGIN_NO_DISPONIBLE")) : LoginFallido();
             }
 
             if (u.Bloqueado && BloqueoAdministrativoVencido(u))
             {
-                u.Bloqueado = false;
-                u.IntentosFallidos = 0;
-                u.DVH = VerificadorIntegridad.CalcularDVH(u);
-                GuardarProtegido(u);
-                BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Auth",
-                    $"Bloqueo de {u.NombreUsuario} levantado automaticamente a los {MinutosBloqueoAdministrativo} minutos (cuenta de administracion)",
-                    SeveridadBitacora.Warning);
-            }
-            if (u.Bloqueado)
-            {
-                BO_Bitacora.LogLoginFail(nombreUsuario, "usuario bloqueado");
-                return ResultadoAcceso.Fallido(Textos.T("ERR_LOGIN_BLOQUEADO"));
+                if (CambiarBloqueo(u.Id, bloqueado: false))
+                {
+                    u.Bloqueado = false;
+                    u.IntentosFallidos = 0;
+                    BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Auth",
+                        $"Bloqueo de {u.NombreUsuario} levantado automaticamente a los {MinutosBloqueoAdministrativo} minutos (cuenta de administracion)",
+                        SeveridadBitacora.Warning);
+                }
             }
 
-            var diferencias = VerificadorIntegridad.VerificarSiVencida();
-            if (diferencias.Count > 0 && !u.TienePatente("WEBMASTER"))
+            // Cuenta bloqueada: ni se evalua la contrasena. Si se contestara distinto
+            // con la contrasena correcta, el bloqueo no frenaria nada: se podria
+            // seguir probando claves y reconocer la buena por el mensaje.
+            if (u.Bloqueado)
             {
-                BO_Bitacora.Log(TipoEventoBitacora.LoginFail, "Auth",
-                    $"Login bloqueado por integridad comprometida ({diferencias.Count} dif). Usuario={u.NombreUsuario}",
-                    SeveridadBitacora.Critical);
-                return ResultadoAcceso.Fallido(Textos.T("ERR_LOGIN_NO_DISPONIBLE"));
+                Hashing.VerificarDeRelleno(password);
+                BO_Bitacora.LogLoginFail(nombreUsuario, "usuario bloqueado");
+                return LoginFallido();
+            }
+
+            // Reserva atomica del intento ANTES de evaluar la contrasena (ver
+            // DAL_Usuario.RegistrarIntento): con pedidos en paralelo cada uno recibe
+            // un numero distinto y, entre todos, nunca se evaluan mas de
+            // MaxIntentosFallidos contrasenas antes del bloqueo. IntentosFallidos no
+            // integra el DVH, asi que no hace falta tocar DVH/DVV por esto.
+            var intento = _dal.RegistrarIntento(u.Id);
+            if (!intento.HasValue || intento.Value > MaxIntentosFallidos)
+            {
+                Hashing.VerificarDeRelleno(password);
+                // Si el bloqueo del intento que llego al limite fallo, se reintenta aca.
+                if (intento.HasValue) IntentarBloquear(u);
+                BO_Bitacora.LogLoginFail(nombreUsuario, "usuario bloqueado");
+                return LoginFallido();
             }
 
             if (!Hashing.Verificar(password, u.PasswordHash))
             {
-                u.IntentosFallidos++;
-                if (u.IntentosFallidos >= 3 && !u.Bloqueado)
-                {
-                    // El bloqueo SI integra el DVH: al activarlo recalculamos la integridad.
-                    u.Bloqueado = true;
-                    u.DVH = VerificadorIntegridad.CalcularDVH(u);
-                    GuardarProtegido(u);
-                }
-                else
-                {
-                    // IntentosFallidos ya no integra el DVH: persistimos el contador
-                    // sin recalcular la integridad en cada intento fallido. Solo se
-                    // escriben las columnas de acceso: con Actualizar se reescribian
-                    // Email/PasswordHash/DVH con lo leido al empezar el login, y si un
-                    // administrador habia cambiado al usuario entremedio se perdia su
-                    // cambio y el DVV dejaba de cerrar.
-                    _dal.ActualizarAcceso(u.Id, u.IntentosFallidos, u.UltimoAcceso);
-                }
-                BO_Bitacora.LogLoginFail(nombreUsuario, "contrasena incorrecta (intento " + u.IntentosFallidos + ")");
-                return ResultadoAcceso.Fallido(Textos.T("ERR_LOGIN_INVALIDO"));
+                // Tercer intento fallido: se bloquea. Bloqueado SI integra el DVH:
+                // CambiarBloqueo sella la fila y el DVV en la misma transaccion.
+                if (intento.Value >= MaxIntentosFallidos) IntentarBloquear(u);
+                BO_Bitacora.LogLoginFail(nombreUsuario, "contrasena incorrecta (intento " + intento.Value + ")");
+                return LoginFallido();
+            }
+
+            // Contrasena correcta: el intento reservado no cuenta como fallido.
+            // Con la integridad comprometida solo entra el webmaster, para restaurar.
+            // Pero el arbol de seguridad puede ser justamente lo adulterado (un
+            // INSERT en UsuarioComponente hacia la familia Webmaster): por eso aca
+            // WEBMASTER se calcula solo con vinculos y componentes cuyo DVH coincide.
+            var diferencias = VerificadorIntegridad.VerificarSiVencida();
+            if (diferencias.Count > 0 && !VerificadorIntegridad.TienePatenteConfiable(u.Id, PatenteWebmaster))
+            {
+                _dal.ActualizarAcceso(u.Id, 0, u.UltimoAcceso);
+                BO_Bitacora.Log(TipoEventoBitacora.LoginFail, "Auth",
+                    $"Login bloqueado por integridad comprometida ({diferencias.Count} dif). Usuario={u.NombreUsuario}",
+                    SeveridadBitacora.Critical);
+                return ResultadoAcceso.Fallido(Textos.T("ERR_LOGIN_NO_DISPONIBLE"));
             }
 
             // IntentosFallidos y UltimoAcceso no integran el DVH: no hace falta
@@ -100,8 +118,70 @@ namespace CotizadorSeguros.BO
             u.UltimoAcceso = DateTime.Now;
             _dal.ActualizarAcceso(u.Id, u.IntentosFallidos, u.UltimoAcceso);
 
+            ActualizarHashSiEsLegado(u, password);
+
             BO_Bitacora.LogLoginOk(u.NombreUsuario, u.Id);
             return ResultadoAcceso.Exitoso(u);
+        }
+
+        // Tres intentos fallidos bloquean la cuenta (requisito de la catedra).
+        internal const int MaxIntentosFallidos = 3;
+
+        private static ResultadoAcceso LoginFallido() => ResultadoAcceso.Fallido(Textos.T("ERR_LOGIN_FALLIDO"));
+
+        private static bool DvhUsuarioCoincide(Usuario u) =>
+            !string.IsNullOrEmpty(u.DVH) && string.Equals(u.DVH, VerificadorIntegridad.CalcularDVH(u), StringComparison.Ordinal);
+
+        // El bloqueo no puede tumbar el login: si falla (timeout del lock de
+        // integridad), el proximo intento llega por encima del limite y lo reintenta.
+        private void IntentarBloquear(Usuario u)
+        {
+            // Solo si el contador sigue en el limite: un login correcto simultaneo lo
+            // reseteo y no corresponde bloquear (doble envio del formulario).
+            try { EscribirSobreFilaSana(u.Id, () => _dal.CambiarBloqueo(u.Id, true, MaxIntentosFallidos)); }
+            catch (SqlException ex) { Trace.TraceError("[Login] no se pudo bloquear a " + u.NombreUsuario + ": " + ex.Message); }
+        }
+
+        // Cambia Bloqueado (integra el DVH) y sella la fila + DVV en una transaccion
+        // serializada por tabla. Antes del cambio se relee la fila con el lock tomado
+        // y se controla su DVH: sellar despues de escribir "aprobaria" cualquier
+        // manipulacion hecha sobre esa fila entre la lectura del login y ahora.
+        private bool CambiarBloqueo(int usuarioId, bool bloqueado) =>
+            EscribirSobreFilaSana(usuarioId, () => _dal.CambiarBloqueo(usuarioId, bloqueado));
+
+        private bool EscribirSobreFilaSana(int usuarioId, Func<bool> escritura)
+        {
+            return VerificadorIntegridad.EscribirProtegido(() =>
+            {
+                var actual = _dal.ObtenerPorId(usuarioId);
+                if (actual == null || !DvhUsuarioCoincide(actual)) return false;
+                if (!escritura()) return false;
+                VerificadorIntegridad.SellarUsuario(usuarioId);
+                return true;
+            }, VerificadorIntegridad.TablaUsuario);
+        }
+
+        // Re-hash a PBKDF2 de una contrasena guardada con el SHA-256 legado (o con
+        // menos iteraciones), en el primer login exitoso: es el unico momento en
+        // que se tiene la contrasena en claro. PasswordHash integra el DVH, asi que
+        // se sella la fila. Si falla no corta el ingreso: se reintenta en el proximo.
+        private void ActualizarHashSiEsLegado(Usuario u, string password)
+        {
+            if (!Hashing.NecesitaRehash(u.PasswordHash)) return;
+            try
+            {
+                var anterior = u.PasswordHash;
+                var nuevo = Hashing.Calcular(password);
+                if (!EscribirSobreFilaSana(u.Id, () => _dal.ActualizarPasswordHash(u.Id, anterior, nuevo))) return;
+                u.PasswordHash = nuevo;
+                BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Auth",
+                    $"Contrasena de {u.NombreUsuario} re-hasheada a PBKDF2 (formato legado)",
+                    SeveridadBitacora.Info);
+            }
+            catch (SqlException ex)
+            {
+                Trace.TraceWarning("[Login] no se pudo re-hashear la contrasena de " + u.NombreUsuario + ": " + ex.Message);
+            }
         }
 
         // Tres intentos fallidos bloquean la cuenta y solo la desbloquea quien
@@ -114,11 +194,15 @@ namespace CotizadorSeguros.BO
 
         private static bool BloqueoAdministrativoVencido(Usuario u)
         {
-            if (!u.TienePatente(PatenteWebmaster) && !u.TienePatente("ABM_USUARIO")) return false;
-            // El bloqueo es la ultima escritura sobre la fila (DAL_Usuario.Actualizar
+            // El bloqueo es la ultima escritura sobre la fila (DAL_Usuario.CambiarBloqueo
             // sella FechaModificacion): los intentos posteriores ya no la tocan.
             var desde = u.FechaModificacion ?? u.FechaCreacion;
-            return (DateTime.Now - desde).TotalMinutes >= MinutosBloqueoAdministrativo;
+            if ((DateTime.Now - desde).TotalMinutes < MinutosBloqueoAdministrativo) return false;
+            // Si es cuenta de administracion se mira con el arbol confiable (solo
+            // filas con DVH en regla): un vinculo a ABM_USUARIO agregado por SQL no
+            // tiene que servir para saltear el bloqueo.
+            return VerificadorIntegridad.TienePatenteConfiable(u.Id, PatenteWebmaster)
+                || VerificadorIntegridad.TienePatenteConfiable(u.Id, "ABM_USUARIO");
         }
 
         // Cada usuario cambia su propia contrasena (antes solo podia hacerlo un
@@ -147,10 +231,17 @@ namespace CotizadorSeguros.BO
         }
 
         // Para las reglas de negocio que dependen de quien opera (aprobaciones).
+        // Sin usuario identificado se DENIEGA. Antes devolvia true "para la semilla
+        // y los procesos sin sesion": cualquier camino que llegara a la BO sin
+        // sesion (un servicio, un hilo de fondo, un error de la GUI) aprobaba solo.
+        // Hoy no hay llamadores legitimos sin sesion: la semilla (DatosSemilla)
+        // cotiza sin clientes con aprobacion especial ni descuentos que la pidan, y
+        // los procesos de fondo (BackupProgramado, verificacion de integridad) no
+        // pasan por aca.
         internal static bool ActorTienePatente(string codigo)
         {
             var actorId = Auditoria.UsuarioActual();
-            if (!actorId.HasValue) return true;   // semilla / procesos sin sesion
+            if (!actorId.HasValue) return false;
             var actor = new DAL_Usuario().ObtenerPorId(actorId.Value);
             return actor != null && actor.Activo && actor.TienePatente(codigo);
         }
@@ -158,7 +249,7 @@ namespace CotizadorSeguros.BO
         public void CerrarSesion()
         {
             var idUsuario = Auditoria.UsuarioActual();
-            var nombre = HttpContext.Current?.Session?["NombreUsuario"] as string;
+            var nombre = ContextoUsuario.NombreUsuario;
             if (idUsuario.HasValue)
                 BO_Bitacora.Log(TipoEventoBitacora.Logout, "Auth", "Logout de " + (nombre ?? "?"));
         }
@@ -228,7 +319,7 @@ namespace CotizadorSeguros.BO
             {
                 VerificadorIntegridad.BloquearParaEscritura(VerificadorIntegridad.TablaUsuario, VerificadorIntegridad.TablaUsuarioComponente);
                 _dal.Reactivar(u.Id);
-                _dal.Actualizar(u);
+                _dal.Actualizar(u, incluirAcceso: true);
                 _dal.QuitarTodosLosComponentes(u.Id);
                 foreach (var componenteId in componentes.Select(c => c.Id))
                     AsignarVinculo(u.Id, componenteId);
@@ -272,8 +363,8 @@ namespace CotizadorSeguros.BO
             using (var uow = new UnidadDeTrabajo())
             {
                 VerificadorIntegridad.BloquearParaEscritura(VerificadorIntegridad.TablaUsuario, VerificadorIntegridad.TablaUsuarioComponente);
-                // Se relee con el lock tomado: un login fallido simultaneo pudo cambiar
-                // Bloqueado/IntentosFallidos, y Actualizar escribe la fila entera.
+                // Se relee con el lock tomado (otro administrador pudo editar el mismo
+                // usuario). Bloqueado/IntentosFallidos no se escriben: son del login.
                 var actual = _dal.ObtenerPorId(usuarioId) ?? u;
                 actual.Email = u.Email;
                 // Sin contrasena nueva no se toca: el hash leido antes del lock podria
@@ -313,7 +404,7 @@ namespace CotizadorSeguros.BO
             u.IntentosFallidos = 0;
             Auditoria.AsignarModificacion(u);
             u.DVH = VerificadorIntegridad.CalcularDVH(u);
-            GuardarProtegido(u);
+            GuardarProtegido(u, incluirAcceso: true);
             BO_Bitacora.LogModificacion("Usuario", $"Desbloqueo de Usuario #{usuarioId} {u.NombreUsuario}");
         }
 
@@ -347,11 +438,11 @@ namespace CotizadorSeguros.BO
         // Guarda la fila del usuario (cambio que afecta el DVH) con su DVH y el DVV en
         // una transaccion serializada por tabla (VerificadorIntegridad.EscribirProtegido).
         // El DVH se recalcula sobre lo guardado: u se leyo antes de tomar el lock.
-        private void GuardarProtegido(Usuario u)
+        private void GuardarProtegido(Usuario u, bool incluirAcceso = false)
         {
             VerificadorIntegridad.EscribirProtegido(() =>
             {
-                _dal.Actualizar(u);
+                _dal.Actualizar(u, incluirAcceso);
                 VerificadorIntegridad.SellarUsuario(u.Id);
             }, VerificadorIntegridad.TablaUsuario);
         }
@@ -419,12 +510,37 @@ namespace CotizadorSeguros.BO
         // comprometida y "Aceptar cambios" sobre datos manipulados.
         internal const string PatenteWebmaster = "WEBMASTER";
 
-        internal static bool ActorEsWebmaster()
+        // Sin usuario identificado se deniega (mismo criterio que ActorTienePatente).
+        // Lo usan el ABM de usuarios y de familias, que siempre corren con sesion;
+        // la semilla escribe el arbol de seguridad directo por la DAL.
+        internal static bool ActorEsWebmaster() => ActorTienePatente(PatenteWebmaster);
+
+        // Para las operaciones que solo hace el webmaster y que sirven para salir
+        // de una integridad comprometida (restaurar, recalcular) o que la afectan
+        // (backup manual, intervalo del backup): WEBMASTER se calcula solo con la
+        // fila del usuario, los vinculos y los componentes cuyo DVH coincide (ver
+        // VerificadorIntegridad.TienePatenteConfiable). Asi un vinculo agregado
+        // por SQL no habilita a "aceptar" su propio ascenso. Sin sesion, false.
+        internal static bool ActorEsWebmasterConfiable()
         {
             var actorId = Auditoria.UsuarioActual();
-            if (!actorId.HasValue) return true;   // semilla / procesos sin sesion
-            var actor = new DAL_Usuario().ObtenerPorId(actorId.Value);
-            return actor != null && actor.Activo && actor.TienePatente(PatenteWebmaster);
+            return actorId.HasValue && VerificadorIntegridad.TienePatenteConfiable(actorId.Value, PatenteWebmaster);
+        }
+
+        // Lo mismo para la GUI (pantalla de mantenimiento): decide si se muestran
+        // las acciones de webmaster sin confiar en el arbol cacheado en la sesion.
+        public static bool EsWebmasterConfiable(int usuarioId) =>
+            VerificadorIntegridad.TienePatenteConfiable(usuarioId, PatenteWebmaster);
+
+        // Rechazo comun de las operaciones de webmaster en la BO (defensa en
+        // profundidad: la GUI ya lo controla, pero la BO no depende de eso).
+        internal static void ExigirWebmasterConfiable(string operacion)
+        {
+            if (ActorEsWebmasterConfiable()) return;
+            BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Auth",
+                $"Operacion de webmaster rechazada ({operacion}): el usuario no tiene WEBMASTER verificado",
+                SeveridadBitacora.Warning);
+            throw new ExcepcionNegocio(Textos.T("ERR_SOLO_WEBMASTER"));
         }
 
         private static void ValidarQuePuedeGestionar(Usuario objetivo)

@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using CotizadorSeguros.DAL;
 using CotizadorSeguros.Entity;
 
@@ -30,6 +32,7 @@ namespace CotizadorSeguros.BO
 
         public int Alta(FactorRiesgo f)
         {
+            Normalizar(f);
             Validar(f);
             Auditoria.AsignarCreacion(f);
             var id = _dal.Alta(f);
@@ -39,6 +42,7 @@ namespace CotizadorSeguros.BO
 
         public void Modificar(FactorRiesgo f)
         {
+            Normalizar(f);
             Validar(f);
             Auditoria.AsignarModificacion(f);
             _dal.Modificar(f);
@@ -51,10 +55,75 @@ namespace CotizadorSeguros.BO
             BO_Bitacora.LogBaja("FactorRiesgo", $"Baja FactorRiesgo #{id}");
         }
 
-        private static void Validar(FactorRiesgo f)
+        // Tipos cuya clave es un rango numerico ("18-25", "66+"): el calculo de la
+        // prima busca el rango que contiene la edad / antiguedad (BO_Cotizacion.TryParseRango).
+        private static bool EsTipoRango(TipoFactor tipo) =>
+            tipo == TipoFactor.Edad || tipo == TipoFactor.AntiguedadVehiculo;
+
+        // Tipos cuya clave es un codigo: el calculo la compara tal cual contra el dato
+        // del cliente / vehiculo, que se guarda en mayusculas (CABA, SUV, CON_OBS).
+        private static bool EsTipoCodigo(TipoFactor tipo) =>
+            tipo == TipoFactor.Zona || tipo == TipoFactor.TipoVehiculo || tipo == TipoFactor.Historial;
+
+        // Deja la clave como la busca el calculo. Estaba en el code-behind de
+        // FactoresRiesgo.aspx: cualquier otro alta (semilla, otra pantalla) podia
+        // guardar "caba" o " SUV" y el factor no se encontraba nunca.
+        private static void Normalizar(FactorRiesgo f)
+        {
+            if (f == null) return;
+            var clave = (f.Clave ?? string.Empty).Trim();
+            if (EsTipoCodigo(f.Tipo)) clave = clave.ToUpperInvariant();
+            // En los rangos y antecedentes los espacios no significan nada: "18 - 25" es "18-25".
+            if (EsTipoRango(f.Tipo) || f.Tipo == TipoFactor.Antecedentes)
+                clave = new string(clave.Where(ch => !char.IsWhiteSpace(ch)).ToArray());
+            f.Clave = clave;
+            f.Descripcion = string.IsNullOrWhiteSpace(f.Descripcion) ? null : f.Descripcion.Trim();
+        }
+
+        private void Validar(FactorRiesgo f)
         {
             if (string.IsNullOrWhiteSpace(f.Clave)) throw new ExcepcionNegocio(Textos.T("ERR_FACTOR_CLAVE"));
             if (f.Multiplicador <= 0) throw new ExcepcionNegocio(Textos.T("ERR_FACTOR_MULTIPLICADOR"));
+
+            // La clave tiene que tener el formato que entiende el calculo de la prima:
+            // antes una clave mal escrita ("18_25", "66 o mas") se guardaba sin error y
+            // el calculo la ignoraba en silencio (el factor quedaba en 1).
+            if (EsTipoRango(f.Tipo))
+            {
+                if (!BO_Cotizacion.TryParseRango(f.Clave, out var min, out var max))
+                    throw new ExcepcionNegocio(Textos.T("ERR_FACTOR_CLAVE_RANGO", f.Clave));
+
+                // Dos rangos que se pisan: el calculo toma el primero que encuentra y el
+                // otro no se aplica nunca para las edades / antiguedades en comun.
+                var superpuesto = _dal.ListarPorTipo(f.Tipo)
+                    .Where(x => x.Id != f.Id)
+                    .FirstOrDefault(x => BO_Cotizacion.TryParseRango(x.Clave, out var xMin, out var xMax)
+                        && min <= (xMax ?? int.MaxValue) && xMin <= (max ?? int.MaxValue));
+                if (superpuesto != null)
+                    throw new ExcepcionNegocio(Textos.T("ERR_FACTOR_RANGO_SUPERPUESTO", f.Clave, superpuesto.Clave));
+            }
+            else if (f.Tipo == TipoFactor.Antecedentes)
+            {
+                // El calculo busca exactamente "0", "1", ... o "4+" (BO_Cotizacion.ClaveAntecedentes):
+                // cualquier otra clave ("5", "2-3") nunca se aplicaria.
+                var tope = BO_Cotizacion.SiniestrosTope;
+                var valida = f.Clave == BO_Cotizacion.ClaveAntecedentes(tope)
+                    || (int.TryParse(f.Clave, System.Globalization.NumberStyles.None,
+                            System.Globalization.CultureInfo.InvariantCulture, out var n)
+                        && n < tope && f.Clave == BO_Cotizacion.ClaveAntecedentes(n));
+                if (!valida)
+                    throw new ExcepcionNegocio(Textos.T("ERR_FACTOR_CLAVE_ANTECEDENTES", f.Clave, tope - 1, tope));
+            }
+            else if (f.Tipo == TipoFactor.Historial)
+            {
+                // Solo existen estas dos (ver BO_Cotizacion.CalcularFactorCliente).
+                if (f.Clave != ClaveHistorialLimpio && f.Clave != ClaveHistorialConObs)
+                    throw new ExcepcionNegocio(Textos.T("ERR_FACTOR_CLAVE_HISTORIAL", f.Clave));
+            }
         }
+
+        // Claves de historial que busca BO_Cotizacion.CalcularFactorCliente.
+        internal const string ClaveHistorialLimpio = "LIMPIO";
+        internal const string ClaveHistorialConObs = "CON_OBS";
     }
 }

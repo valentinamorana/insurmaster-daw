@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using CotizadorSeguros.DAL;
 using CotizadorSeguros.Entity;
@@ -25,6 +26,7 @@ namespace CotizadorSeguros.BO
 
         public int Alta(Descuento d)
         {
+            Normalizar(d);
             Validar(d);
             Auditoria.AsignarCreacion(d);
             var id = _dal.Alta(d);
@@ -34,6 +36,7 @@ namespace CotizadorSeguros.BO
 
         public void Modificar(Descuento d)
         {
+            Normalizar(d);
             Validar(d);
             Auditoria.AsignarModificacion(d);
             _dal.Modificar(d);
@@ -46,6 +49,21 @@ namespace CotizadorSeguros.BO
             BO_Bitacora.LogBaja("Descuento", $"Baja Descuento #{id}");
         }
 
+        // El codigo se guarda en mayusculas y sin espacios alrededor (estaba en el
+        // code-behind): asi "promo" y "PROMO " no quedan como dos codigos distintos.
+        private static void Normalizar(Descuento d)
+        {
+            if (d == null) return;
+            d.Codigo = d.Codigo?.Trim().ToUpperInvariant();
+            d.Nombre = d.Nombre?.Trim();
+        }
+
+        // Regla de la vigencia: cualquiera de las dos fechas puede faltar (sin limite de
+        // ese lado); si estan las dos, el inicio no puede ser posterior al fin. Publica
+        // para que el validador de la pantalla avise con la misma regla antes de guardar.
+        public static bool VigenciaValida(DateTime? inicio, DateTime? fin) =>
+            !inicio.HasValue || !fin.HasValue || inicio.Value.Date <= fin.Value.Date;
+
         private static void Validar(Descuento d)
         {
             if (string.IsNullOrWhiteSpace(d.Codigo)) throw new ExcepcionNegocio(Textos.T("ERR_DESCUENTO_CODIGO"));
@@ -53,6 +71,12 @@ namespace CotizadorSeguros.BO
             if (d.Valor < 0) throw new ExcepcionNegocio(Textos.T("ERR_DESCUENTO_VALOR"));
             if (d.Tipo == TipoDescuento.Porcentaje && d.Valor > 100)
                 throw new ExcepcionNegocio(Textos.T("ERR_DESCUENTO_PORCENTAJE"));
+
+            // Vigencia: el inicio no puede ser posterior al fin. Antes solo lo controlaba el
+            // CustomValidator de Descuentos.aspx; con un rango invertido VigenteHoy() da
+            // siempre false y el descuento no se ofrece nunca, sin aviso.
+            if (!VigenciaValida(d.FechaInicioVigencia, d.FechaFinVigencia))
+                throw new ExcepcionNegocio(Textos.T("ERR_DESCUENTO_VIGENCIA"));
 
             // El escalonado necesita sus tres datos (ver DescuentoEscalonado): sin
             // ValorExtra o sin MontoMinimo se comportaba como un porcentaje comun o

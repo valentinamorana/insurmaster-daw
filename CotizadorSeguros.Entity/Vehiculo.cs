@@ -26,7 +26,8 @@ namespace CotizadorSeguros.Entity
         public int? ModificadoPor { get; set; }
         public bool Activo { get; set; } = true;
 
-        // Digito Verificador Horizontal (Modulo 11 de los campos criticos).
+        // Digito Verificador Horizontal: SHA-256 de los campos criticos de la fila
+        // (VerificadorIntegridad.CalcularDVH).
         public string DVH { get; set; }
 
         // Un modelo del anio siguiente (se permite cargarlo: AnioFabricacion hasta

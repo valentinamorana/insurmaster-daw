@@ -16,7 +16,7 @@
           02:00 y LOG cada 4 horas, en C:\Backups\CotizadorSeguros.
           Necesita SQL Server Agent (no existe en SQL Server Express / LocalDB).
 
-  Los scripts 004, 005 y 006 NO se incluyen: son migraciones para bases viejas y
+  Los scripts 004 (en database/legacy), 005 y 006 NO se incluyen: son migraciones para bases viejas y
   el DDL consolidado ya trae todo lo que agregan (EsSistema, DVH, Idioma/Traduccion,
   cifrado en el motor, DniHash).
 

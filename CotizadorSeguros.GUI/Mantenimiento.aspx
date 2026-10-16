@@ -55,6 +55,13 @@
                             CssClass="btn btn-warning" CausesValidation="false"
                             OnClick="BtnRecalcular_Click" />
                     </div>
+                    <%-- Si las diferencias tocan usuarios o permisos no se ofrece Recalcular
+                         (seria aceptar como correctos permisos cambiados por fuera): solo restaurar. --%>
+                    <asp:Panel ID="PanelRecalcularBloqueado" runat="server" Visible="false" CssClass="card-footer small text-danger">
+                        <asp:Label ID="LblRecalcularBloqueado" runat="server"
+                            Text="Las diferencias afectan a usuarios o permisos: no se pueden aceptar como correctas. Restaurá un backup."
+                            data-i18n="MANTENIMIENTO_LBL_RECALCULAR_BLOQUEADO" />
+                    </asp:Panel>
                 </div>
 
                 <div class="card">
@@ -89,7 +96,9 @@
             </asp:Panel>
 
             <div class="text-center mt-4">
-                <asp:HyperLink ID="LnkCerrarSesion" runat="server" NavigateUrl="~/Logout.aspx" CssClass="btn btn-link text-muted" Text="Cerrar sesión" data-i18n="MANTENIMIENTO_BTN_CERRAR_SESION" />
+                <%-- Postback, no link a Logout.aspx: cerrar sesion por GET era CSRF. --%>
+                <asp:LinkButton ID="LnkCerrarSesion" runat="server" CssClass="btn btn-link text-muted" Text="Cerrar sesión" data-i18n="MANTENIMIENTO_BTN_CERRAR_SESION"
+                    CausesValidation="false" OnClick="LnkCerrarSesion_Click" />
             </div>
         </div>
     </form>

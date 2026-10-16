@@ -9,6 +9,7 @@ namespace CotizadorSeguros.BO.Endosos
     {
         private readonly DAL_Poliza _dalPoliza = new DAL_Poliza();
         private readonly DAL_EndosoPoliza _dalEndoso = new DAL_EndosoPoliza();
+        private readonly DAL_Vehiculo _dalVeh = new DAL_Vehiculo();
         private readonly int _polizaVehiculoId;
         private readonly string _motivo;
         private decimal _primaAnteriorPoliza;
@@ -75,13 +76,25 @@ namespace CotizadorSeguros.BO.Endosos
 
         public void Deshacer(Poliza p)
         {
-            _dalPoliza.RestaurarVehiculo(_polizaVehiculoId);
-            var pv = p.Vehiculos.FirstOrDefault(x => x.Id == _polizaVehiculoId);
-            if (pv != null) { pv.FechaBaja = null; pv.MotivoBaja = null; }
+            var pv = p.Vehiculos?.FirstOrDefault(x => x.Id == _polizaVehiculoId);
+            if (pv == null) throw new ExcepcionEndoso(Textos.T("ERR_ENDOSO_VEHICULO_NO_EN_POLIZA"));
 
-            // Se devuelve solo la parte del vehiculo: volver al valor absoluto anterior
-            // revertiria tambien la prima de cualquier endoso posterior.
-            p.Prima += _primaVehiculoBajada;
+            // Mientras estuvo fuera de la flota el vehiculo pudo darse de baja o
+            // entrar en otra poliza: volverlo a esta lo dejaria asegurado dos veces
+            // (mismos controles que el alta de vehiculo).
+            var veh = _dalVeh.ObtenerPorId(pv.VehiculoId);
+            if (veh == null || !veh.Activo) throw new ExcepcionEndoso(Textos.T("ERR_ENDOSO_VEHICULO"));
+            var otraPoliza = _dalPoliza.PolizaVigenteConVehiculo(pv.VehiculoId, p.Id);
+            if (otraPoliza != null) throw new ExcepcionEndoso(Textos.T("ERR_VEHICULO_YA_ASEGURADO", otraPoliza));
+
+            _dalPoliza.RestaurarVehiculo(_polizaVehiculoId);
+            pv.FechaBaja = null; pv.MotivoBaja = null;
+
+            // Valor absoluto anterior y no "prima + parte del vehiculo": BO_Poliza solo
+            // deja deshacer el ULTIMO endoso de la poliza (no hay endosos posteriores
+            // cuya prima se pueda pisar), y sumar la parte no devolvia el valor
+            // original cuando Ejecutar la habia recortado con Math.Max(0, ...).
+            p.Prima = _primaAnteriorPoliza;
             Auditoria.AsignarModificacion(p);
             _dalPoliza.Actualizar(p);
             if (EndosoId.HasValue) _dalEndoso.MarcarRevertido(EndosoId.Value);

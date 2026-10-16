@@ -76,6 +76,16 @@ namespace CotizadorSeguros.GUI
             EscribirCookieToken("", DateTime.UtcNow.AddDays(-1));
         }
 
+        // Cierre de sesion pedido por el usuario: registra el logout en la bitacora
+        // (antes de limpiar la sesion, que es de donde sale quien era) y la cierra.
+        // Lo llaman los postbacks de "Salir" (Site.Master) y "Cerrar sesion"
+        // (Mantenimiento); Logout.aspx por GET ya no cierra nada (CSRF).
+        public static void Salir()
+        {
+            new BO_Usuario().CerrarSesion();
+            Cerrar();
+        }
+
         private static void EscribirCookieToken(string valor, DateTime? vence)
         {
             var contexto = HttpContext.Current;
@@ -141,6 +151,30 @@ namespace CotizadorSeguros.GUI
                 var contexto = HttpContext.Current;
                 if (contexto?.Handler == null) return null;
                 return contexto.Session;
+            }
+        }
+    }
+
+    // Implementacion web de IContextoUsuario (BO): la BO pregunta "quien opera" y
+    // esto responde leyendo la sesion y el request, con el mismo guard de Handler
+    // que SesionSeguridad. Se registra en Global.asax (Application_Start). Fuera de
+    // un request (hilos de fondo, Application_Start) devuelve null, como antes.
+    public sealed class ContextoUsuarioWeb : IContextoUsuario
+    {
+        public int? UsuarioId => SesionSeguridad.IdUsuario;
+
+        public string NombreUsuario => SesionSeguridad.NombreUsuario;
+
+        public string IpCliente
+        {
+            get
+            {
+                var contexto = HttpContext.Current;
+                if (contexto?.Handler == null) return null;
+                var req = contexto.Request;
+                var ip = req.UserHostAddress;
+                if (string.IsNullOrEmpty(ip)) ip = req.ServerVariables["REMOTE_ADDR"];
+                return ip;
             }
         }
     }

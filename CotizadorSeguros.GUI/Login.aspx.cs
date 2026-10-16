@@ -54,56 +54,27 @@ namespace CotizadorSeguros.GUI
             // La integridad ya la verifico BO_Usuario.Login (si esta comprometida, el
             // chokepoint de Global.asax manda al webmaster a Mantenimiento.aspx).
 
-            if (!VerificadorIntegridad.Comprometido)
-                BackupAutomatico();
+            // Cada login, de cualquier rol, saca un snapshot de la base. Que hacer y
+            // que avisar lo decide la BO (BO_Backup.BackupAlIniciarSesion); la pagina
+            // solo deja el aviso para el Dashboard.
+            AvisarBackup(new BO_Backup().BackupAlIniciarSesion(SesionSeguridad.TienePatente("WEBMASTER")));
 
             Response.Redirect("Default.aspx", false);
             Context.ApplicationInstance.CompleteRequest();
         }
 
-        // Cada login, de cualquier rol, saca un snapshot de la base (el mismo backup
-        // que el boton de BackupRestore). Si falla no corta el ingreso: el resultado
-        // se avisa en el Dashboard. Con la integridad comprometida no se hace, para
-        // no guardar como backup una base adulterada. La ruta del archivo y el
-        // detalle de un error solo los ve el webmaster (es quien administra los
-        // backups); el resto ve un aviso sin datos del servidor.
-        private void BackupAutomatico()
+        // El estilo del aviso es cosa de la pantalla: la BO solo dice que paso.
+        private static void AvisarBackup(ResultadoBackupLogin resultado)
         {
-            var bo = new BO_Backup();
-            var esWebmaster = SesionSeguridad.TienePatente("WEBMASTER");
-            try
+            if (!resultado.HayAviso) return;
+            string css;
+            switch (resultado.Tipo)
             {
-                DateTime? anterior = null;
-                try { anterior = bo.UltimoBackup(); }
-                catch (System.Data.SqlClient.SqlException) { /* sin historial: igual se hace el backup */ }
-
-                var path = bo.HacerBackupAlIniciarSesion();
-                if (path == null)
-                {
-                    // El ultimo backup es mas nuevo que el intervalo: no se repite.
-                    if (esWebmaster && anterior.HasValue)
-                        Default.AvisarBackup(T("BACKUP_MSG_AUTO_SALTEADO",
-                            BO_Backup.HaceCuanto(anterior.Value), bo.IntervaloLoginMinutos()), "alert-secondary");
-                    return;
-                }
-                string aviso;
-                if (esWebmaster)
-                    aviso = anterior.HasValue
-                        ? T("BACKUP_MSG_AUTO_OK", path, BO_Backup.HaceCuanto(anterior.Value))
-                        : T("BACKUP_MSG_AUTO_PRIMERO", path);
-                else
-                    aviso = anterior.HasValue
-                        ? T("BACKUP_MSG_AUTO_OK_USUARIO", BO_Backup.HaceCuanto(anterior.Value))
-                        : T("BACKUP_MSG_AUTO_PRIMERO_USUARIO");
-                Default.AvisarBackup(aviso, "alert-info");
+                case TipoAvisoBackup.Salteado: css = "alert-secondary"; break;
+                case TipoAvisoBackup.Error: css = "alert-warning"; break;
+                default: css = "alert-info"; break;
             }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Trace.TraceError("[Backup automatico] " + ex.GetType().Name + ": " + ex.Message);
-                Default.AvisarBackup(esWebmaster
-                    ? T("BACKUP_MSG_AUTO_ERROR", MensajeError(ex))
-                    : T("BACKUP_MSG_AUTO_ERROR_USUARIO"), "alert-warning");
-            }
+            Default.AvisarBackup(resultado.Texto, css);
         }
     }
 }

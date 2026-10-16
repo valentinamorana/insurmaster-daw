@@ -10,6 +10,11 @@ namespace CotizadorSeguros.GUI
     {
         protected void Application_Start()
         {
+            // La BO no lee la sesion web: pregunta "quien opera" a ContextoUsuario, y
+            // la GUI le da la implementacion que lee SesionSeguridad / el request.
+            // Va primero, antes de cualquier llamada a la BO.
+            ContextoUsuario.Configurar(new ContextoUsuarioWeb());
+
             BundleConfig.RegisterBundles(BundleTable.Bundles);
             try { DatosSemilla.Inicializar(); }
             catch (System.Data.SqlClient.SqlException ex)
@@ -89,6 +94,8 @@ namespace CotizadorSeguros.GUI
         private static bool EsPaginaPermitidaEnMantenimiento(string appRelativePath)
         {
             var p = appRelativePath.ToLowerInvariant();
+            // logout.aspx ya no cierra sesion (es un postback de Mantenimiento), pero
+            // se deja pasar: solo redirige.
             return p.EndsWith("/mantenimiento.aspx")
                 || p.EndsWith("/login.aspx")
                 || p.EndsWith("/logout.aspx");

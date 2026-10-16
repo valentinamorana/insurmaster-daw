@@ -23,6 +23,7 @@ namespace CotizadorSeguros.GUI {
         protected global::System.Web.UI.WebControls.PlaceHolder PhIdioma;
         protected global::System.Web.UI.WebControls.DropDownList DdlIdioma;
         protected global::System.Web.UI.WebControls.HyperLink LnkUsuario;
+        protected global::System.Web.UI.WebControls.LinkButton LnkSalir;
         protected global::System.Web.UI.WebControls.ContentPlaceHolder MainContent;
     }
 }
