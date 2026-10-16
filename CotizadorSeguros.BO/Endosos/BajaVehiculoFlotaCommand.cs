@@ -36,13 +36,13 @@ namespace CotizadorSeguros.BO.Endosos
                 throw new ExcepcionEndoso(Textos.T("ERR_ENDOSO_UNICO_VEHICULO"));
 
             _primaAnteriorPoliza = p.Prima;
-            _primaVehiculoBajada = pv.PrimaVehiculo;
+            _primaVehiculoBajada = ParteDeLaPrima(p, pv);
 
             _dalPoliza.DarBajaVehiculo(_polizaVehiculoId, _motivo);
             pv.FechaBaja = DateTime.Now;
             pv.MotivoBaja = _motivo;
 
-            p.Prima = Math.Max(0m, p.Prima - pv.PrimaVehiculo);
+            p.Prima = Math.Max(0m, p.Prima - _primaVehiculoBajada);
             Auditoria.AsignarModificacion(p);
             _dalPoliza.Actualizar(p);
 
@@ -58,13 +58,30 @@ namespace CotizadorSeguros.BO.Endosos
             });
         }
 
+        // Lo que el vehiculo aporta a la prima de la poliza: su parte proporcional
+        // (PrimaVehiculo sobre la suma de la flota activa) de la prima vigente.
+        // Desde que PrimaVehiculo es la prima neta (PolizaBuilder.ConVehiculosDe) la
+        // suma de la flota cierra con Poliza.Prima y esto da exactamente PrimaVehiculo.
+        // Las polizas emitidas antes guardan la prima SIN descuentos: restarla tal
+        // cual les sacaba de mas (una flota con 50% de descuento quedaba en 0); con la
+        // proporcion se resta la parte que de verdad paga el vehiculo.
+        private static decimal ParteDeLaPrima(Poliza p, PolizaVehiculo pv)
+        {
+            var sumaFlota = p.Vehiculos.Where(x => !x.FechaBaja.HasValue).Sum(x => x.PrimaVehiculo);
+            if (sumaFlota <= 0m) return 0m;
+            if (sumaFlota == p.Prima) return pv.PrimaVehiculo;
+            return Math.Round(p.Prima * pv.PrimaVehiculo / sumaFlota, 2);
+        }
+
         public void Deshacer(Poliza p)
         {
             _dalPoliza.RestaurarVehiculo(_polizaVehiculoId);
             var pv = p.Vehiculos.FirstOrDefault(x => x.Id == _polizaVehiculoId);
             if (pv != null) { pv.FechaBaja = null; pv.MotivoBaja = null; }
 
-            p.Prima = _primaAnteriorPoliza;
+            // Se devuelve solo la parte del vehiculo: volver al valor absoluto anterior
+            // revertiria tambien la prima de cualquier endoso posterior.
+            p.Prima += _primaVehiculoBajada;
             Auditoria.AsignarModificacion(p);
             _dalPoliza.Actualizar(p);
             if (EndosoId.HasValue) _dalEndoso.MarcarRevertido(EndosoId.Value);

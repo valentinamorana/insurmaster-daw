@@ -15,6 +15,7 @@ namespace CotizadorSeguros.GUI
 
         protected void Page_Load(object sender, EventArgs e)
         {
+            LinkNueva.Visible = UsuarioTienePatente("COTIZAR");
             if (!IsPostBack) Cargar();
         }
 
@@ -28,7 +29,7 @@ namespace CotizadorSeguros.GUI
             var lista = Ordenar(Grid, filtradas, OrdenCotizaciones);
             Grid.DataSource = lista;
             Grid.DataBind();
-            LitTotal.Text = T("LBL_RESULTADOS", lista.Count);
+            LitTotal.Text = System.Web.HttpUtility.HtmlEncode(T("LBL_RESULTADOS", lista.Count));
         }
 
         private static readonly Dictionary<string, Func<Cotizacion, object>> OrdenCotizaciones =
@@ -70,29 +71,40 @@ namespace CotizadorSeguros.GUI
         }
 
         // Estado de negocio que ve el usuario: una cotizacion Activa con la vigencia
-        // vencida se muestra (y se filtra) como Vencida. Ver BadgeEstado.
+        // vencida se muestra (y se filtra) como Vencida. Ver TextoEstado.
         private static EstadoCotizacion EstadoEfectivo(EstadoCotizacion estado, DateTime vigenteHasta) =>
             estado == EstadoCotizacion.Activa && vigenteHasta.Date < DateTime.Today ? EstadoCotizacion.Vencida : estado;
 
         // La cotizacion nunca se marca Vencida automaticamente (no hay proceso que lo
         // haga), asi que aca se muestra "Vencida" cuando sigue Activa pero la vigencia
         // ya paso: es el estado real de negocio de cara al usuario.
-        protected string BadgeEstado(object estadoObj, object vigenteHastaObj)
-        {
-            var estado = (EstadoCotizacion)Convert.ToInt32(estadoObj);
-            var vencida = Convert.ToDateTime(vigenteHastaObj).Date < DateTime.Today;
+        // El badge es un asp:Label de la grilla: CssEstado da el color y TextoEstado el texto.
+        private static EstadoCotizacion EstadoEfectivo(object estadoObj, object vigenteHastaObj) =>
+            EstadoEfectivo((EstadoCotizacion)Convert.ToInt32(estadoObj), Convert.ToDateTime(vigenteHastaObj));
 
-            string texto, css;
-            if (estado == EstadoCotizacion.Activa && vencida) { texto = T("COTIZACIONES_EST_VENCIDA"); css = "bg-secondary"; }
-            else switch (estado)
+        protected string TextoEstado(object estadoObj, object vigenteHastaObj)
+        {
+            var estado = EstadoEfectivo(estadoObj, vigenteHastaObj);
+            switch (estado)
             {
-                case EstadoCotizacion.Activa:     texto = T("COTIZACIONES_EST_ACTIVA"); css = "bg-success"; break;
-                case EstadoCotizacion.Convertida: texto = T("COTIZACIONES_EST_CONVERTIDA"); css = "bg-primary"; break;
-                case EstadoCotizacion.Vencida:    texto = T("COTIZACIONES_EST_VENCIDA"); css = "bg-secondary"; break;
-                case EstadoCotizacion.Cancelada:  texto = T("COTIZACIONES_EST_CANCELADA"); css = "bg-dark"; break;
-                default:                          texto = estado.ToString(); css = "bg-light text-dark"; break;
+                case EstadoCotizacion.Activa:     return T("COTIZACIONES_EST_ACTIVA");
+                case EstadoCotizacion.Convertida: return T("COTIZACIONES_EST_CONVERTIDA");
+                case EstadoCotizacion.Vencida:    return T("COTIZACIONES_EST_VENCIDA");
+                case EstadoCotizacion.Cancelada:  return T("COTIZACIONES_EST_CANCELADA");
+                default:                          return estado.ToString();
             }
-            return $"<span class=\"badge badge-estado {css}\">{System.Web.HttpUtility.HtmlEncode(texto)}</span>";
+        }
+
+        protected string CssEstado(object estadoObj, object vigenteHastaObj)
+        {
+            switch (EstadoEfectivo(estadoObj, vigenteHastaObj))
+            {
+                case EstadoCotizacion.Activa:     return "bg-success";
+                case EstadoCotizacion.Convertida: return "bg-primary";
+                case EstadoCotizacion.Vencida:    return "bg-secondary";
+                case EstadoCotizacion.Cancelada:  return "bg-dark";
+                default:                          return "bg-light text-dark";
+            }
         }
 
         // Solo se ofrece emitir si sigue activa, no vencio, y el usuario puede emitir.

@@ -11,12 +11,12 @@ namespace CotizadorSeguros.GUI {
         protected global::System.Web.UI.WebControls.Button BtnNuevo;
         protected global::System.Web.UI.WebControls.Panel PanelMensaje;
         protected global::System.Web.UI.WebControls.GridView Grid;
-        protected global::System.Web.UI.HtmlControls.HtmlGenericControl tituloModal;
+        protected global::System.Web.UI.WebControls.Label tituloModal;
         protected global::System.Web.UI.WebControls.Panel PanelErrorModal;
         protected global::System.Web.UI.WebControls.TextBox TxtUsuario;
         protected global::System.Web.UI.WebControls.TextBox TxtEmail;
         protected global::System.Web.UI.WebControls.TextBox TxtContrasena;
-        protected global::System.Web.UI.HtmlControls.HtmlGenericControl ayudaContrasena;
+        protected global::System.Web.UI.WebControls.Label ayudaContrasena;
         protected global::System.Web.UI.WebControls.CustomValidator CvContrasena;
         protected global::System.Web.UI.WebControls.CheckBoxList ChkFamilias;
         protected global::System.Web.UI.WebControls.Button BtnGuardar;

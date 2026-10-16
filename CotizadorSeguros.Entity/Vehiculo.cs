@@ -29,7 +29,10 @@ namespace CotizadorSeguros.Entity
         // Digito Verificador Horizontal (Modulo 11 de los campos criticos).
         public string DVH { get; set; }
 
-        public int AntiguedadAnios => DateTime.Today.Year - AnioFabricacion;
+        // Un modelo del anio siguiente (se permite cargarlo: AnioFabricacion hasta
+        // Today.Year + 1) daba -1, que no cae en ningun rango de factor ("0-3", ...)
+        // y se cotizaba con factor 1 en vez del de vehiculo nuevo. Es un 0 km.
+        public int AntiguedadAnios => Math.Max(0, DateTime.Today.Year - AnioFabricacion);
 
         public string DescripcionCompleta => $"{Marca} {Modelo} ({AnioFabricacion}) - {Patente}";
     }

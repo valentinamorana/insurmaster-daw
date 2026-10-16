@@ -1,13 +1,12 @@
 <%@ Page Title="Familias" Language="C#" MasterPageFile="~/Site.Master" CodeBehind="Familias.aspx.cs" Inherits="CotizadorSeguros.GUI.Familias" ClaveTitulo="FAMILIAS_TIT" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="MainContent" runat="server">
-    <form runat="server">
     <asp:HiddenField ID="HfId" runat="server" Value="0" />
 
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
-            <h2 class="mb-0"><%: T("FAMILIAS_TIT") %></h2>
-            <small class="text-muted"><%: T("FAMILIAS_SUB") %></small>
+            <h2 class="mb-0"><asp:Label runat="server" Text="Familias" data-i18n="FAMILIAS_TIT" /></h2>
+            <small class="text-muted"><asp:Label runat="server" Text="Agrupan patentes y otras familias" data-i18n="FAMILIAS_SUB" /></small>
         </div>
         <asp:Button ID="BtnNueva" runat="server" Text="Nueva familia" data-i18n="FAMILIAS_BTN_NUEVA" CssClass="btn btn-primary"
             CausesValidation="false" OnClick="BtnNueva_Click" />
@@ -20,12 +19,12 @@
         <div class="card-body">
             <div class="row g-2 align-items-end">
                 <div class="col-md-5">
-                    <label class="form-label small mb-1" for="<%= TxtBuscar.ClientID %>"><%: T("LBL_BUSCAR") %></label>
+                    <asp:Label runat="server" AssociatedControlID="TxtBuscar" CssClass="form-label small mb-1" Text="Buscar" data-i18n="LBL_BUSCAR" />
                     <asp:TextBox ID="TxtBuscar" runat="server" CssClass="form-control form-control-sm"
                         placeholder="Nombre de familia o código de permiso" data-i18n-placeholder="FAMILIAS_PH_BUSCAR" />
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label small mb-1" for="<%= DdlFiltroOrigen.ClientID %>"><%: T("FAMILIAS_COL_ORIGEN") %></label>
+                    <asp:Label runat="server" AssociatedControlID="DdlFiltroOrigen" CssClass="form-label small mb-1" Text="Origen" data-i18n="FAMILIAS_COL_ORIGEN" />
                     <asp:DropDownList ID="DdlFiltroOrigen" runat="server" CssClass="form-select form-select-sm">
                         <asp:ListItem Value="" Text="Todos" data-i18n="LBL_TODOS" />
                         <asp:ListItem Value="S" Text="Sistema" data-i18n="FAMILIAS_LBL_SISTEMA" />
@@ -50,20 +49,21 @@
                 PagerStyle-CssClass="p-2" PagerSettings-Mode="NumericFirstLast">
                 <Columns>
                     <asp:TemplateField HeaderText="Familia" AccessibleHeaderText="FAMILIAS_COL_FAMILIA">
-                        <ItemTemplate><%#: TComponente((CotizadorSeguros.Entity.Componente)Container.DataItem) %></ItemTemplate>
+                        <ItemTemplate><asp:Literal runat="server" Mode="Encode" Text='<%# TComponente((CotizadorSeguros.Entity.Componente)Container.DataItem) %>' /></ItemTemplate>
                     </asp:TemplateField>
                     <asp:TemplateField HeaderText="Contenido" AccessibleHeaderText="FAMILIAS_COL_CONTENIDO">
                         <ItemTemplate>
-                            <span class="text-muted"><%# T("FAMILIAS_LBL_COMPONENTES", Eval("CantidadComponentes")) %></span>
-                            <span class="mx-1 text-muted">·</span>
-                            <span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle">
-                                <%# T("FAMILIAS_LBL_PERMISOS", Eval("CantidadPatentes")) %></span>
+                            <asp:Label runat="server" CssClass="text-muted" Text='<%# HttpUtility.HtmlEncode(T("FAMILIAS_LBL_COMPONENTES", Eval("CantidadComponentes"))) %>' />
+                            <asp:Label runat="server" CssClass="mx-1 text-muted" Text="·" />
+                            <asp:Label runat="server" CssClass="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle"
+                                Text='<%# HttpUtility.HtmlEncode(T("FAMILIAS_LBL_PERMISOS", Eval("CantidadPatentes"))) %>' />
                         </ItemTemplate>
                     </asp:TemplateField>
                     <asp:TemplateField HeaderText="Origen" AccessibleHeaderText="FAMILIAS_COL_ORIGEN">
                         <ItemTemplate>
-                            <span class='<%# (bool)Eval("EsSistema") ? "badge bg-secondary" : "badge bg-light text-dark border" %>'>
-                                <%#: (bool)Eval("EsSistema") ? T("FAMILIAS_LBL_SISTEMA") : T("FAMILIAS_LBL_PROPIA") %></span>
+                            <asp:Label runat="server"
+                                CssClass='<%# (bool)Eval("EsSistema") ? "badge bg-secondary" : "badge bg-light text-dark border" %>'
+                                Text='<%# HttpUtility.HtmlEncode((bool)Eval("EsSistema") ? T("FAMILIAS_LBL_SISTEMA") : T("FAMILIAS_LBL_PROPIA")) %>' />
                         </ItemTemplate>
                     </asp:TemplateField>
                     <asp:TemplateField HeaderText="" ItemStyle-CssClass="text-end">
@@ -75,7 +75,7 @@
                         </ItemTemplate>
                     </asp:TemplateField>
                 </Columns>
-                <EmptyDataTemplate><div class="p-4 text-center text-muted"><%# T("FAMILIAS_VACIO") %></div></EmptyDataTemplate>
+                <EmptyDataTemplate><div class="p-4 text-center text-muted"><asp:Label runat="server" Text="Todavía no hay familias." data-i18n="FAMILIAS_VACIO" /></div></EmptyDataTemplate>
             </asp:GridView>
         </div>
     </div>
@@ -85,14 +85,14 @@
         <div class="modal-dialog modal-dialog-centered modal-lg">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h2 class="h5 modal-title" id="tituloModal" runat="server" data-i18n="FAMILIAS_TIT_NUEVA">Nueva familia</h2>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label='<%: T("BTN_CERRAR") %>'></button>
+                    <h2 class="h5 modal-title"><asp:Label ID="tituloModal" runat="server" ClientIDMode="Static" Text="Nueva familia" data-i18n="FAMILIAS_TIT_NUEVA" /></h2>
+                    <asp:HyperLink runat="server" NavigateUrl="#" CssClass="btn-close" data-bs-dismiss="modal" aria-label="Cerrar" data-i18n-aria="BTN_CERRAR" />
                 </div>
                 <div class="modal-body">
                     <asp:Panel ID="PanelErrorModal" runat="server" Visible="false" CssClass="alert alert-danger py-2"></asp:Panel>
 
                     <div class="mb-0">
-                        <label class="form-label" for="<%= TxtNombre.ClientID %>"><%: T("COL_NOMBRE") %></label>
+                        <asp:Label runat="server" AssociatedControlID="TxtNombre" CssClass="form-label" Text="Nombre" data-i18n="COL_NOMBRE" />
                         <asp:TextBox ID="TxtNombre" runat="server" CssClass="form-control" placeholder="Auditor" data-i18n-placeholder="FAMILIAS_PH_NOMBRE" />
                         <asp:RequiredFieldValidator ID="RfvNombre" runat="server" ControlToValidate="TxtNombre"
                             ErrorMessage="Ingresá un nombre" data-i18n="FAMILIAS_VAL_NOMBRE" CssClass="text-danger small" Display="Dynamic"
@@ -106,13 +106,13 @@
 
                         <div class="row g-4">
                             <div class="col-md-6">
-                                <h3 class="h6 text-uppercase text-muted small fw-semibold"><%: T("FAMILIAS_LBL_PATENTES") %></h3>
+                                <h3 class="h6 text-uppercase text-muted small fw-semibold"><asp:Label runat="server" Text="Patentes" data-i18n="FAMILIAS_LBL_PATENTES" /></h3>
                                 <div class="border rounded p-2" style="max-height: 240px; overflow-y: auto;">
                                     <asp:CheckBoxList ID="ChkPatentes" runat="server" CssClass="lista-checks mb-0" />
                                 </div>
                             </div>
                             <div class="col-md-6">
-                                <h3 class="h6 text-uppercase text-muted small fw-semibold"><%: T("FAMILIAS_TIT") %></h3>
+                                <h3 class="h6 text-uppercase text-muted small fw-semibold"><asp:Label runat="server" Text="Familias" data-i18n="FAMILIAS_TIT" /></h3>
                                 <div class="border rounded p-2" style="max-height: 240px; overflow-y: auto;">
                                     <asp:CheckBoxList ID="ChkFamilias" runat="server" CssClass="lista-checks mb-0" />
                                     <asp:Label ID="LblSinFamilias" runat="server" Visible="false" CssClass="text-muted small" data-i18n="FAMILIAS_LBL_SIN_FAMILIAS">
@@ -124,15 +124,19 @@
                         <hr class="my-3" />
 
                         <h3 class="h6 text-uppercase text-muted small fw-semibold">
-                            <%: T("FAMILIAS_LBL_PERMISOS_OTORGA") %>
-                            <span class="badge bg-secondary ms-1" id="contadorEfectivas">0</span>
+                            <asp:Label runat="server" Text="Permisos que otorga" data-i18n="FAMILIAS_LBL_PERMISOS_OTORGA" />
+                            <asp:Label ID="contadorEfectivas" runat="server" ClientIDMode="Static" CssClass="badge bg-secondary ms-1" Text="0" />
                         </h3>
-                        <div id="listaEfectivas"></div>
-                        <asp:HiddenField ID="HfMapaPermisos" runat="server" Value="{}" />
+                        <%-- El script reemplaza el contenido con los permisos tildados; lo que
+                             trae el servidor es el texto de "ninguno", que el script reusa. --%>
+                        <asp:Panel ID="listaEfectivas" runat="server" ClientIDMode="Static">
+                            <asp:Label runat="server" CssClass="text-muted small" Text="Todavía no otorga ninguno." data-i18n="FAMILIAS_LBL_SIN_PERMISOS" />
+                        </asp:Panel>
+                        <asp:HiddenField ID="HfMapaPermisos" runat="server" ClientIDMode="Static" Value="{}" />
                     </asp:Panel>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-link text-secondary text-decoration-none" data-bs-dismiss="modal"><%: T("BTN_CANCELAR") %></button>
+                    <asp:HyperLink runat="server" NavigateUrl="#" CssClass="btn btn-link text-secondary text-decoration-none" data-bs-dismiss="modal" Text="Cancelar" data-i18n="BTN_CANCELAR" />
                     <asp:Button ID="BtnGuardar" runat="server" Text="Crear familia" data-i18n="FAMILIAS_BTN_CREAR" CssClass="btn btn-primary"
                         OnClick="BtnGuardar_Click" ValidationGroup="FamiliaForm" />
                 </div>
@@ -149,10 +153,11 @@
             var modal = document.getElementById('modalFamilia');
             if (!modal) { return; }
 
-            var campoMapa = document.getElementById('<%= HfMapaPermisos.ClientID %>');
+            var campoMapa = document.getElementById('HfMapaPermisos');
             var lista = document.getElementById('listaEfectivas');
             var contador = document.getElementById('contadorEfectivas');
             if (!campoMapa || !lista || !contador) { return; }
+            var sinPermisos = lista.innerHTML;   // el Label "Todavia no otorga ninguno", ya traducido
 
             function escapar(t) {
                 return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -173,7 +178,7 @@
                 contador.textContent = codigos.length;
 
                 if (codigos.length === 0) {
-                    lista.innerHTML = '<span class="text-muted small"><%= HttpUtility.JavaScriptStringEncode(HttpUtility.HtmlEncode(T("FAMILIAS_LBL_SIN_PERMISOS"))) %></span>';
+                    lista.innerHTML = sinPermisos;
                     return;
                 }
                 lista.innerHTML = codigos.map(function (c) {
@@ -187,5 +192,4 @@
             modal.addEventListener('shown.bs.modal', recalcular);
         })();
     </script>
-    </form>
 </asp:Content>

@@ -91,7 +91,7 @@ namespace CotizadorSeguros.GUI
             var diferencias = VerificadorIntegridad.UltimasDiferencias;
             GridDetalle.DataSource = diferencias;
             GridDetalle.DataBind();
-            LitTotal.Text = T("LBL_RESULTADOS", diferencias.Count);
+            LitTotal.Text = System.Web.HttpUtility.HtmlEncode(T("LBL_RESULTADOS", diferencias.Count));
         }
 
         protected void GridDetalle_PageIndexChanging(object sender, GridViewPageEventArgs e)

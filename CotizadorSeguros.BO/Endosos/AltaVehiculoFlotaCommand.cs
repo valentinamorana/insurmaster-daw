@@ -69,6 +69,9 @@ namespace CotizadorSeguros.BO.Endosos
                 p.Vehiculos?.Add(pv);
             }
 
+            // _primaVehiculo es la prima NETA (con la proporcion de descuento de la
+            // cotizacion, ver BO_Poliza.CalcularPrimaAltaVehiculo): la misma que se
+            // guarda en PolizaVehiculo y que despues resta la baja.
             p.Prima = p.Prima + _primaVehiculo;
             Auditoria.AsignarModificacion(p);
             _dalPoliza.Actualizar(p);

@@ -1,15 +1,14 @@
 <%@ Page Title="Idiomas" Language="C#" MasterPageFile="~/Site.Master" CodeBehind="Idiomas.aspx.cs" Inherits="CotizadorSeguros.GUI.Idiomas" ClaveTitulo="IDIOMAS_TIT" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="MainContent" runat="server">
-    <form runat="server">
     <asp:HiddenField ID="HfId" runat="server" Value="0" />
     <asp:HiddenField ID="HfIdiomaSel" runat="server" Value="0" />
     <asp:HiddenField ID="HfTraduccionId" runat="server" Value="0" />
 
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
-            <h2 class="mb-0"><%: T("IDIOMAS_TIT") %></h2>
-            <small class="text-muted"><%: T("IDIOMAS_SUB") %></small>
+            <h2 class="mb-0"><asp:Label runat="server" Text="Idiomas" data-i18n="IDIOMAS_TIT" /></h2>
+            <small class="text-muted"><asp:Label runat="server" Text="Idiomas disponibles y textos de cada pantalla" data-i18n="IDIOMAS_SUB" /></small>
         </div>
         <asp:Button ID="BtnNuevo" runat="server" Text="Nuevo idioma" data-i18n="IDIOMAS_BTN_NUEVO" CssClass="btn btn-primary"
             CausesValidation="false" OnClick="BtnNuevo_Click" />
@@ -24,20 +23,20 @@
                 DataKeyNames="Id" OnRowCommand="GridIdiomas_RowCommand" OnRowDataBound="GridIdiomas_RowDataBound">
                 <Columns>
                     <asp:TemplateField HeaderText="Código" AccessibleHeaderText="COL_CODIGO">
-                        <ItemTemplate><code><%#: Eval("Codigo") %></code></ItemTemplate>
+                        <ItemTemplate><code><asp:Literal runat="server" Mode="Encode" Text='<%# Eval("Codigo") %>' /></code></ItemTemplate>
                     </asp:TemplateField>
                     <asp:TemplateField HeaderText="Nombre" AccessibleHeaderText="COL_NOMBRE">
                         <ItemTemplate>
-                            <%#: Eval("Nombre") %>
+                            <asp:Literal runat="server" Mode="Encode" Text='<%# Eval("Nombre") %>' />
                             <asp:Label runat="server" CssClass="badge bg-primary ms-1" Text="Defecto" data-i18n="IDIOMAS_LBL_DEFECTO"
                                 Visible='<%# (bool)Eval("EsDefecto") %>' />
                         </ItemTemplate>
                     </asp:TemplateField>
                     <asp:TemplateField HeaderText="Traducciones" AccessibleHeaderText="IDIOMAS_COL_TRADUCCIONES">
                         <ItemTemplate>
-                            <%#: Eval("Total") %>
+                            <asp:Literal runat="server" Mode="Encode" Text='<%# Eval("Total") %>' />
                             <asp:Label runat="server" CssClass="badge bg-warning text-dark ms-1" data-i18n="IDIOMAS_LBL_PENDIENTES"
-                                data-i18n-arg='<%# Eval("Pendientes") %>' Text='<%# Eval("Pendientes") + " pendientes" %>'
+                                data-i18n-arg='<%# Eval("Pendientes") %>' Text='<%# HttpUtility.HtmlEncode(T("IDIOMAS_LBL_PENDIENTES", Eval("Pendientes"))) %>'
                                 Visible='<%# (int)Eval("Pendientes") > 0 %>' />
                         </ItemTemplate>
                     </asp:TemplateField>
@@ -63,7 +62,7 @@
                         </ItemTemplate>
                     </asp:TemplateField>
                 </Columns>
-                <EmptyDataTemplate><div class="p-4 text-center text-muted"><%# T("IDIOMAS_VACIO") %></div></EmptyDataTemplate>
+                <EmptyDataTemplate><div class="p-4 text-center text-muted"><asp:Label runat="server" Text="Todavía no hay idiomas." data-i18n="IDIOMAS_VACIO" /></div></EmptyDataTemplate>
             </asp:GridView>
         </div>
     </div>
@@ -71,18 +70,18 @@
     <%-- ---------- Traducciones del idioma seleccionado ---------- --%>
     <asp:Panel ID="PanelTraducciones" runat="server" Visible="false" CssClass="card">
         <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-            <h3 class="h5 mb-0" id="tituloTraducciones" runat="server" data-i18n="IDIOMAS_TIT_TRADUCCIONES">Traducciones</h3>
+            <h3 class="h5 mb-0"><asp:Label ID="tituloTraducciones" runat="server" ClientIDMode="Static" Text="Traducciones" data-i18n="IDIOMAS_TIT_TRADUCCIONES" /></h3>
             <asp:Button ID="BtnNuevaTraduccion" runat="server" Text="Nueva traducción" data-i18n="IDIOMAS_BTN_NUEVA_TRAD"
                 CssClass="btn btn-sm btn-primary" CausesValidation="false" OnClick="BtnNuevaTraduccion_Click" />
         </div>
         <div class="card-body border-bottom">
             <div class="row g-2 align-items-end">
                 <div class="col-md-3">
-                    <label class="form-label small mb-1" for="<%= DdlModulo.ClientID %>"><%: T("IDIOMAS_LBL_MODULO") %></label>
+                    <asp:Label runat="server" AssociatedControlID="DdlModulo" CssClass="form-label small mb-1" Text="Módulo" data-i18n="IDIOMAS_LBL_MODULO" />
                     <asp:DropDownList ID="DdlModulo" runat="server" CssClass="form-select form-select-sm" />
                 </div>
                 <div class="col-md-5">
-                    <label class="form-label small mb-1" for="<%= TxtBuscar.ClientID %>"><%: T("IDIOMAS_LBL_BUSCAR") %></label>
+                    <asp:Label runat="server" AssociatedControlID="TxtBuscar" CssClass="form-label small mb-1" Text="Buscar" data-i18n="IDIOMAS_LBL_BUSCAR" />
                     <asp:TextBox ID="TxtBuscar" runat="server" CssClass="form-control form-control-sm"
                         placeholder="Clave o texto" data-i18n-placeholder="IDIOMAS_PH_BUSCAR" />
                 </div>
@@ -101,11 +100,11 @@
                 PagerStyle-CssClass="p-2" PagerSettings-Mode="NumericFirstLast">
                 <Columns>
                     <asp:TemplateField HeaderText="Clave" AccessibleHeaderText="IDIOMAS_COL_CLAVE">
-                        <ItemTemplate><code><%#: Eval("Clave") %></code></ItemTemplate>
+                        <ItemTemplate><code><asp:Literal runat="server" Mode="Encode" Text='<%# Eval("Clave") %>' /></code></ItemTemplate>
                     </asp:TemplateField>
                     <asp:TemplateField HeaderText="Texto" AccessibleHeaderText="IDIOMAS_COL_TEXTO">
                         <ItemTemplate>
-                            <%# HttpUtility.HtmlEncode((string)Eval("Texto")) %>
+                            <asp:Literal runat="server" Mode="Encode" Text='<%# (string)Eval("Texto") %>' />
                             <asp:Label runat="server" CssClass="badge bg-warning text-dark ms-1" Text="Pendiente" data-i18n="IDIOMAS_LBL_PENDIENTE"
                                 Visible='<%# (bool)Eval("Pendiente") %>' />
                         </ItemTemplate>
@@ -121,7 +120,7 @@
                         </ItemTemplate>
                     </asp:TemplateField>
                 </Columns>
-                <EmptyDataTemplate><div class="p-4 text-center text-muted"><%# T("IDIOMAS_TRAD_VACIO") %></div></EmptyDataTemplate>
+                <EmptyDataTemplate><div class="p-4 text-center text-muted"><asp:Label runat="server" Text="No hay traducciones para mostrar." data-i18n="IDIOMAS_TRAD_VACIO" /></div></EmptyDataTemplate>
             </asp:GridView>
         </div>
     </asp:Panel>
@@ -131,15 +130,15 @@
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h2 class="h5 modal-title" id="tituloModalIdioma" runat="server" data-i18n="IDIOMAS_TIT_NUEVO">Nuevo idioma</h2>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label='<%: T("BTN_CERRAR") %>'></button>
+                    <h2 class="h5 modal-title"><asp:Label ID="tituloModalIdioma" runat="server" ClientIDMode="Static" Text="Nuevo idioma" data-i18n="IDIOMAS_TIT_NUEVO" /></h2>
+                    <asp:HyperLink runat="server" NavigateUrl="#" CssClass="btn-close" data-bs-dismiss="modal" aria-label="Cerrar" data-i18n-aria="BTN_CERRAR" />
                 </div>
                 <div class="modal-body">
                     <asp:Panel ID="PanelErrorModal" runat="server" Visible="false" CssClass="alert alert-danger py-2"></asp:Panel>
 
                     <div class="row g-3">
                         <div class="col-md-4">
-                            <label class="form-label" for="<%= TxtCodigo.ClientID %>"><%: T("COL_CODIGO") %></label>
+                            <asp:Label runat="server" AssociatedControlID="TxtCodigo" CssClass="form-label" Text="Código" data-i18n="COL_CODIGO" />
                             <asp:TextBox ID="TxtCodigo" runat="server" CssClass="form-control text-lowercase" placeholder="en" MaxLength="5" />
                             <asp:RequiredFieldValidator ID="RfvCodigo" runat="server" ControlToValidate="TxtCodigo"
                                 ErrorMessage="Ingresá un código" data-i18n="IDIOMAS_VAL_CODIGO" CssClass="text-danger small" Display="Dynamic"
@@ -150,7 +149,7 @@
                                 CssClass="text-danger small" Display="Dynamic" ValidationGroup="IdiomaForm" />
                         </div>
                         <div class="col-md-8">
-                            <label class="form-label" for="<%= TxtNombre.ClientID %>"><%: T("COL_NOMBRE") %></label>
+                            <asp:Label runat="server" AssociatedControlID="TxtNombre" CssClass="form-label" Text="Nombre" data-i18n="COL_NOMBRE" />
                             <asp:TextBox ID="TxtNombre" runat="server" CssClass="form-control" placeholder="English" MaxLength="50" />
                             <asp:RequiredFieldValidator ID="RfvNombre" runat="server" ControlToValidate="TxtNombre"
                                 ErrorMessage="Ingresá un nombre" data-i18n="IDIOMAS_VAL_NOMBRE" CssClass="text-danger small" Display="Dynamic"
@@ -163,10 +162,10 @@
                             <asp:CheckBox ID="ChkActivo" runat="server" CssClass="form-check form-switch" Text="Activo" data-i18n="LBL_ACTIVO" Checked="true" />
                         </div>
                     </div>
-                    <div class="form-text mt-3"><%: T("IDIOMAS_AYUDA_COPIA") %></div>
+                    <div class="form-text mt-3"><asp:Label runat="server" Text="Al crear un idioma se copian todos los textos del idioma por defecto marcados con * para que los completes." data-i18n="IDIOMAS_AYUDA_COPIA" /></div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-link text-secondary text-decoration-none" data-bs-dismiss="modal"><%: T("BTN_CANCELAR") %></button>
+                    <asp:HyperLink runat="server" NavigateUrl="#" CssClass="btn btn-link text-secondary text-decoration-none" data-bs-dismiss="modal" Text="Cancelar" data-i18n="BTN_CANCELAR" />
                     <asp:Button ID="BtnGuardar" runat="server" Text="Crear idioma" data-i18n="IDIOMAS_BTN_CREAR" CssClass="btn btn-primary"
                         OnClick="BtnGuardar_Click" ValidationGroup="IdiomaForm" />
                 </div>
@@ -179,15 +178,15 @@
         <div class="modal-dialog modal-dialog-centered modal-lg">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h2 class="h5 modal-title" id="tituloModalTraduccion" runat="server" data-i18n="IDIOMAS_TIT_NUEVA_TRAD">Nueva traducción</h2>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label='<%: T("BTN_CERRAR") %>'></button>
+                    <h2 class="h5 modal-title"><asp:Label ID="tituloModalTraduccion" runat="server" ClientIDMode="Static" Text="Nueva traducción" data-i18n="IDIOMAS_TIT_NUEVA_TRAD" /></h2>
+                    <asp:HyperLink runat="server" NavigateUrl="#" CssClass="btn-close" data-bs-dismiss="modal" aria-label="Cerrar" data-i18n-aria="BTN_CERRAR" />
                 </div>
                 <div class="modal-body">
                     <asp:Panel ID="PanelErrorModalTraduccion" runat="server" Visible="false" CssClass="alert alert-danger py-2"></asp:Panel>
 
                     <div class="row g-3">
                         <div class="col-md-8">
-                            <label class="form-label" for="<%= TxtClave.ClientID %>"><%: T("IDIOMAS_COL_CLAVE") %></label>
+                            <asp:Label runat="server" AssociatedControlID="TxtClave" CssClass="form-label" Text="Clave" data-i18n="IDIOMAS_COL_CLAVE" />
                             <asp:TextBox ID="TxtClave" runat="server" CssClass="form-control text-uppercase" placeholder="CLIENTES_BTN_NUEVO" MaxLength="100" />
                             <asp:RequiredFieldValidator ID="RfvClave" runat="server" ControlToValidate="TxtClave"
                                 ErrorMessage="Ingresá una clave" data-i18n="IDIOMAS_VAL_CLAVE" CssClass="text-danger small" Display="Dynamic"
@@ -198,14 +197,14 @@
                                 CssClass="text-danger small" Display="Dynamic" ValidationGroup="TraduccionForm" />
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label" for="<%= TxtModulo.ClientID %>"><%: T("IDIOMAS_LBL_MODULO") %></label>
+                            <asp:Label runat="server" AssociatedControlID="TxtModulo" CssClass="form-label" Text="Módulo" data-i18n="IDIOMAS_LBL_MODULO" />
                             <asp:TextBox ID="TxtModulo" runat="server" CssClass="form-control text-uppercase" placeholder="CLIENTES" MaxLength="50" list="listaModulos" />
                             <datalist id="listaModulos">
-                                <% foreach (var modulo in Modulos) { %><option value="<%: modulo %>"></option><% } %>
+                                <asp:Repeater ID="RptModulos" runat="server" EnableViewState="false"><ItemTemplate><option value="<%#: Container.DataItem %>"></option></ItemTemplate></asp:Repeater>
                             </datalist>
                         </div>
                         <div class="col-12">
-                            <label class="form-label" for="<%= TxtTexto.ClientID %>"><%: T("IDIOMAS_COL_TEXTO") %></label>
+                            <asp:Label runat="server" AssociatedControlID="TxtTexto" CssClass="form-label" Text="Texto" data-i18n="IDIOMAS_COL_TEXTO" />
                             <asp:TextBox ID="TxtTexto" runat="server" CssClass="form-control" TextMode="MultiLine" Rows="3" MaxLength="500" />
                             <asp:RequiredFieldValidator ID="RfvTexto" runat="server" ControlToValidate="TxtTexto"
                                 ErrorMessage="Ingresá el texto" data-i18n="IDIOMAS_VAL_TEXTO" CssClass="text-danger small" Display="Dynamic"
@@ -214,12 +213,11 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-link text-secondary text-decoration-none" data-bs-dismiss="modal"><%: T("BTN_CANCELAR") %></button>
+                    <asp:HyperLink runat="server" NavigateUrl="#" CssClass="btn btn-link text-secondary text-decoration-none" data-bs-dismiss="modal" Text="Cancelar" data-i18n="BTN_CANCELAR" />
                     <asp:Button ID="BtnGuardarTraduccion" runat="server" Text="Crear traducción" data-i18n="IDIOMAS_BTN_CREAR_TRAD" CssClass="btn btn-primary"
                         OnClick="BtnGuardarTraduccion_Click" ValidationGroup="TraduccionForm" />
                 </div>
             </div>
         </div>
     </div>
-    </form>
 </asp:Content>

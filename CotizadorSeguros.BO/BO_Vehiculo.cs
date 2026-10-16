@@ -26,10 +26,15 @@ namespace CotizadorSeguros.BO
             if (_dal.ObtenerPorPatente(v.Patente) != null)
                 throw new ExcepcionNegocio(Textos.T("ERR_VEHICULO_PATENTE_DUPLICADA"));
             Auditoria.AsignarCreacion(v);
-            var id = _dal.Alta(v);
+            // Alta + DVH + DVV atomicos y serializados por tabla (ver
+            // VerificadorIntegridad.EscribirProtegido).
+            var id = VerificadorIntegridad.EscribirProtegido(() =>
+            {
+                var nuevoId = _dal.Alta(v);
+                VerificadorIntegridad.SellarVehiculo(nuevoId);
+                return nuevoId;
+            }, VerificadorIntegridad.TablaVehiculo);
             v.DVH = VerificadorIntegridad.CalcularDVH(v);
-            _dal.ActualizarDVH(id, v.DVH);
-            VerificadorIntegridad.RecalcularDVVVehiculo();
             BO_Bitacora.LogAlta("Vehiculo",
                 $"Alta Vehiculo #{id} {v.Patente} {v.Marca} {v.Modelo} ({v.AnioFabricacion}) cliente={v.ClienteId} valor={v.ValorMercado:C0}");
             return id;
@@ -40,8 +45,12 @@ namespace CotizadorSeguros.BO
             Validar(v);
             Auditoria.AsignarModificacion(v);
             v.DVH = VerificadorIntegridad.CalcularDVH(v);
-            _dal.Modificar(v);
-            VerificadorIntegridad.RecalcularDVVVehiculo();
+            VerificadorIntegridad.EscribirProtegido(() =>
+            {
+                _dal.Modificar(v);
+                // Sobre lo guardado: el UPDATE no escribe Activo, que entra en el DVH.
+                VerificadorIntegridad.SellarVehiculo(v.Id);
+            }, VerificadorIntegridad.TablaVehiculo);
             BO_Bitacora.LogModificacion("Vehiculo",
                 $"Modificacion Vehiculo #{v.Id} {v.Patente} valor={v.ValorMercado:C0}");
         }
@@ -56,8 +65,11 @@ namespace CotizadorSeguros.BO
             if (poliza != null) throw new ExcepcionNegocio(Textos.T("ERR_VEHICULO_BAJA_ASEGURADO", v.Patente, poliza));
             v.Activo = false;
             v.DVH = VerificadorIntegridad.CalcularDVH(v);
-            _dal.Baja(id, Auditoria.UsuarioActual(), v.DVH);
-            VerificadorIntegridad.RecalcularDVVVehiculo();
+            VerificadorIntegridad.EscribirProtegido(() =>
+            {
+                _dal.Baja(id, Auditoria.UsuarioActual(), v.DVH);
+                VerificadorIntegridad.SellarVehiculo(id);
+            }, VerificadorIntegridad.TablaVehiculo);
             BO_Bitacora.LogBaja("Vehiculo", $"Baja Vehiculo #{id} {v.Patente}");
         }
 

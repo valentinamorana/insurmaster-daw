@@ -37,7 +37,8 @@ namespace CotizadorSeguros.GUI
                     Context.ApplicationInstance.CompleteRequest();
                     return;
                 }
-                LblCliente.Text = c.NombreCompleto + " (DNI " + c.Dni + ")";
+                // Label.Text no codifica: nombre y DNI los carga el usuario.
+                LblCliente.Text = System.Web.HttpUtility.HtmlEncode(c.NombreCompleto + " (DNI " + c.Dni + ")");
                 CargarTiposFiltro();
                 Cargar();
             }
@@ -60,7 +61,7 @@ namespace CotizadorSeguros.GUI
                 .ToList();
             Grid.DataSource = lista;
             Grid.DataBind();
-            LitTotal.Text = T("LBL_RESULTADOS", lista.Count);
+            LitTotal.Text = System.Web.HttpUtility.HtmlEncode(T("LBL_RESULTADOS", lista.Count));
         }
 
         // El combo de filtro reutiliza los tipos del formulario de alta, mas "Todos".

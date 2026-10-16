@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
+using System.Linq;
 
 namespace CotizadorSeguros.DAL
 {
@@ -87,6 +88,48 @@ namespace CotizadorSeguros.DAL
             });
             dvv = dvvLeido;
             return filas;
+        }
+
+        // ---- Tablas con DVH propio (DigitoVerificadorFila.TablasDvhPropio) ----
+        // El BO calcula su DVH y su DVV (VerificadorIntegridad), pero la escritura de la
+        // fila, el DVH y el DVV se serializan por tabla con el mismo applock que
+        // EscribirSellado. Antes eran tres comandos sueltos fuera de toda transaccion:
+        // un error a mitad, o dos escrituras cruzadas recalculando el DVV, dejaban
+        // DVH/DVV inconsistentes y el verificador marcaba "integridad comprometida".
+
+        // Toma el applock exclusivo de la tabla, atado a la transaccion en curso (se
+        // libera en su commit o rollback). Hay que llamarlo ANTES de escribir.
+        public void BloquearParaEscritura(string tabla)
+        {
+            if (!DigitoVerificadorFila.TablasDvhPropio.Contains(tabla))
+                throw new ArgumentException("Tabla sin DVH propio: " + tabla);
+            if (!EnTransaccion)
+                throw new InvalidOperationException("El bloqueo de integridad requiere una unidad de trabajo activa.");
+            BloquearTabla(tabla, "Exclusive");
+        }
+
+        // Lee filas + DVV de una tabla con DVH propio de forma consistente, con el mismo
+        // criterio que ListarFilas(tabla, out dvv): SNAPSHOT si la base lo permite, si no
+        // el lock compartido de la tabla. Sin esto, una escritura confirmada entre la
+        // lectura de las filas y la del DVV daba una diferencia falsa.
+        public T LeerConsistente<T>(string tabla, Func<T> lectura)
+        {
+            if (!DigitoVerificadorFila.TablasDvhPropio.Contains(tabla))
+                throw new ArgumentException("Tabla sin DVH propio: " + tabla);
+            if (!EnTransaccion)
+            {
+                try
+                {
+                    using (var uow = new UnidadDeTrabajo(IsolationLevel.Snapshot))
+                    {
+                        var resultado = lectura();
+                        uow.Confirmar();
+                        return resultado;
+                    }
+                }
+                catch (SqlException ex) when (ex.Number == ErrorSnapshotNoHabilitado) { }
+            }
+            return ConLockDeTabla(tabla, "Shared", lectura);
         }
 
         // Re-sella toda la tabla (baseline). Lo usa RecalcularTodo del webmaster.

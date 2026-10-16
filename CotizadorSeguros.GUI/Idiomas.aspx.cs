@@ -33,6 +33,15 @@ namespace CotizadorSeguros.GUI
             if (IdiomaActual != null) Seleccionar(IdiomaActual.Id);
         }
 
+        // Sugerencias del campo Modulo del modal de traduccion (<datalist>): se
+        // arman en cada request, despues de los eventos, para incluir un modulo
+        // recien creado. Sin ViewState: no hace falta conservarlas entre postbacks.
+        protected void Page_PreRender(object sender, EventArgs e)
+        {
+            RptModulos.DataSource = Modulos;
+            RptModulos.DataBind();
+        }
+
         // ---- Idiomas ----
 
         private void CargarIdiomas()

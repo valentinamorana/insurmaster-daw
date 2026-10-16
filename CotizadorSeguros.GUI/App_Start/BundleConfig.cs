@@ -12,10 +12,6 @@ namespace CotizadorSeguros.GUI.App_Start
             bundles.Add(new Bundle("~/bundles/bootstrap").Include(
                       "~/Scripts/bootstrap.bundle.min.js",
                       "~/Scripts/fechas.js"));
-
-            bundles.Add(new Bundle("~/Content/css").Include(
-                      "~/Content/bootstrap.min.css",
-                      "~/Content/Site.css"));
         }
     }
 }

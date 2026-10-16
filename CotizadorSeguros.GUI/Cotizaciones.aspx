@@ -2,24 +2,21 @@
 
 <asp:Content ID="Content1" ContentPlaceHolderID="MainContent" runat="server">
     <div class="d-flex justify-content-between align-items-center mb-3">
-        <h2 class="mb-0"><%: T("COTIZACIONES_TIT") %></h2>
-        <% if (UsuarioTienePatente("COTIZAR")) { %>
-            <a href="Cotizar.aspx" class="btn btn-primary"><%: T("COTIZACIONES_BTN_NUEVA") %></a>
-        <% } %>
+        <h2 class="mb-0"><asp:Label runat="server" Text="Cotizaciones" data-i18n="COTIZACIONES_TIT" /></h2>
+        <asp:HyperLink ID="LinkNueva" runat="server" NavigateUrl="~/Cotizar.aspx" CssClass="btn btn-primary" Text="Nueva cotización" data-i18n="COTIZACIONES_BTN_NUEVA" />
     </div>
 
-    <form runat="server">
     <%-- ---------- Filtros ---------- --%>
     <asp:Panel ID="PanelFiltros" runat="server" DefaultButton="BtnBuscar" CssClass="card mb-3">
         <div class="card-body">
             <div class="row g-2 align-items-end">
                 <div class="col-md-5">
-                    <label class="form-label small mb-1" for="<%= TxtBuscar.ClientID %>"><%: T("LBL_BUSCAR") %></label>
+                    <asp:Label runat="server" AssociatedControlID="TxtBuscar" CssClass="form-label small mb-1" Text="Buscar" data-i18n="LBL_BUSCAR" />
                     <asp:TextBox ID="TxtBuscar" runat="server" CssClass="form-control form-control-sm"
                         placeholder="Número, cliente o producto" data-i18n-placeholder="COTIZACIONES_PH_BUSCAR" />
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label small mb-1" for="<%= DdlFiltroEstado.ClientID %>"><%: T("COL_ESTADO") %></label>
+                    <asp:Label runat="server" AssociatedControlID="DdlFiltroEstado" CssClass="form-label small mb-1" Text="Estado" data-i18n="COL_ESTADO" />
                     <asp:DropDownList ID="DdlFiltroEstado" runat="server" CssClass="form-select form-select-sm">
                         <asp:ListItem Value="" Text="Todos" data-i18n="LBL_TODOS" />
                         <asp:ListItem Value="Activa" Text="Activa" data-i18n="COTIZACIONES_EST_ACTIVA" />
@@ -49,10 +46,10 @@
                 <Columns>
                     <asp:BoundField DataField="NumeroCotizacion" HeaderText="Número" AccessibleHeaderText="COTIZACIONES_COL_NUMERO" SortExpression="Numero" />
                     <asp:TemplateField HeaderText="Cliente" AccessibleHeaderText="COTIZACIONES_COL_CLIENTE" SortExpression="Cliente">
-                        <ItemTemplate><%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("Cliente.NombreCompleto"))) %></ItemTemplate>
+                        <ItemTemplate><asp:Literal runat="server" Mode="Encode" Text='<%# Convert.ToString(Eval("Cliente.NombreCompleto")) %>' /></ItemTemplate>
                     </asp:TemplateField>
                     <asp:TemplateField HeaderText="Producto" AccessibleHeaderText="COTIZACIONES_COL_PRODUCTO" SortExpression="Producto">
-                        <ItemTemplate><%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("Producto.Nombre"))) %></ItemTemplate>
+                        <ItemTemplate><asp:Literal runat="server" Mode="Encode" Text='<%# Convert.ToString(Eval("Producto.Nombre")) %>' /></ItemTemplate>
                     </asp:TemplateField>
                     <asp:BoundField DataField="Fecha" HeaderText="Fecha" AccessibleHeaderText="COL_FECHA" DataFormatString="{0:yyyy/MM/dd}" SortExpression="Fecha" />
                     <asp:BoundField DataField="VigenteHasta" HeaderText="Vigente hasta" AccessibleHeaderText="COTIZACIONES_COL_VIGENTE" DataFormatString="{0:yyyy/MM/dd}" SortExpression="VigenteHasta" />
@@ -62,7 +59,8 @@
                     <asp:TemplateField HeaderText="Estado" AccessibleHeaderText="COL_ESTADO" SortExpression="Estado">
                         <ItemTemplate>
                             <div class="acciones-estado">
-                                <%# BadgeEstado(Eval("Estado"), Eval("VigenteHasta")) %>
+                                <asp:Label runat="server" CssClass='<%# "badge badge-estado " + CssEstado(Eval("Estado"), Eval("VigenteHasta")) %>'
+                                    Text='<%# System.Web.HttpUtility.HtmlEncode(TextoEstado(Eval("Estado"), Eval("VigenteHasta"))) %>' />
                                 <asp:HyperLink runat="server" CssClass="btn btn-sm btn-primary btn-estado" Text="Emitir" data-i18n="COTIZACIONES_BTN_EMITIR"
                                     Visible='<%# PuedeEmitir(Eval("Estado"), Eval("VigenteHasta")) %>'
                                     NavigateUrl='<%# "Polizas.aspx?emitir=" + Eval("Id") %>' />
@@ -70,9 +68,8 @@
                         </ItemTemplate>
                     </asp:TemplateField>
                 </Columns>
-                <EmptyDataTemplate><div class="p-3 text-muted"><%# T("COTIZACIONES_VACIO") %></div></EmptyDataTemplate>
+                <EmptyDataTemplate><div class="p-3 text-muted"><asp:Label runat="server" Text="Sin cotizaciones." data-i18n="COTIZACIONES_VACIO" /></div></EmptyDataTemplate>
             </asp:GridView>
         </div>
     </div>
-    </form>
 </asp:Content>

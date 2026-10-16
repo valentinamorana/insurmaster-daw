@@ -1,14 +1,13 @@
 <%@ Page Title="Factores de Riesgo" Language="C#" MasterPageFile="~/Site.Master" CodeBehind="FactoresRiesgo.aspx.cs" Inherits="CotizadorSeguros.GUI.FactoresRiesgo" ClaveTitulo="FACTORES_TIT" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="MainContent" runat="server">
-    <form runat="server">
     <asp:HiddenField ID="HfTipoActivo" runat="server" Value="Edad" />
     <asp:HiddenField ID="HfId" runat="server" Value="0" />
 
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
-            <h2 class="mb-0"><%: T("FACTORES_TIT") %></h2>
-            <small class="text-muted"><%: T("FACTORES_SUB") %></small>
+            <h2 class="mb-0"><asp:Label runat="server" Text="Factores de riesgo" data-i18n="FACTORES_TIT" /></h2>
+            <small class="text-muted"><asp:Label runat="server" Text="Multiplicadores que ajustan la prima" data-i18n="FACTORES_SUB" /></small>
         </div>
         <asp:Button ID="BtnNuevo" runat="server" Text="Nuevo factor" data-i18n="FACTORES_BTN_NUEVO" CssClass="btn btn-primary"
             CausesValidation="false" OnClick="BtnNuevo_Click" />
@@ -43,7 +42,6 @@
         </li>
     </ul>
 
-    <div class="row g-3">
     <div class="card">
         <div class="card-header">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
@@ -53,7 +51,7 @@
             <%-- Filtro de texto dentro del tipo elegido (los tabs ya filtran por tipo) --%>
             <asp:Panel ID="PanelFiltros" runat="server" DefaultButton="BtnBuscar" CssClass="row g-2 align-items-end mt-1">
                 <div class="col-md-8">
-                    <label class="form-label small mb-1" for="<%= TxtBuscar.ClientID %>"><%: T("LBL_BUSCAR") %></label>
+                    <asp:Label runat="server" AssociatedControlID="TxtBuscar" CssClass="form-label small mb-1" Text="Buscar" data-i18n="LBL_BUSCAR" />
                     <asp:TextBox ID="TxtBuscar" runat="server" CssClass="form-control form-control-sm"
                         placeholder="Clave o descripción" data-i18n-placeholder="FACTORES_PH_BUSCAR" />
                 </div>
@@ -65,28 +63,28 @@
                 </div>
             </asp:Panel>
         </div>
-                <div class="card-body p-0 table-responsive">
-                    <asp:GridView ID="Grid" runat="server" AutoGenerateColumns="false"
-                                  CssClass="table table-striped table-hover align-middle mb-0"
-                                  DataKeyNames="Id" OnRowCommand="Grid_RowCommand"
-                                  AllowPaging="true" PageSize="10" OnPageIndexChanging="Grid_PageIndexChanging"
-                                  PagerStyle-CssClass="p-2" PagerSettings-Mode="NumericFirstLast">
-                        <Columns>
-                            <asp:BoundField DataField="Clave" HeaderText="Clave" AccessibleHeaderText="FACTORES_COL_CLAVE" />
-                            <asp:BoundField DataField="Multiplicador" HeaderText="Mult" AccessibleHeaderText="FACTORES_COL_MULT" DataFormatString="{0:N4}" />
-                            <asp:BoundField DataField="Descripcion" HeaderText="Descripcion" AccessibleHeaderText="COL_DESCRIPCION" />
-                            <asp:TemplateField HeaderText="">
-                                <ItemTemplate>
-                                    <asp:LinkButton runat="server" CssClass="btn btn-sm btn-outline-secondary"
-                                        CommandName="Editar" CausesValidation="false" CommandArgument='<%# Eval("Id") %>' Text="Editar" data-i18n="BTN_EDITAR" />
-                                    <asp:LinkButton runat="server" CssClass="btn btn-sm btn-outline-danger"
-                                        CommandName="Eliminar" CausesValidation="false" CommandArgument='<%# Eval("Id") %>' Text="Baja" data-i18n="BTN_BAJA"
-                                        OnClientClick='<%# ConfirmarBaja(Eval("Clave")) %>' />
-                                </ItemTemplate>
-                            </asp:TemplateField>
-                        </Columns>
-                        <EmptyDataTemplate><div class="p-3 text-muted"><%# T("FACTORES_VACIO") %></div></EmptyDataTemplate>
-                    </asp:GridView>
+        <div class="card-body p-0 table-responsive">
+            <asp:GridView ID="Grid" runat="server" AutoGenerateColumns="false"
+                          CssClass="table table-striped table-hover align-middle mb-0"
+                          DataKeyNames="Id" OnRowCommand="Grid_RowCommand"
+                          AllowPaging="true" PageSize="10" OnPageIndexChanging="Grid_PageIndexChanging"
+                          PagerStyle-CssClass="p-2" PagerSettings-Mode="NumericFirstLast">
+                <Columns>
+                    <asp:BoundField DataField="Clave" HeaderText="Clave" AccessibleHeaderText="FACTORES_COL_CLAVE" />
+                    <asp:BoundField DataField="Multiplicador" HeaderText="Mult" AccessibleHeaderText="FACTORES_COL_MULT" DataFormatString="{0:N4}" />
+                    <asp:BoundField DataField="Descripcion" HeaderText="Descripcion" AccessibleHeaderText="COL_DESCRIPCION" />
+                    <asp:TemplateField HeaderText="">
+                        <ItemTemplate>
+                            <asp:LinkButton runat="server" CssClass="btn btn-sm btn-outline-secondary"
+                                CommandName="Editar" CausesValidation="false" CommandArgument='<%# Eval("Id") %>' Text="Editar" data-i18n="BTN_EDITAR" />
+                            <asp:LinkButton runat="server" CssClass="btn btn-sm btn-outline-danger"
+                                CommandName="Eliminar" CausesValidation="false" CommandArgument='<%# Eval("Id") %>' Text="Baja" data-i18n="BTN_BAJA"
+                                OnClientClick='<%# ConfirmarBaja(Eval("Clave")) %>' />
+                        </ItemTemplate>
+                    </asp:TemplateField>
+                </Columns>
+                <EmptyDataTemplate><div class="p-3 text-muted"><asp:Label runat="server" Text="Sin factores registrados para este tipo." data-i18n="FACTORES_VACIO" /></div></EmptyDataTemplate>
+            </asp:GridView>
         </div>
     </div>
 
@@ -95,14 +93,14 @@
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h2 class="h5 modal-title" id="tituloModal" runat="server" data-i18n="FACTORES_TIT_NUEVO">Nuevo factor</h2>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label='<%: T("BTN_CERRAR") %>'></button>
+                    <h2 class="h5 modal-title"><asp:Label ID="tituloModal" runat="server" ClientIDMode="Static" Text="Nuevo factor" data-i18n="FACTORES_TIT_NUEVO" /></h2>
+                    <asp:HyperLink runat="server" NavigateUrl="#" CssClass="btn-close" data-bs-dismiss="modal" aria-label="Cerrar" data-i18n-aria="BTN_CERRAR" />
                 </div>
                 <div class="modal-body">
                     <asp:Panel ID="PanelErrorModal" runat="server" Visible="false" CssClass="alert alert-danger py-2"></asp:Panel>
                     <p class="text-muted small"><asp:Literal ID="LitTipoFormulario" runat="server" /></p>
                     <div class="mb-3">
-                        <label class="form-label" for="<%= TxtClave.ClientID %>"><%: T("FACTORES_COL_CLAVE") %></label>
+                        <asp:Label runat="server" AssociatedControlID="TxtClave" CssClass="form-label" Text="Clave" data-i18n="FACTORES_COL_CLAVE" />
                         <asp:TextBox ID="TxtClave" runat="server" CssClass="form-control" />
                         <small class="text-muted d-block"><asp:Literal ID="LitHintClave" runat="server" /></small>
                         <asp:RequiredFieldValidator ID="RfvClave" runat="server" ControlToValidate="TxtClave"
@@ -110,7 +108,7 @@
                             ValidationGroup="FactorForm" />
                     </div>
                     <div class="mb-3">
-                        <label class="form-label" for="<%= TxtMult.ClientID %>"><%: T("FACTORES_LBL_MULTIPLICADOR") %></label>
+                        <asp:Label runat="server" AssociatedControlID="TxtMult" CssClass="form-label" Text="Multiplicador" data-i18n="FACTORES_LBL_MULTIPLICADOR" />
                         <asp:TextBox ID="TxtMult" runat="server" CssClass="form-control" TextMode="Number" step="0.0001" />
                         <asp:RequiredFieldValidator ID="RfvMult" runat="server" ControlToValidate="TxtMult"
                             ErrorMessage="Ingresá un multiplicador" data-i18n="FACTORES_VAL_MULT" CssClass="text-danger small" Display="Dynamic"
@@ -127,7 +125,7 @@
                             ValidationGroup="FactorForm" />
                     </div>
                     <div class="mb-0">
-                        <label class="form-label" for="<%= TxtDesc.ClientID %>"><%: T("COL_DESCRIPCION") %></label>
+                        <asp:Label runat="server" AssociatedControlID="TxtDesc" CssClass="form-label" Text="Descripción" data-i18n="COL_DESCRIPCION" />
                         <asp:TextBox ID="TxtDesc" runat="server" CssClass="form-control" />
                         <asp:RegularExpressionValidator ID="RevDesc" runat="server" ControlToValidate="TxtDesc"
                             ValidationExpression="^[\s\S]{0,500}$"
@@ -136,7 +134,7 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-link text-secondary text-decoration-none" data-bs-dismiss="modal"><%: T("BTN_CANCELAR") %></button>
+                    <asp:HyperLink runat="server" NavigateUrl="#" CssClass="btn btn-link text-secondary text-decoration-none" data-bs-dismiss="modal" Text="Cancelar" data-i18n="BTN_CANCELAR" />
                     <asp:Button ID="BtnGuardar" runat="server" Text="Crear factor" data-i18n="FACTORES_BTN_CREAR" CssClass="btn btn-primary"
                         OnClick="BtnGuardar_Click" ValidationGroup="FactorForm" />
                 </div>
@@ -146,7 +144,7 @@
 
     <asp:Panel ID="PanelMapa" runat="server" Visible="false" CssClass="card mt-3">
         <div class="card-header">
-            <h3 class="h5 card-title mb-0"><%: T("FACTORES_TIT_MAPA") %></h3>
+            <h3 class="h5 card-title mb-0"><asp:Label runat="server" Text="Mapa de Zonas" data-i18n="FACTORES_TIT_MAPA" /></h3>
         </div>
         <div class="card-body">
             <div class="row g-3">
@@ -155,7 +153,7 @@
                 </div>
                 <div class="col-md-3">
                     <div class="card">
-                        <div class="card-header"><h3 class="h6 mb-0"><%: T("FACTORES_LBL_LEYENDA") %></h3></div>
+                        <div class="card-header"><h3 class="h6 mb-0"><asp:Label runat="server" Text="Leyenda" data-i18n="FACTORES_LBL_LEYENDA" /></h3></div>
                         <div class="card-body p-0 table-responsive">
                             <ul id="leyendaZonas" class="list-group list-group-flush small"></ul>
                         </div>
@@ -163,14 +161,13 @@
                     <%-- A escala pais CABA y GBA son demasiado chicas para verse: un
                          segundo mapa fijo sobre el AMBA las muestra con su color. --%>
                     <div class="card mt-3">
-                        <div class="card-header"><h3 class="h6 mb-0"><%: T("FACTORES_LBL_MAPA_AMBA") %></h3></div>
+                        <div class="card-header"><h3 class="h6 mb-0"><asp:Label runat="server" Text="Detalle: CABA y GBA" data-i18n="FACTORES_LBL_MAPA_AMBA" /></h3></div>
                         <div id="mapAmba" style="height: 230px; width: 100%;"></div>
                     </div>
                 </div>
             </div>
         </div>
     </asp:Panel>
-    </form>
 
     <%-- Assets de Leaflet, se renderizan solo cuando se necesitan --%>
     <asp:Panel ID="PanelLeafletAssets" runat="server" Visible="false">

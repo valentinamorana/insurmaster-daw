@@ -39,7 +39,7 @@ namespace CotizadorSeguros.GUI
             var lista = Ordenar(Grid, filtradas, OrdenPolizas);
             Grid.DataSource = lista;
             Grid.DataBind();
-            LitTotal.Text = T("LBL_RESULTADOS", lista.Count);
+            LitTotal.Text = System.Web.HttpUtility.HtmlEncode(T("LBL_RESULTADOS", lista.Count));
         }
 
         private static readonly Dictionary<string, Func<Poliza, object>> OrdenPolizas =

@@ -68,7 +68,7 @@ namespace CotizadorSeguros.GUI
             var lista = Ordenar(GridClientes, Filtrados(), OrdenClientes);
             GridClientes.DataSource = lista;
             GridClientes.DataBind();
-            LitTotal.Text = T("LBL_RESULTADOS", lista.Count);
+            LitTotal.Text = System.Web.HttpUtility.HtmlEncode(T("LBL_RESULTADOS", lista.Count));
         }
 
         // Columnas por las que se puede ordenar la grilla (ver PaginaTraducible.Ordenar).
@@ -181,38 +181,35 @@ namespace CotizadorSeguros.GUI
                 return;
             }
 
-            try
-            {
-                var persona = ConsultarPadron(dni);
+            // Misma clasificacion que al guardar y al importar (ConsultarIdentidad);
+            // aca ademas se completan los datos que devuelve el padron.
+            var identidad = ConsultarIdentidad(dni, out var persona);
 
-                if (!persona.Encontrada)
-                {
+            if (identidad == Identidad.Verificada || identidad == Identidad.Fallecido)
+            {
+                TxtNombre.Text = persona.Nombre;
+                TxtApellido.Text = persona.Apellido;
+                TxtFechaNac.Text = persona.FechaNacimiento.ToString(FormatoFecha);
+            }
+
+            switch (identidad)
+            {
+                case Identidad.Verificada:
+                    HfRenaper.Value = "OK";
+                    EstadoRenaper("CLIENTES_MSG_RENAPER_VERIFICADO", "text-success");
+                    break;
+                case Identidad.Fallecido:
+                    HfRenaper.Value = "NO";
+                    EstadoRenaper("CLIENTES_MSG_RENAPER_FALLECIDO", "text-danger");
+                    break;
+                case Identidad.NoEncontrada:
                     HfRenaper.Value = "NO";
                     EstadoRenaper("CLIENTES_MSG_RENAPER_NO_ENCONTRADO", "text-danger");
-                }
-                else
-                {
-                    TxtNombre.Text = persona.Nombre;
-                    TxtApellido.Text = persona.Apellido;
-                    TxtFechaNac.Text = persona.FechaNacimiento.ToString(FormatoFecha);
-
-                    if (persona.Fallecido)
-                    {
-                        HfRenaper.Value = "NO";
-                        EstadoRenaper("CLIENTES_MSG_RENAPER_FALLECIDO", "text-danger");
-                    }
-                    else
-                    {
-                        HfRenaper.Value = "OK";
-                        EstadoRenaper("CLIENTES_MSG_RENAPER_VERIFICADO", "text-success");
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Trace.TraceError("[RENAPER] " + ex.GetType().Name + ": " + ex.Message);
-                HfRenaper.Value = "";
-                EstadoRenaper("CLIENTES_MSG_RENAPER_NO_DISPONIBLE", "text-warning");
+                    break;
+                default:
+                    HfRenaper.Value = "";
+                    EstadoRenaper("CLIENTES_MSG_RENAPER_NO_DISPONIBLE", "text-warning");
+                    break;
             }
 
             AbrirModal(Modal);
@@ -221,17 +218,22 @@ namespace CotizadorSeguros.GUI
         private enum Identidad { Verificada, NoEncontrada, Fallecido, SinServicio }
 
         // Resultado de la consulta al servicio web para un DNI.
-        private Identidad ConsultarIdentidad(string dni)
+        private Identidad ConsultarIdentidad(string dni) => ConsultarIdentidad(dni, out _);
+
+        // Igual, devolviendo ademas la persona del padron (null si el servicio fallo).
+        private Identidad ConsultarIdentidad(string dni, out ServiceReference1.PersonaRenaper persona)
         {
+            persona = null;
             try
             {
-                var persona = ConsultarPadron(dni);
+                persona = ConsultarPadron(dni);
                 if (persona == null || !persona.Encontrada) return Identidad.NoEncontrada;
                 return persona.Fallecido ? Identidad.Fallecido : Identidad.Verificada;
             }
             catch (Exception ex)
             {
                 System.Diagnostics.Trace.TraceError("[RENAPER] " + ex.GetType().Name + ": " + ex.Message);
+                persona = null;
                 return Identidad.SinServicio;
             }
         }

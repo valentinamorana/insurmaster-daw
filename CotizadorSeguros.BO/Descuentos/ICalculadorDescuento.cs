@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using CotizadorSeguros.Entity;
 
 namespace CotizadorSeguros.BO.Descuentos
@@ -6,7 +7,9 @@ namespace CotizadorSeguros.BO.Descuentos
     {
         Descuento Descuento { get; }
         decimal Calcular(decimal primaBase);
-        bool EsAplicable(decimal primaBase, Cliente cliente, int cantidadVehiculos);
+        // Recibe los vehiculos cotizados (no solo la cantidad) para que las reglas que
+        // miran el vehiculo (VEHICULO_NUEVO) se puedan evaluar.
+        bool EsAplicable(decimal primaBase, Cliente cliente, IReadOnlyList<Vehiculo> vehiculos);
         string Descripcion();
     }
 }

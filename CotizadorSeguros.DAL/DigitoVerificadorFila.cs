@@ -33,6 +33,22 @@ namespace CotizadorSeguros.DAL
                 throw new ArgumentException("Tabla sin DVH generico: " + tabla);
         }
 
+        // Tablas con DVH "a medida" (calculado en VerificadorIntegridad). No se sellan
+        // desde el DAL, pero sus escrituras se serializan con el mismo applock por
+        // tabla que las selladas (ver BaseDAL.ConLockDeTabla).
+        public static readonly IReadOnlyList<string> TablasDvhPropio = new[]
+        {
+            "Usuario", "Componente", "FamiliaHijo", "UsuarioComponente",
+            "Cliente", "Vehiculo", "Cotizacion", "Poliza", "PolizaVersion"
+        };
+
+        // Lista blanca para el applock: cualquier tabla protegida, sellada o con DVH propio.
+        internal static void ValidarTablaProtegida(string tabla)
+        {
+            if (!TablasSelladas.Contains(tabla) && !TablasDvhPropio.Contains(tabla))
+                throw new ArgumentException("Tabla sin digito verificador: " + tabla);
+        }
+
         public static string Calcular(DataRow fila)
         {
             var sb = new StringBuilder();

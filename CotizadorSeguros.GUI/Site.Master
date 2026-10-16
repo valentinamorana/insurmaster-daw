@@ -7,100 +7,103 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>InsurMaster</title>
-    <link rel="icon" type="image/svg+xml" href="Content/logo.svg" />
-    <%: Styles.Render("~/Content/css") %>
+    <link rel="icon" type="image/svg+xml" href="~/Content/logo.svg" />
+    <%-- Hojas de estilo con <link> (no con el bundle): asi la vista Diseno de Visual
+         Studio tambien carga Bootstrap y Site.css y muestra la pagina como en produccion. --%>
+    <link href="~/Content/bootstrap.min.css" rel="stylesheet" />
+    <link href="~/Content/Site.css" rel="stylesheet" />
 </head>
-<body data-txt-calendario="<%: T("LBL_ABRIR_CALENDARIO") %>">
+<body id="Cuerpo" runat="server">
+    <%-- Un solo form para toda la aplicacion (patron estandar de WebForms): las
+         paginas de contenido no declaran el suyo. --%>
+    <form id="FormPrincipal" runat="server">
     <nav class="navbar navbar-expand-lg navbar-dark bg-dark fixed-top">
         <div class="container">
-            <a href="Default.aspx" class="navbar-brand"><svg class="logo" width="30" height="30" viewBox="-130 -160 260 300" aria-hidden="true"><path d="M0 -150 L118 -108 C118 -10 92 78 0 132 C-92 78 -118 -10 -118 -108 Z" fill="#8b1e2d"/><path d="M-70 10 L-56 -24 C-52 -33 -45 -38 -35 -38 L35 -38 C45 -38 52 -33 56 -24 L70 10 C78 12 82 18 82 26 L82 44 C82 48 79 51 75 51 L-75 51 C-79 51 -82 48 -82 44 L-82 26 C-82 18 -78 12 -70 10 Z" fill="#fff"/><path d="M-50 6 L-40 -20 C-38 -25 -34 -27 -29 -27 L29 -27 C34 -27 38 -25 40 -20 L50 6 Z" fill="#8b1e2d"/><circle cx="-50" cy="51" r="17" fill="#22262b"/><circle cx="50" cy="51" r="17" fill="#22262b"/></svg><span>Insur<span class="marca-acento">Master</span></span></a>
-            <button class="navbar-toggler" type="button"
-                    data-bs-toggle="collapse" data-bs-target="#mainNav"
-                    aria-controls="mainNav" aria-expanded="false" aria-label='<%: T("MENU_TOGGLE") %>'>
+            <asp:HyperLink ID="LnkMarca" runat="server" NavigateUrl="~/Default.aspx" CssClass="navbar-brand">
+                <asp:Image ID="ImgLogo" runat="server" ImageUrl="~/Content/logo.svg" Width="30" Height="30" CssClass="logo" AlternateText="" GenerateEmptyAlternateText="true" />
+                <span>Insur<span class="marca-acento">Master</span></span>
+            </asp:HyperLink>
+            <asp:HyperLink ID="LnkMenuMovil" runat="server" NavigateUrl="#mainNav" CssClass="navbar-toggler" role="button"
+                data-bs-toggle="collapse" aria-controls="mainNav" aria-expanded="false" aria-label="Menú" data-i18n-aria="MENU_TOGGLE">
                 <span class="navbar-toggler-icon"></span>
-            </button>
+            </asp:HyperLink>
             <div class="collapse navbar-collapse" id="mainNav">
                 <ul class="navbar-nav me-auto">
-                    <li class="nav-item"><a class="nav-link" href="Default.aspx"><%: T("MENU_DASHBOARD") %></a></li>
-                    <% if (UsuarioTienePatente("ABM_CLIENTE")) { %>
-                        <li class="nav-item"><a class="nav-link" href="Clientes.aspx"><%: T("MENU_CLIENTES") %></a></li>
-                    <% } %>
-                    <% if (UsuarioTienePatente("COTIZAR")) { %>
-                        <li class="nav-item"><a class="nav-link" href="Cotizaciones.aspx"><%: T("MENU_COTIZACIONES") %></a></li>
-                    <% } %>
-                    <% if (UsuarioTienePatente("EMITIR_POLIZA") || UsuarioTienePatente("ENDOSAR_POLIZA")) { %>
-                        <li class="nav-item"><a class="nav-link" href="Polizas.aspx"><%: T("MENU_POLIZAS") %></a></li>
-                    <% } %>
-                    <% if (UsuarioTienePatente("ABM_PRODUCTO") || UsuarioTienePatente("ABM_COBERTURA") ||
-                           UsuarioTienePatente("ABM_FACTOR") || UsuarioTienePatente("ABM_DESCUENTO")) { %>
-                    <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle" href="#" role="button"
-                           data-bs-toggle="dropdown" aria-expanded="false"><%: T("MENU_CATALOGOS") %></a>
-                        <ul class="dropdown-menu">
-                            <% if (UsuarioTienePatente("ABM_PRODUCTO")) { %>
-                                <li><a class="dropdown-item" href="Productos.aspx"><%: T("MENU_PRODUCTOS") %></a></li>
-                            <% } %>
-                            <% if (UsuarioTienePatente("ABM_COBERTURA")) { %>
-                                <li><a class="dropdown-item" href="Coberturas.aspx"><%: T("MENU_COBERTURAS") %></a></li>
-                            <% } %>
-                            <% if (UsuarioTienePatente("ABM_FACTOR")) { %>
-                                <li><a class="dropdown-item" href="FactoresRiesgo.aspx"><%: T("MENU_FACTORES") %></a></li>
-                            <% } %>
-                            <% if (UsuarioTienePatente("ABM_DESCUENTO")) { %>
-                                <li><a class="dropdown-item" href="Descuentos.aspx"><%: T("MENU_DESCUENTOS") %></a></li>
-                            <% } %>
-                        </ul>
-                    </li>
-                    <% } %>
-                    <% if (UsuarioTienePatente("ABM_USUARIO") || UsuarioTienePatente("ABM_FAMILIA") ||
-                           UsuarioTienePatente("ABM_PATENTE") || UsuarioTienePatente("VER_BITACORA") ||
-                           UsuarioTienePatente("ABM_IDIOMA") || UsuarioTienePatente("WEBMASTER")) { %>
-                    <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle" href="#" role="button"
-                           data-bs-toggle="dropdown" aria-expanded="false"><%: T("MENU_SEGURIDAD") %></a>
-                        <ul class="dropdown-menu">
-                            <% if (UsuarioTienePatente("ABM_USUARIO")) { %>
-                                <li><a class="dropdown-item" href="Usuarios.aspx"><%: T("MENU_USUARIOS") %></a></li>
-                            <% } %>
-                            <% if (UsuarioTienePatente("ABM_FAMILIA")) { %>
-                                <li><a class="dropdown-item" href="Familias.aspx"><%: T("MENU_FAMILIAS") %></a></li>
-                            <% } %>
-                            <% if (UsuarioTienePatente("ABM_PATENTE")) { %>
-                                <li><a class="dropdown-item" href="Patentes.aspx"><%: T("MENU_PATENTES") %></a></li>
-                            <% } %>
-                            <% if (UsuarioTienePatente("ABM_IDIOMA")) { %>
-                                <li><a class="dropdown-item" href="Idiomas.aspx"><%: T("MENU_IDIOMAS") %></a></li>
-                            <% } %>
-                            <% if (UsuarioTienePatente("VER_BITACORA")) { %>
-                                <li><a class="dropdown-item" href="Bitacora.aspx"><%: T("MENU_BITACORA") %></a></li>
-                            <% } %>
-                            <% if (UsuarioTienePatente("WEBMASTER")) { %>
-                                <li><a class="dropdown-item" href="BackupRestore.aspx"><%: T("MENU_BACKUP") %></a></li>
-                            <% } %>
-                        </ul>
-                    </li>
-                    <% } %>
+                    <li class="nav-item"><asp:HyperLink runat="server" NavigateUrl="~/Default.aspx" CssClass="nav-link" Text="Dashboard" data-i18n="MENU_DASHBOARD" /></li>
+                    <asp:PlaceHolder ID="PhClientes" runat="server">
+                        <li class="nav-item"><asp:HyperLink runat="server" NavigateUrl="~/Clientes.aspx" CssClass="nav-link" Text="Clientes" data-i18n="MENU_CLIENTES" /></li>
+                    </asp:PlaceHolder>
+                    <asp:PlaceHolder ID="PhCotizaciones" runat="server">
+                        <li class="nav-item"><asp:HyperLink runat="server" NavigateUrl="~/Cotizaciones.aspx" CssClass="nav-link" Text="Cotizaciones" data-i18n="MENU_COTIZACIONES" /></li>
+                    </asp:PlaceHolder>
+                    <asp:PlaceHolder ID="PhPolizas" runat="server">
+                        <li class="nav-item"><asp:HyperLink runat="server" NavigateUrl="~/Polizas.aspx" CssClass="nav-link" Text="Pólizas" data-i18n="MENU_POLIZAS" /></li>
+                    </asp:PlaceHolder>
+                    <asp:PlaceHolder ID="PhCatalogos" runat="server">
+                        <li class="nav-item dropdown">
+                            <asp:HyperLink runat="server" NavigateUrl="#" CssClass="nav-link dropdown-toggle" role="button"
+                                data-bs-toggle="dropdown" aria-expanded="false" Text="Catálogos" data-i18n="MENU_CATALOGOS" />
+                            <ul class="dropdown-menu">
+                                <asp:PlaceHolder ID="PhProductos" runat="server">
+                                    <li><asp:HyperLink runat="server" NavigateUrl="~/Productos.aspx" CssClass="dropdown-item" Text="Productos" data-i18n="MENU_PRODUCTOS" /></li>
+                                </asp:PlaceHolder>
+                                <asp:PlaceHolder ID="PhCoberturas" runat="server">
+                                    <li><asp:HyperLink runat="server" NavigateUrl="~/Coberturas.aspx" CssClass="dropdown-item" Text="Tipos de Cobertura" data-i18n="MENU_COBERTURAS" /></li>
+                                </asp:PlaceHolder>
+                                <asp:PlaceHolder ID="PhFactores" runat="server">
+                                    <li><asp:HyperLink runat="server" NavigateUrl="~/FactoresRiesgo.aspx" CssClass="dropdown-item" Text="Factores de Riesgo" data-i18n="MENU_FACTORES" /></li>
+                                </asp:PlaceHolder>
+                                <asp:PlaceHolder ID="PhDescuentos" runat="server">
+                                    <li><asp:HyperLink runat="server" NavigateUrl="~/Descuentos.aspx" CssClass="dropdown-item" Text="Descuentos" data-i18n="MENU_DESCUENTOS" /></li>
+                                </asp:PlaceHolder>
+                            </ul>
+                        </li>
+                    </asp:PlaceHolder>
+                    <asp:PlaceHolder ID="PhSeguridad" runat="server">
+                        <li class="nav-item dropdown">
+                            <asp:HyperLink runat="server" NavigateUrl="#" CssClass="nav-link dropdown-toggle" role="button"
+                                data-bs-toggle="dropdown" aria-expanded="false" Text="Seguridad" data-i18n="MENU_SEGURIDAD" />
+                            <ul class="dropdown-menu">
+                                <asp:PlaceHolder ID="PhUsuarios" runat="server">
+                                    <li><asp:HyperLink runat="server" NavigateUrl="~/Usuarios.aspx" CssClass="dropdown-item" Text="Usuarios" data-i18n="MENU_USUARIOS" /></li>
+                                </asp:PlaceHolder>
+                                <asp:PlaceHolder ID="PhFamilias" runat="server">
+                                    <li><asp:HyperLink runat="server" NavigateUrl="~/Familias.aspx" CssClass="dropdown-item" Text="Familias" data-i18n="MENU_FAMILIAS" /></li>
+                                </asp:PlaceHolder>
+                                <asp:PlaceHolder ID="PhPatentes" runat="server">
+                                    <li><asp:HyperLink runat="server" NavigateUrl="~/Patentes.aspx" CssClass="dropdown-item" Text="Patentes" data-i18n="MENU_PATENTES" /></li>
+                                </asp:PlaceHolder>
+                                <asp:PlaceHolder ID="PhIdiomas" runat="server">
+                                    <li><asp:HyperLink runat="server" NavigateUrl="~/Idiomas.aspx" CssClass="dropdown-item" Text="Idiomas" data-i18n="MENU_IDIOMAS" /></li>
+                                </asp:PlaceHolder>
+                                <asp:PlaceHolder ID="PhBitacora" runat="server">
+                                    <li><asp:HyperLink runat="server" NavigateUrl="~/Bitacora.aspx" CssClass="dropdown-item" Text="Bitácora" data-i18n="MENU_BITACORA" /></li>
+                                </asp:PlaceHolder>
+                                <asp:PlaceHolder ID="PhBackup" runat="server">
+                                    <li><asp:HyperLink runat="server" NavigateUrl="~/BackupRestore.aspx" CssClass="dropdown-item" Text="Backup" data-i18n="MENU_BACKUP" /></li>
+                                </asp:PlaceHolder>
+                            </ul>
+                        </li>
+                    </asp:PlaceHolder>
                 </ul>
                 <ul class="navbar-nav ms-auto align-items-lg-center">
-                    <% if (Idiomas.Count > 0) { %>
-                    <li class="nav-item me-lg-3 my-2 my-lg-0">
-                        <select class="form-select form-select-sm" aria-label="<%: T("MENU_IDIOMA") %>"
-                                onchange="window.location.href = this.value;">
-                            <% foreach (var idioma in Idiomas) { %>
-                                <option value="<%: UrlConIdioma(idioma.Id) %>" <%= idioma.Id == IdiomaActualId ? "selected" : "" %>><%: idioma.Nombre %></option>
-                            <% } %>
-                        </select>
-                    </li>
-                    <% } %>
+                    <asp:PlaceHolder ID="PhIdioma" runat="server">
+                        <li class="nav-item me-lg-3 my-2 my-lg-0">
+                            <%-- Cada opcion lleva la URL de la pagina con ?idioma=N: al elegir se
+                                 navega ahi (sin postback, no dispara las validaciones del form). --%>
+                            <asp:DropDownList ID="DdlIdioma" runat="server" EnableViewState="false" CssClass="form-select form-select-sm"
+                                aria-label="Idioma" data-i18n-aria="MENU_IDIOMA" onchange="window.location.href = this.value;">
+                                <asp:ListItem Text="Español" Value="" />
+                            </asp:DropDownList>
+                        </li>
+                    </asp:PlaceHolder>
                     <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle" href="#" role="button"
-                           data-bs-toggle="dropdown" aria-expanded="false">
-                            <%: NombreUsuario ?? T("MENU_USUARIO") %>
-                        </a>
+                        <asp:HyperLink ID="LnkUsuario" runat="server" NavigateUrl="#" CssClass="nav-link dropdown-toggle" role="button"
+                            data-bs-toggle="dropdown" aria-expanded="false" Text="Usuario" />
                         <ul class="dropdown-menu dropdown-menu-end">
-                            <li><a class="dropdown-item" href="CambiarClave.aspx"><%: T("MENU_CAMBIAR_CLAVE") %></a></li>
+                            <li><asp:HyperLink runat="server" NavigateUrl="~/CambiarClave.aspx" CssClass="dropdown-item" Text="Cambiar contraseña" data-i18n="MENU_CAMBIAR_CLAVE" /></li>
                             <li><hr class="dropdown-divider" /></li>
-                            <li><a class="dropdown-item" href="Logout.aspx"><%: T("MENU_SALIR") %></a></li>
+                            <li><asp:HyperLink runat="server" NavigateUrl="~/Logout.aspx" CssClass="dropdown-item" Text="Salir" data-i18n="MENU_SALIR" /></li>
                         </ul>
                     </li>
                 </ul>
@@ -113,8 +116,9 @@
     </main>
 
     <footer class="footer text-center text-muted py-3 border-top">
-        <small><%: T("MENU_FOOTER") %></small>
+        <small><asp:Label runat="server" Text="© 2026 InsurMaster. Todos los derechos reservados." data-i18n="MENU_FOOTER" /></small>
     </footer>
+    </form>
 
     <%: Scripts.Render("~/bundles/bootstrap") %>
 </body>

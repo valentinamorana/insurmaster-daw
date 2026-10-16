@@ -240,6 +240,54 @@ namespace CotizadorSeguros.DAL
             return tabla.Rows.Count == 0 ? null : tabla.Rows[0]["NumeroPoliza"].ToString();
         }
 
+        // ---- Migracion: una cotizacion se emite una sola vez ----
+        // Indice unico filtrado sobre Poliza(CotizacionId) (en el DDL consolidado ya
+        // viene; una base anterior lo recibe al arrancar, como DAL_Configuracion).
+        // Es el respaldo en la base del control de BO_Poliza.Emitir.
+        // Devuelve: 0 si lo creo ahora, -1 si ya existia, o la cantidad de cotizaciones
+        // con mas de una poliza activa: en ese caso NO lo crea (fallaria) y el arranque
+        // sigue; las duplicadas se tienen que resolver a mano (anular una) para que el
+        // proximo arranque lo cree.
+        public const string IndiceCotizacionUnica = "UX_Poliza_Cotizacion";
+
+        public int AsegurarIndiceCotizacionUnica()
+        {
+            var r = EscribirEscalar(@"
+                IF EXISTS (SELECT 1 FROM sys.indexes
+                           WHERE name = '" + IndiceCotizacionUnica + @"' AND object_id = OBJECT_ID('dbo.Poliza'))
+                BEGIN SELECT -1; RETURN; END;
+                DECLARE @dup INT = (SELECT COUNT(*) FROM (
+                    SELECT CotizacionId FROM dbo.Poliza WHERE Activo = 1
+                    GROUP BY CotizacionId HAVING COUNT(*) > 1) d);
+                IF @dup > 0 BEGIN SELECT @dup; RETURN; END;
+                CREATE UNIQUE INDEX " + IndiceCotizacionUnica + @" ON dbo.Poliza(CotizacionId) WHERE Activo = 1;
+                SELECT 0;");
+            return r == null || r == DBNull.Value ? 0 : Convert.ToInt32(r);
+        }
+
+        // Historial del cliente para las reglas de descuento (PROMO_BIENVENIDA, FIDELIDAD):
+        //  - emitidas: todas sus polizas menos las anuladas (una anulada nunca tuvo efecto);
+        //  - cumplidas: las que cumplieron o estan cumpliendo su vigencia (vigente,
+        //    renovada o vencida); no cuentan canceladas, suspendidas ni anuladas.
+        public void ContarPolizasDeCliente(int clienteId, out int emitidas, out int cumplidas)
+        {
+            var tabla = Leer(@"
+                SELECT COUNT(CASE WHEN Estado <> @Anu THEN 1 END) AS Emitidas,
+                       COUNT(CASE WHEN Estado IN (@Vig, @Ren, @Ven) THEN 1 END) AS Cumplidas
+                FROM Poliza
+                WHERE ClienteId = @C AND Activo = 1",
+                new[]
+                {
+                    Parametro("@C", clienteId),
+                    Parametro("@Anu", (int)EstadoPoliza.Anulada),
+                    Parametro("@Vig", (int)EstadoPoliza.Vigente),
+                    Parametro("@Ren", (int)EstadoPoliza.Renovada),
+                    Parametro("@Ven", (int)EstadoPoliza.Vencida)
+                });
+            emitidas = Convert.ToInt32(tabla.Rows[0]["Emitidas"]);
+            cumplidas = Convert.ToInt32(tabla.Rows[0]["Cumplidas"]);
+        }
+
         // La prima de cada vehiculo activo acompana al cambio de cobertura de la poliza
         // (se multiplica por el mismo factor), asi la suma de la flota sigue cerrando
         // contra la prima total y una baja posterior resta el valor correcto.

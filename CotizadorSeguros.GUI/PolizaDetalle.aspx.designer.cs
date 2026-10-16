@@ -1,16 +1,18 @@
 namespace CotizadorSeguros.GUI {
     public partial class PolizaDetalle {
-        protected global::System.Web.UI.WebControls.Literal LitNumero;
+        protected global::System.Web.UI.WebControls.Label LitNumero;
         protected global::System.Web.UI.WebControls.Panel PanelMensaje;
-        protected global::System.Web.UI.WebControls.Literal LitEstado;
-        protected global::System.Web.UI.WebControls.Literal LitCliente;
-        protected global::System.Web.UI.WebControls.Literal LitProducto;
-        protected global::System.Web.UI.WebControls.Literal LitCobertura;
-        protected global::System.Web.UI.WebControls.Literal LitVigencia;
-        protected global::System.Web.UI.WebControls.Literal LitPrima;
-        protected global::System.Web.UI.WebControls.Literal LitEtiquetaPeriodo;
-        protected global::System.Web.UI.WebControls.Literal LitTotalPeriodo;
-        protected global::System.Web.UI.WebControls.Literal LitFormaPago;
+        protected global::System.Web.UI.WebControls.HyperLink LnkVolver;
+        protected global::System.Web.UI.WebControls.Table TablaInfo;
+        protected global::System.Web.UI.WebControls.Label LitEstado;
+        protected global::System.Web.UI.WebControls.Label LitCliente;
+        protected global::System.Web.UI.WebControls.Label LitProducto;
+        protected global::System.Web.UI.WebControls.Label LitCobertura;
+        protected global::System.Web.UI.WebControls.Label LitVigencia;
+        protected global::System.Web.UI.WebControls.Label LitPrima;
+        protected global::System.Web.UI.WebControls.Label LitEtiquetaPeriodo;
+        protected global::System.Web.UI.WebControls.Label LitTotalPeriodo;
+        protected global::System.Web.UI.WebControls.Label LitFormaPago;
         protected global::System.Web.UI.WebControls.GridView GridVeh;
         protected global::System.Web.UI.WebControls.Panel PanelEndosos;
         protected global::System.Web.UI.WebControls.Button BtnPdf;

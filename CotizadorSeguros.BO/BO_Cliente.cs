@@ -34,10 +34,15 @@ namespace CotizadorSeguros.BO
             // nuevos (mismo registro, conserva sus vehiculos e historial).
             if (anterior != null) return Reactivar(anterior.Id, cliente);
             Auditoria.AsignarCreacion(cliente);
-            var id = ControlarDniDuplicado(() => _dal.Alta(cliente));
+            // Alta + DVH + DVV en una transaccion con el lock de la tabla: antes eran
+            // tres comandos sueltos y un error a mitad dejaba la fila sin DVH.
+            var id = VerificadorIntegridad.EscribirProtegido(() =>
+            {
+                var nuevoId = ControlarDniDuplicado(() => _dal.Alta(cliente));
+                VerificadorIntegridad.SellarCliente(nuevoId);
+                return nuevoId;
+            }, VerificadorIntegridad.TablaCliente);
             cliente.DVH = VerificadorIntegridad.CalcularDVH(cliente);
-            _dal.ActualizarDVH(id, cliente.DVH);
-            VerificadorIntegridad.RecalcularDVVCliente();
             BO_Bitacora.LogAlta("Cliente", $"Alta Cliente #{id} {cliente.Dni} {cliente.Apellido}, {cliente.Nombre}");
             return id;
         }
@@ -52,8 +57,13 @@ namespace CotizadorSeguros.BO
                 throw new ExcepcionNegocio(Textos.T("ERR_CLIENTE_DNI_DUPLICADO"));
             Auditoria.AsignarModificacion(cliente);
             cliente.DVH = VerificadorIntegridad.CalcularDVH(cliente);
-            ControlarDniDuplicado(() => { _dal.Modificar(cliente); return 0; });
-            VerificadorIntegridad.RecalcularDVVCliente();
+            VerificadorIntegridad.EscribirProtegido(() =>
+            {
+                ControlarDniDuplicado(() => { _dal.Modificar(cliente); return 0; });
+                // El DVH se recalcula sobre lo que quedo guardado: el UPDATE no escribe
+                // todas las columnas del DVH (ej. Activo).
+                VerificadorIntegridad.SellarCliente(cliente.Id);
+            }, VerificadorIntegridad.TablaCliente);
             BO_Bitacora.LogModificacion("Cliente", $"Modificacion Cliente #{cliente.Id} {cliente.Dni}");
         }
 
@@ -63,13 +73,12 @@ namespace CotizadorSeguros.BO
             cliente.Activo = true;
             Auditoria.AsignarModificacion(cliente);
             cliente.DVH = VerificadorIntegridad.CalcularDVH(cliente);
-            using (var uow = new UnidadDeTrabajo())
+            VerificadorIntegridad.EscribirProtegido(() =>
             {
                 _dal.Reactivar(id);
                 _dal.Modificar(cliente);
-                VerificadorIntegridad.RecalcularDVVCliente();
-                uow.Confirmar();
-            }
+                VerificadorIntegridad.SellarCliente(id);
+            }, VerificadorIntegridad.TablaCliente);
             BO_Bitacora.LogAlta("Cliente", $"Reactivacion Cliente #{id} {cliente.Dni} {cliente.Apellido}, {cliente.Nombre}");
             return id;
         }
@@ -83,8 +92,13 @@ namespace CotizadorSeguros.BO
             if (poliza != null) throw new ExcepcionNegocio(Textos.T("ERR_CLIENTE_BAJA_CON_POLIZA", poliza));
             c.Activo = false;
             c.DVH = VerificadorIntegridad.CalcularDVH(c);
-            _dal.Baja(id, Auditoria.UsuarioActual(), c.DVH);
-            VerificadorIntegridad.RecalcularDVVCliente();
+            VerificadorIntegridad.EscribirProtegido(() =>
+            {
+                _dal.Baja(id, Auditoria.UsuarioActual(), c.DVH);
+                // c se leyo antes del lock: si otro lo modifico entremedio, el DVH de
+                // arriba no corresponde a la fila. Se re-sella sobre lo guardado.
+                VerificadorIntegridad.SellarCliente(id);
+            }, VerificadorIntegridad.TablaCliente);
             BO_Bitacora.LogBaja("Cliente", $"Baja Cliente #{id}");
         }
 
@@ -198,6 +212,9 @@ namespace CotizadorSeguros.BO
             var reactivados = new List<int>();
             using (var uow = new UnidadDeTrabajo())
             {
+                // Lock de la tabla antes de la primera escritura (ver
+                // VerificadorIntegridad.EscribirProtegido).
+                VerificadorIntegridad.BloquearParaEscritura(VerificadorIntegridad.TablaCliente);
                 foreach (var c in clientes)
                 {
                     if (inactivosPorDni.TryGetValue(c.Dni, out var idInactivo))

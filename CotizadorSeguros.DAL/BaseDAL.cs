@@ -245,10 +245,11 @@ namespace CotizadorSeguros.DAL
         }
 
         // Ejecuta la accion con el applock de la tabla en el modo pedido ("Exclusive"
-        // para escribir, "Shared" para verificar).
+        // para escribir, "Shared" para verificar). Sirve tanto para las tablas selladas
+        // como para las de DVH propio (Usuario, Cliente, ...; ver DAL_DigitoVerificador).
         protected T ConLockDeTabla<T>(string tabla, string modo, Func<T> accion)
         {
-            DigitoVerificadorFila.ValidarTabla(tabla);
+            DigitoVerificadorFila.ValidarTablaProtegida(tabla);
             if (EnTransaccion)
             {
                 BloquearTabla(tabla, modo);

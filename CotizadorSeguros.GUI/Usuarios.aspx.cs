@@ -46,7 +46,7 @@ namespace CotizadorSeguros.GUI
             var lista = Ordenar(Grid, filtradas, OrdenUsuarios);
             Grid.DataSource = lista;
             Grid.DataBind();
-            LitTotal.Text = T("LBL_RESULTADOS", lista.Count);
+            LitTotal.Text = System.Web.HttpUtility.HtmlEncode(T("LBL_RESULTADOS", lista.Count));
         }
 
         private static readonly Dictionary<string, Func<Usuario, object>> OrdenUsuarios =
@@ -102,24 +102,22 @@ namespace CotizadorSeguros.GUI
                 });
         }
 
-        // Familia y patente suelta se ven distinto a proposito: son las dos formas
-        // de colgar a un usuario del arbol, y en texto plano ("Operador,
-        // VER_BITACORA") no habia manera de saber cual era cual.
-        protected string ChipsAsignaciones(object componentes)
+        // Chips de la columna Asignaciones (Repeater del markup). Familia y patente
+        // suelta se ven distinto a proposito: son las dos formas de colgar a un
+        // usuario del arbol, y en texto plano ("Operador, VER_BITACORA") no habia
+        // manera de saber cual era cual. Label.Text no escapa: se codifica aca.
+        protected string TextoChip(object item)
+        {
+            var c = item as CotizadorSeguros.Entity.Componente;
+            if (c == null) return "";
+            return HttpUtility.HtmlEncode(c.EsFamilia ? TComponente(c) : c.Codigo);
+        }
+
+        // "Sin asignar" solo cuando el usuario no tiene ningun componente.
+        protected bool SinAsignaciones(object componentes)
         {
             var lista = componentes as IEnumerable<CotizadorSeguros.Entity.Componente>;
-            if (lista == null) return "";
-
-            var chips = lista.Select(c => c.EsFamilia
-                ? "<span class=\"badge bg-primary-subtle text-primary-emphasis border border-primary-subtle me-1 mb-1\">" +
-                  HttpUtility.HtmlEncode(TComponente(c)) + "</span>"
-                : "<span class=\"badge bg-light text-dark border me-1 mb-1\">" +
-                  HttpUtility.HtmlEncode(c.Codigo) + "</span>")
-                .ToList();
-
-            return chips.Count == 0
-                ? "<span class=\"text-muted small\">" + HttpUtility.HtmlEncode(T("USUARIOS_LBL_SIN_ASIGNAR")) + "</span>"
-                : string.Join("", chips);
+            return lista != null && !lista.Any();
         }
 
         // ---- Abrir el dialogo ----

@@ -92,7 +92,7 @@ namespace CotizadorSeguros.GUI
             GridEventos.VirtualItemCount = res.TotalRegistros;
             GridEventos.DataSource = res.Eventos;
             GridEventos.DataBind();
-            LitTotal.Text = T("BITACORA_LBL_TOTAL", res.TotalRegistros, GridEventos.PageIndex + 1);
+            LitTotal.Text = System.Web.HttpUtility.HtmlEncode(T("BITACORA_LBL_TOTAL", res.TotalRegistros, GridEventos.PageIndex + 1));
         }
 
         protected void CvalRango_ServerValidate(object source, ServerValidateEventArgs args)
