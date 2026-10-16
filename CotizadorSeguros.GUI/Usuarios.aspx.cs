@@ -4,6 +4,7 @@ using System.Linq;
 using System.Web;
 using System.Web.UI.WebControls;
 using CotizadorSeguros.BO;
+using CotizadorSeguros.Entity;
 
 namespace CotizadorSeguros.GUI
 {
@@ -38,14 +39,28 @@ namespace CotizadorSeguros.GUI
             var texto = TxtBuscar.Text.Trim();
             var estado = DdlFiltroEstado.SelectedValue;
             int.TryParse(DdlFiltroFamilia.SelectedValue, out var familiaId);
-            var lista = _bo.Listar()
+            var filtradas = _bo.Listar()
                 .Where(u => Contiene(texto, u.NombreUsuario, u.Email))
                 .Where(u => estado == "" || u.Bloqueado == (estado == "B"))
-                .Where(u => familiaId == 0 || u.Componentes.Any(c => c.Id == familiaId))
-                .ToList();
+                .Where(u => familiaId == 0 || u.Componentes.Any(c => c.Id == familiaId));
+            var lista = Ordenar(Grid, filtradas, OrdenUsuarios);
             Grid.DataSource = lista;
             Grid.DataBind();
             LitTotal.Text = T("LBL_RESULTADOS", lista.Count);
+        }
+
+        private static readonly Dictionary<string, Func<Usuario, object>> OrdenUsuarios =
+            new Dictionary<string, Func<Usuario, object>>
+            {
+                ["Usuario"] = u => u.NombreUsuario,
+                ["Estado"] = u => u.Bloqueado,
+                ["UltimoAcceso"] = u => u.UltimoAcceso
+            };
+
+        protected void Grid_Sorting(object sender, GridViewSortEventArgs e)
+        {
+            AlternarOrden(Grid, e.SortExpression);
+            Cargar();
         }
 
         private void CargarFamiliasFiltro()
@@ -73,8 +88,8 @@ namespace CotizadorSeguros.GUI
             Cargar();
         }
 
-        // Familias y patentes conviven en el mismo formulario: el usuario puede
-        // arrancar con un rol completo, con permisos sueltos, o con los dos.
+        // Al usuario solo se le asignan familias: la asignacion de patentes sueltas
+        // se quito del formulario.
         private void CargarComponentes(List<int> seleccionados = null)
         {
             seleccionados = seleccionados ?? new List<int>();
@@ -84,13 +99,6 @@ namespace CotizadorSeguros.GUI
                 ChkFamilias.Items.Add(new ListItem(TComponente(f), f.Id.ToString())
                 {
                     Selected = seleccionados.Contains(f.Id)
-                });
-
-            ChkPatentes.Items.Clear();
-            foreach (var p in _boPatente.ListarPatentes())
-                ChkPatentes.Items.Add(new ListItem(p.Codigo, p.Id.ToString())
-                {
-                    Selected = seleccionados.Contains(p.Id)
                 });
         }
 
@@ -166,7 +174,7 @@ namespace CotizadorSeguros.GUI
 
         protected void Grid_RowCommand(object sender, GridViewCommandEventArgs e)
         {
-            if (e.CommandName == "Page") return;   // paginado: lo maneja PageIndexChanging
+            if (e.CommandName == "Page" || e.CommandName == "Sort") return;   // paginado y orden: los manejan PageIndexChanging y Sorting
             int id = int.Parse(e.CommandArgument.ToString());
             try
             {
@@ -205,11 +213,21 @@ namespace CotizadorSeguros.GUI
 
         private List<int> ComponentesSeleccionados()
         {
-            return ChkFamilias.Items.Cast<ListItem>()
-                   .Concat(ChkPatentes.Items.Cast<ListItem>())
+            var ids = ChkFamilias.Items.Cast<ListItem>()
                    .Where(i => i.Selected)
                    .Select(i => int.Parse(i.Value))
                    .ToList();
+
+            // Un usuario que ya tenia patentes sueltas (asignadas antes de quitar
+            // esa opcion) las conserva al editarlo: el formulario ya no las muestra
+            // y sin esto se le borrarian sin aviso.
+            int id = int.Parse(HfId.Value);
+            if (id > 0)
+            {
+                var u = _bo.ObtenerPorId(id);
+                if (u != null) ids.AddRange(u.Componentes.Where(c => !c.EsFamilia).Select(c => c.Id));
+            }
+            return ids;
         }
 
         // ---- Mensajes ----

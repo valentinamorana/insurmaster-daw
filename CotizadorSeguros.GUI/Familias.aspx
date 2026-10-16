@@ -108,13 +108,13 @@
                             <div class="col-md-6">
                                 <h3 class="h6 text-uppercase text-muted small fw-semibold"><%: T("FAMILIAS_LBL_PATENTES") %></h3>
                                 <div class="border rounded p-2" style="max-height: 240px; overflow-y: auto;">
-                                    <asp:CheckBoxList ID="ChkPatentes" runat="server" CssClass="mb-0" />
+                                    <asp:CheckBoxList ID="ChkPatentes" runat="server" CssClass="lista-checks mb-0" />
                                 </div>
                             </div>
                             <div class="col-md-6">
                                 <h3 class="h6 text-uppercase text-muted small fw-semibold"><%: T("FAMILIAS_TIT") %></h3>
                                 <div class="border rounded p-2" style="max-height: 240px; overflow-y: auto;">
-                                    <asp:CheckBoxList ID="ChkFamilias" runat="server" CssClass="mb-0" />
+                                    <asp:CheckBoxList ID="ChkFamilias" runat="server" CssClass="lista-checks mb-0" />
                                     <asp:Label ID="LblSinFamilias" runat="server" Visible="false" CssClass="text-muted small" data-i18n="FAMILIAS_LBL_SIN_FAMILIAS">
                                         No hay otras familias disponibles.</asp:Label>
                                 </div>

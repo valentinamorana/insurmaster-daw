@@ -198,6 +198,8 @@ namespace CotizadorSeguros.BO
             A(M, "VAL_REQUERIDO", "Campo requerido", "Required field");
             A(M, "LBL_RESULTADOS", "{0} resultado(s)", "{0} result(s)");
             A(M, "LBL_BUSCAR", "Buscar", "Search");
+            A(M, "LBL_FORMATO_FECHA", "AAAA/MM/DD", "YYYY/MM/DD");
+            A(M, "LBL_ABRIR_CALENDARIO", "Abrir calendario", "Open calendar");
         }
 
         private static void Menu()
@@ -235,6 +237,14 @@ namespace CotizadorSeguros.BO
             A(M, "LOGIN_USUARIO", "Usuario", "Username");
             A(M, "LOGIN_CONTRASENA", "Contraseña", "Password");
             A(M, "LOGIN_INGRESAR", "Ingresar", "Sign in");
+            A(M, "LOGIN_SUBTITULO", "Ingresá con tu usuario y contraseña para continuar.", "Enter your username and password to continue.");
+            A(M, "LOGIN_LEMA", "Cotización y gestión de seguros de autos, en un solo lugar.", "Car insurance quoting and management, all in one place.");
+            A(M, "LOGIN_PUNTO_1", "Cotizaciones individuales y de flota", "Individual and fleet quotes");
+            A(M, "LOGIN_PUNTO_2", "Emisión y endosos de pólizas", "Policy issuance and endorsements");
+            A(M, "LOGIN_PUNTO_3", "Datos cifrados, bitácora y backups automáticos", "Encrypted data, audit log and automatic backups");
+            A(M, "LOGIN_MOSTRAR_CLAVE", "Mostrar contraseña", "Show password");
+            A(M, "LOGIN_OCULTAR_CLAVE", "Ocultar contraseña", "Hide password");
+            A(M, "LOGIN_CONEXION_SEGURA", "Acceso protegido. Tu actividad queda registrada en la bitácora.", "Protected access. Your activity is recorded in the audit log.");
             A(M, "LOGIN_VAL_USUARIO", "Usuario requerido", "Username is required");
             A(M, "LOGIN_VAL_USUARIO_FORMATO", "Usuario inválido", "Invalid username");
             A(M, "LOGIN_VAL_CONTRASENA", "Contraseña requerida", "Password is required");
@@ -428,6 +438,10 @@ namespace CotizadorSeguros.BO
             A(M, "FACTORES_LBL_LEYENDA", "Leyenda", "Legend");
             A(M, "FACTORES_LBL_SIN_FACTOR", "(sin factor)", "(no factor)");
             A(M, "FACTORES_LBL_SIN_POLIGONO", "(sin poligono)", "(no polygon)");
+            A(M, "FACTORES_LBL_ZONAS_EN_MAPA", "En el mapa", "On the map");
+            A(M, "FACTORES_LBL_MAPA_AMBA", "Detalle: CABA y GBA", "Detail: CABA and GBA");
+            A(M, "FACTORES_LBL_ZONAS_SIN_AREA", "Sin área en el mapa", "No area on the map");
+            A(M, "FACTORES_AYUDA_ZONAS_SIN_AREA", "Se asignan por tipo de lugar (por ejemplo, rural), no por ubicación: no tienen una región propia que dibujar.", "Assigned by type of place (e.g. rural), not by location: they have no region of their own to draw.");
             A(M, "FACTORES_LBL_MAPA_MULT", "Multiplicador:", "Multiplier:");
             A(M, "FACTORES_LBL_MAPA_CLIENTES", "Clientes en zona:", "Customers in zone:");
             A(M, "FACTORES_MSG_CREADO", "Factor creado.", "Factor created.");
@@ -504,7 +518,6 @@ namespace CotizadorSeguros.BO
             A(M, "USUARIOS_LBL_CONTRASENA", "Contraseña", "Password");
             A(M, "USUARIOS_LBL_AYUDA_CONTRASENA", "Mínimo 8, con mayúscula, minúscula, número y símbolo.", "At least 8 characters, with uppercase, lowercase, a digit and a symbol.");
             A(M, "USUARIOS_LBL_AYUDA_CONTRASENA_EDITAR", "Dejala vacía para no cambiarla.", "Leave it blank to keep the current password.");
-            A(M, "USUARIOS_LBL_PATENTES_SUELTAS", "Patentes sueltas", "Individual permissions");
             A(M, "USUARIOS_VAL_USUARIO", "Ingresá un usuario", "Enter a username");
             A(M, "USUARIOS_VAL_USUARIO_FORMATO", "Entre 3 y 50 caracteres, sin espacios", "Between 3 and 50 characters, no spaces");
             A(M, "USUARIOS_VAL_EMAIL", "Ingresá un email", "Enter an email");
@@ -608,6 +621,27 @@ namespace CotizadorSeguros.BO
             A(M, "BACKUP_MSG_RESTORE_OK", "Restore OK desde: {0}. Se recomienda cerrar sesion y volver a entrar.", "Restore completed from: {0}. Signing out and back in is recommended.");
             A(M, "BACKUP_MSG_RESTORE_ERROR", "Error en restore: {0}", "Restore error: {0}");
             A(M, "BACKUP_MSG_LISTAR_ERROR", "Error listando backups: {0}", "Error listing backups: {0}");
+            A(M, "BACKUP_LBL_ULTIMO", "Último backup: {0} ({1}).", "Last backup: {0} ({1}).");
+            A(M, "BACKUP_LBL_SIN_BACKUPS", "Todavía no se hizo ningún backup.", "No backup has been made yet.");
+            A(M, "BACKUP_LBL_PROXIMO", "Próximo backup automático: {0} (hay uno como mínimo cada 24 h).", "Next automatic backup: {0} (at least one every 24 h).");
+            A(M, "BACKUP_LBL_PROXIMO_YA", "El backup automático se hace en la próxima revisión (dentro de la hora).", "The automatic backup will run at the next check (within the hour).");
+            A(M, "BACKUP_HACE_MENOS_MINUTO", "hace menos de un minuto", "less than a minute ago");
+            A(M, "BACKUP_HACE_MINUTOS", "hace {0} minuto(s)", "{0} minute(s) ago");
+            A(M, "BACKUP_HACE_HORAS", "hace {0} hora(s)", "{0} hour(s) ago");
+            A(M, "BACKUP_HACE_DIAS", "hace {0} día(s)", "{0} day(s) ago");
+            A(M, "BACKUP_MSG_AUTO_OK", "Backup automático realizado en: {0}. El backup anterior se había hecho {1}.", "Automatic backup completed at: {0}. The previous backup was made {1}.");
+            A(M, "BACKUP_MSG_AUTO_PRIMERO", "Backup automático realizado en: {0}. Es el primer backup registrado.", "Automatic backup completed at: {0}. It is the first recorded backup.");
+            A(M, "BACKUP_MSG_AUTO_SALTEADO", "No se hizo backup al iniciar sesión: el último es de {0} y se hace como máximo uno cada {1} minutos.", "No backup was made at sign-in: the last one was made {0} and at most one is made every {1} minutes.");
+            A(M, "BACKUP_LBL_INTERVALO_LOGIN", "Backup al iniciar sesión: como máximo uno cada", "Sign-in backup: at most one every");
+            A(M, "BACKUP_LBL_MINUTOS", "minutos", "minutes");
+            A(M, "BACKUP_AYUDA_INTERVALO_LOGIN", "0 = en todos los inicios de sesión. Los backups automáticos rotan sobre 7 archivos, uno por día de la semana (auto_lunes.bak … auto_domingo.bak): cada uno guarda el último backup de ese día. Los backups manuales no se pisan.", "0 = on every sign-in. Automatic backups rotate over 7 files, one per weekday (auto_lunes.bak … auto_domingo.bak): each keeps that day's latest backup. Manual backups are never overwritten.");
+            A(M, "BACKUP_BTN_GUARDAR_INTERVALO", "Guardar", "Save");
+            A(M, "BACKUP_MSG_INTERVALO_OK", "Intervalo guardado: como máximo un backup de inicio de sesión cada {0} minutos.", "Interval saved: at most one sign-in backup every {0} minutes.");
+            A(M, "BACKUP_VAL_INTERVALO", "Ingresá un número de minutos entre 0 y 1440.", "Enter a number of minutes between 0 and 1440.");
+            A(M, "BACKUP_MSG_AUTO_OK_USUARIO","Se hizo un backup automático de la base. El anterior se había hecho {0}.", "An automatic database backup was made. The previous one was made {0}.");
+            A(M, "BACKUP_MSG_AUTO_PRIMERO_USUARIO", "Se hizo un backup automático de la base (el primero registrado).", "An automatic database backup was made (the first one recorded).");
+            A(M, "BACKUP_MSG_AUTO_ERROR_USUARIO", "No se pudo hacer el backup automático de la base. Avisale al webmaster.", "The automatic database backup could not be made. Let the webmaster know.");
+            A(M, "BACKUP_MSG_AUTO_ERROR","No se pudo hacer el backup automático: {0}", "The automatic backup could not be completed: {0}");
         }
 
         private static void Dashboard()
@@ -625,6 +659,24 @@ namespace CotizadorSeguros.BO
             A(M, "DASHBOARD_LBL_COTIZAR_DESC", "Generar nueva cotización (individual o flota)", "Create a new quote (individual or fleet)");
             A(M, "DASHBOARD_LBL_COTIZACIONES_DESC", "Generar cotizaciones (individuales o de flota) y consultar las existentes", "Create quotes (individual or fleet) and review existing ones");
             A(M, "DASHBOARD_BTN_VER_COTIZACIONES", "Ver cotizaciones", "View quotes");
+            A(M, "DASHBOARD_GRAF_MES", "Cotizaciones y pólizas emitidas por mes", "Quotes and issued policies per month");
+            A(M, "DASHBOARD_GRAF_MES_COT", "Cotizaciones por mes", "Quotes per month");
+            A(M, "DASHBOARD_GRAF_MES_POL", "Pólizas emitidas por mes", "Issued policies per month");
+            A(M, "DASHBOARD_GRAF_MES_SUB", "Últimos {0} meses", "Last {0} months");
+            A(M, "DASHBOARD_GRAF_ZONA", "Clientes por zona", "Customers by zone");
+            A(M, "DASHBOARD_GRAF_ZONA_SUB", "Clientes activos", "Active customers");
+            A(M, "DASHBOARD_LBL_POLIZAS_EMITIDAS", "Pólizas emitidas", "Issued policies");
+            A(M, "DASHBOARD_LBL_SIN_ZONA", "Sin zona", "No zone");
+            A(M, "DASHBOARD_VER_DATOS", "Ver datos en tabla", "View data as a table");
+            A(M, "DASHBOARD_COL_MES", "Mes", "Month");
+            A(M, "DASHBOARD_KPI_CLIENTES","Clientes activos", "Active customers");
+            A(M, "DASHBOARD_KPI_COTIZACIONES", "Cotizaciones vigentes", "Open quotes");
+            A(M, "DASHBOARD_KPI_POLIZAS", "Pólizas vigentes", "Active policies");
+            A(M, "DASHBOARD_KPI_PRIMA", "Prima de pólizas vigentes", "Premium of active policies");
+            A(M, "DASHBOARD_KPI_BACKUP", "Último backup", "Last backup");
+            A(M, "DASHBOARD_LBL_ACCESOS", "Accesos rápidos", "Quick access");
+            A(M, "DASHBOARD_LBL_ACTIVIDAD", "Actividad reciente", "Recent activity");
+            A(M, "DASHBOARD_BTN_VER_BITACORA", "Ver bitácora completa", "View full audit log");
             A(M, "DASHBOARD_LBL_POLIZAS_DESC", "Emitir, endosar y consultar pólizas", "Issue, endorse and look up policies");
         }
 
@@ -677,6 +729,7 @@ namespace CotizadorSeguros.BO
             A(M, "CLIENTES_BTN_VEHICULOS", "Vehiculos", "Vehicles");
             A(M, "CLIENTES_BTN_RENAPER", "Consultar RENAPER", "Check RENAPER");
             A(M, "CLIENTES_BTN_EXPORTAR", "Exportar XML", "Export XML");
+            A(M, "CLIENTES_CONFIRMAR_EXPORTAR_TODOS", "No hay ningún filtro aplicado: vas a exportar TODOS los clientes. ¿Continuar?", "No filter is applied: you are about to export ALL customers. Continue?");
             A(M, "CLIENTES_BTN_IMPORTAR", "Importar XML", "Import XML");
             A(M, "CLIENTES_BTN_CONFIRMAR_IMPORTAR", "Importar", "Import");
             A(M, "CLIENTES_TIT_IMPORTAR", "Importar clientes", "Import customers");
@@ -920,7 +973,7 @@ namespace CotizadorSeguros.BO
             A(M, "ERR_CLIENTE_XML_NINGUNO", "No se importo ningun cliente. {0}", "No customers were imported. {0}");
             A(M, "ERR_CLIENTE_XML_FILA", "Cliente {0}: {1}", "Customer {0}: {1}");
             A(M, "ERR_CLIENTE_XML_DNI_REPETIDO", "DNI {0} repetido en el archivo", "ID number {0} appears more than once in the file");
-            A(M, "ERR_CLIENTE_XML_DNI_REGISTRADO", "DNI {0} ya registrado", "ID number {0} is already registered");
+            A(M, "ERR_CLIENTE_XML_DNI_REGISTRADO", "DNI {0} ya registrado en un cliente activo", "ID number {0} is already registered to an active customer");
             A(M, "ERR_CLIENTE_XML_FALTA_CAMPO", "falta el campo {0}", "field {0} is missing");
             A(M, "ERR_CLIENTE_XML_CAMPO_VACIO", "{0} vacio", "{0} is empty");
             A(M, "ERR_CLIENTE_XML_BOOLEANO", "{0} debe ser true o false", "{0} must be true or false");
@@ -1023,6 +1076,7 @@ namespace CotizadorSeguros.BO
             A(M, "ERR_BACKUP_DIRECTORIO", "Directorio destino requerido.", "A destination folder is required.");
             A(M, "ERR_BITACORA_DIAS", "La cantidad de días tiene que estar entre 1 y {0}.", "The number of days must be between 1 and {0}.");
             A(M, "ERR_BACKUP_SOLO_LOCAL", "El backup solo se puede guardar en una carpeta local del servidor.", "The backup can only be saved to a local folder on the server.");
+            A(M, "ERR_BACKUP_INTERVALO", "El intervalo tiene que estar entre 0 y {0} minutos.", "The interval must be between 0 and {0} minutes.");
             A(M, "ERR_RESTORE_RUTA", "Ruta de backup requerida.", "A backup path is required.");
             A(M, "ERR_RESTORE_BACKUP_DESCONOCIDO", "El archivo no corresponde a un backup Full conocido de esta base.", "The file is not a known full backup of this database.");
 

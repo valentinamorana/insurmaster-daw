@@ -63,7 +63,7 @@
                                       AllowPaging="true" PageSize="10" OnPageIndexChanging="GridBackups_PageIndexChanging"
                                       PagerStyle-CssClass="p-2" PagerSettings-Mode="NumericFirstLast">
                             <Columns>
-                                <asp:BoundField DataField="FechaBackup"       HeaderText="Fecha" AccessibleHeaderText="COL_FECHA" DataFormatString="{0:dd/MM/yyyy HH:mm}" />
+                                <asp:BoundField DataField="FechaBackup"       HeaderText="Fecha" AccessibleHeaderText="COL_FECHA" DataFormatString="{0:yyyy/MM/dd HH:mm}" />
                                 <asp:TemplateField HeaderText="Tipo" AccessibleHeaderText="MANTENIMIENTO_COL_TIPO">
                                     <ItemTemplate><%#: TCodigo("BACKUP_TIPO_", Eval("Tipo")) %></ItemTemplate>
                                 </asp:TemplateField>

@@ -40,12 +40,12 @@
                         <asp:Panel ID="PanelSinVehiculos" runat="server" CssClass="alert alert-warning" Visible="false">
                             <%: T("COTIZAR_LBL_SIN_VEHICULOS") %> <asp:HyperLink ID="LinkVehiculos" runat="server" Text="Cargar vehiculos" data-i18n="COTIZAR_BTN_CARGAR_VEHICULOS" />.
                         </asp:Panel>
-                        <asp:CheckBoxList ID="ChkVehiculos" runat="server" CssClass="list-unstyled" role="group" aria-labelledby="lblVehiculos" />
+                        <asp:CheckBoxList ID="ChkVehiculos" runat="server" CssClass="lista-checks list-unstyled" role="group" aria-labelledby="lblVehiculos" />
                         <asp:CustomValidator ID="CvalVehiculos" runat="server" OnServerValidate="CvalVehiculos_ServerValidate" ErrorMessage="Seleccione al menos un vehículo" data-i18n="COTIZAR_VAL_VEHICULOS" CssClass="text-danger" Display="Dynamic" ValidationGroup="Cotizar" />
                     </div>
                     <div class="mb-3">
                         <span class="form-label d-block" id="lblDescuentos"><%: T("COTIZAR_LBL_DESCUENTOS") %></span>
-                        <asp:CheckBoxList ID="ChkDescuentos" runat="server" CssClass="list-unstyled" role="group" aria-labelledby="lblDescuentos" />
+                        <asp:CheckBoxList ID="ChkDescuentos" runat="server" CssClass="lista-checks list-unstyled" role="group" aria-labelledby="lblDescuentos" />
                     </div>
                     <asp:Button ID="BtnCotizar" runat="server" Text="Calcular cotización" data-i18n="COTIZAR_BTN_CALCULAR" CssClass="btn btn-primary" OnClick="BtnCotizar_Click" ValidationGroup="Cotizar" />
                 </div>

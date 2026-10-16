@@ -16,6 +16,7 @@ namespace CotizadorSeguros.GUI
         {
             if (!IsPostBack)
             {
+                FijarOrden(GridEventos, "Fecha", false);
                 CargarModulos();
                 Cargar();
             }
@@ -69,10 +70,26 @@ namespace CotizadorSeguros.GUI
             Cargar();
         }
 
+        // ---- Orden por columna ----
+        // Mismo comportamiento que el resto de las grillas (PaginaTraducible), pero el
+        // orden se aplica en la base: la grilla esta paginada. Por defecto, la fecha
+        // del mas nuevo al mas viejo.
+
+        protected void GridEventos_Sorting(object sender, GridViewSortEventArgs e)
+        {
+            if (!DAL_Bitacora.EsOrdenable(e.SortExpression)) return;
+            AlternarOrden(GridEventos, e.SortExpression);
+            Cargar();
+        }
+
         private void Cargar()
         {
             var filtro = ConstruirFiltro();
             var res = BO_Bitacora.Listar(filtro);
+            // La base devuelve solo la pagina pedida: la grilla tiene que saber el
+            // total para armar el paginador (sin esto creia que habia una sola pagina
+            // y los eventos a partir del 51 no se podian ver).
+            GridEventos.VirtualItemCount = res.TotalRegistros;
             GridEventos.DataSource = res.Eventos;
             GridEventos.DataBind();
             LitTotal.Text = T("BITACORA_LBL_TOTAL", res.TotalRegistros, GridEventos.PageIndex + 1);
@@ -80,8 +97,8 @@ namespace CotizadorSeguros.GUI
 
         protected void CvalRango_ServerValidate(object source, ServerValidateEventArgs args)
         {
-            bool okDesde = DateTime.TryParse(TxtDesde.Text, out var desde);
-            bool okHasta = DateTime.TryParse(TxtHasta.Text, out var hasta);
+            bool okDesde = TryFecha(TxtDesde.Text, out var desde);
+            bool okHasta = TryFecha(TxtHasta.Text, out var hasta);
 
             if ((!okDesde && !string.IsNullOrWhiteSpace(TxtDesde.Text)) ||
                 (!okHasta && !string.IsNullOrWhiteSpace(TxtHasta.Text)))
@@ -98,11 +115,13 @@ namespace CotizadorSeguros.GUI
             var f = new FiltroBitacora
             {
                 Pagina = GridEventos.PageIndex + 1,
-                TamanioPagina = GridEventos.PageSize
+                TamanioPagina = GridEventos.PageSize,
+                OrdenarPor = OrdenColumna(GridEventos) ?? "Fecha",
+                Ascendente = OrdenColumna(GridEventos) != null && OrdenAscendente(GridEventos)
             };
 
-            if (DateTime.TryParse(TxtDesde.Text, out var desde)) f.Desde = desde;
-            if (DateTime.TryParse(TxtHasta.Text, out var hasta)) f.Hasta = hasta;
+            if (TryFecha(TxtDesde.Text, out var desde)) f.Desde = desde;
+            if (TryFecha(TxtHasta.Text, out var hasta)) f.Hasta = hasta;
             if (int.TryParse(TxtUsuarioId.Text, out var uid) && uid > 0) f.UsuarioId = uid;
 
             if (!string.IsNullOrWhiteSpace(DdlSeveridad.SelectedValue)

@@ -44,26 +44,29 @@
             <asp:GridView ID="Grid" runat="server" AutoGenerateColumns="false"
                           CssClass="table table-striped table-hover align-middle mb-0" DataKeyNames="Id"
                           AllowPaging="true" PageSize="15" OnPageIndexChanging="Grid_PageIndexChanging"
+                          AllowSorting="true" OnSorting="Grid_Sorting"
                           PagerStyle-CssClass="p-2" PagerSettings-Mode="NumericFirstLast">
                 <Columns>
-                    <asp:BoundField DataField="NumeroCotizacion" HeaderText="Número" AccessibleHeaderText="COTIZACIONES_COL_NUMERO" />
-                    <asp:TemplateField HeaderText="Cliente" AccessibleHeaderText="COTIZACIONES_COL_CLIENTE">
+                    <asp:BoundField DataField="NumeroCotizacion" HeaderText="Número" AccessibleHeaderText="COTIZACIONES_COL_NUMERO" SortExpression="Numero" />
+                    <asp:TemplateField HeaderText="Cliente" AccessibleHeaderText="COTIZACIONES_COL_CLIENTE" SortExpression="Cliente">
                         <ItemTemplate><%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("Cliente.NombreCompleto"))) %></ItemTemplate>
                     </asp:TemplateField>
-                    <asp:TemplateField HeaderText="Producto" AccessibleHeaderText="COTIZACIONES_COL_PRODUCTO">
+                    <asp:TemplateField HeaderText="Producto" AccessibleHeaderText="COTIZACIONES_COL_PRODUCTO" SortExpression="Producto">
                         <ItemTemplate><%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("Producto.Nombre"))) %></ItemTemplate>
                     </asp:TemplateField>
-                    <asp:BoundField DataField="Fecha" HeaderText="Fecha" AccessibleHeaderText="COL_FECHA" DataFormatString="{0:dd/MM/yyyy}" />
-                    <asp:BoundField DataField="VigenteHasta" HeaderText="Vigente hasta" AccessibleHeaderText="COTIZACIONES_COL_VIGENTE" DataFormatString="{0:dd/MM/yyyy}" />
-                    <asp:BoundField DataField="PrimaFinal" HeaderText="Prima" AccessibleHeaderText="COTIZACIONES_COL_PRIMA" DataFormatString="{0:C2}" ItemStyle-CssClass="text-end" />
-                    <asp:TemplateField HeaderText="Estado" AccessibleHeaderText="COL_ESTADO">
-                        <ItemTemplate><%# BadgeEstado(Eval("Estado"), Eval("VigenteHasta")) %></ItemTemplate>
-                    </asp:TemplateField>
-                    <asp:TemplateField HeaderText="" ItemStyle-CssClass="text-end">
+                    <asp:BoundField DataField="Fecha" HeaderText="Fecha" AccessibleHeaderText="COL_FECHA" DataFormatString="{0:yyyy/MM/dd}" SortExpression="Fecha" />
+                    <asp:BoundField DataField="VigenteHasta" HeaderText="Vigente hasta" AccessibleHeaderText="COTIZACIONES_COL_VIGENTE" DataFormatString="{0:yyyy/MM/dd}" SortExpression="VigenteHasta" />
+                    <asp:BoundField DataField="PrimaFinal" HeaderText="Prima" AccessibleHeaderText="COTIZACIONES_COL_PRIMA" DataFormatString="{0:C2}" ItemStyle-CssClass="text-end" SortExpression="Prima" />
+                    <%-- Estado y Emitir van juntos y con la misma altura: en columnas
+                         separadas quedaban lejos y de distinto tamano. --%>
+                    <asp:TemplateField HeaderText="Estado" AccessibleHeaderText="COL_ESTADO" SortExpression="Estado">
                         <ItemTemplate>
-                            <asp:HyperLink runat="server" CssClass="btn btn-sm btn-primary" Text="Emitir" data-i18n="COTIZACIONES_BTN_EMITIR"
-                                Visible='<%# PuedeEmitir(Eval("Estado"), Eval("VigenteHasta")) %>'
-                                NavigateUrl='<%# "Polizas.aspx?emitir=" + Eval("Id") %>' />
+                            <div class="acciones-estado">
+                                <%# BadgeEstado(Eval("Estado"), Eval("VigenteHasta")) %>
+                                <asp:HyperLink runat="server" CssClass="btn btn-sm btn-primary btn-estado" Text="Emitir" data-i18n="COTIZACIONES_BTN_EMITIR"
+                                    Visible='<%# PuedeEmitir(Eval("Estado"), Eval("VigenteHasta")) %>'
+                                    NavigateUrl='<%# "Polizas.aspx?emitir=" + Eval("Id") %>' />
+                            </div>
                         </ItemTemplate>
                     </asp:TemplateField>
                 </Columns>

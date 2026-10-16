@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Web.UI.WebControls;
 using CotizadorSeguros.BO;
@@ -21,13 +22,31 @@ namespace CotizadorSeguros.GUI
         {
             var texto = TxtBuscar.Text.Trim();
             var estado = DdlFiltroEstado.SelectedValue;
-            var lista = _boCot.ListarResumen()
+            var filtradas = _boCot.ListarResumen()
                 .Where(c => Contiene(texto, c.NumeroCotizacion, c.Cliente?.NombreCompleto, c.Cliente?.Dni, c.Producto?.Nombre))
-                .Where(c => estado == "" || EstadoEfectivo(c.Estado, c.VigenteHasta).ToString() == estado)
-                .ToList();
+                .Where(c => estado == "" || EstadoEfectivo(c.Estado, c.VigenteHasta).ToString() == estado);
+            var lista = Ordenar(Grid, filtradas, OrdenCotizaciones);
             Grid.DataSource = lista;
             Grid.DataBind();
             LitTotal.Text = T("LBL_RESULTADOS", lista.Count);
+        }
+
+        private static readonly Dictionary<string, Func<Cotizacion, object>> OrdenCotizaciones =
+            new Dictionary<string, Func<Cotizacion, object>>
+            {
+                ["Numero"] = c => c.NumeroCotizacion,
+                ["Cliente"] = c => c.Cliente?.NombreCompleto,
+                ["Producto"] = c => c.Producto?.Nombre,
+                ["Fecha"] = c => c.Fecha,
+                ["VigenteHasta"] = c => c.VigenteHasta,
+                ["Prima"] = c => c.PrimaFinal,
+                ["Estado"] = c => (int)EstadoEfectivo(c.Estado, c.VigenteHasta)
+            };
+
+        protected void Grid_Sorting(object sender, GridViewSortEventArgs e)
+        {
+            AlternarOrden(Grid, e.SortExpression);
+            Cargar();
         }
 
         protected void BtnBuscar_Click(object sender, EventArgs e)
@@ -73,7 +92,7 @@ namespace CotizadorSeguros.GUI
                 case EstadoCotizacion.Cancelada:  texto = T("COTIZACIONES_EST_CANCELADA"); css = "bg-dark"; break;
                 default:                          texto = estado.ToString(); css = "bg-light text-dark"; break;
             }
-            return $"<span class=\"badge {css}\">{System.Web.HttpUtility.HtmlEncode(texto)}</span>";
+            return $"<span class=\"badge badge-estado {css}\">{System.Web.HttpUtility.HtmlEncode(texto)}</span>";
         }
 
         // Solo se ofrece emitir si sigue activa, no vencio, y el usuario puede emitir.

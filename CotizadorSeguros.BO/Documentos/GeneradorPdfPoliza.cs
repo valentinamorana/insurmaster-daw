@@ -66,8 +66,8 @@ namespace CotizadorSeguros.BO.Documentos
                     // ===== DATOS GENERALES =====
                     DibujarLinea(gfx, x, ref y, T("PDF_LBL_NUMERO"), p.NumeroPoliza);
                     DibujarLinea(gfx, x, ref y, T("PDF_LBL_ESTADO"), idioma.TraducirEnum(p.Estado));
-                    DibujarLinea(gfx, x, ref y, T("PDF_LBL_FECHA_EMISION"), p.FechaCreacion.ToString("dd/MM/yyyy"));
-                    DibujarLinea(gfx, x, ref y, T("PDF_LBL_VIGENCIA"), $"{p.FechaInicio:dd/MM/yyyy}  -  {p.FechaFin:dd/MM/yyyy}");
+                    DibujarLinea(gfx, x, ref y, T("PDF_LBL_FECHA_EMISION"), p.FechaCreacion.ToString("yyyy/MM/dd"));
+                    DibujarLinea(gfx, x, ref y, T("PDF_LBL_VIGENCIA"), $"{p.FechaInicio:yyyy/MM/dd}  -  {p.FechaFin:yyyy/MM/dd}");
                     DibujarLinea(gfx, x, ref y, T("PDF_LBL_FORMA_PAGO"), idioma.TraducirCodigo("FORMAPAGO_", p.FormaPago));
                     y += 8;
 
@@ -134,7 +134,7 @@ namespace CotizadorSeguros.BO.Documentos
 
                     // ===== FOOTER =====
                     gfx.DrawString(
-                        T("PDF_PIE", DateTime.Now.ToString("dd/MM/yyyy HH:mm"), p.NumeroPoliza),
+                        T("PDF_PIE", DateTime.Now.ToString("yyyy/MM/dd HH:mm"), p.NumeroPoliza),
                         FuenteFooter, XBrushes.Gray, x, altoPagina - 25);
                 }
 

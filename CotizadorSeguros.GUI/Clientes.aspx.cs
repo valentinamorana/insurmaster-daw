@@ -19,6 +19,13 @@ namespace CotizadorSeguros.GUI
 
         protected void Page_Load(object sender, EventArgs e)
         {
+            // Sin filtro el export trae a todos los clientes: se pide confirmacion.
+            BtnExportar.OnClientClick =
+                "if (document.getElementById('" + TxtBuscar.ClientID + "').value.trim() === '' && " +
+                "document.getElementById('" + DdlFiltroValidado.ClientID + "').value === '') " +
+                "return confirm('" + System.Web.HttpUtility.JavaScriptStringEncode(T("CLIENTES_CONFIRMAR_EXPORTAR_TODOS")) + "'); " +
+                "return true;";
+
             if (!IsPostBack)
             {
                 CargarZonas();
@@ -45,17 +52,39 @@ namespace CotizadorSeguros.GUI
             }
         }
 
-        private void Cargar()
+        // Clientes que coinciden con los filtros de busqueda (lo que muestra la grilla).
+        private System.Collections.Generic.List<Cliente> Filtrados()
         {
             var texto = TxtBuscar.Text.Trim();
             var validado = DdlFiltroValidado.SelectedValue;
-            var lista = _bo.Listar()
+            return _bo.Listar()
                 .Where(c => Contiene(texto, c.Apellido, c.Nombre, c.Dni, c.Email))
                 .Where(c => validado == "" || c.Validado == (validado == "1"))
                 .ToList();
+        }
+
+        private void Cargar()
+        {
+            var lista = Ordenar(GridClientes, Filtrados(), OrdenClientes);
             GridClientes.DataSource = lista;
             GridClientes.DataBind();
             LitTotal.Text = T("LBL_RESULTADOS", lista.Count);
+        }
+
+        // Columnas por las que se puede ordenar la grilla (ver PaginaTraducible.Ordenar).
+        private static readonly System.Collections.Generic.Dictionary<string, Func<Cliente, object>> OrdenClientes =
+            new System.Collections.Generic.Dictionary<string, Func<Cliente, object>>
+            {
+                ["Dni"] = c => long.TryParse(c.Dni, out var n) ? n : 0L,
+                ["Nombre"] = c => c.NombreCompleto,
+                ["Edad"] = c => c.Edad,
+                ["Email"] = c => c.Email
+            };
+
+        protected void GridClientes_Sorting(object sender, GridViewSortEventArgs e)
+        {
+            AlternarOrden(GridClientes, e.SortExpression);
+            Cargar();
         }
 
         protected void BtnBuscar_Click(object sender, EventArgs e)
@@ -74,7 +103,7 @@ namespace CotizadorSeguros.GUI
 
         protected void CvalFechaNac_ServerValidate(object source, ServerValidateEventArgs args)
         {
-            if (!DateTime.TryParse(args.Value, out var fecha))
+            if (!TryFecha(args.Value, out var fecha))
             {
                 args.IsValid = false;
                 return;
@@ -101,7 +130,7 @@ namespace CotizadorSeguros.GUI
                 c.Dni = TxtDni.Text.Trim();
                 c.Nombre = TxtNombre.Text.Trim();
                 c.Apellido = TxtApellido.Text.Trim();
-                if (DateTime.TryParse(TxtFechaNac.Text, out var f)) c.FechaNacimiento = f;
+                if (TryFecha(TxtFechaNac.Text, out var f)) c.FechaNacimiento = f;
                 c.Email = string.IsNullOrWhiteSpace(TxtEmail.Text) ? null : TxtEmail.Text.Trim();
                 c.Telefono = string.IsNullOrWhiteSpace(TxtTelefono.Text) ? null : TxtTelefono.Text.Trim();
                 c.Direccion = string.IsNullOrWhiteSpace(TxtDireccion.Text) ? null : TxtDireccion.Text.Trim();
@@ -165,7 +194,7 @@ namespace CotizadorSeguros.GUI
                 {
                     TxtNombre.Text = persona.Nombre;
                     TxtApellido.Text = persona.Apellido;
-                    TxtFechaNac.Text = persona.FechaNacimiento.ToString("yyyy-MM-dd");
+                    TxtFechaNac.Text = persona.FechaNacimiento.ToString(FormatoFecha);
 
                     if (persona.Fallecido)
                     {
@@ -238,7 +267,8 @@ namespace CotizadorSeguros.GUI
             Response.Clear();
             Response.ContentType = "application/xml";
             Response.AddHeader("Content-Disposition", $"attachment;filename=clientes_{DateTime.Now:yyyyMMdd_HHmm}.xml");
-            _bo.ExportarXml(Response.OutputStream);
+            // Solo los clientes del filtro actual (si se busco uno, se exporta ese).
+            _bo.ExportarXml(Response.OutputStream, Filtrados());
             Response.Flush();
             Response.SuppressContent = true;
             Context.ApplicationInstance.CompleteRequest();
@@ -284,7 +314,7 @@ namespace CotizadorSeguros.GUI
 
         protected void GridClientes_RowCommand(object sender, GridViewCommandEventArgs e)
         {
-            if (e.CommandName == "Page") return;   // paginado: lo maneja PageIndexChanging
+            if (e.CommandName == "Page" || e.CommandName == "Sort") return;   // paginado y orden: los manejan PageIndexChanging y Sorting
             int id = int.Parse(e.CommandArgument.ToString());
             if (e.CommandName == "EditarCliente")
             {
@@ -294,7 +324,7 @@ namespace CotizadorSeguros.GUI
                 TxtDni.Text = c.Dni;
                 TxtNombre.Text = c.Nombre;
                 TxtApellido.Text = c.Apellido;
-                TxtFechaNac.Text = c.FechaNacimiento.ToString("yyyy-MM-dd");
+                TxtFechaNac.Text = c.FechaNacimiento.ToString(FormatoFecha);
                 TxtEmail.Text = c.Email;
                 TxtTelefono.Text = c.Telefono;
                 TxtDireccion.Text = c.Direccion;

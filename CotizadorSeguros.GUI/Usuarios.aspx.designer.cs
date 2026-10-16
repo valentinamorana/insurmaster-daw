@@ -19,7 +19,6 @@ namespace CotizadorSeguros.GUI {
         protected global::System.Web.UI.HtmlControls.HtmlGenericControl ayudaContrasena;
         protected global::System.Web.UI.WebControls.CustomValidator CvContrasena;
         protected global::System.Web.UI.WebControls.CheckBoxList ChkFamilias;
-        protected global::System.Web.UI.WebControls.CheckBoxList ChkPatentes;
         protected global::System.Web.UI.WebControls.Button BtnGuardar;
     }
 }

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Web;
 using System.Web.UI;
@@ -35,7 +36,39 @@ namespace CotizadorSeguros.GUI
         // Clave del <title>. Se setea desde la directiva: <%@ Page ClaveTitulo="X" %>.
         public string ClaveTitulo { get; set; }
 
+        // ---- Fechas ----
+
+        // Todo el sistema muestra y pide las fechas como año/mes/día. Es la cultura
+        // del Web.config (es-AR) con el formato corto de fecha cambiado: asi los
+        // numeros siguen igual y cualquier fecha que se muestre sin formato
+        // explicito (o que se lea con DateTime.Parse) usa yyyy/MM/dd.
+        public const string FormatoFecha = "yyyy/MM/dd";
+        public const string FormatoFechaHora = "yyyy/MM/dd HH:mm";
+        private static readonly string[] FormatosEntrada = { FormatoFecha, "yyyy-MM-dd" };
+
+        private static readonly System.Globalization.CultureInfo CulturaFechas = CrearCulturaFechas();
+
+        private static System.Globalization.CultureInfo CrearCulturaFechas()
+        {
+            var cultura = (System.Globalization.CultureInfo)System.Globalization.CultureInfo.GetCultureInfo("es-AR").Clone();
+            cultura.DateTimeFormat.ShortDatePattern = FormatoFecha;
+            cultura.DateTimeFormat.DateSeparator = "/";
+            return System.Globalization.CultureInfo.ReadOnly(cultura);
+        }
+
+        // Lee una fecha cargada en un campo AAAA/MM/DD (tambien acepta AAAA-MM-DD).
+        public static bool TryFecha(string texto, out DateTime fecha) =>
+            DateTime.TryParseExact((texto ?? "").Trim(), FormatosEntrada,
+                System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.None, out fecha);
+
         // ---- Ciclo de vida ----
+
+        protected override void OnPreInit(EventArgs e)
+        {
+            System.Threading.Thread.CurrentThread.CurrentCulture = CulturaFechas;
+            base.OnPreInit(e);
+        }
 
         protected override void OnInit(EventArgs e)
         {
@@ -95,6 +128,110 @@ namespace CotizadorSeguros.GUI
             // Pasada final: cubre filas de grillas y templates creados despues de
             // Load, y pisa los textos que el ViewState restauro del request anterior.
             AplicarTraducciones();
+            EstilarCheckBoxes(this);
+            MarcarOrden(this);
+        }
+
+        // ---- Orden por columna (grillas con AllowSorting) ----
+        // Comportamiento comun a todas las grillas: click en un titulo ordena por esa
+        // columna de menor a mayor, otro click en la misma invierte el orden; la
+        // columna ordenada muestra una flecha y aria-sort. El estado vive en el
+        // ViewState de la pagina, por grilla, y se mantiene al paginar y filtrar.
+
+        protected string OrdenColumna(GridView grilla) => ViewState["OrdenCol_" + grilla.ID] as string;
+
+        protected bool OrdenAscendente(GridView grilla) => ViewState["OrdenAsc_" + grilla.ID] as bool? ?? true;
+
+        protected void FijarOrden(GridView grilla, string columna, bool ascendente)
+        {
+            ViewState["OrdenCol_" + grilla.ID] = columna;
+            ViewState["OrdenAsc_" + grilla.ID] = ascendente;
+        }
+
+        protected void AlternarOrden(GridView grilla, string columna)
+        {
+            var mismaColumna = string.Equals(OrdenColumna(grilla), columna, StringComparison.OrdinalIgnoreCase);
+            FijarOrden(grilla, columna, !mismaColumna || !OrdenAscendente(grilla));
+            grilla.PageIndex = 0;
+        }
+
+        // Ordena en memoria segun la columna elegida. Solo se ordena por las columnas
+        // que la pagina declara en 'claves': un SortExpression que no este ahi se ignora.
+        protected List<T> Ordenar<T>(GridView grilla, IEnumerable<T> datos, IDictionary<string, Func<T, object>> claves)
+        {
+            var columna = OrdenColumna(grilla);
+            if (columna == null || !claves.TryGetValue(columna, out var clave)) return datos.ToList();
+            return (OrdenAscendente(grilla)
+                    ? datos.OrderBy(clave, ComparadorOrden.Instancia)
+                    : datos.OrderByDescending(clave, ComparadorOrden.Instancia)).ToList();
+        }
+
+        // Textos sin distinguir mayusculas ni acentos ("Perez" junto a "Pérez");
+        // numeros, fechas y enums por su valor; los vacios primero.
+        private sealed class ComparadorOrden : IComparer<object>
+        {
+            public static readonly ComparadorOrden Instancia = new ComparadorOrden();
+            private static readonly System.Globalization.CompareInfo Cultura =
+                System.Globalization.CultureInfo.GetCultureInfo("es-AR").CompareInfo;
+
+            public int Compare(object a, object b)
+            {
+                if (a == null || a is string sa && sa.Length == 0) return b == null || b is string sb0 && sb0.Length == 0 ? 0 : -1;
+                if (b == null || b is string sb && sb.Length == 0) return 1;
+                if (a is string x && b is string y)
+                    return Cultura.Compare(x, y, System.Globalization.CompareOptions.IgnoreCase | System.Globalization.CompareOptions.IgnoreNonSpace);
+                if (a is IComparable c && a.GetType() == b.GetType()) return c.CompareTo(b);
+                return string.Compare(Convert.ToString(a), Convert.ToString(b), StringComparison.CurrentCultureIgnoreCase);
+            }
+        }
+
+        private const string MarcaOrden = @"\s*( ▲| ▼| <span class=""orden-indicador"">↕</span>)+$";
+
+        // Flecha en la columna ordenada. Corre despues de traducir los titulos (que
+        // pisan el texto del link) y limpia la flecha que el ViewState pueda traer.
+        private void MarcarOrden(Control control)
+        {
+            foreach (Control hijo in control.Controls)
+            {
+                if (hijo is GridView grilla && grilla.AllowSorting && grilla.HeaderRow != null)
+                {
+                    var columna = OrdenColumna(grilla);
+                    var asc = OrdenAscendente(grilla);
+                    for (var i = 0; i < grilla.Columns.Count && i < grilla.HeaderRow.Cells.Count; i++)
+                    {
+                        var celda = grilla.HeaderRow.Cells[i];
+                        var link = celda.Controls.OfType<LinkButton>().FirstOrDefault();
+                        if (link == null) continue;
+                        link.CssClass = "link-dark text-decoration-none text-nowrap";
+                        link.Text = System.Text.RegularExpressions.Regex.Replace(link.Text, MarcaOrden, "");
+                        if (string.Equals(grilla.Columns[i].SortExpression, columna, StringComparison.OrdinalIgnoreCase))
+                        {
+                            link.Text += asc ? " ▲" : " ▼";
+                            celda.Attributes["aria-sort"] = asc ? "ascending" : "descending";
+                        }
+                        else link.Text += " <span class=\"orden-indicador\">↕</span>";
+                    }
+                }
+                if (hijo.HasControls()) MarcarOrden(hijo);
+            }
+        }
+
+        // asp:CheckBox pone su CssClass en un <span> que envuelve al input, no en el
+        // input: con CssClass="form-check-input" Bootstrap dibujaba una caja vacia y
+        // el checkbox real quedaba aparte y pegado al texto. Aca las clases van donde
+        // corresponden, en todas las paginas por igual. (Las CheckBoxList se estilan
+        // por CSS: .lista-checks en Site.css.)
+        private static void EstilarCheckBoxes(Control control)
+        {
+            foreach (Control hijo in control.Controls)
+            {
+                if (hijo is CheckBox chk && !(hijo.Parent is CheckBoxList))
+                {
+                    chk.InputAttributes["class"] = "form-check-input";
+                    if (!string.IsNullOrEmpty(chk.Text)) chk.LabelAttributes["class"] = "form-check-label";
+                }
+                if (hijo.HasControls()) EstilarCheckBoxes(hijo);
+            }
         }
 
         protected override void OnUnload(EventArgs e)
@@ -258,7 +395,11 @@ namespace CotizadorSeguros.GUI
                 }
                 if (!SujetoIdioma.Actual.TryTraducir(clave, out var texto)) continue;
 
-                celda.Text = HttpUtility.HtmlEncode(texto);
+                // Con AllowSorting el titulo es un link (el que ordena): se traduce el
+                // link; pisar celda.Text lo borraria.
+                var linkOrden = celda.Controls.OfType<LinkButton>().FirstOrDefault();
+                if (linkOrden != null) linkOrden.Text = HttpUtility.HtmlEncode(texto);
+                else celda.Text = HttpUtility.HtmlEncode(texto);
                 if (celda is DataControlFieldHeaderCell celdaCampo) celdaCampo.AbbreviatedText = null;
             }
         }

@@ -11,6 +11,9 @@ namespace CotizadorSeguros.BO
         public static void Inicializar()
         {
             MigrarBaseExistente();
+            // Tabla de parametros (intervalo del backup de login): una base creada
+            // antes de que existiera la recibe aca.
+            new DAL_Configuracion().AsegurarTabla();
             SembrarAutenticacion();
             SembrarCatalogo();
             SembrarTransacciones();

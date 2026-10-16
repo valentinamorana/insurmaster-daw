@@ -10,7 +10,8 @@ namespace CotizadorSeguros.GUI.App_Start
             // ships pre-minified ES6+, and the legacy Microsoft.Ajax.Utilities minifier
             // crashes on modern syntax.
             bundles.Add(new Bundle("~/bundles/bootstrap").Include(
-                      "~/Scripts/bootstrap.bundle.min.js"));
+                      "~/Scripts/bootstrap.bundle.min.js",
+                      "~/Scripts/fechas.js"));
 
             bundles.Add(new Bundle("~/Content/css").Include(
                       "~/Content/bootstrap.min.css",

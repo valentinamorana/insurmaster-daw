@@ -1,7 +1,9 @@
 using System;
+using System.Linq;
 using System.Web;
 using System.Web.UI.WebControls;
 using CotizadorSeguros.BO;
+using CotizadorSeguros.Entity;
 
 namespace CotizadorSeguros.GUI
 {
@@ -21,8 +23,8 @@ namespace CotizadorSeguros.GUI
                 // Default del TextBox: la ruta default del SQL Server (sirve en
                 // Linux containers y Windows). Si el server no lo expone, dejar
                 // vacio para que el webmaster cargue su path.
-                try { TxtDirectorio.Text = _bo.ObtenerDirectorioDefault() ?? @"C:\Backups\CotizadorSeguros"; }
-                catch { TxtDirectorio.Text = @"C:\Backups\CotizadorSeguros"; }
+                TxtDirectorio.Text = _bo.DirectorioBackup();
+                TxtIntervaloLogin.Text = _bo.IntervaloLoginMinutos().ToString();
                 Cargar();
             }
         }
@@ -43,6 +45,21 @@ namespace CotizadorSeguros.GUI
         }
 
         protected void BtnActualizar_Click(object sender, EventArgs e) => Cargar();
+
+        protected void BtnGuardarIntervalo_Click(object sender, EventArgs e)
+        {
+            if (!Page.IsValid) return;
+            try
+            {
+                var minutos = int.Parse(TxtIntervaloLogin.Text.Trim());
+                _bo.GuardarIntervaloLogin(minutos);
+                Mensaje(T("BACKUP_MSG_INTERVALO_OK", minutos), "alert-success");
+            }
+            catch (Exception ex) when (ex is ExcepcionNegocio || ex is FormatException || ex is OverflowException)
+            {
+                Mensaje(ex is ExcepcionNegocio ? MensajeError(ex) : T("BACKUP_VAL_INTERVALO"), "alert-danger");
+            }
+        }
 
         protected void GridBackups_PageIndexChanging(object sender, GridViewPageEventArgs e)
         {
@@ -77,8 +94,20 @@ namespace CotizadorSeguros.GUI
         {
             try
             {
-                GridBackups.DataSource = _bo.Listar();
+                var backups = _bo.Listar();
+                GridBackups.DataSource = backups;
                 GridBackups.DataBind();
+
+                // Hace cuanto se hizo el ultimo backup y cuando toca el proximo automatico.
+                DateTime? ultimo = backups.Count == 0 ? (DateTime?)null : backups.Max(b => b.FechaBackup);
+                var textoUltimo = ultimo.HasValue
+                    ? T("BACKUP_LBL_ULTIMO", ultimo.Value.ToString(FormatoFechaHora), BO_Backup.HaceCuanto(ultimo.Value))
+                    : T("BACKUP_LBL_SIN_BACKUPS");
+                var proximo = BO_Backup.ProximoBackupAutomatico(ultimo);
+                var textoProximo = proximo <= DateTime.Now
+                    ? T("BACKUP_LBL_PROXIMO_YA")
+                    : T("BACKUP_LBL_PROXIMO", proximo.ToString(FormatoFechaHora));
+                LblUltimoBackup.Text = HttpUtility.HtmlEncode(textoUltimo + " " + textoProximo);
             }
             catch (Exception ex)
             {

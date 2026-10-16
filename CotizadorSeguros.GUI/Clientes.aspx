@@ -54,12 +54,13 @@
 <asp:GridView ID="GridClientes" runat="server" AutoGenerateColumns="false" CssClass="table table-striped table-hover align-middle mb-0"
                               DataKeyNames="Id" OnRowCommand="GridClientes_RowCommand"
                               AllowPaging="true" PageSize="15" OnPageIndexChanging="GridClientes_PageIndexChanging"
+                              AllowSorting="true" OnSorting="GridClientes_Sorting"
                               PagerStyle-CssClass="p-2" PagerSettings-Mode="NumericFirstLast">
                     <Columns>
-                        <asp:BoundField DataField="Dni" HeaderText="DNI" AccessibleHeaderText="CLIENTES_COL_DNI" />
-                        <asp:BoundField DataField="NombreCompleto" HeaderText="Nombre" AccessibleHeaderText="COL_NOMBRE" />
-                        <asp:BoundField DataField="Edad" HeaderText="Edad" AccessibleHeaderText="CLIENTES_COL_EDAD" />
-                        <asp:BoundField DataField="Email" HeaderText="Email" AccessibleHeaderText="CLIENTES_COL_EMAIL" />
+                        <asp:BoundField DataField="Dni" HeaderText="DNI" AccessibleHeaderText="CLIENTES_COL_DNI" SortExpression="Dni" />
+                        <asp:BoundField DataField="NombreCompleto" HeaderText="Nombre" AccessibleHeaderText="COL_NOMBRE" SortExpression="Nombre" />
+                        <asp:BoundField DataField="Edad" HeaderText="Edad" AccessibleHeaderText="CLIENTES_COL_EDAD" SortExpression="Edad" />
+                        <asp:BoundField DataField="Email" HeaderText="Email" AccessibleHeaderText="CLIENTES_COL_EMAIL" SortExpression="Email" />
                         <asp:TemplateField HeaderText="Acciones" AccessibleHeaderText="CLIENTES_COL_ACCIONES">
                             <ItemTemplate>
                                 <asp:LinkButton runat="server" CssClass="btn btn-sm btn-outline-secondary" CommandName="EditarCliente" CausesValidation="false"
@@ -125,7 +126,7 @@
                                 ValidationGroup="CliForm" />
                         </div>
                         <div class="col-md-6"><label class="form-label" for="<%= TxtFechaNac.ClientID %>"><%: T("CLIENTES_LBL_FECHA_NAC") %></label>
-                            <asp:TextBox ID="TxtFechaNac" runat="server" CssClass="form-control" TextMode="Date" />
+                            <asp:TextBox ID="TxtFechaNac" runat="server" CssClass="form-control" MaxLength="10" placeholder="AAAA/MM/DD" data-i18n-placeholder="LBL_FORMATO_FECHA" data-fecha="true" autocomplete="off" inputmode="numeric" />
                             <asp:RequiredFieldValidator ID="RfvFechaNac" runat="server" ControlToValidate="TxtFechaNac"
                                 ErrorMessage="Fecha requerida" data-i18n="CLIENTES_VAL_FECHA_NAC" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CliForm" />
@@ -164,11 +165,11 @@
                                 ValidationGroup="CliForm" />
                         </div>
                         <div class="form-check mb-2">
-                            <asp:CheckBox ID="ChkAntecedentes" runat="server" CssClass="form-check-input" />
+                            <asp:CheckBox ID="ChkAntecedentes" runat="server" />
                             <label class="form-check-label" for="<%= ChkAntecedentes.ClientID %>"><%: T("CLIENTES_LBL_ANTECEDENTES") %></label>
                         </div>
                         <div class="col-md-6 form-check">
-                            <asp:CheckBox ID="ChkAprobacionEspecial" runat="server" CssClass="form-check-input" />
+                            <asp:CheckBox ID="ChkAprobacionEspecial" runat="server" />
                             <label class="form-check-label" for="<%= ChkAprobacionEspecial.ClientID %>"><%: T("CLIENTES_LBL_APROBACION") %></label>
                         </div>
                     </div>

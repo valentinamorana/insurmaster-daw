@@ -61,6 +61,7 @@
     <Compile Include="DigitoVerificadorFila.cs" />
     <Compile Include="MigracionCifrado.cs" />
     <Compile Include="DAL_Backup.cs" />
+    <Compile Include="DAL_Configuracion.cs" />
     <Compile Include="DAL_Restore.cs" />
     <Compile Include="DAL_Idioma.cs" />
     <Compile Include="DAL_Traduccion.cs" />

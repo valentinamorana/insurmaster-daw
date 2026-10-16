@@ -124,7 +124,7 @@ namespace CotizadorSeguros.GUI
             LitCliente.Text = HttpUtility.HtmlEncode(c.Cliente?.NombreCompleto ?? "-");
             LitProducto.Text = HttpUtility.HtmlEncode(c.Producto?.Nombre ?? "-");
             LitCobertura.Text = HttpUtility.HtmlEncode(c.TipoCobertura?.Nombre ?? "-");
-            LitVigencia.Text = c.VigenteHasta.ToString("dd/MM/yyyy");
+            LitVigencia.Text = c.VigenteHasta.ToString("yyyy/MM/dd");
 
             GridVeh.DataSource = c.Vehiculos; GridVeh.DataBind();
 

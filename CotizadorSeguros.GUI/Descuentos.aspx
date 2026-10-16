@@ -138,17 +138,17 @@
                                 ValidationGroup="DescForm" />
                         </div>
                         <div class="col-md-6"><label class="form-label" for="<%= TxtFIni.ClientID %>"><%: T("DESCUENTOS_LBL_VIGENCIA_DESDE") %></label>
-                            <asp:TextBox ID="TxtFIni" runat="server" CssClass="form-control" TextMode="Date" />
+                            <asp:TextBox ID="TxtFIni" runat="server" CssClass="form-control" MaxLength="10" placeholder="AAAA/MM/DD" data-i18n-placeholder="LBL_FORMATO_FECHA" data-fecha="true" autocomplete="off" inputmode="numeric" />
                         </div>
                         <div class="col-md-6"><label class="form-label" for="<%= TxtFFin.ClientID %>"><%: T("DESCUENTOS_LBL_VIGENCIA_HASTA") %></label>
-                            <asp:TextBox ID="TxtFFin" runat="server" CssClass="form-control" TextMode="Date" />
+                            <asp:TextBox ID="TxtFFin" runat="server" CssClass="form-control" MaxLength="10" placeholder="AAAA/MM/DD" data-i18n-placeholder="LBL_FORMATO_FECHA" data-fecha="true" autocomplete="off" inputmode="numeric" />
                             <asp:CustomValidator ID="CvalVigencia" runat="server"
                                 OnServerValidate="CvalVigencia_ServerValidate"
                                 ErrorMessage="Vigencia inválida" data-i18n="DESCUENTOS_VAL_VIGENCIA" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="DescForm" />
                         </div>
                         <div class="col-md-6 form-check">
-                            <asp:CheckBox ID="ChkAprob" runat="server" CssClass="form-check-input" />
+                            <asp:CheckBox ID="ChkAprob" runat="server" />
                             <label class="form-check-label" for="<%= ChkAprob.ClientID %>"><%: T("DESCUENTOS_LBL_REQUIERE_APROB") %></label>
                         </div>
                         <div class="col-md-6"><label class="form-label" for="<%= TxtDesc.ClientID %>"><%: T("COL_DESCRIPCION") %></label>

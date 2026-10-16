@@ -104,13 +104,14 @@ namespace CotizadorSeguros.BO
         private const string FormatoFecha = "yyyy-MM-dd";
         private static readonly XmlSerializer _serializador = new XmlSerializer(typeof(ClientesXml));
 
-        // Exporta todos los clientes activos en texto plano (el DAL ya descifra al leer).
+        // Exporta los clientes indicados (por defecto, todos los activos) en texto plano
+        // (el DAL ya descifra al leer). La GUI pasa los que coinciden con el filtro.
         // Los opcionales vacios se escriben como elemento vacio: XmlSerializer omite
         // los null y el import exige que esten todos los campos.
-        public void ExportarXml(Stream destino)
+        public void ExportarXml(Stream destino, IEnumerable<Cliente> clientes = null)
         {
             var doc = new ClientesXml();
-            foreach (var c in _dal.Listar())
+            foreach (var c in clientes ?? _dal.Listar())
             {
                 doc.Items.Add(new ClienteXml
                 {
@@ -132,8 +133,11 @@ namespace CotizadorSeguros.BO
             BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Cliente", $"Export XML de {doc.Items.Count} clientes");
         }
 
-        // Solo agrega: si algun DNI ya existe (en la base o repetido en el archivo)
-        // o falta/es invalido algun campo, no se importa nada. Devuelve la cantidad dada de alta.
+        // Agrega clientes nuevos y reactiva los dados de baja: un DNI de un cliente
+        // inactivo se reactiva con los datos del archivo (mismo registro, conserva sus
+        // vehiculos, polizas e historial), igual que el alta manual. Si algun DNI
+        // pertenece a un cliente activo o se repite en el archivo, o falta/es invalido
+        // algun campo, no se importa nada. Devuelve la cantidad importada.
         // identidadVerificada: consulta de identidad por DNI (la GUI pasa el
         // servicio web). Si se indica, un cliente marcado Validado en el archivo
         // solo queda validado si la consulta lo confirma.
@@ -162,7 +166,10 @@ namespace CotizadorSeguros.BO
             var dnisArchivo = new HashSet<string>();
             // Los DNI ya registrados se leen una sola vez (descifrar la tabla por cada
             // cliente del archivo seria un escaneo completo por fila).
-            var dnisRegistrados = new HashSet<string>(_dal.Listar(incluirInactivos: true).Select(x => x.Dni));
+            var registrados = _dal.Listar(incluirInactivos: true);
+            var dnisActivos = new HashSet<string>(registrados.Where(x => x.Activo).Select(x => x.Dni));
+            var inactivosPorDni = new Dictionary<string, int>();
+            foreach (var r in registrados.Where(x => !x.Activo)) inactivosPorDni[r.Dni] = r.Id;
             var errores = new List<string>();
             var clientes = new List<Cliente>();
 
@@ -173,7 +180,7 @@ namespace CotizadorSeguros.BO
                 if (c != null)
                 {
                     if (!dnisArchivo.Add(c.Dni)) erroresFila.Add(Textos.T("ERR_CLIENTE_XML_DNI_REPETIDO", c.Dni));
-                    else if (dnisRegistrados.Contains(c.Dni)) erroresFila.Add(Textos.T("ERR_CLIENTE_XML_DNI_REGISTRADO", c.Dni));
+                    else if (dnisActivos.Contains(c.Dni)) erroresFila.Add(Textos.T("ERR_CLIENTE_XML_DNI_REGISTRADO", c.Dni));
                 }
                 if (erroresFila.Count > 0) errores.Add(Textos.T("ERR_CLIENTE_XML_FILA", i + 1, string.Join("; ", erroresFila)));
                 else clientes.Add(c);
@@ -188,10 +195,22 @@ namespace CotizadorSeguros.BO
                 foreach (var c in clientes.Where(x => x.Validado))
                     c.Validado = identidadVerificada(c.Dni);
 
+            var reactivados = new List<int>();
             using (var uow = new UnidadDeTrabajo())
             {
                 foreach (var c in clientes)
                 {
+                    if (inactivosPorDni.TryGetValue(c.Dni, out var idInactivo))
+                    {
+                        c.Id = idInactivo;
+                        c.Activo = true;
+                        Auditoria.AsignarModificacion(c);
+                        c.DVH = VerificadorIntegridad.CalcularDVH(c);
+                        _dal.Reactivar(idInactivo);
+                        _dal.Modificar(c);
+                        reactivados.Add(idInactivo);
+                        continue;
+                    }
                     Auditoria.AsignarCreacion(c);
                     var id = ControlarDniDuplicado(() => _dal.Alta(c));
                     c.DVH = VerificadorIntegridad.CalcularDVH(c);
@@ -200,7 +219,8 @@ namespace CotizadorSeguros.BO
                 VerificadorIntegridad.RecalcularDVVCliente();
                 uow.Confirmar();
             }
-            BO_Bitacora.LogAlta("Cliente", $"Import XML de {clientes.Count} clientes");
+            BO_Bitacora.LogAlta("Cliente", $"Import XML de {clientes.Count} clientes"
+                + (reactivados.Count > 0 ? $" ({reactivados.Count} reactivados: #{string.Join(", #", reactivados)})" : ""));
             return clientes.Count;
         }
 

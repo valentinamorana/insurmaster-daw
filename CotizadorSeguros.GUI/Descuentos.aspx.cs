@@ -101,8 +101,8 @@ namespace CotizadorSeguros.GUI
                 TxtValor.Text = TextoDecimal(d.Valor);
                 TxtValorExtra.Text = TextoDecimal(d.ValorExtra);
                 TxtMontoMin.Text = TextoDecimal(d.MontoMinimo);
-                TxtFIni.Text = d.FechaInicioVigencia?.ToString("yyyy-MM-dd");
-                TxtFFin.Text = d.FechaFinVigencia?.ToString("yyyy-MM-dd");
+                TxtFIni.Text = d.FechaInicioVigencia?.ToString(FormatoFecha);
+                TxtFFin.Text = d.FechaFinVigencia?.ToString(FormatoFecha);
                 ChkAprob.Checked = d.RequiereAprobacion;
                 TxtDesc.Text = d.Descripcion;
                 Etiquetar(tituloModal, "DESCUENTOS_TIT_EDITAR", d.Id);
@@ -112,8 +112,8 @@ namespace CotizadorSeguros.GUI
 
         protected void CvalVigencia_ServerValidate(object source, ServerValidateEventArgs args)
         {
-            bool okIni = DateTime.TryParse(TxtFIni.Text, out var ini);
-            bool okFin = DateTime.TryParse(TxtFFin.Text, out var fin);
+            bool okIni = TryFecha(TxtFIni.Text, out var ini);
+            bool okFin = TryFecha(TxtFFin.Text, out var fin);
 
             if ((!okIni && !string.IsNullOrWhiteSpace(TxtFIni.Text)) ||
                 (!okFin && !string.IsNullOrWhiteSpace(TxtFFin.Text)))
@@ -132,7 +132,7 @@ namespace CotizadorSeguros.GUI
         private static DateTime? ParseDate(string s)
         {
             DateTime d;
-            if (!string.IsNullOrWhiteSpace(s) && DateTime.TryParse(s, out d)) return d;
+            if (!string.IsNullOrWhiteSpace(s) && TryFecha(s, out d)) return d;
             return null;
         }
 
