@@ -55,15 +55,17 @@ namespace CotizadorSeguros.GUI
             Persona("278883337", "Carlos", "Rodriguez", new DateTime(1971, 11, 5), "M")
         };
 
-        private const int LargoDni = 9;
+        // Mismo rango que acepta el formulario de clientes (^\d{8,10}$).
+        private const int LargoDniMinimo = 8;
+        private const int LargoDniMaximo = 10;
 
         public static PersonaRenaper Buscar(string dni)
         {
             var numero = Normalizar(dni);
 
-            // El padron simulado trabaja con documentos de 9 digitos (como los de
-            // los clientes sembrados). Cualquier otro largo no figura.
-            if (numero.Length != LargoDni)
+            // El padron simulado trabaja con documentos de 8 a 10 digitos.
+            // Cualquier otro largo no figura.
+            if (numero.Length < LargoDniMinimo || numero.Length > LargoDniMaximo)
                 return NoEncontrada(dni, "El numero de documento no corresponde a un registro del padron.");
 
             foreach (var p in Fijos)

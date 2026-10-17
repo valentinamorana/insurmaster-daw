@@ -98,18 +98,8 @@
 
                 <asp:Button ID="BtnLogin" runat="server" Text="Ingresar" data-i18n="LOGIN_INGRESAR" CssClass="btn btn-primary btn-lg w-100 login-btn"
                            OnClick="BtnLogin_Click"/>
-
-                <p class="login-seguro">
-                    <asp:Image runat="server" ImageUrl="~/Content/iconos/escudo.svg" Width="18" Height="18" AlternateText="" GenerateEmptyAlternateText="true" />
-                    <asp:Label runat="server" Text="Acceso protegido. Tu actividad queda registrada en la bitácora." data-i18n="LOGIN_CONEXION_SEGURA" />
-                </p>
             </div>
 
-            <ul class="login-puntos" aria-label="InsurMaster">
-                <li><span class="login-punto-icono" aria-hidden="true">&#10003;</span><asp:Label runat="server" Text="Cotizaciones individuales y de flota" data-i18n="LOGIN_PUNTO_1" /></li>
-                <li><span class="login-punto-icono" aria-hidden="true">&#10003;</span><asp:Label runat="server" Text="Emisión y endosos de pólizas" data-i18n="LOGIN_PUNTO_2" /></li>
-                <li><span class="login-punto-icono" aria-hidden="true">&#10003;</span><asp:Label runat="server" Text="Datos cifrados, bitácora y backups automáticos" data-i18n="LOGIN_PUNTO_3" /></li>
-            </ul>
             <p class="login-pie"><asp:Label runat="server" Text="© 2026 InsurMaster. Todos los derechos reservados." data-i18n="MENU_FOOTER" /></p>
         </div>
     </main>

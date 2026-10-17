@@ -516,49 +516,7 @@ body.login-body {
     box-shadow: 0 0.5rem 1.25rem rgba(139, 30, 45, 0.35);
 }
 
-.login-seguro {
-    margin: 1.5rem 0 0;
-    color: #6c757d;
-    font-size: 0.95rem;
-    text-align: center;
-}
-
-.login-seguro img {
-    margin-right: 0.35rem;
-    vertical-align: -3px;
-}
-
-/* Puntos fuertes y pie, sobre el fondo oscuro. */
-.login-puntos {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.6rem 1.5rem;
-    list-style: none;
-    padding: 0;
-    margin: 1.75rem 0 0;
-    color: rgba(255, 255, 255, 0.88);
-    font-size: 1rem;
-}
-
-.login-puntos li {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-}
-
-.login-punto-icono {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 1.5rem;
-    height: 1.5rem;
-    border-radius: 50%;
-    background-color: rgba(255, 255, 255, 0.14);
-    font-size: 0.8rem;
-    font-weight: 700;
-}
-
+/* Pie, sobre el fondo oscuro. */
 .login-pie {
     margin: 1.25rem 0 0;
     text-align: center;
