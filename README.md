@@ -216,7 +216,7 @@ registro en el padrón, o con el titular fallecido, deja al cliente sin validar 
 avisa). La importación XML hace la misma consulta para los clientes que el archivo trae validados.
 
 **Padrón simulado.** Los documentos de los clientes sembrados (`304567899`, `201112222`,
-`278883337`) devuelven sus datos reales. Cualquier otro documento de 9 dígitos devuelve datos
+`278883337`) devuelven sus datos reales. Cualquier otro documento de 8 a 10 dígitos devuelve datos
 derivados del propio número (la misma consulta siempre responde lo mismo); los múltiplos de 100
 figuran como **fallecidos** y los documentos fuera de ese rango, como **no encontrados**.
 

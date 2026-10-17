@@ -231,12 +231,8 @@ namespace CotizadorSeguros.BO
             A(M, "LOGIN_INGRESAR", "Ingresar", "Sign in");
             A(M, "LOGIN_SUBTITULO", "Ingresá con tu usuario y contraseña para continuar.", "Enter your username and password to continue.");
             A(M, "LOGIN_LEMA", "Cotización y gestión de seguros de autos, en un solo lugar.", "Car insurance quoting and management, all in one place.");
-            A(M, "LOGIN_PUNTO_1", "Cotizaciones individuales y de flota", "Individual and fleet quotes");
-            A(M, "LOGIN_PUNTO_2", "Emisión y endosos de pólizas", "Policy issuance and endorsements");
-            A(M, "LOGIN_PUNTO_3", "Datos cifrados, bitácora y backups automáticos", "Encrypted data, audit log and automatic backups");
             A(M, "LOGIN_MOSTRAR_CLAVE", "Mostrar contraseña", "Show password");
             A(M, "LOGIN_OCULTAR_CLAVE", "Ocultar contraseña", "Hide password");
-            A(M, "LOGIN_CONEXION_SEGURA", "Acceso protegido. Tu actividad queda registrada en la bitácora.", "Protected access. Your activity is recorded in the audit log.");
             A(M, "LOGIN_VAL_USUARIO", "Usuario requerido", "Username is required");
             A(M, "LOGIN_VAL_USUARIO_FORMATO", "Usuario inválido", "Invalid username");
             A(M, "LOGIN_VAL_CONTRASENA", "Contraseña requerida", "Password is required");
