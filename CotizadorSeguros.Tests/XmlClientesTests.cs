@@ -83,26 +83,32 @@ namespace CotizadorSeguros.Tests
         }
 
         // ---- Import: rechazos ----
+        // Se compara el mensaje, no solo el tipo: otra ExcepcionNegocio (por ejemplo
+        // "faltan campos") haria pasar el test sin probar el rechazo que importa.
+        // Sin base, el mensaje sale del texto de fabrica en espanol.
+
+        private static void AssertRechaza(string xml, string claveError)
+        {
+            var ex = Assert.ThrowsException<ExcepcionNegocio>(() => new BO_Cliente().ImportarXml(Texto(xml)));
+            Assert.AreEqual(TraduccionesSemilla.TextoDeFabrica(claveError, null), ex.Message);
+        }
 
         [TestMethod]
         public void Importar_ArchivoQueNoEsXml_Rechaza()
         {
-            Assert.ThrowsException<ExcepcionNegocio>(() =>
-                new BO_Cliente().ImportarXml(Texto("esto no es un xml")));
+            AssertRechaza("esto no es un xml", "ERR_CLIENTE_XML_INVALIDO");
         }
 
         [TestMethod]
         public void Importar_XmlDeOtraCosa_Rechaza()
         {
-            Assert.ThrowsException<ExcepcionNegocio>(() =>
-                new BO_Cliente().ImportarXml(Texto("<Polizas><Poliza/></Polizas>")));
+            AssertRechaza("<Polizas><Poliza/></Polizas>", "ERR_CLIENTE_XML_INVALIDO");
         }
 
         [TestMethod]
         public void Importar_SinClientes_Rechaza()
         {
-            Assert.ThrowsException<ExcepcionNegocio>(() =>
-                new BO_Cliente().ImportarXml(Texto("<Clientes></Clientes>")));
+            AssertRechaza("<Clientes></Clientes>", "ERR_CLIENTE_XML_VACIO");
         }
 
         [TestMethod]
@@ -114,7 +120,8 @@ namespace CotizadorSeguros.Tests
                 "<!DOCTYPE Clientes [<!ENTITY a \"aaaaaaaaaa\"><!ENTITY b \"&a;&a;&a;&a;&a;&a;&a;&a;&a;&a;\">]>" +
                 "<Clientes><Cliente><Nombre>&b;</Nombre></Cliente></Clientes>";
 
-            Assert.ThrowsException<ExcepcionNegocio>(() => new BO_Cliente().ImportarXml(Texto(xml)));
+            // Con DTD prohibido el lector falla antes de deserializar: archivo invalido.
+            AssertRechaza(xml, "ERR_CLIENTE_XML_INVALIDO");
         }
     }
 }

@@ -1,13 +1,18 @@
 using System;
+using System.Reflection;
+using CotizadorSeguros.DAL;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace CotizadorSeguros.Tests
 {
     // Los tests son unitarios: no usan base de datos. Algunas clases de la BO
-    // (traducciones, bitacora) intentan leer la base como efecto secundario y
-    // atrapan el error. Para que ningun test pueda escribir en la base real de
-    // desarrollo (LocalDB), la conexion se apunta a un servidor inexistente
-    // antes de que la DAL lea la variable INSURMASTER_DB.
+    // (traducciones, bitacora) intentan leer o escribir la base como efecto
+    // secundario y atrapan el error. Para que ningun test pueda tocar una base
+    // real, la conexion apunta a un servidor inexistente:
+    //  - test.runsettings carga INSURMASTER_DB al crear el proceso de tests
+    //    (Visual Studio y dotnet test), antes de cualquier codigo.
+    //  - AssemblyInitialize la vuelve a cargar por si se corre sin runsettings.
+    // Conexion_LaDalUsaElServidorInexistente controla el valor que de verdad usa la DAL.
     [TestClass]
     public class ConfiguracionTests
     {
@@ -17,13 +22,16 @@ namespace CotizadorSeguros.Tests
         [AssemblyInitialize]
         public static void Inicializar(TestContext _)
         {
-            Environment.SetEnvironmentVariable("INSURMASTER_DB", ConexionInexistente);
+            Environment.SetEnvironmentVariable(BaseDAL.VariableConexion, ConexionInexistente);
         }
 
         [TestMethod]
-        public void Conexion_ApuntaAUnServidorInexistente()
+        public void Conexion_LaDalUsaElServidorInexistente()
         {
-            Assert.AreEqual(ConexionInexistente, Environment.GetEnvironmentVariable("INSURMASTER_DB"));
+            var campo = typeof(BaseDAL).GetField("CadenaConexion", BindingFlags.NonPublic | BindingFlags.Static);
+            Assert.IsNotNull(campo, "BaseDAL.CadenaConexion cambio de nombre: actualizar este test.");
+
+            Assert.AreEqual(ConexionInexistente, (string)campo.GetValue(null));
         }
     }
 }
