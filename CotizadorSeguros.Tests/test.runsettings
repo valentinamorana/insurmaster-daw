@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Lo aplican el Explorador de pruebas de Visual Studio y dotnet test al crear el
+  proceso de tests (ver RunSettingsFilePath en el .csproj). La conexion apunta a
+  un servidor inexistente: ningun test puede escribir en una base real.
+-->
+<RunSettings>
+  <RunConfiguration>
+    <EnvironmentVariables>
+      <INSURMASTER_DB>Server=tcp:127.0.0.1,1;Database=SinBase;Integrated Security=True;Connect Timeout=1</INSURMASTER_DB>
+    </EnvironmentVariables>
+  </RunConfiguration>
+</RunSettings>

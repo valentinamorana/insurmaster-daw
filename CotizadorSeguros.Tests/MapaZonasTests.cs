@@ -33,8 +33,9 @@ namespace CotizadorSeguros.Tests
 
             var json = MapaZonas.ConstruirCarga(factores, null);
 
-            Assert.IsFalse(json.Contains("</script>"), json);
-            Assert.IsFalse(json.Contains("<"));
+            // Las claves se pasan a mayusculas: se busca sin distinguir mayusculas.
+            Assert.IsTrue(json.IndexOf("</script", System.StringComparison.OrdinalIgnoreCase) < 0, json);
+            Assert.IsFalse(json.Contains("<"), json);
         }
     }
 }
