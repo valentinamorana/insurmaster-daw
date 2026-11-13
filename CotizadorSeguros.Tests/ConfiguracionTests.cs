@@ -9,13 +9,21 @@ namespace CotizadorSeguros.Tests
     // desarrollo (LocalDB), la conexion se apunta a un servidor inexistente
     // antes de que la DAL lea la variable INSURMASTER_DB.
     [TestClass]
-    public static class ConfiguracionTests
+    public class ConfiguracionTests
     {
+        private const string ConexionInexistente =
+            "Server=tcp:127.0.0.1,1;Database=SinBase;Integrated Security=True;Connect Timeout=1";
+
         [AssemblyInitialize]
         public static void Inicializar(TestContext _)
         {
-            Environment.SetEnvironmentVariable("INSURMASTER_DB",
-                "Server=tcp:127.0.0.1,1;Database=SinBase;Integrated Security=True;Connect Timeout=1");
+            Environment.SetEnvironmentVariable("INSURMASTER_DB", ConexionInexistente);
+        }
+
+        [TestMethod]
+        public void Conexion_ApuntaAUnServidorInexistente()
+        {
+            Assert.AreEqual(ConexionInexistente, Environment.GetEnvironmentVariable("INSURMASTER_DB"));
         }
     }
 }
