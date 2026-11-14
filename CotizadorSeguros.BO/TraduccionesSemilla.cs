@@ -269,7 +269,7 @@ namespace CotizadorSeguros.BO
             A(M, "IDIOMAS_BTN_NUEVO", "Nuevo idioma", "New language");
             A(M, "IDIOMAS_BTN_CREAR", "Crear idioma", "Create language");
             A(M, "IDIOMAS_BTN_TRADUCCIONES", "Traducciones", "Translations");
-            A(M, "IDIOMAS_BTN_DEFECTO", "Hacer defecto", "Set as default");
+            A(M, "IDIOMAS_BTN_DEFECTO", "Usar por defecto", "Set as default");
             A(M, "IDIOMAS_COL_TRADUCCIONES", "Traducciones", "Translations");
             A(M, "IDIOMAS_LBL_DEFECTO", "Defecto", "Default");
             A(M, "IDIOMAS_LBL_PENDIENTES", "{0} pendientes", "{0} pending");

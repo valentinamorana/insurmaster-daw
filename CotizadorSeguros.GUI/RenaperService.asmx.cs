@@ -66,7 +66,7 @@ namespace CotizadorSeguros.GUI
             // El padron simulado trabaja con documentos de 8 a 10 digitos.
             // Cualquier otro largo no figura.
             if (numero.Length < LargoDniMinimo || numero.Length > LargoDniMaximo)
-                return NoEncontrada(dni, "El numero de documento no corresponde a un registro del padron.");
+                return NoEncontrada(dni, "El número de documento no corresponde a un registro del padrón.");
 
             foreach (var p in Fijos)
                 if (p.Dni == numero) return p;
@@ -104,7 +104,7 @@ namespace CotizadorSeguros.GUI
             if (valor % 100 == 0)
             {
                 persona.Fallecido = true;
-                persona.Mensaje = "El titular figura como fallecido en el padron!!!";
+                persona.Mensaje = "El titular figura como fallecido en el padrón.";
             }
 
             return persona;

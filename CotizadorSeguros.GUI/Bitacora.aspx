@@ -4,7 +4,7 @@
     <h2 class="mb-3"><asp:Label runat="server" Text="Bitacora del sistema" data-i18n="BITACORA_TIT" /></h2>
     <asp:Panel ID="PanelMensaje" runat="server" Visible="false" CssClass="alert"></asp:Panel>
 
-    <div class="card mb-3">
+    <asp:Panel runat="server" DefaultButton="BtnFiltrar" CssClass="card mb-3">
         <div class="card-header"><h3 class="h5 card-title mb-0"><asp:Label runat="server" Text="Filtros" data-i18n="BITACORA_LBL_FILTROS" /></h3></div>
         <div class="card-body">
             <div class="row g-3">
@@ -64,7 +64,7 @@
                 </div>
             </div>
         </div>
-    </div>
+    </asp:Panel>
 
     <div class="card mb-3">
         <div class="card-header"><h3 class="h5 card-title mb-0"><asp:Label runat="server" Text="Exportar a PDF" data-i18n="BITACORA_LBL_EXPORTAR" /></h3></div>

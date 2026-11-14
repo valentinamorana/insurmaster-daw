@@ -71,6 +71,7 @@ namespace CotizadorSeguros.Tests
         [DataRow("pbkdf2:abc:00:00")]
         [DataRow("pbkdf2:100000:zz:zz")]
         [DataRow("a:b:c")]
+        [DataRow("pbkdf2:100000:0011:00")] // sal de 2 bytes: Rfc2898DeriveBytes exige 8
         public void Verificar_HashCorrupto_DevuelveFalseSinLanzar(string almacenado)
         {
             Assert.IsFalse(Hashing.Verificar("Clave123!", almacenado));
