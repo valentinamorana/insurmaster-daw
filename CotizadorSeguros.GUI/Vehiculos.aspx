@@ -82,7 +82,7 @@
                                 ErrorMessage="Patente requerida" data-i18n="VEHICULOS_VAL_PATENTE" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="VehForm" />
                             <asp:RegularExpressionValidator ID="RevPatente" runat="server" ControlToValidate="TxtPatente"
-                                ValidationExpression="^([A-Za-z]{2,3}[0-9]{3}[A-Za-z]{0,2}|[A-Za-z][0-9]{3}[A-Za-z]{3}|[0-9]{3}[A-Za-z]{3})$"
+                                ValidationExpression="^([A-Za-z]{3}[0-9]{3}|[A-Za-z]{2}[0-9]{3}[A-Za-z]{2}|[0-9]{3}[A-Za-z]{3}|[A-Za-z][0-9]{3}[A-Za-z]{3})$"
                                 ErrorMessage="Patente inválida" data-i18n="VEHICULOS_VAL_PATENTE_FORMATO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="VehForm" />
                         </div>

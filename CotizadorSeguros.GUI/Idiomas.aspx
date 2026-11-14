@@ -53,7 +53,7 @@
                             <asp:LinkButton runat="server" CssClass="btn btn-sm btn-outline-secondary" CommandName="Editar" CausesValidation="false"
                                 CommandArgument='<%# Eval("Id") %>' Text="Editar" data-i18n="BTN_EDITAR" />
                             <asp:LinkButton runat="server" CssClass="btn btn-sm btn-outline-secondary" CommandName="Defecto" CausesValidation="false"
-                                CommandArgument='<%# Eval("Id") %>' Text="Hacer defecto" data-i18n="IDIOMAS_BTN_DEFECTO"
+                                CommandArgument='<%# Eval("Id") %>' Text="Usar por defecto" data-i18n="IDIOMAS_BTN_DEFECTO"
                                 Visible='<%# !(bool)Eval("EsDefecto") && (bool)Eval("Activo") %>' />
                             <asp:LinkButton runat="server" CssClass="btn btn-sm btn-outline-danger" CommandName="Baja" CausesValidation="false"
                                 CommandArgument='<%# Eval("Id") %>' Text="Baja" data-i18n="BTN_BAJA"
@@ -68,7 +68,7 @@
     </div>
 
     <%-- ---------- Traducciones del idioma seleccionado ---------- --%>
-    <asp:Panel ID="PanelTraducciones" runat="server" Visible="false" CssClass="card">
+    <asp:Panel ID="PanelTraducciones" runat="server" Visible="false" CssClass="card" DefaultButton="BtnBuscar">
         <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
             <h3 class="h5 mb-0"><asp:Label ID="tituloTraducciones" runat="server" ClientIDMode="Static" Text="Traducciones" data-i18n="IDIOMAS_TIT_TRADUCCIONES" /></h3>
             <asp:Button ID="BtnNuevaTraduccion" runat="server" Text="Nueva traducción" data-i18n="IDIOMAS_BTN_NUEVA_TRAD"

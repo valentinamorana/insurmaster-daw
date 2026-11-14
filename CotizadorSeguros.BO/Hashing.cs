@@ -47,6 +47,9 @@ namespace CotizadorSeguros.BO
                 byte[] sal, esperado;
                 try { sal = DesdeHex(partes[2]); esperado = DesdeHex(partes[3]); }
                 catch { return false; }
+                // Rfc2898DeriveBytes exige una sal de al menos 8 bytes: con una mas corta
+                // lanzaria ArgumentException y cortaria el login en vez de rechazar el hash.
+                if (sal.Length < 8 || esperado.Length == 0) return false;
                 var actual = Pbkdf2(password, sal, iter, esperado.Length);
                 return IgualesEnTiempoConstante(actual, esperado);
             }

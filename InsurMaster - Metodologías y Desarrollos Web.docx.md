@@ -585,7 +585,7 @@ Base de datos CotizadorSeguros sobre SQL Server 2019+ (en producción, Azure SQL
 
 ### **1.6.7 Patrones de Diseño Utilizados**
 
-Los cuatro patrones principales son Observer, Strategy, Command y Composite. Como complementarios se usan Builder (BO/Builders/), Factory (BO/Factories/), Unit of Work (DAL/UnidadDeTrabajo) y Template Method (DAL/BaseDAL).
+Los cuatro patrones principales son Observer, Strategy, Command y Composite. Como complementarios se usan Builder (BO/Builders/), Factory (BO/Factories/), Unit of Work (DAL/UnidadDeTrabajo) y Layer Supertype (DAL/BaseDAL).
 
 **Patrón 1 — OBSERVER (BO/SujetoIdioma.cs, GUI/PaginaTraducible.cs, Site.Master)**
 
@@ -1292,7 +1292,7 @@ La aplicación publica un servicio web SOAP (RenaperService.asmx) que simula la 
 | :---- | :---- |
 | **Respuesta** | Encontrada, Dni, Nombre, Apellido, FechaNacimiento, Sexo, Nacionalidad, Fallecido, Mensaje |
 | **Uso** | En el alta y la edición de clientes, el botón Consultar RENAPER completa nombre, apellido y fecha de nacimiento y define el campo Validado del cliente, que habilita cotizar. |
-| **Padrón simulado** | Los DNI de los clientes sembrados devuelven sus datos. Otro documento de 7 a 9 dígitos devuelve datos derivados del propio número; los múltiplos de 100 figuran como fallecidos y los documentos fuera de ese rango, como no encontrados. |
+| **Padrón simulado** | Los DNI de los clientes sembrados devuelven sus datos. Otro documento de 8 a 10 dígitos devuelve datos derivados del propio número; los múltiplos de 100 figuran como fallecidos y los documentos fuera de ese rango, como no encontrados. |
 
 ### 
 

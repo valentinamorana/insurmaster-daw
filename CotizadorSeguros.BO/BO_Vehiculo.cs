@@ -12,7 +12,9 @@ namespace CotizadorSeguros.BO
         // Autos: AB123CD (Mercosur) y ABC123. Motos: A123BCD (Mercosur) y 123ABC.
         // Las de moto faltaban: el sistema vende un producto de motos pero no
         // dejaba cargar una moto con patente actual.
-        public const string PatronPatente = @"^([A-Za-z]{2,3}[0-9]{3}[A-Za-z]{0,2}|[A-Za-z][0-9]{3}[A-Za-z]{3}|[0-9]{3}[A-Za-z]{3})$";
+        // Formatos validos: auto anterior (ABC123), auto Mercosur (AB123CD),
+        // moto anterior (123ABC) y moto Mercosur (A123BCD).
+        public const string PatronPatente = @"^([A-Za-z]{3}[0-9]{3}|[A-Za-z]{2}[0-9]{3}[A-Za-z]{2}|[0-9]{3}[A-Za-z]{3}|[A-Za-z][0-9]{3}[A-Za-z]{3})$";
         private static readonly System.Text.RegularExpressions.Regex FormatoPatente =
             new System.Text.RegularExpressions.Regex(PatronPatente);
 
