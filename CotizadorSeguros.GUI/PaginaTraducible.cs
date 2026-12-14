@@ -312,6 +312,10 @@ namespace CotizadorSeguros.GUI
             if (ex is ExcepcionNegocio || ex is ExcepcionEstadoPoliza || ex is ExcepcionEndoso || ex is ExcepcionLogin)
                 return ex.Message;
             System.Diagnostics.Trace.TraceError("[" + GetType().Name + "] " + ex);
+            // Texto mas largo que la columna (2628 / 8152) o numero que no entra (8115):
+            // es un dato a corregir, no una falla del sistema.
+            if (ex is System.Data.SqlClient.SqlException sql && (sql.Number == 2628 || sql.Number == 8152 || sql.Number == 8115))
+                return T("ERROR_MSG_DATO_LARGO");
             return T("ERROR_MSG_INESPERADO");
         }
 

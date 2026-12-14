@@ -79,14 +79,7 @@ namespace CotizadorSeguros.BO.Endosos
             if (cliente == null || !cliente.Activo)
                 throw new ExcepcionEndoso(Textos.T("ERR_ENDOSO_DESHACER_CLIENTE_INACTIVO"));
 
-            var dalVeh = new DAL_Vehiculo();
-            foreach (var pv in (p.Vehiculos ?? new List<PolizaVehiculo>()).Where(x => !x.FechaBaja.HasValue))
-            {
-                var veh = dalVeh.ObtenerPorId(pv.VehiculoId);
-                if (veh == null || !veh.Activo) throw new ExcepcionEndoso(Textos.T("ERR_ENDOSO_VEHICULO"));
-                var otraPoliza = _dalPoliza.PolizaVigenteConVehiculo(pv.VehiculoId, p.Id);
-                if (otraPoliza != null) throw new ExcepcionEndoso(Textos.T("ERR_VEHICULO_YA_ASEGURADO", otraPoliza));
-            }
+            BO_Poliza.ValidarTitularYVehiculos(p);
         }
     }
 }

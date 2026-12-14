@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using CotizadorSeguros.DAL;
 using CotizadorSeguros.Entity;
 
@@ -28,8 +29,21 @@ namespace CotizadorSeguros.BO
         {
             Normalizar(d);
             Validar(d);
+            var anterior = _dal.Listar(incluirInactivos: true).FirstOrDefault(x => Duplicados.MismaClave(x.Codigo, d.Codigo));
+            if (anterior != null && anterior.Activo) throw Duplicados.Error(d.Codigo);
+            // Dado de baja antes con el mismo nombre: se reactiva con los datos nuevos
+            // (igual que clientes y usuarios).
+            if (anterior != null)
+            {
+                d.Id = anterior.Id;
+                d.Activo = true;
+                Auditoria.AsignarModificacion(d);
+                Duplicados.Reactivar(d.Codigo, () => _dal.Reactivar(d.Id), () => _dal.Modificar(d));
+                BO_Bitacora.LogAlta("Descuento", $"Reactivacion Descuento #{d.Id} {d.Codigo}");
+                return d.Id;
+            }
             Auditoria.AsignarCreacion(d);
-            var id = _dal.Alta(d);
+            var id = Duplicados.Controlar(d.Codigo, () => _dal.Alta(d));
             BO_Bitacora.LogAlta("Descuento", $"Alta Descuento #{id} {d.Codigo} {d.Nombre} ({d.Tipo}) valor={d.Valor}");
             return id;
         }
@@ -39,7 +53,7 @@ namespace CotizadorSeguros.BO
             Normalizar(d);
             Validar(d);
             Auditoria.AsignarModificacion(d);
-            _dal.Modificar(d);
+            Duplicados.Controlar(d.Codigo, () => _dal.Modificar(d));
             BO_Bitacora.LogModificacion("Descuento", $"Modificacion Descuento #{d.Id} {d.Codigo}");
         }
 

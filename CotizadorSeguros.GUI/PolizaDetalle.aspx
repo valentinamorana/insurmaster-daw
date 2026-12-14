@@ -102,7 +102,7 @@
                         <div id="endSusp" class="accordion-collapse collapse" data-bs-parent="#accEndosos">
                             <div class="accordion-body">
                                 <div class="mb-3"><asp:Label runat="server" AssociatedControlID="TxtMotivoSusp" CssClass="form-label" Text="Motivo (suspensión)" data-i18n="POLIZADETALLE_LBL_MOTIVO_SUSP" />
-                                    <asp:TextBox ID="TxtMotivoSusp" runat="server" CssClass="form-control" />
+                                    <asp:TextBox ID="TxtMotivoSusp" runat="server" MaxLength="300" CssClass="form-control" />
                                     <asp:RequiredFieldValidator ID="RfvMotivoSusp" runat="server" ControlToValidate="TxtMotivoSusp"
                                         ErrorMessage="Indicá el motivo" data-i18n="POLIZADETALLE_VAL_MOTIVO" CssClass="text-danger" Display="Dynamic"
                                         ValidationGroup="Suspender" /></div>
@@ -180,7 +180,7 @@
                         <div id="endCanc" class="accordion-collapse collapse" data-bs-parent="#accEndosos">
                             <div class="accordion-body">
                                 <div class="mb-3"><asp:Label runat="server" AssociatedControlID="TxtMotivoCanc" CssClass="form-label" Text="Motivo (obligatorio)" data-i18n="POLIZADETALLE_LBL_MOTIVO_CANC" />
-                                    <asp:TextBox ID="TxtMotivoCanc" runat="server" CssClass="form-control" />
+                                    <asp:TextBox ID="TxtMotivoCanc" runat="server" MaxLength="300" CssClass="form-control" />
                                     <asp:RequiredFieldValidator ID="RfvMotivoCanc" runat="server" ControlToValidate="TxtMotivoCanc"
                                         ErrorMessage="Indicá el motivo" data-i18n="POLIZADETALLE_VAL_MOTIVO" CssClass="text-danger" Display="Dynamic"
                                         ValidationGroup="CancelarPoliza" /></div>

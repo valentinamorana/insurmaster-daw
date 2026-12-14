@@ -72,13 +72,9 @@ namespace CotizadorSeguros.BO
                     if (!_dalCot.ConvertirSiActiva(cotizacionId, Auditoria.UsuarioActual()))
                         throw new ExcepcionNegocio(Textos.T("ERR_POLIZA_COTIZACION_INACTIVA"));
 
-                    // Un vehiculo no puede emitirse en una poliza si ya tiene cobertura vigente en otra.
-                    foreach (var pv in poliza.Vehiculos)
-                    {
-                        var otraPoliza = _dal.PolizaVigenteConVehiculo(pv.VehiculoId);
-                        if (otraPoliza != null)
-                            throw new ExcepcionNegocio(Textos.T("ERR_VEHICULO_YA_ASEGURADO", otraPoliza));
-                    }
+                    // Entre la cotizacion (vale 15 dias) y la emision, el cliente o un vehiculo
+                    // pudieron darse de baja, o el vehiculo entrar en otra poliza.
+                    ValidarTitularYVehiculos(poliza);
 
                     _dal.Alta(poliza);
                     poliza.DVH = VerificadorIntegridad.CalcularDVH(poliza);
@@ -115,6 +111,29 @@ namespace CotizadorSeguros.BO
 
             BO_Bitacora.LogEmision(poliza.Id, poliza.NumeroPoliza, poliza.Prima);
             return poliza;
+        }
+
+        // El titular tiene que estar activo, y cada vehiculo activo, seguir siendo del
+        // titular y no tener cobertura en otra poliza. Se controla siempre que una poliza
+        // empieza (o vuelve) a cubrir: al emitir, al renovar y al deshacer una cancelacion.
+        internal static void ValidarTitularYVehiculos(Poliza p)
+        {
+            var cliente = new DAL_Cliente().ObtenerPorId(p.ClienteId);
+            if (cliente == null || !cliente.Activo) throw new ExcepcionNegocio(Textos.T("ERR_COTIZACION_CLIENTE"));
+
+            var producto = new DAL_Producto().ObtenerPorId(p.ProductoId);
+            var dalVehiculo = new DAL_Vehiculo();
+            var dalPoliza = new DAL_Poliza();
+            foreach (var pv in (p.Vehiculos ?? new List<PolizaVehiculo>()).Where(x => !x.FechaBaja.HasValue))
+            {
+                var v = dalVehiculo.ObtenerPorId(pv.VehiculoId);
+                if (v == null || !v.Activo) throw new ExcepcionNegocio(Textos.T("ERR_COTIZACION_VEHICULO", v?.Patente ?? pv.VehiculoId.ToString()));
+                if (v.ClienteId != p.ClienteId) throw new ExcepcionNegocio(Textos.T("ERR_COTIZACION_VEHICULO_AJENO", v.Patente));
+                // El tipo se pudo editar (auto a moto) despues de cotizar o de vencer la poliza.
+                if (producto != null) BO_Cotizacion.ValidarTipoParaProducto(v, producto);
+                var otraPoliza = dalPoliza.PolizaVigenteConVehiculo(v.Id, p.Id);
+                if (otraPoliza != null) throw new ExcepcionNegocio(Textos.T("ERR_VEHICULO_YA_ASEGURADO", otraPoliza));
+            }
         }
 
         // ========== ENDOSOS ==========

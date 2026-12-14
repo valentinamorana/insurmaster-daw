@@ -25,14 +25,19 @@ namespace CotizadorSeguros.BO
         public int Alta(Vehiculo v)
         {
             Validar(v);
-            if (_dal.ObtenerPorPatente(v.Patente) != null)
+            var anterior = _dal.ObtenerPorPatente(v.Patente);
+            if (anterior != null && anterior.Activo)
                 throw new ExcepcionNegocio(Textos.T("ERR_VEHICULO_PATENTE_DUPLICADA"));
+            // La patente de un vehiculo dado de baja quedaba "ya registrada" para siempre:
+            // no se podia volver a cargar ni pasar a otro cliente si se vendia. Se
+            // reactiva el mismo registro con los datos nuevos, como con los clientes.
+            if (anterior != null) return Reactivar(anterior.Id, v);
             Auditoria.AsignarCreacion(v);
             // Alta + DVH + DVV atomicos y serializados por tabla (ver
             // VerificadorIntegridad.EscribirProtegido).
             var id = VerificadorIntegridad.EscribirProtegido(() =>
             {
-                var nuevoId = _dal.Alta(v);
+                var nuevoId = ControlarPatente(() => _dal.Alta(v));
                 VerificadorIntegridad.SellarVehiculo(nuevoId);
                 return nuevoId;
             }, VerificadorIntegridad.TablaVehiculo);
@@ -45,16 +50,56 @@ namespace CotizadorSeguros.BO
         public void Modificar(Vehiculo v)
         {
             Validar(v);
+            var mismaPatente = _dal.ObtenerPorPatente(v.Patente);
+            if (mismaPatente != null && mismaPatente.Id != v.Id)
+                throw new ExcepcionNegocio(Textos.T("ERR_VEHICULO_PATENTE_DUPLICADA"));
+            // Un producto de autos no cubre motos (y al reves): con una poliza en curso el
+            // vehiculo no puede pasar de un tipo al otro.
+            var guardado = _dal.ObtenerPorId(v.Id);
+            if (guardado != null && EsMoto(guardado) != EsMoto(v))
+            {
+                var poliza = new DAL_Poliza().PolizaVigenteConVehiculo(v.Id);
+                if (poliza != null) throw new ExcepcionNegocio(Textos.T("ERR_VEHICULO_TIPO_ASEGURADO", poliza));
+            }
             Auditoria.AsignarModificacion(v);
             v.DVH = VerificadorIntegridad.CalcularDVH(v);
             VerificadorIntegridad.EscribirProtegido(() =>
             {
-                _dal.Modificar(v);
+                ControlarPatente(() => { _dal.Modificar(v); return 0; });
                 // Sobre lo guardado: el UPDATE no escribe Activo, que entra en el DVH.
                 VerificadorIntegridad.SellarVehiculo(v.Id);
             }, VerificadorIntegridad.TablaVehiculo);
             BO_Bitacora.LogModificacion("Vehiculo",
                 $"Modificacion Vehiculo #{v.Id} {v.Patente} valor={v.ValorMercado:C0}");
+        }
+
+        private int Reactivar(int id, Vehiculo v)
+        {
+            v.Id = id;
+            v.Activo = true;
+            Auditoria.AsignarModificacion(v);
+            VerificadorIntegridad.EscribirProtegido(() =>
+            {
+                _dal.Reactivar(id);
+                _dal.Modificar(v);
+                VerificadorIntegridad.SellarVehiculo(id);
+            }, VerificadorIntegridad.TablaVehiculo);
+            BO_Bitacora.LogAlta("Vehiculo", $"Reactivacion Vehiculo #{id} {v.Patente} cliente={v.ClienteId}");
+            return id;
+        }
+
+        private static bool EsMoto(Vehiculo v) =>
+            string.Equals(v.TipoVehiculo, "MOTO", StringComparison.OrdinalIgnoreCase);
+
+        // Respaldo del control previo: si dos altas se cruzan, la segunda la rechaza el
+        // UNIQUE de la patente.
+        private static T ControlarPatente<T>(Func<T> escritura)
+        {
+            try { return escritura(); }
+            catch (System.Data.SqlClient.SqlException ex) when (ex.Number == 2627 || ex.Number == 2601)
+            {
+                throw new ExcepcionNegocio(Textos.T("ERR_VEHICULO_PATENTE_DUPLICADA"));
+            }
         }
 
         public void Baja(int id)
@@ -84,7 +129,7 @@ namespace CotizadorSeguros.BO
             if (v.AnioFabricacion < 1950 || v.AnioFabricacion > DateTime.Now.Year + 1)
                 throw new ExcepcionNegocio(Textos.T("ERR_VEHICULO_ANIO"));
             if (v.ClienteId <= 0) throw new ExcepcionNegocio(Textos.T("ERR_VEHICULO_CLIENTE"));
-            if (!v.ValorMercado.HasValue || v.ValorMercado.Value <= 0)
+            if (!v.ValorMercado.HasValue || Math.Round(v.ValorMercado.Value, 2) <= 0)
                 throw new ExcepcionNegocio(Textos.T("ERR_VEHICULO_VALOR"));
             v.ValorAsegurado = v.ValorMercado;
         }

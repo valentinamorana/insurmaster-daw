@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using CotizadorSeguros.DAL;
 using CotizadorSeguros.Entity;
 
@@ -21,8 +22,21 @@ namespace CotizadorSeguros.BO
         public int Alta(TipoCobertura t)
         {
             Validar(t);
+            var anterior = _dal.Listar(incluirInactivos: true).FirstOrDefault(x => Duplicados.MismaClave(x.Nombre, t.Nombre));
+            if (anterior != null && anterior.Activo) throw Duplicados.Error(t.Nombre);
+            // Dado de baja antes con el mismo nombre: se reactiva con los datos nuevos
+            // (igual que clientes y usuarios).
+            if (anterior != null)
+            {
+                t.Id = anterior.Id;
+                t.Activo = true;
+                Auditoria.AsignarModificacion(t);
+                Duplicados.Reactivar(t.Nombre, () => _dal.Reactivar(t.Id), () => _dal.Modificar(t));
+                BO_Bitacora.LogAlta("TipoCobertura", $"Reactivacion TipoCobertura #{t.Id} {t.Nombre}");
+                return t.Id;
+            }
             Auditoria.AsignarCreacion(t);
-            var id = _dal.Alta(t);
+            var id = Duplicados.Controlar(t.Nombre, () => _dal.Alta(t));
             BO_Bitacora.LogAlta("TipoCobertura", $"Alta TipoCobertura #{id} {t.Nombre} ({t.Tipo}) pct={t.PorcentajePrima}");
             return id;
         }
@@ -31,7 +45,7 @@ namespace CotizadorSeguros.BO
         {
             Validar(t);
             Auditoria.AsignarModificacion(t);
-            _dal.Modificar(t);
+            Duplicados.Controlar(t.Nombre, () => _dal.Modificar(t));
             BO_Bitacora.LogModificacion("TipoCobertura", $"Modificacion TipoCobertura #{t.Id} {t.Nombre}");
         }
 

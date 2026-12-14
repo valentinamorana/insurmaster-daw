@@ -107,6 +107,7 @@
     <Compile Include="BO_Bitacora.cs" />
     <Compile Include="MapaZonas.cs" />
     <Compile Include="VerificadorIntegridad.cs" />
+    <Compile Include="Duplicados.cs" />
     <Compile Include="Hashing.cs" />
     <Compile Include="BO_Backup.cs" />
     <Compile Include="BackupProgramado.cs" />

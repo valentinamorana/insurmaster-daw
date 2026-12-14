@@ -250,6 +250,17 @@ namespace CotizadorSeguros.BO
             if (pathCompleto.Length > 259)
                 throw new ExcepcionNegocio(Textos.T("ERR_BACKUP_RUTA_LARGA"));
 
+            // La carpeta propuesta por la app no existe en una PC nueva: se crea (solo esa;
+            // una elegida a mano tiene que existir). Si no se puede, el backup avisa.
+            if (string.Equals(directorio.TrimEnd('\\', '/'), DirectorioRespaldo, StringComparison.OrdinalIgnoreCase))
+            {
+                try { System.IO.Directory.CreateDirectory(DirectorioRespaldo); }
+                catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException)
+                {
+                    Trace.TraceWarning("[Backup] no se pudo crear la carpeta: " + ex.Message);
+                }
+            }
+
             try { _dal.EjecutarBackupFull(pathCompleto); }
             catch (SqlException ex)
             {

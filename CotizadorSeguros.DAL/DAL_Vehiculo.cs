@@ -76,6 +76,11 @@ namespace CotizadorSeguros.DAL
             Escribir(sql, Parametros(v, true, false));
         }
 
+        public void Reactivar(int id)
+        {
+            Escribir("UPDATE Vehiculo SET Activo = 1 WHERE Id = @Id", new[] { Parametro("@Id", id) });
+        }
+
         public void Baja(int id, int? usuarioBaja, string dvh)
         {
             var sql = @"UPDATE Vehiculo SET Activo = 0, DVH = @DVH,

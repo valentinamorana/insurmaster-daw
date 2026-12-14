@@ -117,6 +117,26 @@ namespace CotizadorSeguros.GUI
                 return;
             }
 
+            // HTML en un campo (o en la URL) y archivos que superan el maximo: son datos
+            // mal cargados, no fallas del sistema. Se explica que corregir y no van a la
+            // bitacora como Critical. Redirect y no Transfer: el request rechazado se
+            // volvia a validar dentro de ErrorPage y salia la pantalla cruda de ASP.NET.
+            // Llegan envueltas en otras excepciones, por eso se recorre la cadena.
+            bool archivoGrande = false, htmlEnDatos = false;
+            for (var actual = ex; actual != null; actual = actual.InnerException)
+            {
+                if (actual is HttpRequestValidationException) htmlEnDatos = true;
+                if (actual is HttpException h && h.WebEventCode == System.Web.Management.WebEventCodes.RuntimeErrorPostTooLarge) archivoGrande = true;
+            }
+            if (archivoGrande || htmlEnDatos)
+            {
+                Server.ClearError();
+                SujetoIdioma.Reiniciar();
+                Response.Redirect("~/ErrorPage.aspx?e=" + (archivoGrande ? "archivo" : "caracteres"), false);
+                CompleteRequest();
+                return;
+            }
+
             var root = ex;
             while (root.InnerException != null) root = root.InnerException;
 

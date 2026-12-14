@@ -194,7 +194,11 @@ namespace CotizadorSeguros.BO
         {
             if (v.AnioFabricacion < producto.AnioMinimoVehiculo)
                 throw new ExcepcionNegocio(Textos.T("ERR_COTIZACION_VEHICULO_ANIO", v.Patente, v.AnioFabricacion, producto.AnioMinimoVehiculo));
+            ValidarTipoParaProducto(v, producto);
+        }
 
+        internal static void ValidarTipoParaProducto(Vehiculo v, Producto producto)
+        {
             // Un producto de motos solo cubre motos y uno de autos no las cubre.
             // Sin esto un sedan se cotizaba con la prima base (menor) de moto.
             var esMoto = string.Equals(v.TipoVehiculo, "MOTO", StringComparison.OrdinalIgnoreCase);

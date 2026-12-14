@@ -105,22 +105,22 @@
                             <asp:Label ID="LblRenaper" runat="server" CssClass="small" />
                         </div>
                         <div class="col-md-6"><asp:Label runat="server" AssociatedControlID="TxtNombre" CssClass="form-label" Text="Nombre" data-i18n="COL_NOMBRE" />
-                            <asp:TextBox ID="TxtNombre" runat="server" CssClass="form-control" />
+                            <asp:TextBox ID="TxtNombre" runat="server" MaxLength="100" CssClass="form-control" />
                             <asp:RequiredFieldValidator ID="RfvNombre" runat="server" ControlToValidate="TxtNombre"
                                 ErrorMessage="Nombre requerido" data-i18n="CLIENTES_VAL_NOMBRE" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CliForm" />
                             <asp:RegularExpressionValidator ID="RevNombre" runat="server" ControlToValidate="TxtNombre"
-                                ValidationExpression="^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$"
+                                ValidationExpression="^[a-zA-ZÀ-ÖØ-öø-ÿ\s'’.\-]+$"
                                 ErrorMessage="Nombre inválido" data-i18n="CLIENTES_VAL_NOMBRE_FORMATO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CliForm" />
                         </div>
                         <div class="col-md-6"><asp:Label runat="server" AssociatedControlID="TxtApellido" CssClass="form-label" Text="Apellido" data-i18n="CLIENTES_LBL_APELLIDO" />
-                            <asp:TextBox ID="TxtApellido" runat="server" CssClass="form-control" />
+                            <asp:TextBox ID="TxtApellido" runat="server" MaxLength="100" CssClass="form-control" />
                             <asp:RequiredFieldValidator ID="RfvApellido" runat="server" ControlToValidate="TxtApellido"
                                 ErrorMessage="Apellido requerido" data-i18n="CLIENTES_VAL_APELLIDO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CliForm" />
                             <asp:RegularExpressionValidator ID="RevApellido" runat="server" ControlToValidate="TxtApellido"
-                                ValidationExpression="^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$"
+                                ValidationExpression="^[a-zA-ZÀ-ÖØ-öø-ÿ\s'’.\-]+$"
                                 ErrorMessage="Apellido inválido" data-i18n="CLIENTES_VAL_APELLIDO_FORMATO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CliForm" />
                         </div>
@@ -135,21 +135,21 @@
                                 ValidationGroup="CliForm" />
                         </div>
                         <div class="col-md-6"><asp:Label runat="server" AssociatedControlID="TxtEmail" CssClass="form-label" Text="Email" data-i18n="CLIENTES_COL_EMAIL" />
-                            <asp:TextBox ID="TxtEmail" runat="server" CssClass="form-control" />
+                            <asp:TextBox ID="TxtEmail" runat="server" MaxLength="150" CssClass="form-control" />
                             <asp:RegularExpressionValidator ID="RevEmail" runat="server" ControlToValidate="TxtEmail"
                                 ValidationExpression="^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$"
                                 ErrorMessage="Email inválido" data-i18n="CLIENTES_VAL_EMAIL_FORMATO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CliForm" />
                         </div>
                         <div class="col-md-6"><asp:Label runat="server" AssociatedControlID="TxtTelefono" CssClass="form-label" Text="Telefono" data-i18n="CLIENTES_LBL_TELEFONO" />
-                            <asp:TextBox ID="TxtTelefono" runat="server" CssClass="form-control" />
+                            <asp:TextBox ID="TxtTelefono" runat="server" MaxLength="30" CssClass="form-control" />
                             <asp:RegularExpressionValidator ID="RevTelefono" runat="server" ControlToValidate="TxtTelefono"
                                 ValidationExpression="^[0-9+\-\s()]{6,20}$"
                                 ErrorMessage="Teléfono inválido" data-i18n="CLIENTES_VAL_TELEFONO_FORMATO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CliForm" />
                         </div>
                         <div class="col-md-6"><asp:Label runat="server" AssociatedControlID="TxtDireccion" CssClass="form-label" Text="Direccion" data-i18n="CLIENTES_LBL_DIRECCION" />
-                            <asp:TextBox ID="TxtDireccion" runat="server" CssClass="form-control" /></div>
+                            <asp:TextBox ID="TxtDireccion" runat="server" MaxLength="200" CssClass="form-control" /></div>
                         <div class="col-md-6"><asp:Label runat="server" AssociatedControlID="DdlCp" CssClass="form-label" Text="Zona" data-i18n="CLIENTES_LBL_ZONA" />
                             <asp:DropDownList ID="DdlCp" runat="server" CssClass="form-select" />
                             <asp:RequiredFieldValidator ID="RfvCp" runat="server" ControlToValidate="DdlCp"

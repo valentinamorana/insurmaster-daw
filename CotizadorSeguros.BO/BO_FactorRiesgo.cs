@@ -34,8 +34,21 @@ namespace CotizadorSeguros.BO
         {
             Normalizar(f);
             Validar(f);
+            var anterior = _dal.Listar(incluirInactivos: true).FirstOrDefault(x => x.Tipo == f.Tipo && Duplicados.MismaClave(x.Clave, f.Clave));
+            if (anterior != null && anterior.Activo) throw Duplicados.Error(f.Clave);
+            // Dado de baja antes con el mismo nombre: se reactiva con los datos nuevos
+            // (igual que clientes y usuarios).
+            if (anterior != null)
+            {
+                f.Id = anterior.Id;
+                f.Activo = true;
+                Auditoria.AsignarModificacion(f);
+                Duplicados.Reactivar(f.Clave, () => _dal.Reactivar(f.Id), () => _dal.Modificar(f));
+                BO_Bitacora.LogAlta("FactorRiesgo", $"Reactivacion FactorRiesgo #{f.Id} {f.Clave}");
+                return f.Id;
+            }
             Auditoria.AsignarCreacion(f);
-            var id = _dal.Alta(f);
+            var id = Duplicados.Controlar(f.Clave, () => _dal.Alta(f));
             BO_Bitacora.LogAlta("FactorRiesgo", $"Alta FactorRiesgo #{id} {f.Tipo} clave={f.Clave} mult={f.Multiplicador}");
             return id;
         }
@@ -45,7 +58,7 @@ namespace CotizadorSeguros.BO
             Normalizar(f);
             Validar(f);
             Auditoria.AsignarModificacion(f);
-            _dal.Modificar(f);
+            Duplicados.Controlar(f.Clave, () => _dal.Modificar(f));
             BO_Bitacora.LogModificacion("FactorRiesgo", $"Modificacion FactorRiesgo #{f.Id} {f.Tipo} clave={f.Clave} mult={f.Multiplicador}");
         }
 

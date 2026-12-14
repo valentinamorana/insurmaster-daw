@@ -42,6 +42,10 @@ namespace CotizadorSeguros.BO.Endosos
             if (nuevaFechaFin > DateTime.Today.AddMonths(MesesMaximosPorDelante))
                 throw new ExcepcionEndoso(Textos.T("ERR_ENDOSO_RENOVAR_TOPE", MesesMaximosPorDelante, p.FechaFin.ToString("yyyy/MM/dd")));
 
+            // Una poliza vencida libera a su titular y sus vehiculos: renovarla despues
+            // podia dejar un vehiculo asegurado dos veces o una poliza sin titular activo.
+            BO_Poliza.ValidarTitularYVehiculos(p);
+
             _fechaFinAnterior = p.FechaFin;
             _estadoAnterior = p.Estado;
 

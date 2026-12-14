@@ -286,7 +286,7 @@ namespace CotizadorSeguros.GUI
                 Mensaje(string.Format(T("CLIENTES_MSG_IMPORTADOS"), cantidad), "alert-success");
                 Cargar();
             }
-            catch (ExcepcionNegocio ex)
+            catch (Exception ex)
             {
                 ErrorEnImportar(MensajeError(ex));
                 AbrirModal(ModalImportar);

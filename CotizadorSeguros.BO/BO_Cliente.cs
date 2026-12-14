@@ -316,7 +316,7 @@ namespace CotizadorSeguros.BO
         public const int SiniestrosMaximo = 100;
 
         private static readonly Regex RxDni = new Regex(@"^\d{8,10}$");
-        private static readonly Regex RxNombre = new Regex(@"^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$");
+        private static readonly Regex RxNombre = new Regex(@"^[a-zA-ZÀ-ÖØ-öø-ÿ\s'’.\-]+$");
         private static readonly Regex RxEmail = new Regex(@"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$");
         private static readonly Regex RxTelefono = new Regex(@"^[0-9+\-\s()]{6,20}$");
 
