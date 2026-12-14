@@ -281,21 +281,55 @@ namespace CotizadorSeguros.DAL
             Sellar(tabla, "Id = @IdSellar", Parametro("@IdSellar", id));
         }
 
-        // Sella una fila RECIEN INSERTADA. Como la escritura tiene el lock exclusivo de la
-        // tabla desde antes del INSERT, esa fila es la de Id mayor y el DVV encadenado se
-        // actualiza en O(1) (DigitoVerificadorFila.Encadenar), sin leer la tabla entera.
-        // Si no se dan las condiciones (DVV en otro formato o pendiente, o la fila no es
-        // la ultima) se recalcula completo.
+        // Sella filas RECIEN INSERTADAS. Como la escritura tiene el lock exclusivo de la
+        // tabla desde antes del INSERT, son las de Id mayor y el DVV encadenado se
+        // actualiza agregandolas (DigitoVerificadorFila.Encadenar), sin leer la tabla.
+        // Si no se dan las condiciones (tabla sin DVV todavia, o no son las ultimas) se
+        // recalcula completo, pero SOLO si el DVV anterior correspondia a las demas
+        // filas. Si falta habiendo filas, o no coincide, alguien toco la base por fuera:
+        // recalcular taparia el cambio (ej. borrar parte de la bitacora junto con su
+        // DVV). Se lo deja como esta para que el verificador lo informe.
         protected void SellarAlta(string tabla, int id)
         {
-            var dvh = SellarFilas(tabla, "Id = @IdSellar", Parametro("@IdSellar", id));
-            var dvvAnterior = EscribirEscalar("SELECT DVV FROM DigitoVerificador WHERE Tabla = @T",
+            SellarAltas(tabla, new[] { id });
+        }
+
+        protected void SellarAltas(string tabla, IEnumerable<int> idsNuevos)
+        {
+            var ids = new List<int>(idsNuevos);
+            if (ids.Count == 0) return;
+            ids.Sort();
+            // Son enteros: se pueden concatenar sin riesgo de inyeccion.
+            var lista = string.Join(",", ids);
+            var dvhs = SellarFilas(tabla, "Id IN (" + lista + ")");
+
+            var dvv = EscribirEscalar("SELECT DVV FROM DigitoVerificador WHERE Tabla = @T",
                 new[] { Parametro("@T", tabla) }) as string;
-            var esUltima = Convert.ToInt32(EscribirEscalar("SELECT MAX(Id) FROM " + tabla)) == id;
-            if (esUltima && DigitoVerificadorFila.EsEncadenado(dvvAnterior) && dvh.TryGetValue(id, out var dvhNuevo))
-                GuardarDVV(tabla, DigitoVerificadorFila.Encadenar(dvvAnterior, dvhNuevo), false);
-            else
+            var sonUltimas = Convert.ToInt32(EscribirEscalar("SELECT COUNT(*) FROM " + tabla + " WHERE Id >= @Id",
+                new[] { Parametro("@Id", ids[0]) })) == ids.Count;
+            if (sonUltimas && DigitoVerificadorFila.EsEncadenado(dvv) && dvhs.Count == ids.Count)
+            {
+                foreach (var id in ids) dvv = DigitoVerificadorFila.Encadenar(dvv, dvhs[id]);
+                GuardarDVV(tabla, dvv, false);
+            }
+            else if (DvvCorrespondeSin(tabla, lista, dvv))
                 RecalcularDVV(tabla, false);
+        }
+
+        // El DVV guardado, es el de la tabla sin contar las filas recien insertadas?
+        // Puede estar en el formato anterior (SHA-256, 64 caracteres) si se restauro un
+        // backup viejo y todavia no corrio ConvertirDvvEncadenado.
+        private bool DvvCorrespondeSin(string tabla, string idsNuevos, string dvv)
+        {
+            var encadenado = DigitoVerificadorFila.EsEncadenado(dvv);
+            if (dvv != null && !encadenado && dvv.Length != 64) return false;
+            var dt = Leer("SELECT " + (dvv == null ? "TOP 1 " : "") + "ISNULL(DVH, '') AS DVH FROM " + tabla
+                          + " WHERE Id NOT IN (" + idsNuevos + ") ORDER BY Id");
+            if (dvv == null) return dt.Rows.Count == 0;
+            var dvhs = new List<string>(dt.Rows.Count);
+            foreach (DataRow r in dt.Rows) dvhs.Add((string)r["DVH"]);
+            return dvv == (encadenado ? DigitoVerificadorFila.DvvEncadenado(dvhs)
+                                      : DigitoVerificadorFila.DvvConcatenado(dvhs));
         }
 
         protected void Sellar(string tabla, string filtro, params SqlParameter[] parametros)
@@ -342,15 +376,6 @@ namespace CotizadorSeguros.DAL
                          + string.Join(", ", valores) + ") AS v(Id, DVH) ON t.Id = v.Id", ps);
             }
             return dvhs;
-        }
-
-        // Sella un conjunto de Ids ya conocidos (ej. los devueltos por OUTPUT INSERTED.Id).
-        protected void SellarIds(string tabla, IEnumerable<int> ids)
-        {
-            var lista = new List<int>(ids);
-            if (lista.Count == 0) return;
-            // Son enteros: se pueden concatenar sin riesgo de inyeccion.
-            Sellar(tabla, "Id IN (" + string.Join(",", lista) + ")");
         }
 
         // DVV encadenado completo: lee solo la columna DVH (en orden de Id) y encadena en

@@ -23,7 +23,8 @@ namespace CotizadorSeguros.GUI
 
         protected List<string> Modulos => _modulos ?? (_modulos = _bo.ListarModulos());
 
-        private int IdiomaSeleccionado => int.Parse(HfIdiomaSel.Value);
+        // El campo oculto se puede editar desde el navegador: si no es un numero, ninguno.
+        private int IdiomaSeleccionado => int.TryParse(HfIdiomaSel.Value, out var id) ? id : 0;
 
         protected void Page_Load(object sender, EventArgs e)
         {

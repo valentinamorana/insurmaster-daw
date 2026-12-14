@@ -146,7 +146,14 @@ namespace CotizadorSeguros.GUI
         {
             if (!Page.IsValid) { AbrirModal(Modal, limpiarValidacion: false); return; }
 
-            int id = int.Parse(HfId.Value);
+            // El campo oculto se puede editar desde el navegador.
+            int id;
+            if (!int.TryParse(HfId.Value, out id))
+            {
+                Response.Redirect("Familias.aspx", false);
+                Context.ApplicationInstance.CompleteRequest();
+                return;
+            }
             try
             {
                 if (id > 0)
