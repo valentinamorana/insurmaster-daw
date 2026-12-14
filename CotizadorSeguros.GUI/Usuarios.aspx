@@ -108,7 +108,7 @@
                     <div class="row g-3">
                         <div class="col-md-6">
                             <asp:Label runat="server" AssociatedControlID="TxtUsuario" CssClass="form-label" Text="Nombre de usuario" data-i18n="USUARIOS_LBL_USUARIO" />
-                            <asp:TextBox ID="TxtUsuario" runat="server" CssClass="form-control" placeholder="jperez" />
+                            <asp:TextBox ID="TxtUsuario" runat="server" MaxLength="50" CssClass="form-control" placeholder="jperez" />
                             <asp:RequiredFieldValidator ID="RfvUsuario" runat="server" ControlToValidate="TxtUsuario"
                                 ErrorMessage="Ingresá un usuario" data-i18n="USUARIOS_VAL_USUARIO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="UsuarioForm" />
@@ -119,7 +119,7 @@
                         </div>
                         <div class="col-md-6">
                             <asp:Label runat="server" AssociatedControlID="TxtEmail" CssClass="form-label" Text="Email" data-i18n="USUARIOS_LBL_EMAIL" />
-                            <asp:TextBox ID="TxtEmail" runat="server" CssClass="form-control" TextMode="Email" placeholder="jperez@insurmaster.com" />
+                            <asp:TextBox ID="TxtEmail" runat="server" MaxLength="150" CssClass="form-control" TextMode="Email" placeholder="jperez@insurmaster.com" />
                             <asp:RequiredFieldValidator ID="RfvEmail" runat="server" ControlToValidate="TxtEmail"
                                 ErrorMessage="Ingresá un email" data-i18n="USUARIOS_VAL_EMAIL" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="UsuarioForm" />

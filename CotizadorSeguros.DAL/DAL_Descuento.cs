@@ -75,6 +75,14 @@ namespace CotizadorSeguros.DAL
             SellarFila(Tabla, d.Id);
         });
 
+        // Vuelve a habilitar una fila dada de baja (el alta con el mismo nombre / codigo
+        // la reutiliza: la base no admite dos filas iguales aunque una este inactiva).
+        public void Reactivar(int id) => EscribirSellado(Tabla, () =>
+        {
+            Escribir("UPDATE Descuento SET Activo = 1 WHERE Id = @Id", new[] { Parametro("@Id", id) });
+            SellarFila(Tabla, id);
+        });
+
         public void Baja(int id, int? usuario) => EscribirSellado(Tabla, () =>
         {
             Escribir("UPDATE Descuento SET Activo = 0, FechaModificacion = @F, ModificadoPor = @U WHERE Id = @Id",

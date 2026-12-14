@@ -664,6 +664,9 @@ namespace CotizadorSeguros.BO
             A(M, "ERROR_TIT", "Error - InsurMaster", "Error - InsurMaster");
             A(M, "ERROR_LBL_TITULO", "Ha ocurrido un error", "An error occurred");
             A(M, "ERROR_MSG_DEFAULT", "Por favor, intente nuevamente.", "Please try again.");
+            A(M, "ERROR_MSG_CARACTERES", "Alguno de los datos tiene caracteres no permitidos (por ejemplo, < o >). Volvé atrás, corregilo e intentá de nuevo.", "Some of the data contains characters that are not allowed (for example, < or >). Go back, fix it and try again.");
+            A(M, "ERROR_MSG_ARCHIVO_GRANDE", "El archivo es demasiado grande: el máximo es 4 MB.", "The file is too large: the maximum is 4 MB.");
+            A(M, "ERROR_MSG_DATO_LARGO", "Alguno de los datos es demasiado largo. Acortalo e intentá de nuevo.", "Some of the data is too long. Shorten it and try again.");
             A(M, "ERROR_MSG_INESPERADO", "Ocurrio un error inesperado. Por favor, intente nuevamente.", "An unexpected error occurred. Please try again.");
             A(M, "ERROR_BTN_INICIO", "Volver al inicio", "Back to home");
             A(M, "NOENCONTRADO_TIT", "Página no encontrada - InsurMaster", "Page not found - InsurMaster");
@@ -961,6 +964,8 @@ namespace CotizadorSeguros.BO
             A(M, "ERR_CLIENTE_XML_SINIESTROS", "CantidadSiniestros debe ser un entero entre 0 y 100", "CantidadSiniestros must be an integer between 0 and 100");
 
             // Vehiculos
+            A(M, "ERR_CATALOGO_DUPLICADO", "Ya existe un registro con ese nombre o código: {0}.", "A record with that name or code already exists: {0}.");
+            A(M, "ERR_VEHICULO_TIPO_ASEGURADO", "No se puede cambiar el tipo entre moto y auto: el vehículo está asegurado en la póliza {0}.", "The type cannot be changed between motorcycle and car: the vehicle is insured under policy {0}.");
             A(M, "ERR_VEHICULO_PATENTE_DUPLICADA", "Patente ya registrada", "License plate already registered");
             A(M, "ERR_VEHICULO_PATENTE", "Patente requerida", "License plate is required");
             A(M, "ERR_VEHICULO_MARCA", "Marca requerida", "Make is required");

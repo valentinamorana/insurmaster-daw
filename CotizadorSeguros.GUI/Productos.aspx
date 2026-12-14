@@ -85,7 +85,7 @@
                     <div class="row g-3">
                         <div class="col-md-7">
                             <asp:Label runat="server" AssociatedControlID="TxtNombre" CssClass="form-label" Text="Nombre" data-i18n="COL_NOMBRE" />
-                            <asp:TextBox ID="TxtNombre" runat="server" CssClass="form-control" />
+                            <asp:TextBox ID="TxtNombre" runat="server" MaxLength="100" CssClass="form-control" />
                             <asp:RequiredFieldValidator runat="server" ID="RfvNombre" ControlToValidate="TxtNombre"
                                 ErrorMessage="Ingresá un nombre" data-i18n="PRODUCTOS_VAL_NOMBRE" CssClass="text-danger small" Display="Dynamic" ValidationGroup="pgProducto" />
                         </div>

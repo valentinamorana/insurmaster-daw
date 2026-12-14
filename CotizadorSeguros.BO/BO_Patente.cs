@@ -56,7 +56,9 @@ namespace CotizadorSeguros.BO
         {
             nombre = (nombre ?? "").Trim();
             ValidarNombre(nombre);
-            if (_dal.ListarFamilias(incluirInactivos: true)
+            // Solo entre las activas: una familia dada de baja no se ve en la pantalla ni
+            // se puede recuperar, y su nombre quedaba bloqueado para siempre.
+            if (_dal.ListarFamilias()
                     .Exists(f => string.Equals(f.Nombre, nombre, StringComparison.OrdinalIgnoreCase)))
                 throw new ExcepcionNegocio(Textos.T("ERR_FAMILIA_NOMBRE_EXISTE", nombre));
 
@@ -91,7 +93,7 @@ namespace CotizadorSeguros.BO
             var familia = arbol.OfType<Familia>().FirstOrDefault(f => f.Id == id);
             if (familia == null) throw new ExcepcionNegocio(Textos.T("ERR_FAMILIA_NO_EXISTE"));
 
-            if (arbol.OfType<Familia>().Any(f => f.Id != id &&
+            if (arbol.OfType<Familia>().Any(f => f.Id != id && f.Activo &&
                     string.Equals(f.Nombre, nombre, StringComparison.OrdinalIgnoreCase)))
                 throw new ExcepcionNegocio(Textos.T("ERR_FAMILIA_NOMBRE_OTRA", nombre));
 

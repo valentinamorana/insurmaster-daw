@@ -81,7 +81,7 @@
                     <asp:Panel ID="PanelErrorModal" runat="server" Visible="false" CssClass="alert alert-danger py-2"></asp:Panel>
                     <div class="row g-3">
                         <div class="col-md-6"><asp:Label runat="server" AssociatedControlID="TxtNombre" CssClass="form-label" Text="Nombre" data-i18n="COL_NOMBRE" />
-                            <asp:TextBox ID="TxtNombre" runat="server" CssClass="form-control" />
+                            <asp:TextBox ID="TxtNombre" runat="server" MaxLength="100" CssClass="form-control" />
                             <asp:RequiredFieldValidator ID="RfvNombre" runat="server" ControlToValidate="TxtNombre"
                                 ErrorMessage="Nombre requerido" data-i18n="COBERTURAS_VAL_NOMBRE" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CobForm" />

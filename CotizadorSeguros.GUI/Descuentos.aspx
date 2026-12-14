@@ -80,7 +80,7 @@
                     <asp:Panel ID="PanelErrorModal" runat="server" Visible="false" CssClass="alert alert-danger py-2"></asp:Panel>
                     <div class="row g-3">
                         <div class="col-md-6"><asp:Label runat="server" AssociatedControlID="TxtCodigo" CssClass="form-label" Text="Código" data-i18n="COL_CODIGO" />
-                            <asp:TextBox ID="TxtCodigo" runat="server" CssClass="form-control" />
+                            <asp:TextBox ID="TxtCodigo" runat="server" MaxLength="20" CssClass="form-control" />
                             <asp:RequiredFieldValidator ID="RfvCodigo" runat="server" ControlToValidate="TxtCodigo"
                                 ErrorMessage="Codigo requerido" data-i18n="DESCUENTOS_VAL_CODIGO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="DescForm" />
@@ -90,7 +90,7 @@
                                 ValidationGroup="DescForm" />
                         </div>
                         <div class="col-md-6"><asp:Label runat="server" AssociatedControlID="TxtNombre" CssClass="form-label" Text="Nombre" data-i18n="COL_NOMBRE" />
-                            <asp:TextBox ID="TxtNombre" runat="server" CssClass="form-control" />
+                            <asp:TextBox ID="TxtNombre" runat="server" MaxLength="100" CssClass="form-control" />
                             <asp:RequiredFieldValidator ID="RfvNombre" runat="server" ControlToValidate="TxtNombre"
                                 ErrorMessage="Nombre requerido" data-i18n="DESCUENTOS_VAL_NOMBRE" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="DescForm" />
@@ -151,7 +151,7 @@
                             <asp:Label runat="server" AssociatedControlID="ChkAprob" CssClass="form-check-label" Text="Requiere aprobación" data-i18n="DESCUENTOS_LBL_REQUIERE_APROB" />
                         </div>
                         <div class="col-md-6"><asp:Label runat="server" AssociatedControlID="TxtDesc" CssClass="form-label" Text="Descripción" data-i18n="COL_DESCRIPCION" />
-                            <asp:TextBox ID="TxtDesc" runat="server" CssClass="form-control" />
+                            <asp:TextBox ID="TxtDesc" runat="server" MaxLength="500" CssClass="form-control" />
                             <asp:RegularExpressionValidator ID="RevDesc" runat="server" ControlToValidate="TxtDesc"
                                 ValidationExpression="^[\s\S]{0,500}$"
                                 ErrorMessage="Maximo 500 caracteres" data-i18n="DESCUENTOS_VAL_DESC_LARGO" CssClass="text-danger small" Display="Dynamic"

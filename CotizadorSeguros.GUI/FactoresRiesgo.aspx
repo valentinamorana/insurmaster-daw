@@ -101,7 +101,7 @@
                     <p class="text-muted small"><asp:Literal ID="LitTipoFormulario" runat="server" /></p>
                     <div class="mb-3">
                         <asp:Label runat="server" AssociatedControlID="TxtClave" CssClass="form-label" Text="Clave" data-i18n="FACTORES_COL_CLAVE" />
-                        <asp:TextBox ID="TxtClave" runat="server" CssClass="form-control" />
+                        <asp:TextBox ID="TxtClave" runat="server" MaxLength="50" CssClass="form-control" />
                         <small class="text-muted d-block"><asp:Literal ID="LitHintClave" runat="server" /></small>
                         <asp:RequiredFieldValidator ID="RfvClave" runat="server" ControlToValidate="TxtClave"
                             ErrorMessage="Ingresá una clave" data-i18n="FACTORES_VAL_CLAVE" CssClass="text-danger small" Display="Dynamic"
@@ -126,7 +126,7 @@
                     </div>
                     <div class="mb-0">
                         <asp:Label runat="server" AssociatedControlID="TxtDesc" CssClass="form-label" Text="Descripción" data-i18n="COL_DESCRIPCION" />
-                        <asp:TextBox ID="TxtDesc" runat="server" CssClass="form-control" />
+                        <asp:TextBox ID="TxtDesc" runat="server" MaxLength="500" CssClass="form-control" />
                         <asp:RegularExpressionValidator ID="RevDesc" runat="server" ControlToValidate="TxtDesc"
                             ValidationExpression="^[\s\S]{0,500}$"
                             ErrorMessage="Máximo 500 caracteres" data-i18n="FACTORES_VAL_DESC_LARGO" CssClass="text-danger small" Display="Dynamic"

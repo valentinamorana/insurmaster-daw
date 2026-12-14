@@ -84,6 +84,7 @@ namespace CotizadorSeguros.BO.Endosos
             // (mismos controles que el alta de vehiculo).
             var veh = _dalVeh.ObtenerPorId(pv.VehiculoId);
             if (veh == null || !veh.Activo) throw new ExcepcionEndoso(Textos.T("ERR_ENDOSO_VEHICULO"));
+            if (veh.ClienteId != p.ClienteId) throw new ExcepcionEndoso(Textos.T("ERR_ENDOSO_VEHICULO_AJENO"));
             var otraPoliza = _dalPoliza.PolizaVigenteConVehiculo(pv.VehiculoId, p.Id);
             if (otraPoliza != null) throw new ExcepcionEndoso(Textos.T("ERR_VEHICULO_YA_ASEGURADO", otraPoliza));
 
