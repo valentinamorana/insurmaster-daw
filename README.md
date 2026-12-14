@@ -117,7 +117,7 @@ database/                → Scripts SQL (DDL consolidado, migraciones, jobs de 
 | **XML (import/export de una tabla)** | Clientes; el import es todo o nada (`UnidadDeTrabajo`) · `BO/BO_Cliente.cs` |
 | Mejoras | DNI único garantizado por la base (`Cliente.DniHash`); verificación de integridad reutilizada 60 s en el login |
 
-> El detalle (técnico y el marco teórico de Scrum/XP y CORBA) está en `Entrega Clase 13-8.md`.
+> El detalle (técnico y el marco teórico de Scrum/XP y CORBA) está en `docs/Entrega Clase 13-8.md`.
 
 ### 🔹 Mejoras posteriores (QA y usabilidad)
 
@@ -276,7 +276,7 @@ Convención: `PANTALLA_TIPO_NOMBRE` (`CLIENTES_BTN_NUEVO`); las claves `COMUN` (
    base está vacía).
 
 **Producción.** Cada push a `master` compila, publica en el IIS del servidor y hace un smoke test
-(`.github/workflows/deploy.yml`, runner self-hosted). Si el runner está apagado, el deploy queda en
+(`.github/workflows/deploy.yml`, runner self-hosted; ese workflow no está incluido en este repositorio). Si el runner está apagado, el deploy queda en
 cola hasta que vuelva.
 
 - La app se conecta con el usuario `insurmaster_app` (no `sa`), creado por
@@ -322,8 +322,7 @@ insurmaster-daw/
 ├─ CotizadorSeguros.Entity/   # entidades de dominio
 ├─ database/                  # DDL consolidado, migraciones 005–007, jobs de backup (003)
 │  └─ legacy/                 # migraciones viejas ya incluidas en el DDL (004)
-├─ .github/workflows/         # build y deploy a IIS
-├─ Entrega Clase 13-8.md      # detalle de la tercera entrega + marco teórico
+├─ docs/                     # entregas: trabajo final, Clase 13-8 y proyecto de negocio
 └─ CotizadorSeguros.sln
 ```
 
