@@ -31,10 +31,12 @@ namespace CotizadorSeguros.BO
             // Primero todo lo que escribe y despues la bitacora: escribir en la
             // bitacora sella EventoBitacora, y si eso pasara antes del baseline
             // pisaria su marca 'PENDIENTE' y las filas viejas quedarian sin DVH.
+            // El baseline va primero: solo se hace con la migracion 006 en curso, y los
+            // pasos siguientes son los que la dan por terminada.
             migracion.AmpliarColumnaDvv();
+            var selladas = migracion.SellarTablasPendientes();
             var clientes = migracion.MigrarClientesLegados();
             var indiceDni = migracion.CompletarDniHash();
-            var selladas = migracion.SellarTablasPendientes();
             var encadenadas = migracion.ConvertirDvvEncadenado();
 
             if (clientes > 0)

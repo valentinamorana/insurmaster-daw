@@ -190,7 +190,9 @@ namespace CotizadorSeguros.BO
         // que desbloquee (ni que restaure si la integridad se rompe). Por eso el
         // bloqueo de las cuentas que administran (WEBMASTER / ABM_USUARIO) vence
         // solo; el del resto sigue necesitando a un administrador.
-        internal const int MinutosBloqueoAdministrativo = 15;
+        // Es corto a proposito: alcanza para frenar la fuerza bruta (3 claves cada 2
+        // minutos) y un bloqueo provocado deja afuera al administrador poco tiempo.
+        internal const int MinutosBloqueoAdministrativo = 2;
 
         private static bool BloqueoAdministrativoVencido(Usuario u)
         {

@@ -26,16 +26,14 @@ namespace CotizadorSeguros.GUI
                 int clienteId;
                 if (!int.TryParse(Request.QueryString["cliente"], out clienteId))
                 {
-                    Response.Redirect("Clientes.aspx", false);
-                    Context.ApplicationInstance.CompleteRequest();
+                    VolverAClientes();
                     return;
                 }
                 HfClienteId.Value = clienteId.ToString();
                 var c = _boCli.ObtenerPorId(clienteId);
-                if (c == null)
+                if (c == null || !c.Activo)
                 {
-                    Response.Redirect("Clientes.aspx", false);
-                    Context.ApplicationInstance.CompleteRequest();
+                    VolverAClientes();
                     return;
                 }
                 // Label.Text no codifica: nombre y DNI los carga el usuario.
@@ -43,6 +41,12 @@ namespace CotizadorSeguros.GUI
                 CargarTiposFiltro();
                 Cargar();
             }
+        }
+
+        private void VolverAClientes()
+        {
+            Response.Redirect("Clientes.aspx", false);
+            Context.ApplicationInstance.CompleteRequest();
         }
 
         protected void Grid_PageIndexChanging(object sender, GridViewPageEventArgs e)
@@ -53,7 +57,9 @@ namespace CotizadorSeguros.GUI
 
         private void Cargar()
         {
-            int clienteId = int.Parse(HfClienteId.Value);
+            // El campo oculto se puede editar desde el navegador.
+            int clienteId;
+            if (!int.TryParse(HfClienteId.Value, out clienteId)) { VolverAClientes(); return; }
             var texto = TxtBuscar.Text.Trim();
             var tipo = DdlFiltroTipo.SelectedValue;
             var lista = _boVeh.ListarPorCliente(clienteId)
@@ -99,8 +105,12 @@ namespace CotizadorSeguros.GUI
             if (!Page.IsValid) { AbrirModal(Modal, limpiarValidacion: false); return; }
             try
             {
-                int clienteId = int.Parse(HfClienteId.Value);
-                int id = int.Parse(HfVehId.Value);
+                int clienteId, id;
+                if (!int.TryParse(HfClienteId.Value, out clienteId) || !int.TryParse(HfVehId.Value, out id))
+                {
+                    VolverAClientes();
+                    return;
+                }
                 int anio; int.TryParse(TxtAnio.Text, out anio);
                 // Builder: el alta parte de un vehiculo nuevo del cliente; la
                 // modificacion, del guardado (conserva lo que el formulario no edita).

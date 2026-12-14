@@ -109,7 +109,7 @@ namespace CotizadorSeguros.DAL
                          + "OUTPUT INSERTED.Id VALUES " + string.Join(", ", valores), parametros);
                 var ids = new List<int>(insertadas.Rows.Count);
                 foreach (DataRow r in insertadas.Rows) ids.Add(Convert.ToInt32(r["Id"]));
-                SellarIds(Tabla, ids);
+                SellarAltas(Tabla, ids);
             }
         });
 

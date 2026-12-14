@@ -157,11 +157,18 @@ namespace CotizadorSeguros.DAL
         // el DVH se calcula en C#, no en SQL). Al arrancar, la app sella esas tablas
         // una unica vez: el DVV deja de ser 'PENDIENTE' y desde ahi rige la verificacion
         // normal. Devuelve las tablas selladas para dejarlo en la bitacora.
+        //
+        // La marca sola no alcanza: cualquiera con acceso a la base podia modificar una
+        // tabla, escribir 'PENDIENTE' en su DVV y esperar un reinicio para que la app
+        // aceptara el cambio. Por eso se exige que la migracion 006 este en curso. Si no,
+        // la marca queda como una diferencia de integridad y la resuelve el webmaster
+        // (recalcular o restaurar).
         public const string MarcaPendiente = "PENDIENTE";
 
         public System.Collections.Generic.List<string> SellarTablasPendientes()
         {
             var selladas = new System.Collections.Generic.List<string>();
+            if (!MigracionEnCurso()) return selladas;
             foreach (var tabla in DigitoVerificadorFila.TablasSelladas)
             {
                 var dvv = EscribirEscalar("SELECT DVV FROM DigitoVerificador WHERE Tabla = @T",
@@ -173,6 +180,14 @@ namespace CotizadorSeguros.DAL
                 }
             }
             return selladas;
+        }
+
+        // El 006 borra el indice unico del DNI y lo repone CompletarDniHash al final: si
+        // el indice esta, la migracion ya termino (o la base nacio con el DDL nuevo).
+        private bool MigracionEnCurso()
+        {
+            return HayClientesLegados()
+                || !(EscribirEscalar("SELECT OBJECT_ID('UQ_Cliente_DniHash', 'UQ')") is int);
         }
 
         private static string Legado(DataRow r, string columna)

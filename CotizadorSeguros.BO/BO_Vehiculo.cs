@@ -25,6 +25,9 @@ namespace CotizadorSeguros.BO
         public int Alta(Vehiculo v)
         {
             Validar(v);
+            // La pantalla se puede abrir con el id de un cliente dado de baja en la URL.
+            var cliente = new DAL_Cliente().ObtenerPorId(v.ClienteId);
+            if (cliente == null || !cliente.Activo) throw new ExcepcionNegocio(Textos.T("ERR_COTIZACION_CLIENTE"));
             var anterior = _dal.ObtenerPorPatente(v.Patente);
             if (anterior != null && anterior.Activo)
                 throw new ExcepcionNegocio(Textos.T("ERR_VEHICULO_PATENTE_DUPLICADA"));

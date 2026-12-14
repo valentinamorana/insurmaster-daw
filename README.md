@@ -141,7 +141,7 @@ database/                → Scripts SQL (DDL consolidado, migraciones, jobs de 
 - **Contraseñas:** hash **PBKDF2** (irreversible) con sal por usuario; mínimo 8 caracteres con
   mayúscula, minúscula, número y carácter especial; **3 intentos** fallidos → bloqueo; desbloqueo
   por Administrador/Webmaster. El bloqueo de las cuentas que administran (patente `WEBMASTER` o
-  `ABM_USUARIO`) vence solo a los 15 minutos: el login es anónimo y, sin eso, cualquiera podía dejar
+  `ABM_USUARIO`) vence solo a los 2 minutos: el login es anónimo y, sin eso, cualquiera podía dejar
   al sistema sin nadie que desbloquee. Cada usuario cambia su propia contraseña desde el menú de
   usuario (`CambiarClave.aspx`).
 - **Datos sensibles:** cifrados **en el motor** con AES-256 (`ENCRYPTBYKEY`); se pueden descifrar
