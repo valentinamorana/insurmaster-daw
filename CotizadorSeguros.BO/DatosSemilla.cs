@@ -132,11 +132,11 @@ namespace CotizadorSeguros.BO
             var webmaster = SembrarFamilia(dalPatente, "Webmaster", patentes,
                 "WEBMASTER", "VER_BITACORA");
 
-            SembrarUsuario(dalUsuario, "webmaster",  "webmaster@cotizador.com",  "DemoWebmaster#26",  webmaster.Id);
-            SembrarUsuario(dalUsuario, "admin",      "admin@cotizador.com",      "DemoAdmin#26",      admin.Id);
-            SembrarUsuario(dalUsuario, "supervisor", "supervisor@cotizador.com", "DemoSupervisor#26", supervisor.Id);
-            SembrarUsuario(dalUsuario, "operador",   "operador@cotizador.com",   "DemoOperador#26",   operador.Id);
-            SembrarUsuario(dalUsuario, "operador2",  "operador2@cotizador.com",  "DemoOperador#26",   operador.Id);
+            SembrarUsuario(dalUsuario, "webmaster",  "webmaster@cotizador.com",  "Webmaster123!",  webmaster.Id);
+            SembrarUsuario(dalUsuario, "admin",      "admin@cotizador.com",      "Admin123!",      admin.Id);
+            SembrarUsuario(dalUsuario, "supervisor", "supervisor@cotizador.com", "Supervisor123!", supervisor.Id);
+            SembrarUsuario(dalUsuario, "operador",   "operador@cotizador.com",   "Operador123!",   operador.Id);
+            SembrarUsuario(dalUsuario, "operador2",  "operador2@cotizador.com",  "Operador123!",   operador.Id);
 
             VerificadorIntegridad.RecalcularDVVUsuario();
             VerificadorIntegridad.RecalcularDVVSeguridad();

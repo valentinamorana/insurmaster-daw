@@ -305,10 +305,10 @@ RENAPER (lo hace el paso "Ajustar Web.config" del workflow).
 
 | Usuario | Contraseña | Rol |
 |---------|-----------|-----|
-| `webmaster` | `DemoWebmaster#26` | Webmaster (backup/restore, integridad) |
-| `admin` | `DemoAdmin#26` | Administrador (usuarios, catálogos, bitácora) |
-| `supervisor` | `DemoSupervisor#26` | Supervisor (operaciones + endosos) |
-| `operador` / `operador2` | `DemoOperador#26` | Operador (clientes, vehículos, cotizar, emitir) |
+| `webmaster` | `Webmaster123!` | Webmaster (backup/restore, integridad) |
+| `admin` | `Admin123!` | Administrador (usuarios, catálogos, bitácora) |
+| `supervisor` | `Supervisor123!` | Supervisor (operaciones + endosos) |
+| `operador` / `operador2` | `Operador123!` | Operador (clientes, vehículos, cotizar, emitir) |
 
 ---
 

@@ -280,7 +280,7 @@ El informe quedó desactualizado respecto del código. Hay que corregir:
 | 1.1.2, 1.4.1, 1.4.4, 1.5, 1.7, 2.2.1 | BCrypt (work factor 10), contraseña mínima de 6 caracteres | **PBKDF2** (`Rfc2898DeriveBytes`, HMAC-SHA256, 100.000 iteraciones, sal de 16 bytes, hash de 32 bytes, comparación en tiempo constante; `BO/Hashing.cs`) con política de complejidad (`BO_Usuario.ValidarPoliticaPassword`) |
 | 1.7 | Solo hash de contraseñas | Agregar el cifrado reversible de columnas con claves de SQL Server (§1 de este documento) |
 | 1.13 | Módulo 11 sobre DNI, "no implementado" | **DVH/DVV con SHA-256 en 21 tablas** (§2 de este documento) |
-| 1.1.5, 1.12.1, 2.4.2 | 3 roles y 11 permisos; usuario admin/demoadmin-26 | **4 familias** (Operador, Supervisor, Administrador, **Webmaster**) y **15 patentes** (se suman ABM_FAMILIA, ABM_PATENTE, ABM_IDIOMA y WEBMASTER). Usuarios sembrados: webmaster, admin, supervisor y operador |
+| 1.1.5, 1.12.1, 2.4.2 | 3 roles y 11 permisos; usuario admin/admin123 | **4 familias** (Operador, Supervisor, Administrador, **Webmaster**) y **15 patentes** (se suman ABM_FAMILIA, ABM_PATENTE, ABM_IDIOMA y WEBMASTER). Usuarios sembrados: webmaster, admin, supervisor y operador |
 | 1.2.3, 1.6.2, 2.1 | MapaRiesgo.aspx | **No existe.** Sacarla y agregar: Cotizaciones, Familias, Patentes, Idiomas, BackupRestore y Mantenimiento |
 | 1.12.5 | CU-08 Reporte de Siniestro | **No está implementado.** Sacarlo o marcarlo como trabajo futuro |
 | 1.10.1, 1.10.5 | "Scripts de backup no incluidos" | Están en `database/003_backup_jobs.sql`, y la pantalla es `BackupRestore.aspx` |
