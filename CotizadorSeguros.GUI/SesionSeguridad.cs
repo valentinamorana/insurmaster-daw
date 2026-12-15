@@ -43,7 +43,54 @@ namespace CotizadorSeguros.GUI
 
         public static string NombreUsuario => Sesion?[ClaveNombre] as string;
 
-        public static bool HaySesion => IdUsuario.HasValue && TokenValido();
+        public static bool HaySesion => IdUsuario.HasValue && TokenValido() && UsuarioVigente();
+
+        // Una sesion abierta vale mientras el usuario siga activo y con la misma
+        // contrasena: si lo dan de baja o le cambian la clave, sus sesiones se cierran.
+        // Se consulta la base solo cuando VersionSeguridad cambio, no en cada request.
+        // El bloqueo por intentos fallidos NO cierra la sesion: lo provoca cualquiera
+        // desde el login y serviria para echar al administrador.
+        private const string ClaveSello = "SelloUsuario";
+        private const string ClaveVersionUsuario = "VersionUsuario";
+
+        private static bool UsuarioVigente()
+        {
+            var sesion = Sesion;
+            if (sesion == null) return false;
+            var version = VersionSeguridad.Actual;
+            if (sesion[ClaveVersionUsuario] as int? == version) return true;
+            Usuario u;
+            try { u = new BO_Usuario().ObtenerPorId(IdUsuario.Value); }
+            catch (System.Data.SqlClient.SqlException) { return true; }   // base caida: lo maneja la pagina
+            if (u == null || !u.Activo || !string.Equals(sesion[ClaveSello] as string, Sello(u), StringComparison.Ordinal))
+            {
+                // Solo se limpia la sesion: escribir la cookie aca podria fallar si la
+                // respuesta ya empezo a enviarse.
+                sesion.Clear();
+                return false;
+            }
+            sesion[ClaveVersionUsuario] = version;
+            return true;
+        }
+
+        private static string Sello(Usuario u)
+        {
+            using (var sha = SHA256.Create())
+                return Convert.ToBase64String(sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(u.PasswordHash ?? "")));
+        }
+
+        // Despues de cambiar la propia contrasena: esta sesion sigue, las otras no.
+        public static void RenovarSello()
+        {
+            var sesion = Sesion;
+            var id = IdUsuario;
+            if (sesion == null || !id.HasValue) return;
+            var version = VersionSeguridad.Actual;
+            var u = new BO_Usuario().ObtenerPorId(id.Value);
+            if (u == null) return;
+            sesion[ClaveSello] = Sello(u);
+            sesion[ClaveVersionUsuario] = version;
+        }
 
         private static bool TokenValido()
         {
@@ -65,6 +112,8 @@ namespace CotizadorSeguros.GUI
             sesion[ClaveToken] = token;
             sesion[ClaveId] = usuario.Id;
             sesion[ClaveNombre] = usuario.NombreUsuario;
+            sesion[ClaveSello] = Sello(usuario);
+            sesion[ClaveVersionUsuario] = VersionSeguridad.Actual;
             Guardar(usuario.Componentes);
             EscribirCookieToken(token, null);
         }

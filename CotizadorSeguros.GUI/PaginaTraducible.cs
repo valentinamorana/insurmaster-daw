@@ -59,10 +59,13 @@ namespace CotizadorSeguros.GUI
         }
 
         // Lee una fecha cargada en un campo AAAA/MM/DD (tambien acepta AAAA-MM-DD).
+        // Solo de 1900 en adelante: una fecha anterior a 1753 no entra en la base y
+        // la bitacora (filtro) o un descuento terminaban en la pagina de error.
         public static bool TryFecha(string texto, out DateTime fecha) =>
             DateTime.TryParseExact((texto ?? "").Trim(), FormatosEntrada,
                 System.Globalization.CultureInfo.InvariantCulture,
-                System.Globalization.DateTimeStyles.None, out fecha);
+                System.Globalization.DateTimeStyles.None, out fecha)
+            && fecha.Year >= 1900;
 
         // ---- Ciclo de vida ----
 

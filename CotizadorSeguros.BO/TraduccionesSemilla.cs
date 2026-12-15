@@ -280,7 +280,7 @@ namespace CotizadorSeguros.BO
             A(M, "IDIOMAS_CHK_DEFECTO", "Idioma por defecto", "Default language");
             A(M, "IDIOMAS_AYUDA_COPIA", "Al crear un idioma se copian todos los textos del idioma por defecto marcados con * para que los completes.", "When a language is created, every text of the default language is copied and marked with * so you can complete it.");
             A(M, "IDIOMAS_VAL_CODIGO", "Ingresá un código", "Enter a code");
-            A(M, "IDIOMAS_VAL_CODIGO_FORMATO", "Entre 2 y 5 letras, por ejemplo en o pt-br", "Between 2 and 5 letters, for example en or pt-br");
+            A(M, "IDIOMAS_VAL_CODIGO_FORMATO", "Dos letras, o dos-dos: por ejemplo en o pt-br", "Two letters, or two-two: for example en or pt-br");
             A(M, "IDIOMAS_VAL_NOMBRE", "Ingresá un nombre", "Enter a name");
             A(M, "IDIOMAS_MSG_CREADO", "Idioma creado. Se copiaron {0} traducciones marcadas con * para completar.", "Language created. {0} translations were copied and marked with * to be completed.");
             A(M, "IDIOMAS_MSG_GUARDADO", "Idioma guardado.", "Language saved.");
@@ -451,7 +451,7 @@ namespace CotizadorSeguros.BO
             A(M, "DESCUENTOS_LBL_VIGENCIA_HASTA", "Vigencia hasta", "Valid until");
             A(M, "DESCUENTOS_LBL_REQUIERE_APROB", "Requiere aprobación", "Requires approval");
             A(M, "DESCUENTOS_VAL_CODIGO", "Codigo requerido", "Code is required");
-            A(M, "DESCUENTOS_VAL_CODIGO_FORMATO", "Codigo inválido", "Invalid code");
+            A(M, "DESCUENTOS_VAL_CODIGO_FORMATO", "Código inválido: de 3 a 20 letras, números o guion bajo", "Invalid code: 3 to 20 letters, numbers or underscores");
             A(M, "DESCUENTOS_VAL_NOMBRE", "Nombre requerido", "Name is required");
             A(M, "DESCUENTOS_VAL_TIPO", "Tipo requerido", "Type is required");
             A(M, "DESCUENTOS_VAL_VALOR", "Valor requerido", "Value is required");
@@ -1082,6 +1082,31 @@ namespace CotizadorSeguros.BO
 
             // Login y usuarios
             A(M, "ERR_LOGIN_REQUERIDOS", "Usuario y contrasena requeridos", "Username and password are required");
+            A(M, "ERR_TEXTO_NOMBRE", "{0} no es válido: entre {1} y {2} caracteres, con letras y sin símbolos especiales.", "{0} is not valid: {1} to {2} characters, with letters and no special symbols.");
+            A(M, "ERR_TEXTO_LIBRE", "{0} no es válido: hasta {1} caracteres y sin caracteres especiales.", "{0} is not valid: up to {1} characters and no special characters.");
+            A(M, "CAMPO_NOMBRE", "El nombre", "The name");
+            A(M, "CAMPO_DESCRIPCION", "La descripción", "The description");
+            A(M, "CAMPO_MOTIVO", "El motivo", "The reason");
+            A(M, "CAMPO_MARCA", "La marca", "The make");
+            A(M, "CAMPO_MODELO", "El modelo", "The model");
+            A(M, "CAMPO_TEXTO", "El texto", "The text");
+            A(M, "ERR_DATOS_PANTALLA", "Los datos de la pantalla no son válidos. Recargá la página.", "The data on the page is not valid. Reload the page.");
+            A(M, "ERR_FACTOR_TIPO", "Tipo de factor inválido.", "Invalid factor type.");
+            A(M, "ERR_FACTOR_CLAVE_FORMATO", "La clave solo admite letras, números y guion bajo (de 2 a 50).", "The key only allows letters, numbers and underscores (2 to 50).");
+            A(M, "ERR_TRADUCCION_MARCADORES", "El texto usa marcadores de posición que esta clave no admite.", "The text uses placeholders that this key does not support.");
+            A(M, "ERR_CLIENTE_DIRECCION", "dirección inválida (hasta 200 caracteres, con letras o números)", "invalid address (up to 200 characters, with letters or numbers)");
+            A(M, "ERR_USUARIO_FORMATO", "El usuario debe tener de 3 a 50 letras, números, punto, guion o guion bajo.", "The username must have 3 to 50 letters, numbers, dots, hyphens or underscores.");
+            A(M, "ERR_USUARIO_EMAIL", "Email inválido (hasta 150 caracteres).", "Invalid email (up to 150 characters).");
+            A(M, "ERR_USUARIO_CONTRASENA_MAX", "La contraseña puede tener hasta 128 caracteres y no admite caracteres de control ni emojis.", "The password can have up to 128 characters and cannot contain control characters or emojis.");
+            A(M, "ERR_BACKUP_RUTA_RELATIVA", "La carpeta no puede contener \"..\".", "The folder cannot contain \"..\".");
+            A(M, "ERROR_MSG_DATOS_GRANDES", "Los datos enviados son demasiado grandes: el máximo es 4 MB.", "The data sent is too large: the maximum is 4 MB.");
+            A(M, "ERR_DESCUENTO_CODIGO_FORMATO", "Código inválido: de 3 a 20 letras, números o guion bajo.", "Invalid code: 3 to 20 letters, numbers or underscores.");
+            A(M, "ERR_DESCUENTO_FECHA_RANGO", "Las fechas de vigencia tienen que ser de 1900 en adelante.", "Validity dates must be from 1900 onwards.");
+            A(M, "ERR_TRADUCCION_MODULO_FORMATO", "El módulo solo admite letras, números y guion bajo.", "The module only allows letters, numbers and underscores.");
+            A(M, "ERR_SIN_PERMISO", "No tiene permiso para realizar esta operación.", "You do not have permission to perform this operation.");
+            A(M, "ERR_VEHICULO_INACTIVO", "El vehículo está dado de baja. Recargá la lista.", "The vehicle has been removed. Reload the list.");
+            A(M, "ERR_ENDOSO_MAX_VEHICULOS", "La póliza ya tiene {0} vehículos, el máximo permitido.", "The policy already has {0} vehicles, the maximum allowed.");
+            A(M, "ERR_CLIENTE_XML_MAXIMO", "El archivo tiene {0} clientes; el máximo por importación es {1}.", "The file has {0} customers; the maximum per import is {1}.");
             A(M, "ERR_LOGIN_NO_DISPONIBLE", "El sistema no está disponible en este momento. Intentá más tarde.", "The system is not available right now. Please try again later.");
             A(M, "ERR_USUARIO_REQUERIDO", "Usuario requerido", "Username is required");
             A(M, "ERR_USUARIO_EXISTE", "Usuario ya existe", "The username already exists");

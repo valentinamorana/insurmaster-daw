@@ -17,7 +17,7 @@ namespace CotizadorSeguros.GUI
             get
             {
                 // Solo valores conocidos: el texto nunca sale de la URL.
-                if (Request.QueryString["e"] == "archivo") return T("ERROR_MSG_ARCHIVO_GRANDE");
+                if (Request.QueryString["e"] == "archivo") return T("ERROR_MSG_DATOS_GRANDES");
                 if (Request.QueryString["e"] == "caracteres") return T("ERROR_MSG_CARACTERES");
                 var clave = Session?["ErrorMessage"] as string;
                 return T(string.IsNullOrEmpty(clave) ? "ERROR_MSG_DEFAULT" : clave);

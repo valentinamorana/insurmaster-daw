@@ -40,7 +40,20 @@ namespace CotizadorSeguros.BO
         }
         public Poliza ObtenerPorId(int id) => _dal.ObtenerPorId(id);
 
+        // La pagina ya controla el permiso; la BO lo repite (defensa en profundidad).
         public Poliza Emitir(int cotizacionId, string formaPago = "CONTADO")
+        {
+            ExigirPatente("EMITIR_POLIZA");
+            return EmitirSinControlDePermiso(cotizacionId, formaPago);
+        }
+
+        private static void ExigirPatente(string codigo)
+        {
+            if (!BO_Usuario.ActorTienePatente(codigo)) throw new ExcepcionNegocio(Textos.T("ERR_SIN_PERMISO"));
+        }
+
+        // Solo para la semilla (DatosSemilla), que emite sin sesion al crear la base.
+        internal Poliza EmitirSinControlDePermiso(int cotizacionId, string formaPago)
         {
             var c = _dalCot.ObtenerPorId(cotizacionId);
             if (c == null) throw new ExcepcionNegocio(Textos.T("ERR_POLIZA_COTIZACION_NO_EXISTE"));
@@ -143,6 +156,7 @@ namespace CotizadorSeguros.BO
         // endoso "one-shot": se aplica igual pero no queda para deshacer.
         public void EjecutarEndoso(int polizaId, IPolizaCommand comando, PolizaCommandInvoker invoker = null)
         {
+            ExigirPatente("ENDOSAR_POLIZA");
             if (invoker != null && invoker.PolizaId != polizaId)
                 throw new ExcepcionEndoso(Textos.T("ERR_ENDOSO_INVOKER"));
             var poliza = _dal.ObtenerPorId(polizaId);
@@ -235,6 +249,7 @@ namespace CotizadorSeguros.BO
         // (EndosoPoliza.Revertido/FechaReversion) por el Deshacer() del comando.
         public IPolizaCommand DeshacerUltimoEndoso(int polizaId, PolizaCommandInvoker invoker)
         {
+            ExigirPatente("ENDOSAR_POLIZA");
             // Sin invoker (sesion nueva o vencida) no hay historial: nada que deshacer.
             if (invoker == null || !invoker.TieneComandosParaDeshacer)
                 throw new ExcepcionEndoso(Textos.T("ERR_ENDOSO_NADA_PARA_DESHACER"));
@@ -294,14 +309,20 @@ namespace CotizadorSeguros.BO
         // Atajos por tipo de endoso. Con invoker el endoso se puede deshacer despues;
         // sin el es one-shot.
 
-        public void Suspender(int polizaId, string motivo, PolizaCommandInvoker invoker = null) =>
+        public void Suspender(int polizaId, string motivo, PolizaCommandInvoker invoker = null)
+        {
+            ValidacionTexto.ExigirTextoLibre(motivo, "CAMPO_MOTIVO", 300);
             EjecutarEndoso(polizaId, new SuspenderPolizaCommand(motivo), invoker);
+        }
 
         public void Reactivar(int polizaId, PolizaCommandInvoker invoker = null) =>
             EjecutarEndoso(polizaId, new ActivarPolizaCommand(), invoker);
 
-        public void Cancelar(int polizaId, string motivo, PolizaCommandInvoker invoker = null) =>
+        public void Cancelar(int polizaId, string motivo, PolizaCommandInvoker invoker = null)
+        {
+            ValidacionTexto.ExigirTextoLibre(motivo, "CAMPO_MOTIVO", 300);
             EjecutarEndoso(polizaId, new CancelarPolizaCommand(motivo), invoker);
+        }
 
         public void Renovar(int polizaId, int meses, PolizaCommandInvoker invoker = null) =>
             EjecutarEndoso(polizaId, new RenovarPolizaCommand(meses), invoker);
@@ -312,8 +333,11 @@ namespace CotizadorSeguros.BO
         // La prima del vehiculo que se agrega la calcula el sistema con las mismas
         // reglas de la cotizacion (producto, cobertura y factores vigentes de la
         // poliza). Antes la escribia a mano quien hacia el endoso.
-        public void AltaVehiculoFlota(int polizaId, int vehiculoId, PolizaCommandInvoker invoker = null) =>
+        public void AltaVehiculoFlota(int polizaId, int vehiculoId, PolizaCommandInvoker invoker = null)
+        {
+            ExigirPatente("ENDOSAR_POLIZA");   // antes de calcular la prima, que lee datos
             EjecutarEndoso(polizaId, new AltaVehiculoFlotaCommand(vehiculoId, CalcularPrimaAltaVehiculo(polizaId, vehiculoId)), invoker);
+        }
 
         public decimal CalcularPrimaAltaVehiculo(int polizaId, int vehiculoId)
         {

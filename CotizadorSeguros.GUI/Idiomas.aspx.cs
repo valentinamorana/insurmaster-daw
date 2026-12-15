@@ -75,8 +75,15 @@ namespace CotizadorSeguros.GUI
             if (!Page.IsValid) { AbrirModal(ModalIdioma, limpiarValidacion: false); return; }
             try
             {
-                var id = int.Parse(HfId.Value);
+                // Los campos ocultos se pueden editar desde el navegador.
+                if (!int.TryParse(HfId.Value, out var id))
+                {
+                    Response.Redirect("Idiomas.aspx", false);
+                    Context.ApplicationInstance.CompleteRequest();
+                    return;
+                }
                 var idioma = id > 0 ? _bo.ObtenerPorId(id) : new Idioma();
+                if (idioma == null) throw new ExcepcionNegocio(T("ERR_DATOS_PANTALLA"));
                 idioma.Codigo = TxtCodigo.Text;
                 idioma.Nombre = TxtNombre.Text;
                 idioma.EsDefecto = ChkDefecto.Checked;
@@ -214,8 +221,14 @@ namespace CotizadorSeguros.GUI
             if (!Page.IsValid) { AbrirModal(ModalTraduccion, limpiarValidacion: false); return; }
             try
             {
-                var id = int.Parse(HfTraduccionId.Value);
+                if (!int.TryParse(HfTraduccionId.Value, out var id))
+                {
+                    Response.Redirect("Idiomas.aspx", false);
+                    Context.ApplicationInstance.CompleteRequest();
+                    return;
+                }
                 var t = id > 0 ? _bo.ObtenerTraduccion(id) : new Traduccion { IdiomaId = IdiomaSeleccionado };
+                if (t == null) throw new ExcepcionNegocio(T("ERR_DATOS_PANTALLA"));
                 t.Clave = TxtClave.Text;
                 t.Texto = TxtTexto.Text;
                 t.Modulo = TxtModulo.Text;

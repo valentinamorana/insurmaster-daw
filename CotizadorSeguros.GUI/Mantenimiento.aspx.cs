@@ -16,6 +16,15 @@ namespace CotizadorSeguros.GUI
         private readonly BO_Backup _boBackup = new BO_Backup();
         private readonly BO_Restore _boRestore = new BO_Restore();
 
+        // La sesion se controla en Init, antes de cargar el ViewState: si se
+        // controlaba recien en Load, un postback de una sesion ya cerrada (ej. Salir
+        // despues de un cambio de clave) fallaba la validacion del ViewState y
+        // terminaba en la pagina de error.
+        protected override void VerificarAcceso()
+        {
+            if (!SesionSeguridad.HaySesion) DenegarAcceso("Login.aspx");
+        }
+
         protected void Page_Load(object sender, EventArgs e)
         {
             if (!SesionSeguridad.HaySesion)

@@ -48,6 +48,19 @@ namespace CotizadorSeguros.BO
             // request (el arbol de seguridad restaurado puede ser distinto).
             VersionSeguridad.Marcar();
 
+            // Un backup viejo trae el DVV en NVARCHAR(64) y en el formato anterior:
+            // hasta reiniciar la app, sellar una tabla fallaba ("would be truncated").
+            try
+            {
+                var migracion = new DAL_MigracionCifrado();
+                migracion.AmpliarColumnaDvv();
+                migracion.ConvertirDvvEncadenado();
+            }
+            catch (SqlException ex)
+            {
+                Trace.TraceWarning("[Restore] no se pudo actualizar el formato del DVV: " + ex.Message);
+            }
+
             // Tabla de parametros (intervalo del backup de login).
             try { new DAL_Configuracion().AsegurarTabla(); }
             catch (SqlException ex)

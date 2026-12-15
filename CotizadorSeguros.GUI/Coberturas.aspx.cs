@@ -58,8 +58,9 @@ namespace CotizadorSeguros.GUI
             if (!Page.IsValid) { AbrirModal(Modal, limpiarValidacion: false); return; }
             try
             {
-                int id = int.Parse(HfId.Value);
+                int id = LeerId(HfId.Value);
                 var t = id > 0 ? _bo.ObtenerPorId(id) : new TipoCobertura();
+                if (t == null) throw new ExcepcionNegocio(T("ERR_DATOS_PANTALLA"));
                 t.Nombre = TxtNombre.Text.Trim();
                 t.Tipo = (CategoriaCobertura)int.Parse(DdlCategoria.SelectedValue);
                 t.PorcentajePrima = ParseDec(TxtPct.Text) ?? 0m;
@@ -102,6 +103,7 @@ namespace CotizadorSeguros.GUI
                 TxtPrima.Text = TextoDecimal(t.PrimaBase);
                 TxtDesc.Text = t.Descripcion;
                 Etiquetar(tituloModal, "COBERTURAS_TIT_EDITAR", t.Id);
+                AbrirModal(Modal);
             }
             else if (e.CommandName == "Eliminar") { _bo.Baja(id); Mensaje(T("COBERTURAS_MSG_BAJA"), "alert-success"); Cargar(); }
         }

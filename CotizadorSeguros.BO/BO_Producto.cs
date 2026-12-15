@@ -59,6 +59,8 @@ namespace CotizadorSeguros.BO
         private static void Validar(Producto p)
         {
             if (string.IsNullOrWhiteSpace(p.Nombre)) throw new ExcepcionNegocio(Textos.T("ERR_PRODUCTO_NOMBRE"));
+            ValidacionTexto.ExigirNombre(p.Nombre, "CAMPO_NOMBRE", 2, 100);
+            ValidacionTexto.ExigirTextoLibre(p.Descripcion, "CAMPO_DESCRIPCION", 500);
             if (string.IsNullOrWhiteSpace(p.TipoSeguro)) throw new ExcepcionNegocio(Textos.T("ERR_PRODUCTO_TIPO"));
             if (Math.Round(p.PrimaBase, 2) <= 0) throw new ExcepcionNegocio(Textos.T("ERR_PRODUCTO_PRIMA"));
             if (p.EdadMinima < 0 || p.EdadMaxima <= p.EdadMinima)

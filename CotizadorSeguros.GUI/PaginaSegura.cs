@@ -43,7 +43,7 @@ namespace CotizadorSeguros.GUI
         // decimal y no se aceptan separadores de miles, asi no hay dos lecturas
         // posibles de lo que se tipeo.
         private static readonly System.Text.RegularExpressions.Regex FormatoDecimal =
-            new System.Text.RegularExpressions.Regex(@"^\d{1,12}([.,]\d{1,4})?$");
+            new System.Text.RegularExpressions.Regex(@"^[0-9]{1,12}([.,][0-9]{1,4})?$");
 
         protected static bool TryDecimal(string texto, out decimal valor)
         {
@@ -52,6 +52,15 @@ namespace CotizadorSeguros.GUI
             if (!FormatoDecimal.IsMatch(limpio)) return false;
             return decimal.TryParse(limpio.Replace(',', '.'), System.Globalization.NumberStyles.AllowDecimalPoint,
                 System.Globalization.CultureInfo.InvariantCulture, out valor);
+        }
+
+        // Id de un campo oculto (HfId, HfCotId...): se puede editar desde el navegador.
+        // Si no es un numero no negativo, el mensaje es claro en vez de "error inesperado".
+        protected int LeerId(string valor)
+        {
+            if (int.TryParse((valor ?? "").Trim(), System.Globalization.NumberStyles.None,
+                    System.Globalization.CultureInfo.InvariantCulture, out var id)) return id;
+            throw new CotizadorSeguros.Entity.ExcepcionNegocio(T("ERR_DATOS_PANTALLA"));
         }
 
         protected static decimal? LeerDecimal(string texto) =>

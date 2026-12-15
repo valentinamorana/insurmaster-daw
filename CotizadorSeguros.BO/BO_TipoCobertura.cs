@@ -58,6 +58,8 @@ namespace CotizadorSeguros.BO
         private static void Validar(TipoCobertura t)
         {
             if (string.IsNullOrWhiteSpace(t.Nombre)) throw new ExcepcionNegocio(Textos.T("ERR_COBERTURA_NOMBRE"));
+            ValidacionTexto.ExigirNombre(t.Nombre, "CAMPO_NOMBRE", 2, 100);
+            ValidacionTexto.ExigirTextoLibre(t.Descripcion, "CAMPO_DESCRIPCION", 500);
             if (t.PrimaBase < 0) throw new ExcepcionNegocio(Textos.T("ERR_COBERTURA_PRIMA"));
             if (t.PorcentajePrima < 0 || t.PorcentajePrima > 200)
                 throw new ExcepcionNegocio(Textos.T("ERR_COBERTURA_PORCENTAJE"));

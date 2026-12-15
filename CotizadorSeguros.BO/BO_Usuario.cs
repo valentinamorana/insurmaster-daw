@@ -27,7 +27,14 @@ namespace CotizadorSeguros.BO
             // averiguar que nombres de usuario existen. El motivo real queda en la
             // bitacora. En esos casos igual se calcula un hash de relleno, para que
             // el tiempo de respuesta tampoco lo delate.
-            var u = _dal.ObtenerPorNombre(nombreUsuario);
+            // Un nombre que no puede existir (mas de 50, caracteres de control) se
+            // rechaza igual que uno inexistente. Antes "admin" + NUL entraba como admin.
+            var u = nombreUsuario.Length > 50 || nombreUsuario != nombreUsuario.Trim()
+                    || ValidacionTexto.TieneCaracteresInvalidos(nombreUsuario, false)
+                ? null : _dal.ObtenerPorNombre(nombreUsuario);
+            // La intercalacion de la base ignora muchos caracteres al comparar
+            // ("admin" + "ș" encontraba a admin): el nombre tiene que ser el mismo.
+            if (u != null && !string.Equals(u.NombreUsuario, nombreUsuario, StringComparison.OrdinalIgnoreCase)) u = null;
             if (u == null || !u.Activo)
             {
                 Hashing.VerificarDeRelleno(password);
@@ -40,15 +47,16 @@ namespace CotizadorSeguros.BO
             // cambiado por SQL no entra, ni siquiera con la excepcion del webmaster.
             // Va antes de cualquier escritura (desbloqueo automatico, contador,
             // bloqueo): no se escribe ni se vuelve a sellar una fila manipulada.
-            // "No disponible" solo se informa a quien dio la contrasena correcta;
-            // al resto, el mensaje generico (no revela que el usuario existe).
+            // Se contesta "no disponible" con cualquier contrasena: si solo lo veia
+            // quien daba la correcta, el mensaje servia para probar claves sin
+            // limite (esta rama no suma intentos fallidos).
             if (!DvhUsuarioCoincide(u))
             {
-                var claveCorrecta = Hashing.Verificar(password, u.PasswordHash);
+                Hashing.VerificarDeRelleno(password);
                 BO_Bitacora.Log(TipoEventoBitacora.LoginFail, "Auth",
                     $"Login rechazado: el registro del usuario {u.NombreUsuario} fue alterado fuera del sistema (DVH)",
                     SeveridadBitacora.Critical);
-                return claveCorrecta ? ResultadoAcceso.Fallido(Textos.T("ERR_LOGIN_NO_DISPONIBLE")) : LoginFallido();
+                return ResultadoAcceso.Fallido(Textos.T("ERR_LOGIN_NO_DISPONIBLE"));
             }
 
             if (u.Bloqueado && BloqueoAdministrativoVencido(u))
@@ -127,7 +135,20 @@ namespace CotizadorSeguros.BO
         // Tres intentos fallidos bloquean la cuenta (requisito de la catedra).
         internal const int MaxIntentosFallidos = 3;
 
-        private static ResultadoAcceso LoginFallido() => ResultadoAcceso.Fallido(Textos.T("ERR_LOGIN_FALLIDO"));
+        // Con la integridad comprometida, a quien no es webmaster se le contesta "no
+        // disponible" aunque la contrasena sea correcta. Si el login fallido siguiera
+        // diciendo "usuario o contrasena invalidos", el cambio de mensaje delataria
+        // cual clave era la correcta.
+        private static ResultadoAcceso LoginFallido() =>
+            ResultadoAcceso.Fallido(Textos.T(IntegridadComprometida() ? "ERR_LOGIN_NO_DISPONIBLE" : "ERR_LOGIN_FALLIDO"));
+
+        private static bool IntegridadComprometida()
+        {
+            // Sincronica, como en el login correcto: con el resultado cacheado los dos
+            // caminos podian contestar distinto durante el refresco.
+            try { return VerificadorIntegridad.VerificarSiVencida().Count > 0; }
+            catch (Exception ex) when (ex is SqlException || ex is InvalidOperationException) { return false; }
+        }
 
         private static bool DvhUsuarioCoincide(Usuario u) =>
             !string.IsNullOrEmpty(u.DVH) && string.Equals(u.DVH, VerificadorIntegridad.CalcularDVH(u), StringComparison.Ordinal);
@@ -229,6 +250,8 @@ namespace CotizadorSeguros.BO
             Auditoria.AsignarModificacion(u);
             u.DVH = VerificadorIntegridad.CalcularDVH(u);
             GuardarProtegido(u);
+            // Las demas sesiones abiertas de este usuario se cierran (ver SesionSeguridad).
+            VersionSeguridad.Marcar();
             BO_Bitacora.LogModificacion("Usuario", $"Usuario #{u.Id} {u.NombreUsuario} cambio su contrasena");
         }
 
@@ -261,8 +284,11 @@ namespace CotizadorSeguros.BO
         // que no tiene sentido dejarlo a medio configurar si algo falla.
         public int Alta(string nombreUsuario, string email, string password, IEnumerable<int> componentesIds)
         {
+            ExigirAbmUsuario();
             if (string.IsNullOrWhiteSpace(nombreUsuario))
                 throw new ExcepcionNegocio(Textos.T("ERR_USUARIO_REQUERIDO"));
+            if (!RxNombreUsuario.IsMatch(nombreUsuario)) throw new ExcepcionNegocio(Textos.T("ERR_USUARIO_FORMATO"));
+            ValidarEmail(email);
             ValidarPoliticaPassword(password);
             var anterior = _dal.ObtenerPorNombre(nombreUsuario);
             if (anterior != null && anterior.Activo) throw new ExcepcionNegocio(Textos.T("ERR_USUARIO_EXISTE"));
@@ -342,10 +368,12 @@ namespace CotizadorSeguros.BO
         // -como el del ultimo administrador- dejaba el usuario a medio actualizar.
         public void Modificar(int usuarioId, string email, string passwordNueva, IEnumerable<int> componentesIds)
         {
+            ExigirAbmUsuario();
             var u = _dal.ObtenerPorId(usuarioId);
             if (u == null) throw new ExcepcionNegocio(Textos.T("ERR_USUARIO_NO_EXISTE"));
             ValidarQuePuedeGestionar(u);
 
+            ValidarEmail(email);
             var cambiaPassword = !string.IsNullOrWhiteSpace(passwordNueva);
             if (cambiaPassword) ValidarPoliticaPassword(passwordNueva);
 
@@ -387,7 +415,8 @@ namespace CotizadorSeguros.BO
                 uow.Confirmar();
             }
 
-            if (agregados.Count > 0 || quitados.Count > 0) VersionSeguridad.Marcar();
+            // Siempre: un cambio de contrasena tambien cierra las sesiones abiertas.
+            VersionSeguridad.Marcar();
 
             BO_Bitacora.LogModificacion("Usuario",
                 $"Modificacion Usuario #{usuarioId} {u.NombreUsuario} ({email})"
@@ -397,6 +426,7 @@ namespace CotizadorSeguros.BO
 
         public void Desbloquear(int usuarioId)
         {
+            ExigirAbmUsuario();
             var u = _dal.ObtenerPorId(usuarioId);
             if (u == null) return;
             // Desbloquear no pide ser webmaster aunque el bloqueado lo sea: no
@@ -410,8 +440,15 @@ namespace CotizadorSeguros.BO
             BO_Bitacora.LogModificacion("Usuario", $"Desbloqueo de Usuario #{usuarioId} {u.NombreUsuario}");
         }
 
+        // La pagina ya lo controla; la BO lo repite (defensa en profundidad).
+        private static void ExigirAbmUsuario()
+        {
+            if (!ActorTienePatente("ABM_USUARIO")) throw new ExcepcionNegocio(Textos.T("ERR_SIN_PERMISO"));
+        }
+
         public void Baja(int id)
         {
+            ExigirAbmUsuario();
             var u = _dal.ObtenerPorId(id);
             if (u == null) return;
             if (id == Auditoria.UsuarioActual())
@@ -562,10 +599,27 @@ namespace CotizadorSeguros.BO
             return string.Join(", ", componentes.Select(c => c.EsFamilia ? c.Nombre : c.Codigo));
         }
 
+        private static readonly System.Text.RegularExpressions.Regex RxNombreUsuario =
+            new System.Text.RegularExpressions.Regex(@"^(?=.*[A-Za-z0-9])[A-Za-z0-9._-]{3,50}\z");
+        private static readonly System.Text.RegularExpressions.Regex RxEmail =
+            new System.Text.RegularExpressions.Regex(@"^(?!.*\.\.)[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$");
+
+        // El email es opcional; si viene, con formato y hasta 150 caracteres.
+        private static void ValidarEmail(string email)
+        {
+            if (string.IsNullOrWhiteSpace(email)) return;
+            if (email.Length > 150 || !RxEmail.IsMatch(email.Trim()))
+                throw new ExcepcionNegocio(Textos.T("ERR_USUARIO_EMAIL"));
+        }
+
         private static void ValidarPoliticaPassword(string password)
         {
             if (string.IsNullOrEmpty(password) || password.Length < 8)
                 throw new ExcepcionNegocio(Textos.T("ERR_USUARIO_CONTRASENA_LARGO"));
+            // Sin tope se aceptaban 100.000 caracteres; los de control (NUL) contaban
+            // como "caracter especial".
+            if (password.Length > 128 || ValidacionTexto.TieneCaracteresInvalidos(password, false))
+                throw new ExcepcionNegocio(Textos.T("ERR_USUARIO_CONTRASENA_MAX"));
             bool may = false, min = false, num = false, esp = false;
             foreach (var c in password)
             {

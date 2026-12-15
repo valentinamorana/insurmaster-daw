@@ -67,6 +67,9 @@ namespace CotizadorSeguros.BO
             }
         }
 
+        private static string Imprimible(string texto) =>
+            texto == null ? null : new string(System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(texto, c => char.IsControl(c) ? '?' : c)));
+
         public static void LogLoginFail(string nombreIntento, string motivo)
         {
             try
@@ -76,10 +79,12 @@ namespace CotizadorSeguros.BO
                     Fecha = DateTime.Now,
                     TipoEvento = TipoEventoBitacora.LoginFail,
                     Modulo = "Auth",
-                    Descripcion = $"Login fallido (usuario={nombreIntento}): {motivo}",
+                    Descripcion = Truncar($"Login fallido (usuario={Imprimible(nombreIntento)}): {motivo}", 1000),
                     Severidad = SeveridadBitacora.Warning,
                     UsuarioId = null,
-                    NombreUsuario = nombreIntento,
+                    // La columna es de 50: un nombre mas largo hacia fallar el registro
+                    // y el intento quedaba sin auditar.
+                    NombreUsuario = Truncar(Imprimible(nombreIntento), 50),
                     IpAddress = IpClienteActual()
                 };
                 _dal.Alta(ev);

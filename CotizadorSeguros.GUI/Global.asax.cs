@@ -140,6 +140,13 @@ namespace CotizadorSeguros.GUI
             var root = ex;
             while (root.InnerException != null) root = root.InnerException;
 
+            // Un postback alterado (combo con un valor que no estaba, ViewState tocado)
+            // es un dato invalido del navegador, no una falla del sistema.
+            var manipulado = root is System.Web.UI.ViewStateException
+                || (root is ArgumentException && (root.StackTrace ?? "").Contains("ValidateEvent"));
+            for (var actual = ex; actual != null && !manipulado; actual = actual.InnerException)
+                if (actual is System.Web.UI.ViewStateException) manipulado = true;
+
             // El detalle tecnico (tipo, mensaje, stack) queda SOLO del lado servidor:
             // exponerlo al usuario filtra internals (SQL, rutas, connection string) y,
             // si el mensaje contiene input, habilita XSS reflejado en ErrorPage.
@@ -151,7 +158,7 @@ namespace CotizadorSeguros.GUI
                     CotizadorSeguros.Entity.TipoEventoBitacora.Sistema,
                     "Error",
                     root.GetType().Name + ": " + root.Message,
-                    CotizadorSeguros.Entity.SeveridadBitacora.Critical);
+                    manipulado ? CotizadorSeguros.Entity.SeveridadBitacora.Warning : CotizadorSeguros.Entity.SeveridadBitacora.Critical);
             }
             catch { /* la bitacora puede no estar disponible */ }
 

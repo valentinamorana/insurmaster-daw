@@ -113,7 +113,7 @@
                                 ErrorMessage="Ingresá un usuario" data-i18n="USUARIOS_VAL_USUARIO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="UsuarioForm" />
                             <asp:RegularExpressionValidator ID="RevUsuario" runat="server" ControlToValidate="TxtUsuario"
-                                ValidationExpression="^[a-zA-Z0-9._-]{3,50}$"
+                                ValidationExpression="^(?=.*[a-zA-Z0-9])[a-zA-Z0-9._-]{3,50}$"
                                 ErrorMessage="Entre 3 y 50 caracteres, sin espacios" data-i18n="USUARIOS_VAL_USUARIO_FORMATO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="UsuarioForm" />
                         </div>
@@ -124,7 +124,7 @@
                                 ErrorMessage="Ingresá un email" data-i18n="USUARIOS_VAL_EMAIL" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="UsuarioForm" />
                             <asp:RegularExpressionValidator ID="RevEmail" runat="server" ControlToValidate="TxtEmail"
-                                ValidationExpression="^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$"
+                                ValidationExpression="^(?!.*\.\.)[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$"
                                 ErrorMessage="Email inválido" data-i18n="USUARIOS_VAL_EMAIL_FORMATO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="UsuarioForm" />
                         </div>
@@ -137,7 +137,7 @@
                                 ErrorMessage="Ingresá una contraseña" data-i18n="USUARIOS_VAL_CONTRASENA" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="UsuarioForm" />
                             <asp:RegularExpressionValidator ID="RevContrasena" runat="server" ControlToValidate="TxtContrasena"
-                                ValidationExpression="^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$"
+                                ValidationExpression="^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).{8,}$"
                                 ErrorMessage="No cumple la política de contraseñas" data-i18n="USUARIOS_VAL_CONTRASENA_POLITICA" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="UsuarioForm" />
                         </div>

@@ -122,6 +122,10 @@ namespace CotizadorSeguros.BO
         // (el DAL ya descifra al leer). La GUI pasa los que coinciden con el filtro.
         // Los opcionales vacios se escriben como elemento vacio: XmlSerializer omite
         // los null y el import exige que esten todos los campos.
+        // Quita los caracteres que XML 1.0 no admite (datos cargados antes de validar).
+        private static string ParaXml(string valor) =>
+            valor == null ? "" : new string(valor.Where(XmlConvert.IsXmlChar).ToArray());
+
         public void ExportarXml(Stream destino, IEnumerable<Cliente> clientes = null)
         {
             var doc = new ClientesXml();
@@ -135,7 +139,7 @@ namespace CotizadorSeguros.BO
                     FechaNacimiento = c.FechaNacimiento.ToString(FormatoFecha, CultureInfo.InvariantCulture),
                     Email = c.Email ?? "",
                     Telefono = c.Telefono ?? "",
-                    Direccion = c.Direccion ?? "",
+                    Direccion = ParaXml(c.Direccion),
                     CodigoPostal = c.CodigoPostal ?? "",
                     AntecedentesNegativos = XmlConvert.ToString(c.AntecedentesNegativos),
                     CantidadSiniestros = c.CantidadSiniestros.ToString(CultureInfo.InvariantCulture),
@@ -155,6 +159,8 @@ namespace CotizadorSeguros.BO
         // identidadVerificada: consulta de identidad por DNI (la GUI pasa el
         // servicio web). Si se indica, un cliente marcado Validado en el archivo
         // solo queda validado si la consulta lo confirma.
+        internal const int MaxClientesXml = 500;
+
         public int ImportarXml(Stream origen, Func<string, bool> identidadVerificada = null)
         {
             ClientesXml doc;
@@ -173,6 +179,10 @@ namespace CotizadorSeguros.BO
 
             if (doc?.Items == null || doc.Items.Count == 0)
                 throw new ExcepcionNegocio(Textos.T("ERR_CLIENTE_XML_VACIO"));
+            // Cada cliente validado consulta el padron dentro del mismo request: un
+            // archivo con miles demoraba la pagina varios minutos.
+            if (doc.Items.Count > MaxClientesXml)
+                throw new ExcepcionNegocio(Textos.T("ERR_CLIENTE_XML_MAXIMO", doc.Items.Count, MaxClientesXml));
 
             var zonas = ZonasValidas();
             var dnisArchivo = new HashSet<string>();
@@ -315,10 +325,10 @@ namespace CotizadorSeguros.BO
         public const int EdadMaxima = 120;
         public const int SiniestrosMaximo = 100;
 
-        private static readonly Regex RxDni = new Regex(@"^\d{8,10}$");
-        private static readonly Regex RxNombre = new Regex(@"^[a-zA-ZÀ-ÖØ-öø-ÿ\s'’.\-]+$");
-        private static readonly Regex RxEmail = new Regex(@"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$");
-        private static readonly Regex RxTelefono = new Regex(@"^[0-9+\-\s()]{6,20}$");
+        private static readonly Regex RxDni = new Regex(@"^[0-9]{8,10}$");
+        private static readonly Regex RxNombre = new Regex(@"^(?=.*[a-zA-ZÀ-ÖØ-öø-ÿ])[a-zA-ZÀ-ÖØ-öø-ÿ '’.\-]{1,100}$");
+        private static readonly Regex RxEmail = new Regex(@"^(?!.*\.\.)[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$");
+        private static readonly Regex RxTelefono = new Regex(@"^(?=(?:[^0-9]*[0-9]){6})[0-9+\- ()]{6,20}$");
 
         // Edad dentro del rango asegurable. Publica para que el CustomValidator de la
         // pantalla avise con la misma regla (y los mismos limites) que la BO.
@@ -344,7 +354,11 @@ namespace CotizadorSeguros.BO
             if (c.Dni != null && !RxDni.IsMatch(c.Dni)) errores.Add(Textos.T("ERR_CLIENTE_XML_DNI"));
             if (c.Nombre != null && !RxNombre.IsMatch(c.Nombre)) errores.Add(Textos.T("ERR_CLIENTE_XML_NOMBRE"));
             if (c.Apellido != null && !RxNombre.IsMatch(c.Apellido)) errores.Add(Textos.T("ERR_CLIENTE_XML_APELLIDO"));
-            if (!string.IsNullOrEmpty(c.Email) && !RxEmail.IsMatch(c.Email)) errores.Add(Textos.T("ERR_CLIENTE_XML_EMAIL"));
+            if (!string.IsNullOrEmpty(c.Email) && (c.Email.Length > 150 || !RxEmail.IsMatch(c.Email))) errores.Add(Textos.T("ERR_CLIENTE_XML_EMAIL"));
+            if (!string.IsNullOrEmpty(c.Direccion) && (c.Direccion.Length > 200
+                    || ValidacionTexto.TieneCaracteresInvalidos(c.Direccion, false)
+                    || !System.Linq.Enumerable.Any(c.Direccion, char.IsLetterOrDigit)))
+                errores.Add(Textos.T("ERR_CLIENTE_DIRECCION"));
             if (!string.IsNullOrEmpty(c.Telefono) && !RxTelefono.IsMatch(c.Telefono)) errores.Add(Textos.T("ERR_CLIENTE_XML_TELEFONO"));
             if (!string.IsNullOrEmpty(c.CodigoPostal) && !zonas.Contains(c.CodigoPostal))
                 errores.Add(Textos.T("ERR_CLIENTE_XML_ZONA", c.CodigoPostal));
