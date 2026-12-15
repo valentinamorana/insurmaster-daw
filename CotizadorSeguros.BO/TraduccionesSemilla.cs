@@ -1037,6 +1037,10 @@ namespace CotizadorSeguros.BO
             A(M, "ERR_COTIZACION_PRODUCTO_SOLO_MOTO", "El vehículo {0} no es una moto y el producto {1} solo cubre motos.", "Vehicle {0} is not a motorcycle and product {1} only covers motorcycles.");
             A(M, "ERR_COTIZACION_PRODUCTO_SIN_MOTO", "El vehículo {0} es una moto y el producto {1} no cubre motos.", "Vehicle {0} is a motorcycle and product {1} does not cover motorcycles.");
             A(M, "ERR_CLIENTE_BAJA_CON_POLIZA", "No se puede dar de baja: el cliente tiene la póliza {0} en curso. Cancelala primero.", "Cannot remove: the customer has policy {0} in force. Cancel it first.");
+            A(M, "ERR_CLIENTE_INACTIVO", "El cliente está dado de baja. Recargá la lista.", "The customer has been removed. Reload the list.");
+            A(M, "ERR_CLIENTE_RIESGO_SIN_PERMISO", "Solo un supervisor o administrador puede quitar la aprobación especial o los antecedentes negativos, o bajar los siniestros de un cliente.", "Only a supervisor or administrator can remove the special approval or negative history flags, or lower a customer's claim count.");
+            A(M, "ERR_PRODUCTO_BAJA_CON_POLIZA", "No se puede dar de baja: la póliza {0} en curso usa este producto.", "Cannot remove: policy {0} in force uses this product.");
+            A(M, "ERR_COBERTURA_BAJA_CON_POLIZA", "No se puede dar de baja: la póliza {0} en curso usa esta cobertura.", "Cannot remove: policy {0} in force uses this coverage.");
             A(M, "ERR_VEHICULO_BAJA_ASEGURADO", "No se puede dar de baja: el vehículo {0} está asegurado en la póliza {1}. Sacalo de la póliza o cancelala primero.", "Cannot remove: vehicle {0} is insured under policy {1}. Remove it from the policy or cancel the policy first.");
             A(M, "ERR_VEHICULO_PATENTE_FORMATO", "Patente inválida. Formatos: AB123CD o ABC123 (autos), A123BCD o 123ABC (motos).", "Invalid plate. Formats: AB123CD or ABC123 (cars), A123BCD or 123ABC (motorcycles).");
             A(M, "ERR_USUARIO_CONTRASENA_ACTUAL", "La contraseña actual no es correcta.", "The current password is not correct.");

@@ -52,6 +52,10 @@ namespace CotizadorSeguros.BO
 
         public void Baja(int id)
         {
+            // Antes se podia dar de baja con polizas en curso y despues se seguia
+            // emitiendo con el producto borrado.
+            var poliza = new DAL_Poliza().PolizaEnCursoConProducto(id);
+            if (poliza != null) throw new ExcepcionNegocio(Textos.T("ERR_PRODUCTO_BAJA_CON_POLIZA", poliza));
             _dal.Baja(id, Auditoria.UsuarioActual());
             BO_Bitacora.LogBaja("Producto", $"Baja Producto #{id}");
         }

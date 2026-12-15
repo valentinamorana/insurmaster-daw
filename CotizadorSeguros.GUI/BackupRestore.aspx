@@ -3,7 +3,7 @@
 <asp:Content ID="Content1" ContentPlaceHolderID="MainContent" runat="server">
     <h2 class="mb-4"><asp:Label runat="server" Text="Backup y restore" data-i18n="BACKUP_TIT" /></h2>
 
-    <asp:Panel ID="PanelMensaje" runat="server" Visible="false" CssClass="alert"></asp:Panel>
+    <asp:Panel ID="PanelMensaje" runat="server" Visible="false" EnableViewState="false" CssClass="alert"></asp:Panel>
 
     <div class="card mb-4">
         <div class="card-body">

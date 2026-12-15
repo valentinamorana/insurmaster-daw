@@ -20,7 +20,7 @@
                 <p class="text-muted mb-0"><asp:Label runat="server" Text="El servicio no está disponible en este momento." data-i18n="MANTENIMIENTO_SUB" /></p>
             </div>
 
-            <asp:Panel ID="PanelMensaje" runat="server" Visible="false" CssClass="alert"></asp:Panel>
+            <asp:Panel ID="PanelMensaje" runat="server" Visible="false" EnableViewState="false" CssClass="alert"></asp:Panel>
 
             <asp:Panel ID="PanelWebmaster" runat="server" Visible="false">
                 <div class="card mb-3">

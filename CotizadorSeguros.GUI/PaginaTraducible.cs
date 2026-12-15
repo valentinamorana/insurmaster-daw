@@ -89,6 +89,11 @@ namespace CotizadorSeguros.GUI
             VerificarAcceso();
             if (Response.IsRequestBeingRedirected) return;
 
+            // Sin cache del navegador: despues de "Salir", el boton Atras volvia a
+            // mostrar la ultima pagina (por ejemplo la lista de clientes con sus datos).
+            Response.Cache.SetCacheability(HttpCacheability.NoCache);
+            Response.Cache.SetNoStore();
+
             // CSRF: con esto el __VIEWSTATE de un usuario no sirve en la sesion de
             // otro. Solo con sesion iniciada: antes del login el SessionID puede
             // cambiar entre pedidos y el postback del Login fallaria.

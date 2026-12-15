@@ -6,7 +6,7 @@
             <h2 class="mb-1"><asp:Label runat="server" Text="Cambiar contraseña" data-i18n="CAMBIARCLAVE_TIT" /></h2>
             <p class="text-muted"><asp:Label runat="server" Text="Cambiá la contraseña con la que entrás al sistema." data-i18n="CAMBIARCLAVE_SUB" /></p>
 
-            <asp:Panel ID="PanelMensaje" runat="server" Visible="false" CssClass="alert"></asp:Panel>
+            <asp:Panel ID="PanelMensaje" runat="server" Visible="false" EnableViewState="false" CssClass="alert"></asp:Panel>
 
             <asp:Panel ID="PanelFormulario" runat="server" DefaultButton="BtnGuardar" CssClass="card">
                 <div class="card-body">

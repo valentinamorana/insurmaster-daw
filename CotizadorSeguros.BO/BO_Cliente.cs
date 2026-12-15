@@ -32,7 +32,11 @@ namespace CotizadorSeguros.BO
             // El DNI de un cliente dado de baja quedaba "ya registrado" para siempre y
             // no habia forma de volver a habilitarlo: el alta lo reactiva con los datos
             // nuevos (mismo registro, conserva sus vehiculos e historial).
-            if (anterior != null) return Reactivar(anterior.Id, cliente);
+            if (anterior != null)
+            {
+                ControlarDatosDeRiesgo(anterior, cliente);
+                return Reactivar(anterior.Id, cliente);
+            }
             Auditoria.AsignarCreacion(cliente);
             // Alta + DVH + DVV en una transaccion con el lock de la tabla: antes eran
             // tres comandos sueltos y un error a mitad dejaba la fila sin DVH.
@@ -55,6 +59,11 @@ namespace CotizadorSeguros.BO
             var mismoDni = _dal.ObtenerPorDni(cliente.Dni);
             if (mismoDni != null && mismoDni.Id != cliente.Id)
                 throw new ExcepcionNegocio(Textos.T("ERR_CLIENTE_DNI_DUPLICADO"));
+            // Una pestana abierta antes de la baja no puede seguir editando: antes
+            // decia "Cliente guardado" sobre un registro dado de baja.
+            var guardado = _dal.ObtenerPorId(cliente.Id);
+            if (guardado == null || !guardado.Activo) throw new ExcepcionNegocio(Textos.T("ERR_CLIENTE_INACTIVO"));
+            ControlarDatosDeRiesgo(guardado, cliente);
             Auditoria.AsignarModificacion(cliente);
             cliente.DVH = VerificadorIntegridad.CalcularDVH(cliente);
             VerificadorIntegridad.EscribirProtegido(() =>
@@ -81,6 +90,27 @@ namespace CotizadorSeguros.BO
             }, VerificadorIntegridad.TablaCliente);
             BO_Bitacora.LogAlta("Cliente", $"Reactivacion Cliente #{id} {cliente.Dni} {cliente.Apellido}, {cliente.Nombre}");
             return id;
+        }
+
+        // Aprobacion especial, antecedentes negativos y siniestros deciden quien puede
+        // cotizar y a que precio: bajarlos (destildar o poner menos siniestros) es como
+        // aprobar al cliente, y lo puede hacer solo quien tiene la patente de aprobacion
+        // (la misma que exige la cotizacion). Antes un operador editaba el cliente,
+        // destildaba "Requiere aprobacion especial" y lo cotizaba igual. Subirlos si
+        // lo puede hacer cualquiera.
+        private static string ErrorDatosDeRiesgo(Cliente guardado, Cliente nuevo)
+        {
+            var bajaRiesgo = (guardado.RequiereAprobacionEspecial && !nuevo.RequiereAprobacionEspecial)
+                || (guardado.AntecedentesNegativos && !nuevo.AntecedentesNegativos)
+                || nuevo.CantidadSiniestros < guardado.CantidadSiniestros;
+            return bajaRiesgo && !BO_Usuario.ActorTienePatente(BO_Cotizacion.PatenteAprobacion)
+                ? Textos.T("ERR_CLIENTE_RIESGO_SIN_PERMISO") : null;
+        }
+
+        private static void ControlarDatosDeRiesgo(Cliente guardado, Cliente nuevo)
+        {
+            var error = ErrorDatosDeRiesgo(guardado, nuevo);
+            if (error != null) throw new ExcepcionNegocio(error);
         }
 
         public void Baja(int id)
@@ -203,6 +233,12 @@ namespace CotizadorSeguros.BO
                 {
                     if (!dnisArchivo.Add(c.Dni)) erroresFila.Add(Textos.T("ERR_CLIENTE_XML_DNI_REPETIDO", c.Dni));
                     else if (dnisActivos.Contains(c.Dni)) erroresFila.Add(Textos.T("ERR_CLIENTE_XML_DNI_REGISTRADO", c.Dni));
+                    // Reactivar un cliente dado de baja tambien es cambiar sus datos de riesgo.
+                    else if (inactivosPorDni.TryGetValue(c.Dni, out var idPrevio))
+                    {
+                        var errorRiesgo = ErrorDatosDeRiesgo(registrados.First(x => x.Id == idPrevio), c);
+                        if (errorRiesgo != null) erroresFila.Add(errorRiesgo);
+                    }
                 }
                 if (erroresFila.Count > 0) errores.Add(Textos.T("ERR_CLIENTE_XML_FILA", i + 1, string.Join("; ", erroresFila)));
                 else clientes.Add(c);

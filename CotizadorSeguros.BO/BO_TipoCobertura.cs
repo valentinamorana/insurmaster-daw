@@ -51,6 +51,8 @@ namespace CotizadorSeguros.BO
 
         public void Baja(int id)
         {
+            var poliza = new DAL_Poliza().PolizaEnCursoConCobertura(id);
+            if (poliza != null) throw new ExcepcionNegocio(Textos.T("ERR_COBERTURA_BAJA_CON_POLIZA", poliza));
             _dal.Baja(id, Auditoria.UsuarioActual());
             BO_Bitacora.LogBaja("TipoCobertura", $"Baja TipoCobertura #{id}");
         }

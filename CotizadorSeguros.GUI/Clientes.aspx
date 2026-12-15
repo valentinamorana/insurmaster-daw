@@ -18,7 +18,7 @@
         </div>
     </div>
 
-    <asp:Panel ID="PanelMensaje" runat="server" Visible="false" CssClass="alert"></asp:Panel>
+    <asp:Panel ID="PanelMensaje" runat="server" Visible="false" EnableViewState="false" CssClass="alert"></asp:Panel>
 
     <%-- ---------- Filtros ---------- --%>
     <asp:Panel ID="PanelFiltros" runat="server" DefaultButton="BtnBuscar" CssClass="card mb-3">
@@ -86,7 +86,7 @@
                     <asp:HyperLink runat="server" NavigateUrl="#" CssClass="btn-close" data-bs-dismiss="modal" aria-label="Cerrar" data-i18n-aria="BTN_CERRAR" />
                 </div>
                 <div class="modal-body">
-                    <asp:Panel ID="PanelErrorModal" runat="server" Visible="false" CssClass="alert alert-danger py-2"></asp:Panel>
+                    <asp:Panel ID="PanelErrorModal" runat="server" Visible="false" EnableViewState="false" CssClass="alert alert-danger py-2"></asp:Panel>
                     <div class="row g-3">
                         <div class="col-md-6"><asp:Label runat="server" AssociatedControlID="TxtDni" CssClass="form-label" Text="DNI" data-i18n="CLIENTES_COL_DNI" />
                             <div class="input-group">
@@ -191,7 +191,7 @@
                     <asp:HyperLink runat="server" NavigateUrl="#" CssClass="btn-close" data-bs-dismiss="modal" aria-label="Cerrar" data-i18n-aria="BTN_CERRAR" />
                 </div>
                 <div class="modal-body">
-                    <asp:Panel ID="PanelErrorImportar" runat="server" Visible="false" CssClass="alert alert-danger py-2"></asp:Panel>
+                    <asp:Panel ID="PanelErrorImportar" runat="server" Visible="false" EnableViewState="false" CssClass="alert alert-danger py-2"></asp:Panel>
                     <asp:Label runat="server" AssociatedControlID="FileXml" CssClass="form-label" Text="Archivo XML" data-i18n="CLIENTES_LBL_ARCHIVO_XML" />
                     <asp:FileUpload ID="FileXml" runat="server" CssClass="form-control" accept=".xml" />
                 </div>

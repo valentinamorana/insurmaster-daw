@@ -2,7 +2,7 @@
 
 <asp:Content ID="Content1" ContentPlaceHolderID="MainContent" runat="server">
     <h2 class="mb-3"><asp:Label runat="server" Text="Pólizas" data-i18n="POLIZAS_TIT" /></h2>
-    <asp:Panel ID="PanelMensaje" runat="server" Visible="false" CssClass="alert"></asp:Panel>
+    <asp:Panel ID="PanelMensaje" runat="server" Visible="false" EnableViewState="false" CssClass="alert"></asp:Panel>
 
     <asp:Panel ID="PanelEmitir" runat="server" CssClass="card tarjeta-modulo mb-3" Visible="false">
         <div class="card-header"><strong><asp:Label runat="server" Text="Emitir póliza" data-i18n="POLIZAS_TIT_EMITIR" /></strong></div>
