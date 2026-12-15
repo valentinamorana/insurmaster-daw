@@ -8,7 +8,7 @@
         </ol>
     </nav>
     <h2 class="mb-3"><asp:Label runat="server" Text="Nueva cotización" data-i18n="COTIZACIONES_BTN_NUEVA" /></h2>
-    <asp:Panel ID="PanelMensaje" runat="server" Visible="false" CssClass="alert"></asp:Panel>
+    <asp:Panel ID="PanelMensaje" runat="server" Visible="false" EnableViewState="false" CssClass="alert"></asp:Panel>
 
     <div class="row g-3">
         <div class="col-md-6">

@@ -13,7 +13,7 @@
             CausesValidation="false" OnClick="BtnNuevo_Click" />
     </div>
 
-    <asp:Panel ID="PanelMensaje" runat="server" Visible="false" CssClass="alert"></asp:Panel>
+    <asp:Panel ID="PanelMensaje" runat="server" Visible="false" EnableViewState="false" CssClass="alert"></asp:Panel>
 
     <ul class="nav nav-pills mb-3" id="tabsFactor">
         <li class="nav-item">
@@ -97,7 +97,7 @@
                     <asp:HyperLink runat="server" NavigateUrl="#" CssClass="btn-close" data-bs-dismiss="modal" aria-label="Cerrar" data-i18n-aria="BTN_CERRAR" />
                 </div>
                 <div class="modal-body">
-                    <asp:Panel ID="PanelErrorModal" runat="server" Visible="false" CssClass="alert alert-danger py-2"></asp:Panel>
+                    <asp:Panel ID="PanelErrorModal" runat="server" Visible="false" EnableViewState="false" CssClass="alert alert-danger py-2"></asp:Panel>
                     <p class="text-muted small"><asp:Literal ID="LitTipoFormulario" runat="server" /></p>
                     <div class="mb-3">
                         <asp:Label runat="server" AssociatedControlID="TxtClave" CssClass="form-label" Text="Clave" data-i18n="FACTORES_COL_CLAVE" />

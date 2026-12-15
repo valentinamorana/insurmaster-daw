@@ -2,7 +2,7 @@
 
 <asp:Content ID="Content1" ContentPlaceHolderID="MainContent" runat="server">
     <h2 class="mb-1"><asp:Label runat="server" Text="Póliza" data-i18n="POLIZADETALLE_LBL_POLIZA" /> <asp:Label ID="LitNumero" runat="server" Text="-" /></h2>
-    <asp:Panel ID="PanelMensaje" runat="server" Visible="false" CssClass="alert"></asp:Panel>
+    <asp:Panel ID="PanelMensaje" runat="server" Visible="false" EnableViewState="false" CssClass="alert"></asp:Panel>
 
     <p><asp:HyperLink ID="LnkVolver" runat="server" NavigateUrl="Polizas.aspx" CssClass="btn btn-secondary btn-sm">&laquo; <asp:Label runat="server" Text="Volver" data-i18n="BTN_VOLVER" /></asp:HyperLink></p>
 

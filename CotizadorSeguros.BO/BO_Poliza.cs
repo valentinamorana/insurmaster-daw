@@ -134,7 +134,12 @@ namespace CotizadorSeguros.BO
             var cliente = new DAL_Cliente().ObtenerPorId(p.ClienteId);
             if (cliente == null || !cliente.Activo) throw new ExcepcionNegocio(Textos.T("ERR_COTIZACION_CLIENTE"));
 
+            // Producto y cobertura dados de baja (con cotizaciones todavia abiertas o
+            // polizas a renovar): antes se emitia igual con un producto borrado.
             var producto = new DAL_Producto().ObtenerPorId(p.ProductoId);
+            if (producto == null || !producto.Activo) throw new ExcepcionNegocio(Textos.T("ERR_COTIZACION_PRODUCTO"));
+            var cobertura = new DAL_TipoCobertura().ObtenerPorId(p.TipoCoberturaId);
+            if (cobertura == null || !cobertura.Activo) throw new ExcepcionNegocio(Textos.T("ERR_COTIZACION_COBERTURA"));
             var dalVehiculo = new DAL_Vehiculo();
             var dalPoliza = new DAL_Poliza();
             foreach (var pv in (p.Vehiculos ?? new List<PolizaVehiculo>()).Where(x => !x.FechaBaja.HasValue))

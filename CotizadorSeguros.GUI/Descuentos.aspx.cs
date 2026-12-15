@@ -110,7 +110,11 @@ namespace CotizadorSeguros.GUI
                 Etiquetar(BtnGuardar, "BTN_GUARDAR_CAMBIOS");
                 AbrirModal(Modal);
             }
-            else if (e.CommandName == "Eliminar") { _bo.Baja(id); Mensaje(T("DESCUENTOS_MSG_BAJA"), "alert-success"); Cargar(); }
+            else if (e.CommandName == "Eliminar")
+            {
+                try { _bo.Baja(id); Mensaje(T("DESCUENTOS_MSG_BAJA"), "alert-success"); Cargar(); }
+                catch (Exception ex) { Mensaje(MensajeError(ex), "alert-danger"); }
+            }
         }
 
         protected void CvalVigencia_ServerValidate(object source, ServerValidateEventArgs args)

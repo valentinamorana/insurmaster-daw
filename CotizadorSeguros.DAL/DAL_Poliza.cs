@@ -247,6 +247,33 @@ namespace CotizadorSeguros.DAL
             return tabla.Rows.Count == 0 ? null : tabla.Rows[0]["NumeroPoliza"].ToString();
         }
 
+        // Numero de una poliza en curso (mismo criterio) que usa el producto o el tipo de
+        // cobertura, o NULL: no se dan de baja mientras una poliza los use.
+        public string PolizaEnCursoConProducto(int productoId) => PolizaEnCursoPor("ProductoId", productoId);
+
+        public string PolizaEnCursoConCobertura(int tipoCoberturaId) => PolizaEnCursoPor("TipoCoberturaId", tipoCoberturaId);
+
+        // columna viene solo de los dos metodos de arriba (constantes), nunca del usuario.
+        private string PolizaEnCursoPor(string columna, int id)
+        {
+            var sql = @"
+                SELECT TOP 1 NumeroPoliza
+                FROM Poliza
+                WHERE " + columna + @" = @Id
+                  AND Activo = 1
+                  AND Estado IN (@Vig, @Ren, @Sus)
+                  AND FechaFin >= @Hoy";
+            var tabla = Leer(sql, new[]
+            {
+                Parametro("@Id", id),
+                Parametro("@Vig", (int)EstadoPoliza.Vigente),
+                Parametro("@Ren", (int)EstadoPoliza.Renovada),
+                Parametro("@Sus", (int)EstadoPoliza.Suspendida),
+                Parametro("@Hoy", DateTime.Today)
+            });
+            return tabla.Rows.Count == 0 ? null : tabla.Rows[0]["NumeroPoliza"].ToString();
+        }
+
         // ---- Migracion: una cotizacion se emite una sola vez ----
         // Indice unico filtrado sobre Poliza(CotizacionId) (en el DDL consolidado ya
         // viene; una base anterior lo recibe al arrancar, como DAL_Configuracion).
