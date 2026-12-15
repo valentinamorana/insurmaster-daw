@@ -140,7 +140,7 @@ namespace CotizadorSeguros.GUI
                     .Build();
 
                 if (v.Id == 0) _boVeh.Alta(v);
-                else _boVeh.Modificar(v);
+                else _boVeh.Modificar(v, HfVersion.Value);
 
                 Mensaje(T("VEHICULOS_MSG_GUARDADO"), "alert-success");
                 Limpiar();
@@ -167,6 +167,7 @@ namespace CotizadorSeguros.GUI
             {
                 var v = _boVeh.ObtenerPorId(id); if (v == null) return;
                 HfVehId.Value = v.Id.ToString();
+                HfVersion.Value = Concurrencia.Version(v);
                 TxtPatente.Text = v.Patente;
                 TxtMarca.Text = v.Marca;
                 TxtModelo.Text = v.Modelo;
@@ -190,6 +191,7 @@ namespace CotizadorSeguros.GUI
         private void Limpiar()
         {
             HfVehId.Value = "0";
+            HfVersion.Value = "";
             TxtPatente.Text = TxtMarca.Text = TxtModelo.Text = TxtAnio.Text = "";
             TxtMotor.Text = TxtChasis.Text = TxtValorMercado.Text = "";
             DdlTipo.SelectedValue = "SEDAN";

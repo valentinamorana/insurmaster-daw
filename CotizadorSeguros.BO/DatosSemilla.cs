@@ -15,6 +15,11 @@ namespace CotizadorSeguros.BO
             // antes de que existiera la recibe aca.
             new DAL_Configuracion().AsegurarTabla();
             AsegurarCotizacionUnicaPorPoliza();
+            // Despues de AsegurarTabla (la marca vive en Configuracion) y antes de
+            // sembrar polizas: en una base nueva las tablas estan vacias, se marca el
+            // formato actual y la semilla ya sella con el. Global.asax verifica
+            // recien despues de Inicializar, asi que no ve el formato viejo.
+            MigrarFormatoDvhPoliza("Migracion");
             SembrarAutenticacion();
             SembrarCatalogo();
             SembrarTransacciones();
@@ -74,7 +79,7 @@ namespace CotizadorSeguros.BO
                 else if (resultado > 0)
                 {
                     var mensaje = $"Migracion: no se creo el indice unico {DAL_Poliza.IndiceCotizacionUnica}: " +
-                                  $"{resultado} cotizaciones tienen mas de una poliza activa. Dar de baja (Activo = 0) la poliza sobrante de cada una y reiniciar.";
+                                  $"{resultado} cotizaciones tienen mas de una poliza activa. Dar de baja (Activo = 0) la poliza sobrante de cada una, recalcular el digito verificador desde Mantenimiento (el cambio hecho por SQL aparece como modificacion externa) y reiniciar.";
                     System.Diagnostics.Trace.TraceWarning("[DatosSemilla] " + mensaje);
                     BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Integridad", mensaje, SeveridadBitacora.Warning);
                 }
@@ -82,6 +87,35 @@ namespace CotizadorSeguros.BO
             catch (System.Data.SqlClient.SqlException ex)
             {
                 System.Diagnostics.Trace.TraceWarning("[DatosSemilla.AsegurarCotizacionUnicaPorPoliza] " + ex.Message);
+            }
+        }
+
+        // -------- Migracion: formato 2 del DVH de Poliza / PolizaVersion --------
+        // Ver VerificadorIntegridad.MigrarFormatoDvhPoliza. La usa tambien el restore
+        // (un .bak anterior trae el formato viejo). Un error de SQL no corta el
+        // arranque: la marca no se guarda y se reintenta en el proximo.
+        internal static void MigrarFormatoDvhPoliza(string origen)
+        {
+            try
+            {
+                var resultado = VerificadorIntegridad.MigrarFormatoDvhPoliza(out var problemas);
+                if (resultado == ResultadoMigracionDvh.Migrada)
+                    BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Integridad",
+                        origen + ": DVH de Poliza y PolizaVersion re-sellado con el formato " +
+                        VerificadorIntegridad.FormatoDvhPolizaActual + " (fechas y motivos incluidos)",
+                        SeveridadBitacora.Info);
+                else if (resultado == ResultadoMigracionDvh.Rechazada)
+                    BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Integridad",
+                        origen + ": no se migro el formato del DVH de Poliza/PolizaVersion porque los datos no " +
+                        "coinciden con su DVH anterior (" + string.Join("; ", problemas.Take(20)) +
+                        (problemas.Count > 20 ? "; ..." : "") + "). Revisar y, si son correctos, recalcular desde Mantenimiento.",
+                        SeveridadBitacora.Critical);
+            }
+            // Cualquier error (no solo de SQL): la migracion no puede cortar el resto del
+            // arranque ni del restore; la verificacion posterior decide igual.
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceWarning("[DatosSemilla.MigrarFormatoDvhPoliza] " + ex.Message);
             }
         }
 

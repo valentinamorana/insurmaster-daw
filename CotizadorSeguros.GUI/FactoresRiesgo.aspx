@@ -3,6 +3,7 @@
 <asp:Content ID="Content1" ContentPlaceHolderID="MainContent" runat="server">
     <asp:HiddenField ID="HfTipoActivo" runat="server" Value="Edad" />
     <asp:HiddenField ID="HfId" runat="server" Value="0" />
+    <asp:HiddenField ID="HfVersion" runat="server" />
 
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>

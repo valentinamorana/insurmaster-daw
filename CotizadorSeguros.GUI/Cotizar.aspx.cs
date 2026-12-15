@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Web;
 using System.Web.UI.WebControls;
@@ -26,7 +27,70 @@ namespace CotizadorSeguros.GUI
                 CargarProductos();
                 CargarCoberturas();
                 CargarDescuentos();
+                MostrarCotizacionGuardada();
             }
+        }
+
+        // ---------- F5 sin cotizaciones duplicadas (Post/Redirect/Get) ----------
+        // Antes el resultado se mostraba en la respuesta del POST de "Calcular": un F5
+        // (o volver con Atras y reenviar) repetia el POST y creaba otra cotizacion. Ahora
+        // el POST guarda el resultado en la sesion y redirige a Cotizar.aspx?cot=N; esa
+        // pagina es un GET, asi que F5 solo la vuelve a mostrar. Solo se muestran las
+        // cotizaciones que este usuario acaba de calcular (no se lee ?cot= de la base:
+        // cambiar el numero en la URL no muestra cotizaciones ajenas).
+        private const string ClaveSesionResultados = "CotizarResultados";
+        private const int ResultadosGuardados = 5;
+
+        private sealed class ResultadoCotizacion
+        {
+            public Cotizacion Cotizacion;
+            public List<int> DescuentosElegidos;
+        }
+
+        private List<ResultadoCotizacion> ResultadosEnSesion()
+        {
+            if (!(Session[ClaveSesionResultados] is List<ResultadoCotizacion> lista))
+                Session[ClaveSesionResultados] = lista = new List<ResultadoCotizacion>();
+            return lista;
+        }
+
+        private void GuardarYRedirigir(Cotizacion c, List<int> descuentosElegidos)
+        {
+            var lista = ResultadosEnSesion();
+            lista.RemoveAll(r => r.Cotizacion.Id == c.Id);
+            lista.Add(new ResultadoCotizacion { Cotizacion = c, DescuentosElegidos = descuentosElegidos });
+            // Unas pocas (varias pestanas a la vez), no todas las de la sesion.
+            if (lista.Count > ResultadosGuardados) lista.RemoveRange(0, lista.Count - ResultadosGuardados);
+            Response.Redirect("Cotizar.aspx?cot=" + c.Id, false);
+            Context.ApplicationInstance.CompleteRequest();
+        }
+
+        // Vuelve a armar el formulario como estaba al calcular, para poder ajustar y
+        // recotizar, y muestra el resultado.
+        private void MostrarCotizacionGuardada()
+        {
+            if (!int.TryParse(Request.QueryString["cot"], out var id)) return;
+            var r = ResultadosEnSesion().LastOrDefault(x => x.Cotizacion.Id == id);
+            if (r == null) return;
+            var c = r.Cotizacion;
+
+            Seleccionar(DdlCliente, c.ClienteId);
+            DdlCliente_SelectedIndexChanged(DdlCliente, EventArgs.Empty);
+            var vehiculos = new HashSet<string>((c.Vehiculos ?? new List<CotizacionVehiculo>()).Select(v => v.VehiculoId.ToString()));
+            foreach (ListItem item in ChkVehiculos.Items) item.Selected = vehiculos.Contains(item.Value);
+            Seleccionar(DdlProducto, c.ProductoId);
+            Seleccionar(DdlCobertura, c.TipoCoberturaId);
+            Seleccionar(DdlVigencia, c.VigenciaMeses);
+            var descuentos = new HashSet<string>(r.DescuentosElegidos.Select(d => d.ToString()));
+            foreach (ListItem item in ChkDescuentos.Items) item.Selected = descuentos.Contains(item.Value);
+
+            MostrarResultado(c);
+        }
+
+        // Si la opcion ya no esta (cliente o producto dado de baja) queda "Seleccione".
+        private static void Seleccionar(ListControl lista, int valor)
+        {
+            if (lista.Items.FindByValue(valor.ToString()) != null) lista.SelectedValue = valor.ToString();
         }
 
         private void CargarClientes()
@@ -66,6 +130,8 @@ namespace CotizadorSeguros.GUI
             var clienteId = int.Parse(DdlCliente.SelectedValue);
             ChkVehiculos.Items.Clear();
             PanelSinVehiculos.Visible = false;
+            // El resultado anterior era de otro cliente: no queda a la vista.
+            PanelResultado.Visible = false;
 
             if (clienteId == 0) return;
 
@@ -115,7 +181,7 @@ namespace CotizadorSeguros.GUI
 
                 var cotizacion = _boCot.Cotizar(clienteId, vehIds, productoId, coberturaId, vigencia, descIds);
 
-                MostrarResultado(cotizacion);
+                GuardarYRedirigir(cotizacion, descIds);
             }
             catch (Exception ex) { Mensaje(MensajeError(ex), "alert-danger"); PanelResultado.Visible = false; }
         }

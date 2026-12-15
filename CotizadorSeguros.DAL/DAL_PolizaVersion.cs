@@ -103,6 +103,14 @@ namespace CotizadorSeguros.DAL
             return lista;
         }
 
+        // Para re-sellar el DVH sobre la fila tal como quedo guardada.
+        public PolizaVersion ObtenerPorId(int id)
+        {
+            var tabla = Leer("SELECT " + Cols + " FROM PolizaVersion WHERE Id = @Id",
+                new[] { Parametro("@Id", id) });
+            return tabla.Rows.Count == 0 ? null : Mapear(tabla.Rows[0]);
+        }
+
         internal static PolizaVersion Mapear(DataRow r)
         {
             return new PolizaVersion

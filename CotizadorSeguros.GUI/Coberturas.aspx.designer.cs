@@ -10,6 +10,7 @@ namespace CotizadorSeguros.GUI {
         protected global::System.Web.UI.WebControls.Button BtnNuevo;
         protected global::System.Web.UI.WebControls.Panel PanelErrorModal;
         protected global::System.Web.UI.WebControls.HiddenField HfId;
+        protected global::System.Web.UI.WebControls.HiddenField HfVersion;
         protected global::System.Web.UI.WebControls.Label tituloModal;
         protected global::System.Web.UI.WebControls.TextBox TxtNombre;
         protected global::System.Web.UI.WebControls.DropDownList DdlCategoria;

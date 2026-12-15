@@ -12,6 +12,7 @@ namespace CotizadorSeguros.GUI {
         protected global::System.Web.UI.WebControls.Panel PanelErrorModal;
         protected global::System.Web.UI.WebControls.HiddenField HfClienteId;
         protected global::System.Web.UI.WebControls.HiddenField HfVehId;
+        protected global::System.Web.UI.WebControls.HiddenField HfVersion;
         protected global::System.Web.UI.WebControls.Label tituloModal;
         protected global::System.Web.UI.WebControls.TextBox TxtPatente;
         protected global::System.Web.UI.WebControls.RequiredFieldValidator RfvPatente;

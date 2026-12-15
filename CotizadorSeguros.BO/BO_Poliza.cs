@@ -90,9 +90,8 @@ namespace CotizadorSeguros.BO
                     ValidarTitularYVehiculos(poliza);
 
                     _dal.Alta(poliza);
-                    poliza.DVH = VerificadorIntegridad.CalcularDVH(poliza);
-                    _dal.ActualizarDVH(poliza.Id, poliza.DVH);
-                    VerificadorIntegridad.RecalcularDVVPoliza();
+                    // DVH sobre la fila guardada, no sobre el objeto (ver SellarPoliza).
+                    poliza.DVH = VerificadorIntegridad.SellarPoliza(poliza.Id);
 
                     var endosoEmision = new EndosoPoliza
                     {
@@ -188,9 +187,9 @@ namespace CotizadorSeguros.BO
                 if (invoker != null) invoker.EjecutarComando(comando, poliza);
                 else comando.Ejecutar(poliza);
 
-                poliza.DVH = VerificadorIntegridad.CalcularDVH(poliza);
-                _dal.ActualizarDVH(polizaId, poliza.DVH);
-                VerificadorIntegridad.RecalcularDVVPoliza();
+                // Sobre la fila guardada: las fechas que pone el comando (DateTime.Now)
+                // vuelven de la columna DATETIME redondeadas.
+                poliza.DVH = VerificadorIntegridad.SellarPoliza(polizaId);
 
                 // Nueva revision inmutable, con prima diferencial prorrateada por dias restantes.
                 // La renovacion no cambia la prima anual: lo que se cobra es el periodo que se agrega.
@@ -283,9 +282,7 @@ namespace CotizadorSeguros.BO
                 // rollback deja todo como estaba y el comando se puede reintentar.
                 deshecho = invoker.DeshacerUltimo(poliza);
 
-                poliza.DVH = VerificadorIntegridad.CalcularDVH(poliza);
-                _dal.ActualizarDVH(polizaId, poliza.DVH);
-                VerificadorIntegridad.RecalcularDVVPoliza();
+                poliza.DVH = VerificadorIntegridad.SellarPoliza(polizaId);
 
                 // Ajuste de la revision: el inverso del endoso. La renovacion no cambia
                 // la prima anual (cobro el periodo agregado): revertirla devuelve ese
@@ -420,9 +417,9 @@ namespace CotizadorSeguros.BO
                 EmitidoPor = Auditoria.UsuarioActual()
             };
             _dalVersion.Alta(version);
-            version.DVH = VerificadorIntegridad.CalcularDVH(version);
-            _dalVersion.ActualizarDVH(version.Id, version.DVH);
-            VerificadorIntegridad.RecalcularDVVPolizaVersion();
+            // Sobre la fila guardada: el motivo y el snapshot entran al DVH tal como
+            // vuelven de la base (el motivo, descifrado), ver SellarPolizaVersion.
+            version.DVH = VerificadorIntegridad.SellarPolizaVersion(version.Id);
         }
 
         // Prima diferencial prorrateada por los dias que restan de vigencia.

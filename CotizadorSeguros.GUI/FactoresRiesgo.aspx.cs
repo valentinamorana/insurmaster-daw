@@ -46,6 +46,7 @@ namespace CotizadorSeguros.GUI
             {
                 if (string.IsNullOrEmpty(HfTipoActivo.Value)) HfTipoActivo.Value = "Edad";
                 HfId.Value = "0";
+                HfVersion.Value = "";
             }
 
             AjustarUiSegunTipo();
@@ -90,7 +91,7 @@ namespace CotizadorSeguros.GUI
                 // Alta asigna el Id: hay que saber antes si era nuevo.
                 var esNuevo = f.Id == 0;
                 if (esNuevo) _bo.Alta(f);
-                else _bo.Modificar(f);
+                else _bo.Modificar(f, HfVersion.Value);
 
                 Mensaje(esNuevo ? T("FACTORES_MSG_CREADO") : T("FACTORES_MSG_ACTUALIZADO"), "alert-success");
                 CargarGrilla();
@@ -120,6 +121,7 @@ namespace CotizadorSeguros.GUI
                 var f = _bo.ObtenerPorId(id);
                 if (f == null) return;
                 HfId.Value = f.Id.ToString();
+                HfVersion.Value = Concurrencia.Version(f);
                 TxtClave.Text = f.Clave;
                 TxtMult.Text = TextoDecimalNumber(f.Multiplicador);
                 TxtDesc.Text = f.Descripcion;
@@ -202,6 +204,7 @@ namespace CotizadorSeguros.GUI
         private void LimpiarForm()
         {
             HfId.Value = "0";
+            HfVersion.Value = "";
             TxtClave.Text = "";
             TxtMult.Text = "";
             TxtDesc.Text = "";

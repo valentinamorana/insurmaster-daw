@@ -53,10 +53,11 @@ namespace CotizadorSeguros.BO
             return id;
         }
 
-        public void Modificar(FactorRiesgo f)
+        public void Modificar(FactorRiesgo f, string versionLeida = null)
         {
             Normalizar(f);
             Validar(f);
+            Concurrencia.Exigir(_dal.ObtenerPorId(f.Id), versionLeida);
             Auditoria.AsignarModificacion(f);
             Duplicados.Controlar(f.Clave, () => _dal.Modificar(f));
             BO_Bitacora.LogModificacion("FactorRiesgo", $"Modificacion FactorRiesgo #{f.Id} {f.Tipo} clave={f.Clave} mult={f.Multiplicador}");

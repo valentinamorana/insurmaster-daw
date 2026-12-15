@@ -11,6 +11,7 @@
         protected global::System.Web.UI.WebControls.Panel PanelErrorModal;
         protected global::System.Web.UI.WebControls.Label tituloModal;
         protected global::System.Web.UI.WebControls.HiddenField HfId;
+        protected global::System.Web.UI.WebControls.HiddenField HfVersion;
         protected global::System.Web.UI.WebControls.HiddenField HfRenaper;
         protected global::System.Web.UI.WebControls.TextBox TxtDni;
         protected global::System.Web.UI.WebControls.Button BtnRenaper;
