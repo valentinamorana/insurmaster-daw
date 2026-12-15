@@ -67,6 +67,13 @@ namespace CotizadorSeguros.GUI
                 System.Globalization.DateTimeStyles.None, out fecha)
             && fecha.Year >= 1900;
 
+        // Fecha bien escrita pero anterior a 1900: para decir el motivo del rechazo.
+        public static bool FechaAnteriorA1900(string texto) =>
+            DateTime.TryParseExact((texto ?? "").Trim(), FormatosEntrada,
+                System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.None, out var fecha)
+            && fecha.Year < 1900;
+
         // ---- Ciclo de vida ----
 
         protected override void OnPreInit(EventArgs e)
