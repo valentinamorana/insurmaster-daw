@@ -41,9 +41,10 @@ namespace CotizadorSeguros.BO
             return id;
         }
 
-        public void Modificar(TipoCobertura t)
+        public void Modificar(TipoCobertura t, string versionLeida = null)
         {
             Validar(t);
+            Concurrencia.Exigir(_dal.ObtenerPorId(t.Id), versionLeida);
             Auditoria.AsignarModificacion(t);
             Duplicados.Controlar(t.Nombre, () => _dal.Modificar(t));
             BO_Bitacora.LogModificacion("TipoCobertura", $"Modificacion TipoCobertura #{t.Id} {t.Nombre}");

@@ -125,6 +125,7 @@ namespace CotizadorSeguros.GUI
         protected void BtnNuevo_Click(object sender, EventArgs e)
         {
             HfId.Value = "0";
+            HfVersion.Value = "";
             TxtUsuario.Text = TxtEmail.Text = TxtContrasena.Text = "";
             TxtUsuario.Enabled = true;
             Etiquetar(ayudaContrasena, "USUARIOS_LBL_AYUDA_CONTRASENA");
@@ -153,7 +154,7 @@ namespace CotizadorSeguros.GUI
 
                 if (id > 0)
                 {
-                    _bo.Modificar(id, TxtEmail.Text.Trim(), TxtContrasena.Text, componentes);
+                    _bo.Modificar(id, TxtEmail.Text.Trim(), TxtContrasena.Text, componentes, HfVersion.Value);
                     // Igual que en CambiarClave: la propia sesion sigue, las demas se cierran.
                     if (id == SesionSeguridad.IdUsuario) RenovarSelloSeguro();
                     Mensaje(T("USUARIOS_MSG_ACTUALIZADO"), "alert-success");
@@ -183,6 +184,7 @@ namespace CotizadorSeguros.GUI
                     var u = _bo.ObtenerPorId(id);
                     if (u == null) return;
                     HfId.Value = u.Id.ToString();
+                    HfVersion.Value = Concurrencia.Version(u);
                     TxtUsuario.Text = u.NombreUsuario;
                     TxtUsuario.Enabled = false;     // el nombre de usuario es la identidad
                     TxtEmail.Text = u.Email;

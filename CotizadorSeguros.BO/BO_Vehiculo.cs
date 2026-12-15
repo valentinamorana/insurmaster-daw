@@ -50,7 +50,7 @@ namespace CotizadorSeguros.BO
             return id;
         }
 
-        public void Modificar(Vehiculo v)
+        public void Modificar(Vehiculo v, string versionLeida = null)
         {
             Validar(v);
             var mismaPatente = _dal.ObtenerPorPatente(v.Patente);
@@ -62,6 +62,7 @@ namespace CotizadorSeguros.BO
             // Una pestana abierta antes de la baja (del vehiculo o de su cliente) no
             // puede seguir editando: antes decia "guardado" sobre un registro dado de baja.
             if (guardado == null || !guardado.Activo) throw new ExcepcionNegocio(Textos.T("ERR_VEHICULO_INACTIVO"));
+            Concurrencia.Exigir(guardado, versionLeida);
             // El cliente actual y, si se lo pasa a otro, tambien el nuevo.
             foreach (var clienteId in new[] { guardado.ClienteId, v.ClienteId })
             {
@@ -77,6 +78,8 @@ namespace CotizadorSeguros.BO
             v.DVH = VerificadorIntegridad.CalcularDVH(v);
             VerificadorIntegridad.EscribirProtegido(() =>
             {
+                // Se repite con el lock tomado (ver BO_Cliente.Modificar).
+                Concurrencia.Exigir(_dal.ObtenerPorId(v.Id), versionLeida);
                 ControlarPatente(() => { _dal.Modificar(v); return 0; });
                 // Sobre lo guardado: el UPDATE no escribe Activo, que entra en el DVH.
                 VerificadorIntegridad.SellarVehiculo(v.Id);

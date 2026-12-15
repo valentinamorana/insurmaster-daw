@@ -69,7 +69,7 @@ namespace CotizadorSeguros.GUI
                 t.SumaAsegurada = ParseDec(TxtSuma.Text) ?? 0m;
                 t.PrimaBase = ParseDec(TxtPrima.Text) ?? 0m;
                 t.Descripcion = TxtDesc.Text;
-                if (t.Id == 0) _bo.Alta(t); else _bo.Modificar(t);
+                if (t.Id == 0) _bo.Alta(t); else _bo.Modificar(t, HfVersion.Value);
                 Mensaje(T("COBERTURAS_MSG_GUARDADA"), "alert-success");
                 Cargar();
             }
@@ -94,6 +94,7 @@ namespace CotizadorSeguros.GUI
             {
                 var t = _bo.ObtenerPorId(id); if (t == null) return;
                 HfId.Value = t.Id.ToString();
+                HfVersion.Value = Concurrencia.Version(t);
                 TxtNombre.Text = t.Nombre;
                 DdlCategoria.SelectedValue = ((int)t.Tipo).ToString();
                 TxtPct.Text = TextoDecimal(t.PorcentajePrima);
@@ -121,6 +122,7 @@ namespace CotizadorSeguros.GUI
         private void Limpiar()
         {
             HfId.Value = "0";
+            HfVersion.Value = "";
             TxtNombre.Text = TxtPct.Text = TxtFranq.Text = TxtLimite.Text = TxtSuma.Text = TxtPrima.Text = TxtDesc.Text = "";
             DdlCategoria.SelectedIndex = 0;
             Etiquetar(tituloModal, "COBERTURAS_TIT_NUEVA");

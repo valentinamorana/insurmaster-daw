@@ -68,6 +68,12 @@ namespace CotizadorSeguros.BO
                 Trace.TraceWarning("[Restore] no se pudo asegurar la tabla Configuracion: " + ex.Message);
             }
 
+            // Un backup anterior al formato 2 del DVH de Poliza/PolizaVersion lo trae
+            // sellado con el formato viejo: se migra (si esta intacto) antes de la
+            // verificacion que hace RestaurarFull, si no el sistema quedaba en
+            // mantenimiento con todas las polizas "adulteradas".
+            DatosSemilla.MigrarFormatoDvhPoliza("Restore");
+
             // Indice unico Poliza(CotizacionId): misma migracion que hace
             // DatosSemilla.AsegurarCotizacionUnicaPorPoliza al arrancar.
             try
@@ -80,7 +86,7 @@ namespace CotizadorSeguros.BO
                 else if (resultado > 0)
                     BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Integridad",
                         $"Restore: no se creo el indice unico {DAL_Poliza.IndiceCotizacionUnica}: " +
-                        $"{resultado} cotizaciones tienen mas de una poliza activa. Dar de baja (Activo = 0) la poliza sobrante de cada una y reiniciar.",
+                        $"{resultado} cotizaciones tienen mas de una poliza activa. Dar de baja (Activo = 0) la poliza sobrante de cada una, recalcular el digito verificador desde Mantenimiento (el cambio hecho por SQL aparece como modificacion externa) y reiniciar.",
                         SeveridadBitacora.Warning);
             }
             catch (SqlException ex)

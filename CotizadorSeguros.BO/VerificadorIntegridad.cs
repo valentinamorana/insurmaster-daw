@@ -109,11 +109,24 @@ namespace CotizadorSeguros.BO
             c.Email, c.Telefono, c.Direccion, c.CodigoPostal,
             c.Validado, c.RequiereAprobacionEspecial);
 
+        // Las fechas de suspension/cancelacion y el motivo de la cancelacion entran
+        // al DVH (formato 2): son la historia de la poliza que se muestra y se
+        // imprime, y antes se podian cambiar por SQL sin que el sistema lo notara.
+        // Las fechas son DATETIME (redondeo a 1/300 s): el DVH se calcula siempre
+        // sobre la fila releida de la base (SellarPoliza), nunca sobre el objeto en
+        // memoria, que tiene los ticks de DateTime.Now. El motivo se hashea
+        // descifrado, como el Dni del cliente.
         public static string CalcularDVH(Poliza p) => CalcularDVH(
             p.Id, p.NumeroPoliza, p.CotizacionId, p.ClienteId,
             p.ProductoId, p.TipoCoberturaId,
             p.FechaInicio.ToString("yyyyMMdd"), p.FechaFin.ToString("yyyyMMdd"),
-            p.Prima, (int)p.Estado, p.FormaPago, p.EstadoPago, p.Activo);
+            p.Prima, (int)p.Estado, p.FormaPago, p.EstadoPago, p.Activo,
+            FechaHora(p.FechaActivacion), FechaHora(p.FechaSuspension), FechaHora(p.FechaCancelacion),
+            p.MotivoCancelacion);
+
+        // Precision de segundos, invariante de cultura. null => "" (igual que Serializar).
+        private static string FechaHora(DateTime? fecha) =>
+            fecha?.ToString("yyyyMMddHHmmss", CultureInfo.InvariantCulture);
 
         public static string CalcularDVH(Cotizacion c) => CalcularDVH(
             c.Id, c.NumeroCotizacion, c.ClienteId, c.ProductoId, c.TipoCoberturaId,
@@ -121,7 +134,28 @@ namespace CotizadorSeguros.BO
             c.PrimaBase, c.FactorClienteTotal, c.MontoDescuentos, c.PrimaFinal,
             (int)c.Estado, c.Activo);
 
+        // Formato 2: entran tambien quien emitio la version, el motivo (descifrado),
+        // los vehiculos del snapshot y el endoso al que apunta. La version es el
+        // historial "inmutable" de la poliza: sin estos campos se podia reescribir
+        // quien hizo un endoso o por que sin romper el DVH.
         public static string CalcularDVH(PolizaVersion v) => CalcularDVH(
+            v.Id, v.PolizaId, v.NumeroRevision, (int)v.TipoEndoso,
+            v.FechaVigencia.ToString("yyyyMMdd"), v.TipoCoberturaId,
+            v.Prima, v.PrimaAjuste, (int)v.Estado,
+            v.FechaInicio.ToString("yyyyMMdd"), v.FechaFin.ToString("yyyyMMdd"),
+            v.NumeroEndoso, v.EndosoId, v.SnapshotVehiculos, v.Motivo, v.EmitidoPor);
+
+        // ---- Formato 1 del DVH de Poliza y PolizaVersion ----
+        // Solo para la migracion de formato (MigrarFormatoDvhPoliza): sirve para
+        // comprobar que una base anterior esta intacta antes de re-sellarla con el
+        // formato nuevo. No se usa para verificar ni para escribir.
+        private static string CalcularDVHPolizaFormato1(Poliza p) => CalcularDVH(
+            p.Id, p.NumeroPoliza, p.CotizacionId, p.ClienteId,
+            p.ProductoId, p.TipoCoberturaId,
+            p.FechaInicio.ToString("yyyyMMdd"), p.FechaFin.ToString("yyyyMMdd"),
+            p.Prima, (int)p.Estado, p.FormaPago, p.EstadoPago, p.Activo);
+
+        private static string CalcularDVHPolizaVersionFormato1(PolizaVersion v) => CalcularDVH(
             v.Id, v.PolizaId, v.NumeroRevision, (int)v.TipoEndoso,
             v.FechaVigencia.ToString("yyyyMMdd"), v.TipoCoberturaId,
             v.Prima, v.PrimaAjuste, (int)v.Estado,
@@ -242,6 +276,122 @@ namespace CotizadorSeguros.BO
             var u = _dalUsuario.ObtenerPorId(id);
             if (u != null) _dalUsuario.ActualizarDVH(id, CalcularDVH(u));
             RecalcularDVVUsuario();
+        }
+
+        // Poliza y PolizaVersion se sellan siempre asi (emision, endosos, deshacer):
+        // el DVH incluye fechas DATETIME y textos cifrados, y lo que vuelve de la base
+        // (fecha redondeada a 1/300 s, texto pasado por NVARCHAR) no es exactamente
+        // lo que habia en memoria. Devuelven el DVH guardado (null si no existe).
+        public static string SellarPoliza(int id)
+        {
+            var p = _dalPoliza.ObtenerPorId(id, incluirRelaciones: false);
+            string dvh = null;
+            if (p != null) _dalPoliza.ActualizarDVH(id, dvh = CalcularDVH(p));
+            RecalcularDVVPoliza();
+            return dvh;
+        }
+
+        public static string SellarPolizaVersion(int id)
+        {
+            var v = _dalPolizaVersion.ObtenerPorId(id);
+            string dvh = null;
+            if (v != null) _dalPolizaVersion.ActualizarDVH(id, dvh = CalcularDVH(v));
+            RecalcularDVVPolizaVersion();
+            return dvh;
+        }
+
+        // ---- Migracion del formato del DVH de Poliza / PolizaVersion ----
+        // Formato 1: sin fechas de activacion/suspension/cancelacion ni motivos.
+        // Formato 2: los incluye (ver CalcularDVH). Una base sellada con el formato 1
+        // (la del desarrollo, el sitio publicado, un .bak viejo) daria todas sus
+        // polizas por adulteradas y dejaria el sistema en mantenimiento. Por eso, una
+        // sola vez, se re-sella con el formato 2, pero SOLO si la base esta intacta
+        // segun el formato con el que fue sellada: re-sellar a ciegas seria "lavar"
+        // una manipulacion hecha antes de la migracion. Si algo no cierra no se toca
+        // nada y la verificacion lo reporta como siempre.
+        // La marca queda en Configuracion. Esa tabla no tiene DVH: borrar la marca
+        // solo hace que se vuelva a comprobar (y una base ya migrada pasa sin cambios).
+        public const string ClaveFormatoDvhPoliza = "FormatoDVHPoliza";
+        public const string FormatoDvhPolizaActual = "2";
+
+        // problemas: por que no se migro (para la bitacora); vacia si no hubo rechazo.
+        public static ResultadoMigracionDvh MigrarFormatoDvhPoliza(out IReadOnlyList<string> problemas)
+        {
+            var encontrados = new List<string>();
+            problemas = encontrados;
+            var dalConfig = new DAL_Configuracion();
+            if (dalConfig.Obtener(ClaveFormatoDvhPoliza) == FormatoDvhPolizaActual)
+                return ResultadoMigracionDvh.YaVigente;
+
+            // Con los locks de escritura de las dos tablas: ninguna emision ni endoso
+            // se cruza, y la verificacion (lock compartido) espera a que termine.
+            return EscribirProtegido(() =>
+            {
+                // Otro proceso pudo migrar mientras se esperaba el lock.
+                if (dalConfig.Obtener(ClaveFormatoDvhPoliza) == FormatoDvhPolizaActual)
+                    return ResultadoMigracionDvh.YaVigente;
+
+                // Todas las filas, tambien las dadas de baja: el DVV se calcula con todas.
+                var polizas = _dalPoliza.Listar(incluirRelaciones: false, incluirInactivas: true);
+                var versiones = _dalPolizaVersion.Listar();
+
+                var polizasViejas = FilasAMigrar(TablaPoliza, polizas, p => p.Id, p => p.DVH,
+                    CalcularDVHPolizaFormato1, CalcularDVH, _dalPoliza.ListarDVH(), encontrados);
+                var versionesViejas = FilasAMigrar(TablaPolizaVersion, versiones, v => v.Id, v => v.DVH,
+                    CalcularDVHPolizaVersionFormato1, CalcularDVH, _dalPolizaVersion.ListarDVH(), encontrados);
+
+                if (encontrados.Count > 0)
+                {
+                    Trace.TraceWarning("[VerificadorIntegridad.MigrarFormatoDvhPoliza] no se migra el DVH de Poliza/PolizaVersion: " +
+                                       string.Join("; ", encontrados));
+                    return ResultadoMigracionDvh.Rechazada;
+                }
+
+                foreach (var p in polizasViejas) _dalPoliza.ActualizarDVH(p.Id, CalcularDVH(p));
+                foreach (var v in versionesViejas) _dalPolizaVersion.ActualizarDVH(v.Id, CalcularDVH(v));
+                // Sin filas que cambiar (base nueva, o ya re-sellada por RecalcularTodo)
+                // el DVV queda como esta: en una base vacia no se crea un DVV de la nada.
+                if (polizasViejas.Count > 0) RecalcularDVVPoliza();
+                if (versionesViejas.Count > 0) RecalcularDVVPolizaVersion();
+
+                dalConfig.Guardar(ClaveFormatoDvhPoliza, FormatoDvhPolizaActual, null);
+                return polizasViejas.Count + versionesViejas.Count > 0
+                    ? ResultadoMigracionDvh.Migrada
+                    : ResultadoMigracionDvh.YaVigente;
+            }, TablaPoliza, TablaPolizaVersion);
+        }
+
+        // Devuelve las filas selladas con el formato 1. Cada fila tiene que coincidir
+        // con el formato 1 o con el 2 (una fila escrita con el codigo nuevo antes de
+        // la migracion, o una base que RecalcularTodo ya re-sello); si no coincide
+        // con ninguno fue modificada y se anota en problemas. Ademas el DVV guardado
+        // tiene que cerrar con los DVH guardados: si no, falta o sobra una fila.
+        private static List<T> FilasAMigrar<T>(string tabla, List<T> filas, Func<T, int> id,
+            Func<T, string> dvhGuardado, Func<T, string> formato1, Func<T, string> formato2,
+            List<string> dvhsPorId, List<string> problemas)
+        {
+            var viejas = new List<T>();
+            foreach (var fila in filas)
+            {
+                var guardado = dvhGuardado(fila);
+                if (DvhCoincide(guardado, formato2(fila))) continue;
+                if (DvhCoincide(guardado, formato1(fila))) viejas.Add(fila);
+                else problemas.Add($"{tabla} #{id(fila)}: el DVH no coincide con ningun formato");
+            }
+
+            var dvv = _dalDV.ObtenerDVV(tabla);
+            if (string.IsNullOrEmpty(dvv))
+            {
+                if (filas.Count > 0) problemas.Add($"{tabla}: falta el DVV");
+            }
+            else
+            {
+                var esperado = DigitoVerificadorFila.EsEncadenado(dvv)
+                    ? DigitoVerificadorFila.DvvEncadenado(dvhsPorId)
+                    : CalcularDVV(dvhsPorId);
+                if (dvv != esperado) problemas.Add($"{tabla}: el DVV no coincide");
+            }
+            return viejas;
         }
 
         private static void RecalcularDVV(string tabla, Func<List<string>> obtenerDvhs)
@@ -399,7 +549,8 @@ namespace CotizadorSeguros.BO
 
                 EscribirProtegido(() =>
                 {
-                    foreach (var p in _dalPoliza.Listar(incluirRelaciones: false))
+                    // Tambien las dadas de baja: el DVV se calcula con todas las filas.
+                    foreach (var p in _dalPoliza.Listar(incluirRelaciones: false, incluirInactivas: true))
                         _dalPoliza.ActualizarDVH(p.Id, CalcularDVH(p));
                     RecalcularDVVPoliza();
                 }, TablaPoliza);
@@ -410,6 +561,11 @@ namespace CotizadorSeguros.BO
                         _dalPolizaVersion.ActualizarDVH(v.Id, CalcularDVH(v));
                     RecalcularDVVPolizaVersion();
                 }, TablaPolizaVersion);
+
+                // Poliza y PolizaVersion quedaron con el formato actual del DVH: si la
+                // migracion de formato se habia rechazado, el webmaster acaba de
+                // aceptar los datos como estan y no hay nada mas que migrar.
+                new DAL_Configuracion().Guardar(ClaveFormatoDvhPoliza, FormatoDvhPolizaActual, Auditoria.UsuarioActual());
 
                 EscribirProtegido(() =>
                 {
@@ -596,7 +752,11 @@ namespace CotizadorSeguros.BO
             VerificarTabla(
                 tabla:           TablaPoliza,
                 diffs:           diffs,
-                filas:           LeerConDvv(TablaPoliza, () => _dalPoliza.Listar(incluirRelaciones: false), out var dvv),
+                // Todas las filas, tambien las dadas de baja: el DVV guardado se calcula
+                // con todas (RecalcularDVVPoliza). Antes se verificaban solo las activas y
+                // una sola poliza con Activo = 0 dejaba el DVV distinto para siempre: el
+                // sistema quedaba en mantenimiento y ni Recalcular lo arreglaba.
+                filas:           LeerConDvv(TablaPoliza, () => _dalPoliza.Listar(incluirRelaciones: false, incluirInactivas: true), out var dvv),
                 calcularDVH:     poliza => CalcularDVH(poliza),
                 leerDVHGuardado: poliza => poliza.DVH,
                 describirFila:   poliza => $"#{poliza.Id} {poliza.NumeroPoliza}",
@@ -792,6 +952,14 @@ namespace CotizadorSeguros.BO
                     Stored = dvvStored, Actual = dvvActual
                 });
         }
+    }
+
+    // Resultado de VerificadorIntegridad.MigrarFormatoDvhPoliza.
+    public enum ResultadoMigracionDvh
+    {
+        YaVigente,  // la base ya tenia (o nacio con) el formato actual: a lo sumo se marco
+        Migrada,    // filas del formato anterior re-selladas con el actual
+        Rechazada   // alguna fila o DVV no cierra: no se toco nada
     }
 
     // Resultado de VerificadorIntegridad.RecalcularTodo.

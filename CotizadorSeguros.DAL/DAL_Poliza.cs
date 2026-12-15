@@ -15,9 +15,11 @@ namespace CotizadorSeguros.DAL
             FechaActivacion, FechaSuspension, FechaCancelacion, " + ColumnaDescifrada("MotivoCancelacion") + @",
             FechaCreacion, FechaModificacion, CreadoPor, ModificadoPor, Activo, DVH";
 
-        public List<Poliza> Listar(bool incluirRelaciones = true)
+        // incluirInactivas: tambien las dadas de baja (Activo = 0). Lo usa la migracion
+        // del formato del DVH, que tiene que re-sellar todas las filas que entran al DVV.
+        public List<Poliza> Listar(bool incluirRelaciones = true, bool incluirInactivas = false)
         {
-            var sql = "SELECT " + Cols + " FROM Poliza WHERE Activo = 1 ORDER BY FechaInicio DESC";
+            var sql = "SELECT " + Cols + " FROM Poliza" + (incluirInactivas ? "" : " WHERE Activo = 1") + " ORDER BY FechaInicio DESC";
             var tabla = Leer(sql);
             var lista = new List<Poliza>();
             foreach (DataRow r in tabla.Rows)

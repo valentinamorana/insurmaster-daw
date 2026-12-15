@@ -366,11 +366,13 @@ namespace CotizadorSeguros.BO
         // La edicion es una sola operacion: datos, contrasena (opcional) y arbol
         // de seguridad viajan juntos. Partida en tres llamadas, un rechazo tardio
         // -como el del ultimo administrador- dejaba el usuario a medio actualizar.
-        public void Modificar(int usuarioId, string email, string passwordNueva, IEnumerable<int> componentesIds)
+        public void Modificar(int usuarioId, string email, string passwordNueva, IEnumerable<int> componentesIds,
+            string versionLeida = null)
         {
             ExigirAbmUsuario();
             var u = _dal.ObtenerPorId(usuarioId);
             if (u == null) throw new ExcepcionNegocio(Textos.T("ERR_USUARIO_NO_EXISTE"));
+            Concurrencia.Exigir(u, versionLeida);
             ValidarQuePuedeGestionar(u);
 
             ValidarEmail(email);
@@ -395,7 +397,10 @@ namespace CotizadorSeguros.BO
                 VerificadorIntegridad.BloquearParaEscritura(VerificadorIntegridad.TablaUsuario, VerificadorIntegridad.TablaUsuarioComponente);
                 // Se relee con el lock tomado (otro administrador pudo editar el mismo
                 // usuario). Bloqueado/IntentosFallidos no se escriben: son del login.
-                var actual = _dal.ObtenerPorId(usuarioId) ?? u;
+                var actual = _dal.ObtenerPorId(usuarioId) ?? throw new ExcepcionNegocio(Textos.T("ERR_USUARIO_NO_EXISTE"));
+                // Tambien la version, con el lock tomado: dos guardados casi
+                // simultaneos pasaban los dos el control de arriba.
+                Concurrencia.Exigir(actual, versionLeida);
                 actual.Email = u.Email;
                 // Sin contrasena nueva no se toca: el hash leido antes del lock podria
                 // pisar un cambio de contrasena hecho en paralelo.

@@ -48,10 +48,11 @@ namespace CotizadorSeguros.BO
             return id;
         }
 
-        public void Modificar(Descuento d)
+        public void Modificar(Descuento d, string versionLeida = null)
         {
             Normalizar(d);
             Validar(d);
+            Concurrencia.Exigir(_dal.ObtenerPorId(d.Id), versionLeida);
             Auditoria.AsignarModificacion(d);
             Duplicados.Controlar(d.Codigo, () => _dal.Modificar(d));
             BO_Bitacora.LogModificacion("Descuento", $"Modificacion Descuento #{d.Id} {d.Codigo}");

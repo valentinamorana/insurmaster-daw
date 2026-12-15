@@ -71,7 +71,7 @@ namespace CotizadorSeguros.GUI
                 d.FechaFinVigencia = ParseDate(TxtFFin.Text);
                 d.RequiereAprobacion = ChkAprob.Checked;
                 d.Descripcion = TxtDesc.Text;
-                if (d.Id == 0) _bo.Alta(d); else _bo.Modificar(d);
+                if (d.Id == 0) _bo.Alta(d); else _bo.Modificar(d, HfVersion.Value);
                 Mensaje(T("DESCUENTOS_MSG_GUARDADO"), "alert-success");
                 Cargar();
             }
@@ -96,6 +96,7 @@ namespace CotizadorSeguros.GUI
             {
                 var d = _bo.ObtenerPorId(id); if (d == null) return;
                 HfId.Value = d.Id.ToString();
+                HfVersion.Value = Concurrencia.Version(d);
                 TxtCodigo.Text = d.Codigo;
                 TxtNombre.Text = d.Nombre;
                 DdlTipo.SelectedValue = ((int)d.Tipo).ToString();
@@ -153,6 +154,7 @@ namespace CotizadorSeguros.GUI
         private void Limpiar()
         {
             HfId.Value = "0";
+            HfVersion.Value = "";
             TxtCodigo.Text = TxtNombre.Text = TxtValor.Text = TxtValorExtra.Text = TxtMontoMin.Text = "";
             TxtFIni.Text = TxtFFin.Text = TxtDesc.Text = "";
             ChkAprob.Checked = false; DdlTipo.SelectedIndex = 0;

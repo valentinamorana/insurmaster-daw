@@ -42,9 +42,10 @@ namespace CotizadorSeguros.BO
             return id;
         }
 
-        public void Modificar(Producto p)
+        public void Modificar(Producto p, string versionLeida = null)
         {
             Validar(p);
+            Concurrencia.Exigir(_dal.ObtenerPorId(p.Id), versionLeida);
             Auditoria.AsignarModificacion(p);
             Duplicados.Controlar(p.Nombre, () => _dal.Modificar(p));
             BO_Bitacora.LogModificacion("Producto", $"Modificacion Producto #{p.Id} {p.Nombre}");

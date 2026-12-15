@@ -51,7 +51,7 @@ namespace CotizadorSeguros.BO
             return id;
         }
 
-        public void Modificar(Cliente cliente)
+        public void Modificar(Cliente cliente, string versionLeida = null)
         {
             ValidarCliente(cliente);
             // El DNI esta cifrado (no determinista), asi que la base no puede tener un
@@ -63,11 +63,15 @@ namespace CotizadorSeguros.BO
             // decia "Cliente guardado" sobre un registro dado de baja.
             var guardado = _dal.ObtenerPorId(cliente.Id);
             if (guardado == null || !guardado.Activo) throw new ExcepcionNegocio(Textos.T("ERR_CLIENTE_INACTIVO"));
+            Concurrencia.Exigir(guardado, versionLeida);
             ControlarDatosDeRiesgo(guardado, cliente);
             Auditoria.AsignarModificacion(cliente);
             cliente.DVH = VerificadorIntegridad.CalcularDVH(cliente);
             VerificadorIntegridad.EscribirProtegido(() =>
             {
+                // Se repite con el lock tomado: dos guardados casi simultaneos pasaban
+                // los dos el control de arriba y el ultimo pisaba al primero.
+                Concurrencia.Exigir(_dal.ObtenerPorId(cliente.Id), versionLeida);
                 ControlarDniDuplicado(() => { _dal.Modificar(cliente); return 0; });
                 // El DVH se recalcula sobre lo que quedo guardado: el UPDATE no escribe
                 // todas las columnas del DVH (ej. Activo).

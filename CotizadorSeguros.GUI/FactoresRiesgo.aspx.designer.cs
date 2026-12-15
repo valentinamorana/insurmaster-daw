@@ -11,6 +11,7 @@ namespace CotizadorSeguros.GUI {
         protected global::System.Web.UI.WebControls.Label tituloModal;
         protected global::System.Web.UI.WebControls.HiddenField HfTipoActivo;
         protected global::System.Web.UI.WebControls.HiddenField HfId;
+        protected global::System.Web.UI.WebControls.HiddenField HfVersion;
         protected global::System.Web.UI.WebControls.LinkButton TabEdad;
         protected global::System.Web.UI.WebControls.LinkButton TabZona;
         protected global::System.Web.UI.WebControls.LinkButton TabAntig;

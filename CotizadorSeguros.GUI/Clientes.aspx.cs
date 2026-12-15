@@ -151,7 +151,7 @@ namespace CotizadorSeguros.GUI
                 }
 
                 if (c.Id == 0) _bo.Alta(c);
-                else _bo.Modificar(c);
+                else _bo.Modificar(c, HfVersion.Value);
 
                 if (motivoSinValidar == null) Mensaje(T("CLIENTES_MSG_GUARDADO"), "alert-success");
                 else Mensaje(T("CLIENTES_MSG_GUARDADO") + " " + T(motivoSinValidar), "alert-warning");
@@ -317,6 +317,7 @@ namespace CotizadorSeguros.GUI
                 var c = _bo.ObtenerPorId(id);
                 if (c == null) return;
                 HfId.Value = c.Id.ToString();
+                HfVersion.Value = Concurrencia.Version(c);
                 TxtDni.Text = c.Dni;
                 TxtNombre.Text = c.Nombre;
                 TxtApellido.Text = c.Apellido;
@@ -345,6 +346,7 @@ namespace CotizadorSeguros.GUI
         private void LimpiarForm()
         {
             HfId.Value = "0";
+            HfVersion.Value = "";
             TxtDni.Text = TxtNombre.Text = TxtApellido.Text = TxtFechaNac.Text = "";
             TxtEmail.Text = TxtTelefono.Text = TxtDireccion.Text = "";
             if (DdlCp.Items.Count > 0) DdlCp.SelectedIndex = 0;

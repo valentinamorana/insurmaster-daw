@@ -8,6 +8,7 @@ namespace CotizadorSeguros.GUI {
         protected global::System.Web.UI.WebControls.Button BtnLimpiar;
         protected global::System.Web.UI.WebControls.Literal LitTotal;
         protected global::System.Web.UI.WebControls.HiddenField HfId;
+        protected global::System.Web.UI.WebControls.HiddenField HfVersion;
         protected global::System.Web.UI.WebControls.Button BtnNuevo;
         protected global::System.Web.UI.WebControls.Panel PanelMensaje;
         protected global::System.Web.UI.WebControls.GridView Grid;

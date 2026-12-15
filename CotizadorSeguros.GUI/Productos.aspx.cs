@@ -79,7 +79,7 @@ namespace CotizadorSeguros.GUI
                 p.Descripcion = TxtDesc.Text;
 
                 if (p.Id == 0) { _bo.Alta(p); Mensaje(T("PRODUCTOS_MSG_CREADO"), "alert-success"); }
-                else { _bo.Modificar(p); Mensaje(T("PRODUCTOS_MSG_ACTUALIZADO"), "alert-success"); }
+                else { _bo.Modificar(p, HfVersion.Value); Mensaje(T("PRODUCTOS_MSG_ACTUALIZADO"), "alert-success"); }
 
                 Cargar();
             }
@@ -101,6 +101,7 @@ namespace CotizadorSeguros.GUI
                     var p = _bo.ObtenerPorId(id);
                     if (p == null) return;
                     HfId.Value = p.Id.ToString();
+                    HfVersion.Value = Concurrencia.Version(p);
                     TxtNombre.Text = p.Nombre;
                     if (DdlTipoSeguro.Items.FindByValue(p.TipoSeguro) != null) DdlTipoSeguro.SelectedValue = p.TipoSeguro;
                     TxtPrima.Text = TextoDecimal(p.PrimaBase);
@@ -126,6 +127,7 @@ namespace CotizadorSeguros.GUI
         private void Limpiar()
         {
             HfId.Value = "0";
+            HfVersion.Value = "";
             TxtNombre.Text = TxtPrima.Text = TxtDesc.Text = "";
             TxtEdadMin.Text = "18"; TxtEdadMax.Text = "75"; TxtAnioMin.Text = "1990";
             DdlTipoSeguro.SelectedIndex = 0;
