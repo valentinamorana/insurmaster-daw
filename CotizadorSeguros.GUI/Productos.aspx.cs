@@ -66,8 +66,9 @@ namespace CotizadorSeguros.GUI
 
             try
             {
-                int id = int.Parse(HfId.Value);
+                int id = LeerId(HfId.Value);
                 var p = id > 0 ? _bo.ObtenerPorId(id) : new Producto();
+                if (p == null) throw new CotizadorSeguros.Entity.ExcepcionNegocio(T("ERR_DATOS_PANTALLA"));
                 p.Nombre = TxtNombre.Text.Trim();
                 p.TipoSeguro = DdlTipoSeguro.SelectedValue;
                 if (!TryDecimal(TxtPrima.Text, out var primaBase)) throw new ExcepcionNegocio(T("PRODUCTOS_VAL_PRIMA_FORMATO"));

@@ -119,7 +119,13 @@ namespace CotizadorSeguros.GUI
                 if (id > 0)
                 {
                     var existente = _boVeh.ObtenerPorId(id);
-                    if (existente == null) { Mensaje(T("ERROR_MSG_INESPERADO"), "alert-danger"); Cargar(); return; }
+                    // HfVehId se puede editar: el vehiculo tiene que ser del cliente de la pantalla.
+                    if (existente == null || existente.ClienteId != clienteId)
+                    {
+                        Mensaje(T("ERR_DATOS_PANTALLA"), "alert-danger");
+                        Cargar();
+                        return;
+                    }
                     builder = VehiculoBuilder.Desde(existente);
                 }
                 else

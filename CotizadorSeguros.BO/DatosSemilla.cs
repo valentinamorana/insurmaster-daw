@@ -354,8 +354,8 @@ namespace CotizadorSeguros.BO
             var cot4 = boCotizacion.Cotizar(c2.Id, new List<int> { v3.Id },
                 prodAuto.Id, cobTodoRiesgoPlata.Id, 12);        // Maria, Gol, Todo Riesgo Plata
 
-            boPoliza.Emitir(cotFlota.Id, "CONTADO");
-            boPoliza.Emitir(cot4.Id, "MENSUAL");
+            boPoliza.EmitirSinControlDePermiso(cotFlota.Id, "CONTADO");
+            boPoliza.EmitirSinControlDePermiso(cot4.Id, "MENSUAL");
         }
 
         // -------- Catalogo: productos, coberturas, factores, descuentos --------

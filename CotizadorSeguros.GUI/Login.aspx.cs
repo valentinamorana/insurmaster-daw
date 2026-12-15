@@ -37,6 +37,10 @@ namespace CotizadorSeguros.GUI
 
         protected void BtnLogin_Click(object sender, EventArgs e)
         {
+            // Con un campo vacio no hay intento. Un usuario con formato invalido SI se
+            // procesa: la BO lo rechaza como credenciales incorrectas y lo deja en la
+            // bitacora (cortarlo aca dejaba el intento sin auditar).
+            if (string.IsNullOrEmpty(TxtUsuario.Text) || string.IsNullOrEmpty(TxtContrasena.Text)) return;
             Ingresar(_boUsuario.IniciarSesion(TxtUsuario.Text, TxtContrasena.Text));
         }
 

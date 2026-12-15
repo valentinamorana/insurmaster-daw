@@ -74,8 +74,9 @@ namespace CotizadorSeguros.GUI
             {
                 var tipo = ParseTipo(HfTipoActivo.Value);
 
-                int id = int.Parse(HfId.Value);
+                int id = LeerId(HfId.Value);
                 var f = id > 0 ? _bo.ObtenerPorId(id) : new FactorRiesgo();
+                if (f == null) throw new CotizadorSeguros.Entity.ExcepcionNegocio(T("ERR_DATOS_PANTALLA"));
                 f.Tipo = tipo;
                 // La normalizacion (trim, mayusculas en los codigos) y la validacion del
                 // formato de la clave las hace BO_FactorRiesgo: valen para cualquier alta.
@@ -86,10 +87,12 @@ namespace CotizadorSeguros.GUI
                 f.Multiplicador = mult;
                 f.Descripcion = TxtDesc.Text;
 
-                if (f.Id == 0) _bo.Alta(f);
+                // Alta asigna el Id: hay que saber antes si era nuevo.
+                var esNuevo = f.Id == 0;
+                if (esNuevo) _bo.Alta(f);
                 else _bo.Modificar(f);
 
-                Mensaje(f.Id == 0 ? T("FACTORES_MSG_CREADO") : T("FACTORES_MSG_ACTUALIZADO"), "alert-success");
+                Mensaje(esNuevo ? T("FACTORES_MSG_CREADO") : T("FACTORES_MSG_ACTUALIZADO"), "alert-success");
                 CargarGrilla();
             }
             catch (Exception ex)
@@ -206,7 +209,8 @@ namespace CotizadorSeguros.GUI
 
         private static TipoFactor ParseTipo(string value)
         {
-            return Enum.TryParse(value, out TipoFactor t) ? t : TipoFactor.Edad;
+            // Enum.TryParse acepta cualquier numero ("99"): solo valores definidos.
+            return Enum.TryParse(value, out TipoFactor t) && Enum.IsDefined(typeof(TipoFactor), t) ? t : TipoFactor.Edad;
         }
 
         private void ErrorEnDialogo(string texto)

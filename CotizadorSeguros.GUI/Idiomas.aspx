@@ -144,8 +144,8 @@
                                 ErrorMessage="Ingresá un código" data-i18n="IDIOMAS_VAL_CODIGO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="IdiomaForm" />
                             <asp:RegularExpressionValidator ID="RevCodigo" runat="server" ControlToValidate="TxtCodigo"
-                                ValidationExpression="^[a-zA-Z][a-zA-Z-]{1,4}$"
-                                ErrorMessage="Entre 2 y 5 letras, por ejemplo en o pt-br" data-i18n="IDIOMAS_VAL_CODIGO_FORMATO"
+                                ValidationExpression="^[a-zA-Z]{2}(-[a-zA-Z]{2})?$"
+                                ErrorMessage="Dos letras, o dos-dos: por ejemplo en o pt-br" data-i18n="IDIOMAS_VAL_CODIGO_FORMATO"
                                 CssClass="text-danger small" Display="Dynamic" ValidationGroup="IdiomaForm" />
                         </div>
                         <div class="col-md-8">

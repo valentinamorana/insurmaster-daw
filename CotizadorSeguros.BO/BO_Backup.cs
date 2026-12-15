@@ -235,13 +235,17 @@ namespace CotizadorSeguros.BO
         {
             if (string.IsNullOrWhiteSpace(directorio))
                 throw new ExcepcionNegocio(Textos.T("ERR_BACKUP_DIRECTORIO"));
+            directorio = directorio.Trim();
+            // Sin ".." (salir de la carpeta elegida hacia otra, ej. la de la base).
+            if (System.Linq.Enumerable.Any(directorio.Split('\\', '/'), parte => parte == ".."))
+                throw new ExcepcionNegocio(Textos.T("ERR_BACKUP_RUTA_RELATIVA"));
             // Una ruta de red (\equipo\carpeta) sacaria la base entera del servidor
             // y expondria la cuenta de SQL Server al equipo de destino.
             if (directorio.TrimStart().StartsWith(@"\\") || directorio.TrimStart().StartsWith("//"))
                 throw new ExcepcionNegocio(Textos.T("ERR_BACKUP_SOLO_LOCAL"));
 
             var nombre = origen == OrigenBackup.Manual
-                ? $"manual_{DateTime.Now:yyyyMMdd_HHmmss}.bak"
+                ? $"manual_{DateTime.Now:yyyyMMdd_HHmmss_fff}.bak"   // con milesimas: dos en el mismo segundo se pisaban
                 : NombreArchivoAutomatico(DateTime.Now);
             var separador = directorio.Contains("/") ? "/" : "\\";
             var pathCompleto = directorio.TrimEnd('\\', '/') + separador + nombre;

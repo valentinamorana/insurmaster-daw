@@ -97,6 +97,14 @@ namespace CotizadorSeguros.BO
         {
             if (string.IsNullOrWhiteSpace(f.Clave)) throw new ExcepcionNegocio(Textos.T("ERR_FACTOR_CLAVE"));
             if (f.Multiplicador <= 0) throw new ExcepcionNegocio(Textos.T("ERR_FACTOR_MULTIPLICADOR"));
+            // El tipo llega de un campo oculto: un numero cualquiera se guardaba como tipo.
+            if (!Enum.IsDefined(typeof(TipoFactor), f.Tipo)) throw new ExcepcionNegocio(Textos.T("ERR_FACTOR_TIPO"));
+            ValidacionTexto.ExigirTextoLibre(f.Descripcion, "CAMPO_DESCRIPCION", 500);
+            // Zonas y tipos de vehiculo son codigos (CABA, SEDAN...): aparecen en los
+            // combos de clientes y vehiculos.
+            if ((f.Tipo == TipoFactor.Zona || f.Tipo == TipoFactor.TipoVehiculo)
+                && !System.Text.RegularExpressions.Regex.IsMatch(f.Clave, "^[A-Za-z0-9_]{2,50}$"))
+                throw new ExcepcionNegocio(Textos.T("ERR_FACTOR_CLAVE_FORMATO"));
 
             // La clave tiene que tener el formato que entiende el calculo de la prima:
             // antes una clave mal escrita ("18_25", "66 o mas") se guardaba sin error y

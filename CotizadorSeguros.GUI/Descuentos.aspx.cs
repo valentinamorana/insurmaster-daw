@@ -58,8 +58,9 @@ namespace CotizadorSeguros.GUI
             if (!Page.IsValid) { AbrirModal(Modal, limpiarValidacion: false); return; }
             try
             {
-                int id = int.Parse(HfId.Value);
+                int id = LeerId(HfId.Value);
                 var d = id > 0 ? _bo.ObtenerPorId(id) : new Descuento();
+                if (d == null) throw new ExcepcionNegocio(T("ERR_DATOS_PANTALLA"));
                 d.Codigo = TxtCodigo.Text;   // BO_Descuento lo normaliza (trim + mayusculas)
                 d.Nombre = TxtNombre.Text.Trim();
                 d.Tipo = (TipoDescuento)int.Parse(DdlTipo.SelectedValue);
@@ -106,6 +107,7 @@ namespace CotizadorSeguros.GUI
                 ChkAprob.Checked = d.RequiereAprobacion;
                 TxtDesc.Text = d.Descripcion;
                 Etiquetar(tituloModal, "DESCUENTOS_TIT_EDITAR", d.Id);
+                AbrirModal(Modal);
             }
             else if (e.CommandName == "Eliminar") { _bo.Baja(id); Mensaje(T("DESCUENTOS_MSG_BAJA"), "alert-success"); Cargar(); }
         }

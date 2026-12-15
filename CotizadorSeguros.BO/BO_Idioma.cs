@@ -13,7 +13,7 @@ namespace CotizadorSeguros.BO
     // SujetoIdioma; aca solo hay reglas de negocio y persistencia.
     public class BO_Idioma
     {
-        private static readonly Regex FormatoCodigo = new Regex("^[a-z][a-z-]{1,4}$");
+        private static readonly Regex FormatoCodigo = new Regex("^[a-z]{2}(-[a-z]{2})?$");
         private static readonly Regex FormatoClave = new Regex("^[A-Za-z0-9_-]{2,100}$");
 
         // Clave -> Texto por idioma. Las paginas se traducen en cada request, asi
@@ -238,6 +238,7 @@ namespace CotizadorSeguros.BO
                 throw new ExcepcionNegocio(Textos.T("ERR_IDIOMA_CODIGO_FORMATO"));
             if (i.Nombre.Length < 2 || i.Nombre.Length > 50)
                 throw new ExcepcionNegocio(Textos.T("ERR_IDIOMA_NOMBRE_LARGO"));
+            ValidacionTexto.ExigirNombre(i.Nombre, "CAMPO_NOMBRE", 2, 50);
         }
 
         private static void Normalizar(Traduccion t)
@@ -258,6 +259,26 @@ namespace CotizadorSeguros.BO
                 throw new ExcepcionNegocio(Textos.T("ERR_TRADUCCION_TEXTO_MENOR"));
             if (t.Modulo != null && t.Modulo.Length > 50)
                 throw new ExcepcionNegocio(Textos.T("ERR_TRADUCCION_MODULO_LARGO"));
+            if (t.Modulo != null && !Regex.IsMatch(t.Modulo, "^[A-Z0-9_]+$"))
+                throw new ExcepcionNegocio(Textos.T("ERR_TRADUCCION_MODULO_FORMATO"));
+            ValidacionTexto.ExigirTextoLibre(t.Texto, "CAMPO_TEXTO", 500);
+            // Los marcadores {0}, {1}... los completa el sistema: un texto con uno que la
+            // clave no usa (o con llaves sueltas) mostraba "error inesperado" despues de
+            // que la operacion ya se habia hecho (ej. al importar clientes).
+            if (!MarcadoresValidos(t.Clave, t.Texto))
+                throw new ExcepcionNegocio(Textos.T("ERR_TRADUCCION_MARCADORES"));
+        }
+
+        private static bool MarcadoresValidos(string clave, string texto)
+        {
+            var fabrica = TraduccionesSemilla.Entradas.FirstOrDefault(e => e.Clave == clave);
+            var cantidad = 0;
+            if (fabrica != null)
+                foreach (Match m in Regex.Matches(fabrica.Texto("es"), @"\{([0-9]+)\}"))
+                    cantidad = Math.Max(cantidad, int.Parse(m.Groups[1].Value) + 1);
+            if (cantidad == 0 && texto.IndexOf('{') < 0 && texto.IndexOf('}') < 0) return true;
+            try { string.Format(texto, new object[cantidad]); return true; }
+            catch (FormatException) { return false; }
         }
     }
 }

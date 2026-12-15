@@ -59,7 +59,16 @@ namespace CotizadorSeguros.BO
             // Un producto de autos no cubre motos (y al reves): con una poliza en curso el
             // vehiculo no puede pasar de un tipo al otro.
             var guardado = _dal.ObtenerPorId(v.Id);
-            if (guardado != null && EsMoto(guardado) != EsMoto(v))
+            // Una pestana abierta antes de la baja (del vehiculo o de su cliente) no
+            // puede seguir editando: antes decia "guardado" sobre un registro dado de baja.
+            if (guardado == null || !guardado.Activo) throw new ExcepcionNegocio(Textos.T("ERR_VEHICULO_INACTIVO"));
+            // El cliente actual y, si se lo pasa a otro, tambien el nuevo.
+            foreach (var clienteId in new[] { guardado.ClienteId, v.ClienteId })
+            {
+                var cliente = new DAL_Cliente().ObtenerPorId(clienteId);
+                if (cliente == null || !cliente.Activo) throw new ExcepcionNegocio(Textos.T("ERR_COTIZACION_CLIENTE"));
+            }
+            if (EsMoto(guardado) != EsMoto(v))
             {
                 var poliza = new DAL_Poliza().PolizaVigenteConVehiculo(v.Id);
                 if (poliza != null) throw new ExcepcionNegocio(Textos.T("ERR_VEHICULO_TIPO_ASEGURADO", poliza));
@@ -129,6 +138,8 @@ namespace CotizadorSeguros.BO
             if (!FormatoPatente.IsMatch(v.Patente.Trim())) throw new ExcepcionNegocio(Textos.T("ERR_VEHICULO_PATENTE_FORMATO"));
             if (string.IsNullOrWhiteSpace(v.Marca)) throw new ExcepcionNegocio(Textos.T("ERR_VEHICULO_MARCA"));
             if (string.IsNullOrWhiteSpace(v.Modelo)) throw new ExcepcionNegocio(Textos.T("ERR_VEHICULO_MODELO"));
+            ValidacionTexto.ExigirNombre(v.Marca, "CAMPO_MARCA", 2, 50, admiteSoloNumeros: true);
+            ValidacionTexto.ExigirNombre(v.Modelo, "CAMPO_MODELO", 1, 50, admiteSoloNumeros: true);
             if (v.AnioFabricacion < 1950 || v.AnioFabricacion > DateTime.Now.Year + 1)
                 throw new ExcepcionNegocio(Textos.T("ERR_VEHICULO_ANIO"));
             if (v.ClienteId <= 0) throw new ExcepcionNegocio(Textos.T("ERR_VEHICULO_CLIENTE"));

@@ -114,8 +114,9 @@ namespace CotizadorSeguros.GUI
             if (!Page.IsValid) { AbrirModal(Modal, limpiarValidacion: false); return; }
             try
             {
-                var c = int.Parse(HfId.Value) > 0
-                    ? _bo.ObtenerPorId(int.Parse(HfId.Value))
+                var idCliente = LeerId(HfId.Value);
+                var c = idCliente > 0
+                    ? _bo.ObtenerPorId(idCliente) ?? throw new ExcepcionNegocio(T("ERR_DATOS_PANTALLA"))
                     : new Cliente();
                 var dniAnterior = c.Id > 0 ? c.Dni : null;
                 var estabaValidado = c.Id > 0 && c.Validado;
@@ -283,7 +284,7 @@ namespace CotizadorSeguros.GUI
                 // el padron: el import no es una forma de saltear la validacion.
                 var cantidad = _bo.ImportarXml(FileXml.PostedFile.InputStream,
                     dni => ConsultarIdentidad(dni) == Identidad.Verificada);
-                Mensaje(string.Format(T("CLIENTES_MSG_IMPORTADOS"), cantidad), "alert-success");
+                Mensaje(T("CLIENTES_MSG_IMPORTADOS", cantidad), "alert-success");
                 Cargar();
             }
             catch (Exception ex)

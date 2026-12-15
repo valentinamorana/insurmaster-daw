@@ -22,6 +22,8 @@ namespace CotizadorSeguros.BO.Endosos
         private string _motivoBajaAnterior;
         private decimal _primaVehiculoAnterior;
 
+        internal const int MaxVehiculos = 20;
+
         public TipoEndoso TipoEndoso => TipoEndoso.AltaVehiculo;
         public string Descripcion => Textos.T("ENDOSO_DESC_ALTA_VEHICULO", _vehiculoId);
         public int? EndosoId { get; private set; }
@@ -47,6 +49,10 @@ namespace CotizadorSeguros.BO.Endosos
             var existente = p.Vehiculos?.FirstOrDefault(x => x.VehiculoId == _vehiculoId);
             if (existente != null && !existente.FechaBaja.HasValue)
                 throw new ExcepcionEndoso(Textos.T("ERR_ENDOSO_VEHICULO_EN_FLOTA"));
+
+            // Mismo tope que al cotizar (BO_Cotizacion.Cotizar): 20 vehiculos vigentes.
+            if ((p.Vehiculos?.Count(x => !x.FechaBaja.HasValue) ?? 0) >= MaxVehiculos)
+                throw new ExcepcionEndoso(Textos.T("ERR_ENDOSO_MAX_VEHICULOS", MaxVehiculos));
 
             // Un vehiculo no puede tener cobertura vigente en dos polizas a la vez.
             var otraPoliza = _dalPoliza.PolizaVigenteConVehiculo(_vehiculoId, p.Id);

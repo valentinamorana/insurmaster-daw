@@ -99,7 +99,7 @@
                                 ErrorMessage="DNI requerido" data-i18n="CLIENTES_VAL_DNI" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CliForm" />
                             <asp:RegularExpressionValidator ID="RevDni" runat="server" ControlToValidate="TxtDni"
-                                ValidationExpression="^\d{8,10}$"
+                                ValidationExpression="^[0-9]{8,10}$"
                                 ErrorMessage="DNI inválido" data-i18n="CLIENTES_VAL_DNI_FORMATO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CliForm" />
                             <asp:Label ID="LblRenaper" runat="server" CssClass="small" />
@@ -110,7 +110,7 @@
                                 ErrorMessage="Nombre requerido" data-i18n="CLIENTES_VAL_NOMBRE" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CliForm" />
                             <asp:RegularExpressionValidator ID="RevNombre" runat="server" ControlToValidate="TxtNombre"
-                                ValidationExpression="^[a-zA-ZÀ-ÖØ-öø-ÿ\s'’.\-]+$"
+                                ValidationExpression="^(?=.*[a-zA-ZÀ-ÖØ-öø-ÿ])[a-zA-ZÀ-ÖØ-öø-ÿ '’.\-]{1,100}$"
                                 ErrorMessage="Nombre inválido" data-i18n="CLIENTES_VAL_NOMBRE_FORMATO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CliForm" />
                         </div>
@@ -120,7 +120,7 @@
                                 ErrorMessage="Apellido requerido" data-i18n="CLIENTES_VAL_APELLIDO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CliForm" />
                             <asp:RegularExpressionValidator ID="RevApellido" runat="server" ControlToValidate="TxtApellido"
-                                ValidationExpression="^[a-zA-ZÀ-ÖØ-öø-ÿ\s'’.\-]+$"
+                                ValidationExpression="^(?=.*[a-zA-ZÀ-ÖØ-öø-ÿ])[a-zA-ZÀ-ÖØ-öø-ÿ '’.\-]{1,100}$"
                                 ErrorMessage="Apellido inválido" data-i18n="CLIENTES_VAL_APELLIDO_FORMATO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CliForm" />
                         </div>
@@ -137,14 +137,14 @@
                         <div class="col-md-6"><asp:Label runat="server" AssociatedControlID="TxtEmail" CssClass="form-label" Text="Email" data-i18n="CLIENTES_COL_EMAIL" />
                             <asp:TextBox ID="TxtEmail" runat="server" MaxLength="150" CssClass="form-control" />
                             <asp:RegularExpressionValidator ID="RevEmail" runat="server" ControlToValidate="TxtEmail"
-                                ValidationExpression="^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$"
+                                ValidationExpression="^(?!.*\.\.)[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$"
                                 ErrorMessage="Email inválido" data-i18n="CLIENTES_VAL_EMAIL_FORMATO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CliForm" />
                         </div>
                         <div class="col-md-6"><asp:Label runat="server" AssociatedControlID="TxtTelefono" CssClass="form-label" Text="Telefono" data-i18n="CLIENTES_LBL_TELEFONO" />
                             <asp:TextBox ID="TxtTelefono" runat="server" MaxLength="30" CssClass="form-control" />
                             <asp:RegularExpressionValidator ID="RevTelefono" runat="server" ControlToValidate="TxtTelefono"
-                                ValidationExpression="^[0-9+\-\s()]{6,20}$"
+                                ValidationExpression="^(?=(?:[^0-9]*[0-9]){6})[0-9+\- ()]{6,20}$"
                                 ErrorMessage="Teléfono inválido" data-i18n="CLIENTES_VAL_TELEFONO_FORMATO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CliForm" />
                         </div>

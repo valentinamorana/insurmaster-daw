@@ -87,7 +87,7 @@ namespace CotizadorSeguros.GUI
 
             try
             {
-                int id = int.Parse(HfId.Value);
+                int id = LeerId(HfId.Value);
                 if (id <= 0) return;
                 _bo.ActualizarNombrePatente(id, TxtNombre.Text);
                 Mensaje(T("PATENTES_MSG_ACTUALIZADA"), "alert-success");

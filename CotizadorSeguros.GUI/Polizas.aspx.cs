@@ -116,7 +116,7 @@ namespace CotizadorSeguros.GUI
             if (!Page.IsValid) return;
             try
             {
-                int cotId = int.Parse(HfCotId.Value);
+                int cotId = LeerId(HfCotId.Value);
                 var p = _bo.Emitir(cotId, DdlFormaPago.SelectedValue);
                 Mensaje(T("POLIZAS_MSG_EMITIDA", p.NumeroPoliza), "alert-success");
                 PanelEmitir.Visible = false;

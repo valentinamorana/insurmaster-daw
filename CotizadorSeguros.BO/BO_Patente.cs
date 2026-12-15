@@ -222,6 +222,7 @@ namespace CotizadorSeguros.BO
                 throw new ExcepcionNegocio(Textos.T("ERR_PATENTE_NOMBRE_REQUERIDO"));
             if (nombre.Length < 3 || nombre.Length > 100)
                 throw new ExcepcionNegocio(Textos.T("ERR_PATENTE_NOMBRE_LARGO"));
+            ValidacionTexto.ExigirNombre(nombre, "CAMPO_NOMBRE", 3, 100);
         }
     }
 }

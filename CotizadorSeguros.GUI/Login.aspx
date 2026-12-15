@@ -61,7 +61,7 @@
                                               Display="Dynamic"/>
                     <asp:RegularExpressionValidator runat="server" ID="RevUsuario"
                                               ControlToValidate="TxtUsuario"
-                                              ValidationExpression="^[a-zA-Z0-9._-]{3,50}$"
+                                              ValidationExpression="^(?=.*[a-zA-Z0-9])[a-zA-Z0-9._-]{3,50}$"
                                               ErrorMessage="Usuario inválido" data-i18n="LOGIN_VAL_USUARIO_FORMATO"
                                               CssClass="text-danger"
                                               Display="Dynamic"/>

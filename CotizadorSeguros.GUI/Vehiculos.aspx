@@ -92,7 +92,7 @@
                                 ErrorMessage="Marca requerida" data-i18n="VEHICULOS_VAL_MARCA" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="VehForm" />
                             <asp:RegularExpressionValidator ID="RevMarca" runat="server" ControlToValidate="TxtMarca"
-                                ValidationExpression="^[a-zA-Z0-9\s]{2,50}$"
+                                ValidationExpression="^(?=.*[a-zA-ZÀ-ÖØ-öø-ÿ0-9])[a-zA-ZÀ-ÖØ-öø-ÿ0-9 .\-]{2,50}$"
                                 ErrorMessage="Marca inválida" data-i18n="VEHICULOS_VAL_MARCA_FORMATO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="VehForm" />
                         </div>
@@ -102,7 +102,7 @@
                                 ErrorMessage="Modelo requerido" data-i18n="VEHICULOS_VAL_MODELO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="VehForm" />
                             <asp:RegularExpressionValidator ID="RevModelo" runat="server" ControlToValidate="TxtModelo"
-                                ValidationExpression="^[a-zA-Z0-9\s\-\.]{2,50}$"
+                                ValidationExpression="^(?=.*[a-zA-ZÀ-ÖØ-öø-ÿ0-9])[a-zA-ZÀ-ÖØ-öø-ÿ0-9 .\-]{1,50}$"
                                 ErrorMessage="Modelo inválido" data-i18n="VEHICULOS_VAL_MODELO_FORMATO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="VehForm" />
                         </div>
@@ -149,7 +149,7 @@
                             <asp:RequiredFieldValidator ID="RfvValor" runat="server" ControlToValidate="TxtValorMercado"
                                 ErrorMessage="Valor de mercado requerido" data-i18n="VEHICULOS_VAL_VALOR" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="VehForm" />
-                            <asp:RegularExpressionValidator ID="CvValor" runat="server" ControlToValidate="TxtValorMercado" ValidationExpression="^\s*\d{1,12}([.,]\d{1,4})?\s*$"
+                            <asp:RegularExpressionValidator ID="CvValor" runat="server" ControlToValidate="TxtValorMercado" ValidationExpression="^\s*[0-9]{1,12}([.,][0-9]{1,4})?\s*$"
                                 ErrorMessage="Debe ser un numero valido" data-i18n="VEHICULOS_VAL_VALOR_NUMERO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="VehForm" />
                             <asp:CustomValidator ID="RvValor" runat="server" ControlToValidate="TxtValorMercado" OnServerValidate="ValidarRangoDecimal" data-min="1" data-max="999999999"

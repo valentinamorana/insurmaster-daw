@@ -85,8 +85,8 @@
                                 ErrorMessage="Codigo requerido" data-i18n="DESCUENTOS_VAL_CODIGO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="DescForm" />
                             <asp:RegularExpressionValidator ID="RevCodigo" runat="server" ControlToValidate="TxtCodigo"
-                                ValidationExpression="^[A-Za-z0-9]{3,20}$"
-                                ErrorMessage="Codigo inválido" data-i18n="DESCUENTOS_VAL_CODIGO_FORMATO" CssClass="text-danger small" Display="Dynamic"
+                                ValidationExpression="^[A-Za-z0-9_]{3,20}$"
+                                ErrorMessage="Código inválido: de 3 a 20 letras, números o guion bajo" data-i18n="DESCUENTOS_VAL_CODIGO_FORMATO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="DescForm" />
                         </div>
                         <div class="col-md-6"><asp:Label runat="server" AssociatedControlID="TxtNombre" CssClass="form-label" Text="Nombre" data-i18n="COL_NOMBRE" />
@@ -111,7 +111,7 @@
                             <asp:RequiredFieldValidator ID="RfvValor" runat="server" ControlToValidate="TxtValor"
                                 ErrorMessage="Valor requerido" data-i18n="DESCUENTOS_VAL_VALOR" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="DescForm" />
-                            <asp:RegularExpressionValidator ID="CvValor" runat="server" ControlToValidate="TxtValor" ValidationExpression="^\s*\d{1,12}([.,]\d{1,4})?\s*$"
+                            <asp:RegularExpressionValidator ID="CvValor" runat="server" ControlToValidate="TxtValor" ValidationExpression="^\s*[0-9]{1,12}([.,][0-9]{1,4})?\s*$"
                                 ErrorMessage="Debe ser un numero valido" data-i18n="DESCUENTOS_VAL_NUMERO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="DescForm" />
                             <asp:CustomValidator ID="RvValor" runat="server" ControlToValidate="TxtValor" OnServerValidate="ValidarRangoDecimal" data-min="0" data-max="999999999"
@@ -120,7 +120,7 @@
                         </div>
                         <div class="col-md-6"><asp:Label runat="server" AssociatedControlID="TxtValorExtra" CssClass="form-label" Text="Valor extra (escalonado)" data-i18n="DESCUENTOS_LBL_VALOR_EXTRA" />
                             <asp:TextBox ID="TxtValorExtra" runat="server" CssClass="form-control" />
-                            <asp:RegularExpressionValidator ID="CvValorExtra" runat="server" ControlToValidate="TxtValorExtra" ValidationExpression="^\s*\d{1,12}([.,]\d{1,4})?\s*$"
+                            <asp:RegularExpressionValidator ID="CvValorExtra" runat="server" ControlToValidate="TxtValorExtra" ValidationExpression="^\s*[0-9]{1,12}([.,][0-9]{1,4})?\s*$"
                                 ErrorMessage="Debe ser un numero valido" data-i18n="DESCUENTOS_VAL_NUMERO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="DescForm" />
                             <asp:CustomValidator ID="RvValorExtra" runat="server" ControlToValidate="TxtValorExtra" OnServerValidate="ValidarRangoDecimal" data-min="0" data-max="999999999"
@@ -129,7 +129,7 @@
                         </div>
                         <div class="col-md-6"><asp:Label runat="server" AssociatedControlID="TxtMontoMin" CssClass="form-label" Text="Monto minimo (escalonado)" data-i18n="DESCUENTOS_LBL_MONTO_MIN" />
                             <asp:TextBox ID="TxtMontoMin" runat="server" CssClass="form-control" />
-                            <asp:RegularExpressionValidator ID="CvMontoMin" runat="server" ControlToValidate="TxtMontoMin" ValidationExpression="^\s*\d{1,12}([.,]\d{1,4})?\s*$"
+                            <asp:RegularExpressionValidator ID="CvMontoMin" runat="server" ControlToValidate="TxtMontoMin" ValidationExpression="^\s*[0-9]{1,12}([.,][0-9]{1,4})?\s*$"
                                 ErrorMessage="Debe ser un numero valido" data-i18n="DESCUENTOS_VAL_NUMERO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="DescForm" />
                             <asp:CustomValidator ID="RvMontoMin" runat="server" ControlToValidate="TxtMontoMin" OnServerValidate="ValidarRangoDecimal" data-min="0" data-max="999999999"

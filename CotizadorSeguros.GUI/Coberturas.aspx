@@ -102,7 +102,7 @@
                             <asp:RequiredFieldValidator ID="RfvPct" runat="server" ControlToValidate="TxtPct"
                                 ErrorMessage="Porcentaje requerido" data-i18n="COBERTURAS_VAL_PCT" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CobForm" />
-                            <asp:RegularExpressionValidator ID="CvPct" runat="server" ControlToValidate="TxtPct" ValidationExpression="^\s*\d{1,12}([.,]\d{1,4})?\s*$"
+                            <asp:RegularExpressionValidator ID="CvPct" runat="server" ControlToValidate="TxtPct" ValidationExpression="^\s*[0-9]{1,12}([.,][0-9]{1,4})?\s*$"
                                 ErrorMessage="Debe ser un numero valido" data-i18n="COBERTURAS_VAL_NUMERO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CobForm" />
                             <asp:CustomValidator ID="RvPct" runat="server" ControlToValidate="TxtPct" OnServerValidate="ValidarRangoDecimal" data-min="0" data-max="200"
@@ -111,7 +111,7 @@
                         </div>
                         <div class="col-md-6"><asp:Label runat="server" AssociatedControlID="TxtFranq" CssClass="form-label" Text="Franquicia" data-i18n="COBERTURAS_LBL_FRANQUICIA" />
                             <asp:TextBox ID="TxtFranq" runat="server" CssClass="form-control" />
-                            <asp:RegularExpressionValidator ID="CvFranq" runat="server" ControlToValidate="TxtFranq" ValidationExpression="^\s*\d{1,12}([.,]\d{1,4})?\s*$"
+                            <asp:RegularExpressionValidator ID="CvFranq" runat="server" ControlToValidate="TxtFranq" ValidationExpression="^\s*[0-9]{1,12}([.,][0-9]{1,4})?\s*$"
                                 ErrorMessage="Debe ser un numero valido" data-i18n="COBERTURAS_VAL_NUMERO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CobForm" />
                             <asp:CustomValidator ID="RvFranq" runat="server" ControlToValidate="TxtFranq" OnServerValidate="ValidarRangoDecimal" data-min="0" data-max="999999999"
@@ -123,7 +123,7 @@
                         </div>
                         <div class="col-md-6"><asp:Label runat="server" AssociatedControlID="TxtLimite" CssClass="form-label" Text="Limite de cobertura" data-i18n="COBERTURAS_LBL_LIMITE" />
                             <asp:TextBox ID="TxtLimite" runat="server" CssClass="form-control" />
-                            <asp:RegularExpressionValidator ID="CvLimite" runat="server" ControlToValidate="TxtLimite" ValidationExpression="^\s*\d{1,12}([.,]\d{1,4})?\s*$"
+                            <asp:RegularExpressionValidator ID="CvLimite" runat="server" ControlToValidate="TxtLimite" ValidationExpression="^\s*[0-9]{1,12}([.,][0-9]{1,4})?\s*$"
                                 ErrorMessage="Debe ser un numero valido" data-i18n="COBERTURAS_VAL_NUMERO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CobForm" />
                             <asp:CustomValidator ID="RvLimite" runat="server" ControlToValidate="TxtLimite" OnServerValidate="ValidarRangoDecimal" data-min="0" data-max="999999999"
@@ -138,7 +138,7 @@
                             <asp:RequiredFieldValidator ID="RfvSuma" runat="server" ControlToValidate="TxtSuma"
                                 ErrorMessage="Suma requerida" data-i18n="COBERTURAS_VAL_SUMA" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CobForm" />
-                            <asp:RegularExpressionValidator ID="CvSuma" runat="server" ControlToValidate="TxtSuma" ValidationExpression="^\s*\d{1,12}([.,]\d{1,4})?\s*$"
+                            <asp:RegularExpressionValidator ID="CvSuma" runat="server" ControlToValidate="TxtSuma" ValidationExpression="^\s*[0-9]{1,12}([.,][0-9]{1,4})?\s*$"
                                 ErrorMessage="Debe ser un numero valido" data-i18n="COBERTURAS_VAL_NUMERO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CobForm" />
                             <asp:CustomValidator ID="RvSuma" runat="server" ControlToValidate="TxtSuma" OnServerValidate="ValidarRangoDecimal" data-min="0.01" data-max="999999999"
@@ -150,7 +150,7 @@
                             <asp:RequiredFieldValidator ID="RfvPrima" runat="server" ControlToValidate="TxtPrima"
                                 ErrorMessage="Prima requerida" data-i18n="COBERTURAS_VAL_PRIMA" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CobForm" />
-                            <asp:RegularExpressionValidator ID="CvPrima" runat="server" ControlToValidate="TxtPrima" ValidationExpression="^\s*\d{1,12}([.,]\d{1,4})?\s*$"
+                            <asp:RegularExpressionValidator ID="CvPrima" runat="server" ControlToValidate="TxtPrima" ValidationExpression="^\s*[0-9]{1,12}([.,][0-9]{1,4})?\s*$"
                                 ErrorMessage="Debe ser un numero valido" data-i18n="COBERTURAS_VAL_NUMERO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CobForm" />
                             <asp:CustomValidator ID="RvPrima" runat="server" ControlToValidate="TxtPrima" OnServerValidate="ValidarRangoDecimal" data-min="0" data-max="999999999"

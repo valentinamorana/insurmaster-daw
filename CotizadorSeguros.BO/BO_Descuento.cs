@@ -82,7 +82,19 @@ namespace CotizadorSeguros.BO
         {
             if (string.IsNullOrWhiteSpace(d.Codigo)) throw new ExcepcionNegocio(Textos.T("ERR_DESCUENTO_CODIGO"));
             if (string.IsNullOrWhiteSpace(d.Nombre)) throw new ExcepcionNegocio(Textos.T("ERR_DESCUENTO_NOMBRE"));
-            if (d.Valor < 0) throw new ExcepcionNegocio(Textos.T("ERR_DESCUENTO_VALOR"));
+            if (!System.Text.RegularExpressions.Regex.IsMatch(d.Codigo, "^[A-Z0-9_]{3,20}$"))
+                throw new ExcepcionNegocio(Textos.T("ERR_DESCUENTO_CODIGO_FORMATO"));
+            ValidacionTexto.ExigirNombre(d.Nombre, "CAMPO_NOMBRE", 2, 100);
+            ValidacionTexto.ExigirTextoLibre(d.Descripcion, "CAMPO_DESCRIPCION", 500);
+            // Un descuento de 0 no descuenta nada. El escalonado puede tener base 0 si
+            // descuenta sobre el excedente (ValorExtra).
+            var sinDescuento = d.Tipo == TipoDescuento.Escalonado
+                ? d.Valor < 0 || (d.Valor == 0 && (d.ValorExtra ?? 0) <= 0)
+                : d.Valor <= 0;
+            if (sinDescuento) throw new ExcepcionNegocio(Textos.T("ERR_DESCUENTO_VALOR"));
+            if ((d.FechaInicioVigencia.HasValue && d.FechaInicioVigencia.Value.Year < 1900)
+                || (d.FechaFinVigencia.HasValue && d.FechaFinVigencia.Value.Year < 1900))
+                throw new ExcepcionNegocio(Textos.T("ERR_DESCUENTO_FECHA_RANGO"));
             if (d.Tipo == TipoDescuento.Porcentaje && d.Valor > 100)
                 throw new ExcepcionNegocio(Textos.T("ERR_DESCUENTO_PORCENTAJE"));
 

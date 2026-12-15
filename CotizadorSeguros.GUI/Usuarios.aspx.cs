@@ -149,11 +149,13 @@ namespace CotizadorSeguros.GUI
             try
             {
                 var componentes = ComponentesSeleccionados();
-                int id = int.Parse(HfId.Value);
+                int id = LeerId(HfId.Value);
 
                 if (id > 0)
                 {
                     _bo.Modificar(id, TxtEmail.Text.Trim(), TxtContrasena.Text, componentes);
+                    // Igual que en CambiarClave: la propia sesion sigue, las demas se cierran.
+                    if (id == SesionSeguridad.IdUsuario) RenovarSelloSeguro();
                     Mensaje(T("USUARIOS_MSG_ACTUALIZADO"), "alert-success");
                 }
                 else
@@ -209,6 +211,14 @@ namespace CotizadorSeguros.GUI
             catch (Exception ex) { Mensaje(MensajeError(ex), "alert-danger"); }
         }
 
+        // El cambio ya se guardo: si releer el usuario falla, no se informa como error
+        // (la sesion se cerrara en el proximo pedido y se entra con la clave nueva).
+        private static void RenovarSelloSeguro()
+        {
+            try { SesionSeguridad.RenovarSello(); }
+            catch (System.Data.SqlClient.SqlException ex) { System.Diagnostics.Trace.TraceError("[RenovarSello] " + ex.Message); }
+        }
+
         private List<int> ComponentesSeleccionados()
         {
             var ids = ChkFamilias.Items.Cast<ListItem>()
@@ -219,7 +229,7 @@ namespace CotizadorSeguros.GUI
             // Un usuario que ya tenia patentes sueltas (asignadas antes de quitar
             // esa opcion) las conserva al editarlo: el formulario ya no las muestra
             // y sin esto se le borrarian sin aviso.
-            int id = int.Parse(HfId.Value);
+            int id = LeerId(HfId.Value);
             if (id > 0)
             {
                 var u = _bo.ObtenerPorId(id);

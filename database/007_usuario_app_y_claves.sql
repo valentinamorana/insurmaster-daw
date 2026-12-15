@@ -16,7 +16,9 @@
          BACKUP, y uso del certificado (cifrado y DniHash);
        - rol de servidor dbcreator: RESTORE desde la pantalla del webmaster;
        - lectura del historial de backups en msdb.
-       NO es sysadmin: no ve ni toca otras bases del servidor.
+       NO es sysadmin, pero dbcreator le permite crear, modificar, borrar y
+       restaurar otras bases del servidor (hace falta para el RESTORE): conviene
+       una instancia de SQL Server dedicada a esta app.
        Ojo: un backup tomado ANTES de crear este usuario no lo trae adentro; si se
        restaura, la app pierde el acceso a la base (hay que volver a crear el usuario
        con sa). Los backups anteriores al 006 tampoco son compatibles con esta version.
