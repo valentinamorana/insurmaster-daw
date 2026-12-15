@@ -107,6 +107,7 @@ namespace CotizadorSeguros.GUI
                 ChkAprob.Checked = d.RequiereAprobacion;
                 TxtDesc.Text = d.Descripcion;
                 Etiquetar(tituloModal, "DESCUENTOS_TIT_EDITAR", d.Id);
+                Etiquetar(BtnGuardar, "BTN_GUARDAR_CAMBIOS");
                 AbrirModal(Modal);
             }
             else if (e.CommandName == "Eliminar") { _bo.Baja(id); Mensaje(T("DESCUENTOS_MSG_BAJA"), "alert-success"); Cargar(); }
@@ -116,6 +117,11 @@ namespace CotizadorSeguros.GUI
         {
             bool okIni = TryFecha(TxtFIni.Text, out var ini);
             bool okFin = TryFecha(TxtFFin.Text, out var fin);
+
+            // Una fecha valida pero anterior a 1900 tiene su propio mensaje. La clave
+            // se fija en cada validacion porque queda en el ViewState.
+            Etiquetar((WebControl)source, FechaAnteriorA1900(TxtFIni.Text) || FechaAnteriorA1900(TxtFFin.Text)
+                ? "ERR_DESCUENTO_FECHA_RANGO" : "DESCUENTOS_VAL_VIGENCIA");
 
             if ((!okIni && !string.IsNullOrWhiteSpace(TxtFIni.Text)) ||
                 (!okFin && !string.IsNullOrWhiteSpace(TxtFFin.Text)))

@@ -103,6 +103,7 @@ namespace CotizadorSeguros.GUI
                 TxtPrima.Text = TextoDecimal(t.PrimaBase);
                 TxtDesc.Text = t.Descripcion;
                 Etiquetar(tituloModal, "COBERTURAS_TIT_EDITAR", t.Id);
+                Etiquetar(BtnGuardar, "BTN_GUARDAR_CAMBIOS");
                 AbrirModal(Modal);
             }
             else if (e.CommandName == "Eliminar") { _bo.Baja(id); Mensaje(T("COBERTURAS_MSG_BAJA"), "alert-success"); Cargar(); }
