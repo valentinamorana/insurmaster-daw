@@ -301,14 +301,9 @@ Import-Module WebAdministration; Restart-WebAppPool InsurMaster
 Después ajustar en el `Web.config` publicado `compilation debug="false"` y la URL del servicio
 RENAPER (lo hace el paso "Ajustar Web.config" del workflow).
 
-### Usuarios sembrados (demo)
+### Usuarios iniciales
 
-| Usuario | Contraseña | Rol |
-|---------|-----------|-----|
-| `webmaster` | `Webmaster123!` | Webmaster (backup/restore, integridad) |
-| `admin` | `Admin123!` | Administrador (usuarios, catálogos, bitácora) |
-| `supervisor` | `Supervisor123!` | Supervisor (operaciones + endosos) |
-| `operador` / `operador2` | `Operador123!` | Operador (clientes, vehículos, cotizar, emitir) |
+Las credenciales iniciales se entregan aparte.
 
 ---
 
