@@ -85,5 +85,57 @@ namespace CotizadorSeguros.Tests.Integracion
             OperarComo("admin");
             Assert.ThrowsException<ExcepcionConcurrencia>(() => bo.Cancelar(PolizaId, "Pedido del cliente", null, versionDelOtro));
         });
+
+        // ---- H11: la flota de una poliza suspendida no se toca ----
+        // Mismo criterio y mismo mensaje que el cambio de cobertura.
+
+        private static void AssertRechazaPorSuspendida(Action<BO_Poliza> endoso)
+        {
+            OperarComo("supervisor");
+            var bo = new BO_Poliza();
+            bo.Suspender(PolizaId, "Falta de pago");
+            var endosos = Contar("EndosoPoliza");
+            var prima = bo.ObtenerPorId(PolizaId).Prima;
+
+            var esperado = Assert.ThrowsException<ExcepcionEstadoPoliza>(() => bo.CambiarCobertura(PolizaId, 1)).Message;
+            var ex = Assert.ThrowsException<ExcepcionEstadoPoliza>(() => endoso(bo));
+
+            Assert.AreEqual(esperado, ex.Message);
+            Assert.AreEqual(endosos, Contar("EndosoPoliza"));
+            Assert.AreEqual(prima, bo.ObtenerPorId(PolizaId).Prima);
+        }
+
+        [TestMethod]
+        public void H11_AltaDeVehiculoEnPolizaSuspendida_Rechaza() => Ejecutar(() =>
+        {
+            var boVehiculo = new BO_Vehiculo();
+            var modelo = boVehiculo.ListarPorCliente(new BO_Poliza().ObtenerPorId(PolizaId).ClienteId).First();
+            OperarComo("supervisor");
+            var nuevo = new Vehiculo
+            {
+                ClienteId = modelo.ClienteId, Patente = "AE321RT", Marca = "Ford", Modelo = "Ka", AnioFabricacion = 2020,
+                TipoVehiculo = modelo.TipoVehiculo, NumeroMotor = "MOTAE321RT", NumeroChasis = "8AFZZZAE321RT0000",
+                ValorMercado = 10000000m, ValorAsegurado = 10000000m
+            };
+            boVehiculo.Alta(nuevo);
+            AppDomain.CurrentDomain.SetData("vehiculo", nuevo.Id);
+
+            AssertRechazaPorSuspendida(bo => bo.AltaVehiculoFlota(PolizaId, (int)AppDomain.CurrentDomain.GetData("vehiculo")));
+
+            // Reactivada, el mismo endoso se acepta.
+            new BO_Poliza().Reactivar(PolizaId);
+            new BO_Poliza().AltaVehiculoFlota(PolizaId, nuevo.Id);
+        });
+
+        [TestMethod]
+        public void H11_BajaDeVehiculoEnPolizaSuspendida_Rechaza() => Ejecutar(() =>
+        {
+            AssertRechazaPorSuspendida(bo =>
+                bo.BajaVehiculoFlota(PolizaId, bo.ObtenerPorId(PolizaId).Vehiculos.First().Id, "Venta"));
+
+            var boPoliza = new BO_Poliza();
+            boPoliza.Reactivar(PolizaId);
+            boPoliza.BajaVehiculoFlota(PolizaId, boPoliza.ObtenerPorId(PolizaId).Vehiculos.First().Id, "Venta");
+        });
     }
 }
