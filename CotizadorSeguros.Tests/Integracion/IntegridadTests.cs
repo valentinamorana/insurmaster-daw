@@ -62,5 +62,95 @@ namespace CotizadorSeguros.Tests.Integracion
                 Assert.AreEqual(547, ex.Number);
             }
         });
+
+        // ---- H5: DVV faltante ----
+
+        private static bool FaltaDvv(string tabla) =>
+            VerificadorIntegridad.Verificar().Any(d => d.Tabla == tabla && d.Clase == ClaseDiferencia.DvvFaltante);
+
+        [TestMethod]
+        public void H5_BaseNueva_TieneDvvEnLas21Tablas() => Ejecutar(() =>
+        {
+            Assert.AreEqual(0, Contar("CotizacionDescuento"), "El caso que se prueba es una tabla sin filas");
+            Assert.AreEqual(21, Contar("DigitoVerificador"));
+        });
+
+        // Vaciar la bitacora y borrar su DVV no se detectaba, y el evento siguiente
+        // creaba un DVV nuevo. Tampoco lo tapa reiniciar la aplicacion.
+        [TestMethod]
+        public void H5_BitacoraVaciadaConSuDvv_SeDetectaYNoSeTapa() => Ejecutar(() =>
+        {
+            Sql("DELETE EventoBitacora; DELETE DigitoVerificador WHERE Tabla = 'EventoBitacora'");
+            Assert.IsTrue(FaltaDvv("EventoBitacora"), "Tabla vacia sin DVV");
+
+            BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Sistema", "Evento posterior");
+            Assert.AreEqual(1, Contar("EventoBitacora"));
+            Assert.IsTrue(FaltaDvv("EventoBitacora"), "El evento siguiente no puede crear el DVV");
+
+            DatosSemilla.Inicializar();
+            Assert.IsTrue(FaltaDvv("EventoBitacora"), "El arranque no puede crear el DVV");
+        });
+
+        // TRUNCATE ademas reinicia el identity: la tabla parece no haberse usado nunca.
+        [TestMethod]
+        public void H5_BitacoraTruncadaConSuDvv_SeDetectaDespuesDeReiniciar() => Ejecutar(() =>
+        {
+            Sql("TRUNCATE TABLE EventoBitacora; DELETE DigitoVerificador WHERE Tabla = 'EventoBitacora'");
+
+            DatosSemilla.Inicializar();
+            BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Sistema", "Evento posterior");
+
+            Assert.IsTrue(FaltaDvv("EventoBitacora"));
+        });
+
+        // Lo mismo en una tabla con DVH propio: el endoso siguiente no crea el DVV.
+        [TestMethod]
+        public void H5_HistorialDePolizasVaciadoConSuDvv_SeDetectaDespuesDeOtroEndoso() => Ejecutar(() =>
+        {
+            Sql("DELETE PolizaVersion; DELETE DigitoVerificador WHERE Tabla = 'PolizaVersion'");
+            Assert.IsTrue(FaltaDvv("PolizaVersion"));
+
+            OperarComo("supervisor");
+            new BO_Poliza().Renovar(1, 3);
+
+            Assert.IsTrue(FaltaDvv("PolizaVersion"));
+        });
+
+        // Una base anterior a este cambio: CotizacionDescuento nunca tuvo filas y no tiene
+        // DVV. Al arrancar lo recibe y no queda en mantenimiento.
+        [TestMethod]
+        public void H5_BaseExistenteConTablaNuncaUsada_ArrancaSinDiferencias() => Ejecutar(() =>
+        {
+            Sql("DELETE DigitoVerificador WHERE Tabla = 'CotizacionDescuento'; DELETE Configuracion WHERE Clave = 'DvvTablasVacias'");
+
+            DatosSemilla.Inicializar();
+
+            Assert.AreEqual(21, Contar("DigitoVerificador"));
+            Assert.AreEqual("", string.Join("; ", VerificadorIntegridad.Verificar()));
+        });
+
+        // En esa misma base anterior, una tabla que SI tuvo filas no se da por buena.
+        [TestMethod]
+        public void H5_BaseExistenteConTablaVaciada_NoSeSiembra() => Ejecutar(() =>
+        {
+            Sql("DELETE EventoBitacora; DELETE DigitoVerificador WHERE Tabla = 'EventoBitacora'; DELETE Configuracion WHERE Clave = 'DvvTablasVacias'");
+
+            DatosSemilla.Inicializar();
+
+            Assert.IsTrue(FaltaDvv("EventoBitacora"));
+        });
+
+        // La salida sigue siendo la de siempre: el webmaster revisa y recalcula.
+        [TestMethod]
+        public void H5_DvvFaltante_ElWebmasterPuedeRecalcular() => Ejecutar(() =>
+        {
+            Sql("DELETE DigitoVerificador WHERE Tabla IN ('CotizacionDescuento', 'PolizaVersion', 'Cliente')");
+            Assert.AreEqual(3, VerificadorIntegridad.Verificar().Count(d => d.Clase == ClaseDiferencia.DvvFaltante));
+
+            OperarComo("webmaster");
+            Assert.AreEqual(ResultadoRecalculo.Realizado, VerificadorIntegridad.RecalcularTodo());
+
+            Assert.AreEqual("", string.Join("; ", VerificadorIntegridad.Verificar()));
+        });
     }
 }

@@ -43,6 +43,9 @@ namespace CotizadorSeguros.BO
             var clientes = migracion.MigrarClientesLegados();
             var indiceDni = migracion.CompletarDniHash();
             var encadenadas = migracion.ConvertirDvvEncadenado();
+            // Antes de sembrar datos y de escribir en la bitacora: las escrituras no crean
+            // un DVV que falta.
+            var conDvvInicial = new DAL_DigitoVerificador().SembrarDvvTablasVacias();
 
             if (clientes > 0)
                 BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Integridad",
@@ -51,6 +54,10 @@ namespace CotizadorSeguros.BO
             if (encadenadas.Count > 0)
                 BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Integridad",
                     "DVV encadenado en: " + string.Join(", ", encadenadas),
+                    SeveridadBitacora.Info);
+            if (conDvvInicial.Count > 0)
+                BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Integridad",
+                    "DVV inicial de tablas sin filas: " + string.Join(", ", conDvvInicial),
                     SeveridadBitacora.Info);
             if (indiceDni)
                 BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Integridad",
