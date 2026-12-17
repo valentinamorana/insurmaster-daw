@@ -284,8 +284,8 @@ namespace CotizadorSeguros.DAL
         // Sella filas RECIEN INSERTADAS. Como la escritura tiene el lock exclusivo de la
         // tabla desde antes del INSERT, son las de Id mayor y el DVV encadenado se
         // actualiza agregandolas (DigitoVerificadorFila.Encadenar), sin leer la tabla.
-        // Si no se dan las condiciones (tabla sin DVV todavia, o no son las ultimas) se
-        // recalcula completo, pero SOLO si el DVV anterior correspondia a las demas
+        // Si no se dan las condiciones (no son las ultimas, o el DVV es del formato
+        // anterior) se recalcula completo, pero SOLO si el DVV anterior correspondia a las demas
         // filas. Si falta habiendo filas, o no coincide, alguien toco la base por fuera:
         // recalcular taparia el cambio (ej. borrar parte de la bitacora junto con su
         // DVV). Se lo deja como esta para que el verificador lo informe.
@@ -322,10 +322,9 @@ namespace CotizadorSeguros.DAL
         private bool DvvCorrespondeSin(string tabla, string idsNuevos, string dvv)
         {
             var encadenado = DigitoVerificadorFila.EsEncadenado(dvv);
-            if (dvv != null && !encadenado && dvv.Length != 64) return false;
-            var dt = Leer("SELECT " + (dvv == null ? "TOP 1 " : "") + "ISNULL(DVH, '') AS DVH FROM " + tabla
+            if (dvv == null || (!encadenado && dvv.Length != 64)) return false;
+            var dt = Leer("SELECT ISNULL(DVH, '') AS DVH FROM " + tabla
                           + " WHERE Id NOT IN (" + idsNuevos + ") ORDER BY Id");
-            if (dvv == null) return dt.Rows.Count == 0;
             var dvhs = new List<string>(dt.Rows.Count);
             foreach (DataRow r in dt.Rows) dvhs.Add((string)r["DVH"]);
             return dvv == (encadenado ? DigitoVerificadorFila.DvvEncadenado(dvhs)
@@ -397,6 +396,10 @@ namespace CotizadorSeguros.DAL
         // Mientras la tabla espera su baseline (DVV = 'PENDIENTE', ver migracion 006)
         // una escritura comun no pisa la marca: si lo hiciera, el baseline no se
         // haria y las filas viejas (sin DVH) bloquearian el sistema.
+        // Tampoco crea un DVV que falta: todas las tablas lo tienen desde el arranque,
+        // aunque esten vacias (DAL_DigitoVerificador.SembrarDvvTablasVacias), asi que si
+        // falta lo borraron por fuera, y crearlo taparia el cambio. Solo lo crea el
+        // baseline (forzar).
         protected void GuardarDVV(string tabla, string dvv, bool forzar)
         {
             Escribir(@"
@@ -405,7 +408,7 @@ namespace CotizadorSeguros.DAL
                 ON d.Tabla = s.Tabla
                 WHEN MATCHED AND (@Forzar = 1 OR d.DVV <> 'PENDIENTE') THEN
                     UPDATE SET DVV = s.DVV, FechaCalculo = GETDATE()
-                WHEN NOT MATCHED THEN
+                WHEN NOT MATCHED AND @Forzar = 1 THEN
                     INSERT (Tabla, DVV) VALUES (s.Tabla, s.DVV);",
                 new[] { Parametro("@T", tabla), Parametro("@V", dvv), Parametro("@Forzar", forzar) });
         }

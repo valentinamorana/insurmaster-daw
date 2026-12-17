@@ -55,6 +55,8 @@ namespace CotizadorSeguros.BO
                 var migracion = new DAL_MigracionCifrado();
                 migracion.AmpliarColumnaDvv();
                 migracion.ConvertirDvvEncadenado();
+                // Un backup anterior a este control no trae el DVV de las tablas vacias.
+                new DAL_DigitoVerificador().SembrarDvvTablasVacias();
             }
             catch (SqlException ex)
             {
