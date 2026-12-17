@@ -12,6 +12,13 @@ namespace CotizadorSeguros.Entity
         public ExcepcionNegocio(string mensaje) : base(mensaje) { }
     }
 
+    // El registro cambio despues de mostrarse en la pantalla: otro usuario lo
+    // modifico o el mismo envio llego dos veces. La operacion no se aplico.
+    public class ExcepcionConcurrencia : ExcepcionNegocio
+    {
+        public ExcepcionConcurrencia(string mensaje) : base(mensaje) { }
+    }
+
     public class ExcepcionEstadoPoliza : Exception
     {
         public ExcepcionEstadoPoliza(string mensaje) : base(mensaje) { }

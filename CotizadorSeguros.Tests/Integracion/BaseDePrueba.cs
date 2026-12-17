@@ -1,0 +1,165 @@
+using System;
+using System.Data.SqlClient;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+using CotizadorSeguros.BO;
+using CotizadorSeguros.DAL;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+
+namespace CotizadorSeguros.Tests.Integracion
+{
+    // Base LocalDB descartable para los tests de integracion. Se crea una por corrida
+    // con el DDL del repo y la semilla de la app, con nombre propio y archivos en la
+    // carpeta temporal, y se borra al terminar: la base de desarrollo no se usa.
+    //
+    // BaseDAL lee la conexion una sola vez por AppDomain. Cada escenario corre en un
+    // AppDomain nuevo que apunta a esta base; el dominio de los tests unitarios sigue
+    // apuntando al servidor inexistente (ver ConfiguracionTests).
+    // Antes de cada escenario la base vuelve a su estado inicial (snapshot).
+    [TestClass]
+    public static class BaseDePrueba
+    {
+        private const string Servidor = @"(localdb)\MSSQLLocalDB";
+        private static readonly string Nombre = "InsurMasterTests_" + Guid.NewGuid().ToString("N");
+        private static readonly string Carpeta = Path.Combine(Path.GetTempPath(), Nombre);
+        private static string Conexion => Armar(Nombre);
+        private static bool _intentada;
+        private static string _motivoSinBase;
+
+        private static string Armar(string baseDatos) => new SqlConnectionStringBuilder
+        {
+            DataSource = Servidor, InitialCatalog = baseDatos, IntegratedSecurity = true, ConnectTimeout = 30
+        }.ConnectionString;
+
+        // Corre el escenario contra la base recien sembrada. Tiene que ser una lambda sin
+        // variables capturadas (se serializa para cruzar al otro AppDomain).
+        public static void Ejecutar(Action escenario)
+        {
+            Asegurar();
+            EnMaster($"ALTER DATABASE [{Nombre}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; " +
+                     $"RESTORE DATABASE [{Nombre}] FROM DATABASE_SNAPSHOT = '{Nombre}_ss'; " +
+                     $"ALTER DATABASE [{Nombre}] SET MULTI_USER;");
+            Correr(escenario);
+        }
+
+        private static void Asegurar()
+        {
+            if (!_intentada)
+            {
+                _intentada = true;
+                try { EnMaster("SELECT 1"); }
+                catch (SqlException ex) { _motivoSinBase = ex.Message; }
+                if (_motivoSinBase == null) Crear();
+            }
+            if (_motivoSinBase != null) Assert.Inconclusive("Sin LocalDB para los tests de integracion: " + _motivoSinBase);
+        }
+
+        private static void Crear()
+        {
+            Directory.CreateDirectory(Carpeta);
+            var clave = Guid.NewGuid().ToString("N") + "aA1!";   // master key descartable
+            var ddl = File.ReadAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "CotizadorSeguros_DDL.sql"));
+            ddl = ddl.Replace("CREATE DATABASE CotizadorSeguros;",
+                    $"CREATE DATABASE CotizadorSeguros ON (NAME = datos, FILENAME = '{Carpeta}\\datos.mdf') " +
+                    $"LOG ON (NAME = registro, FILENAME = '{Carpeta}\\registro.ldf');")
+                .Replace("CotizadorSeguros", Nombre)
+                .Replace("$(DMK_PASSWORD)", clave);
+            using (var cn = new SqlConnection(Armar("master")))
+            {
+                cn.Open();
+                foreach (var lote in Regex.Split(ddl, @"^\s*GO\s*$", RegexOptions.Multiline | RegexOptions.IgnoreCase))
+                    if (!string.IsNullOrWhiteSpace(lote)) Comando(cn, lote);
+            }
+            SqlConnection.ClearAllPools();
+
+            Correr(() => DatosSemilla.Inicializar());
+            EnMaster($"CREATE DATABASE [{Nombre}_ss] ON (NAME = datos, FILENAME = '{Carpeta}\\datos.ss') AS SNAPSHOT OF [{Nombre}];");
+        }
+
+        private static void Correr(Action accion)
+        {
+            var anterior = Environment.GetEnvironmentVariable(BaseDAL.VariableConexion);
+            var dominio = AppDomain.CreateDomain("integracion", null, new AppDomainSetup
+            {
+                ApplicationBase = AppDomain.CurrentDomain.SetupInformation.ApplicationBase,
+                ConfigurationFile = typeof(BaseDePrueba).Assembly.Location + ".config"
+            });
+            try
+            {
+                Environment.SetEnvironmentVariable(BaseDAL.VariableConexion, Conexion);
+                var ejecutor = (Ejecutor)dominio.CreateInstanceAndUnwrap(typeof(Ejecutor).Assembly.FullName, typeof(Ejecutor).FullName);
+                var error = ejecutor.Correr(accion);
+                if (error != null) Assert.Fail(error);
+            }
+            finally
+            {
+                Environment.SetEnvironmentVariable(BaseDAL.VariableConexion, anterior);
+                AppDomain.Unload(dominio);
+            }
+        }
+
+        private static void EnMaster(string sql)
+        {
+            using (var cn = new SqlConnection(Armar("master")))
+            {
+                cn.Open();
+                Comando(cn, sql);
+            }
+        }
+
+        private static void Comando(SqlConnection cn, string sql)
+        {
+            using (var cmd = new SqlCommand(sql, cn) { CommandTimeout = 120 }) cmd.ExecuteNonQuery();
+        }
+
+        [AssemblyCleanup]
+        public static void Borrar()
+        {
+            if (!_intentada || _motivoSinBase != null) return;
+            SqlConnection.ClearAllPools();
+            EnMaster($"IF DB_ID('{Nombre}_ss') IS NOT NULL DROP DATABASE [{Nombre}_ss]; " +
+                     $"IF DB_ID('{Nombre}') IS NOT NULL BEGIN " +
+                     $"ALTER DATABASE [{Nombre}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [{Nombre}]; END");
+            try { Directory.Delete(Carpeta, true); } catch (IOException) { }
+        }
+
+        // ---- Para usar dentro de un escenario ----
+
+        // SQL directo, "por fuera de la aplicacion". Devuelve el primer valor.
+        public static object Sql(string sql)
+        {
+            using (var cn = new SqlConnection(Environment.GetEnvironmentVariable(BaseDAL.VariableConexion)))
+            using (var cmd = new SqlCommand(sql, cn))
+            {
+                cn.Open();
+                return cmd.ExecuteScalar();
+            }
+        }
+
+        public static int Contar(string desde) => (int)Sql("SELECT COUNT(*) FROM " + desde);
+
+        // Quien opera, segun la BO.
+        public static void OperarComo(string usuario) =>
+            ContextoUsuario.Configurar(new Operador((int)Sql($"SELECT Id FROM Usuario WHERE NombreUsuario = '{usuario}'"), usuario));
+
+        private class Operador : IContextoUsuario
+        {
+            public Operador(int id, string nombre) { UsuarioId = id; NombreUsuario = nombre; }
+            public int? UsuarioId { get; }
+            public string NombreUsuario { get; }
+            public string IpCliente => null;
+        }
+
+        private class Ejecutor : MarshalByRefObject
+        {
+            // Las excepciones de negocio no son serializables: cruzan como texto.
+            public string Correr(Action accion)
+            {
+                try { accion(); return null; }
+                catch (Exception ex) { return ex.ToString(); }
+                finally { SqlConnection.ClearAllPools(); }
+            }
+        }
+    }
+}

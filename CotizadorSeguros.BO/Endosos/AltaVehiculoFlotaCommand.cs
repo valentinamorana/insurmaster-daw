@@ -38,6 +38,8 @@ namespace CotizadorSeguros.BO.Endosos
         {
             if (p.Estado == EstadoPoliza.Cancelada || p.Estado == EstadoPoliza.Anulada)
                 throw new ExcepcionEstadoPoliza(Textos.T("ERR_ENDOSO_POLIZA_CANCELADA"));
+            if (p.Estado == EstadoPoliza.Suspendida)
+                throw new ExcepcionEstadoPoliza(Textos.T("ERR_ENDOSO_POLIZA_SUSPENDIDA"));
 
             var veh = _dalVeh.ObtenerPorId(_vehiculoId);
             if (veh == null || !veh.Activo) throw new ExcepcionEndoso(Textos.T("ERR_ENDOSO_VEHICULO"));
