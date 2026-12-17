@@ -251,6 +251,13 @@ Convención: `PANTALLA_TIPO_NOMBRE` (`CLIENTES_BTN_NUEVO`); las claves `COMUN` (
 
 ## 9. Puesta en marcha
 
+**Desarrollo y demo, en un solo paso:** `database/InsurMaster_COMPLETO.sql` deja la base lista, con el
+esquema, el 008 y los datos de demo. Si la base ya existe, hace un backup, la borra y la recrea. No es
+para producción. Se corre desde SSMS o con
+`sqlcmd -S "(localdb)\MSSQLLocalDB" -f 65001 -i database\InsurMaster_COMPLETO.sql`; después, seguir en el paso 3.
+
+Para un servidor, o para armar la base por partes:
+
 1. **Base de datos:** la forma más simple es `database/CotizadorSeguros_MASTER.sql`, que en un solo
    script crea la base, el usuario de la app y (opcional) los jobs de backup; completar sus
    variables y correrlo con `sqlcmd -S <servidor> -E -I -i database\CotizadorSeguros_MASTER.sql`.
