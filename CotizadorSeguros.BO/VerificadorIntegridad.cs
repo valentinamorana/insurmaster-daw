@@ -350,7 +350,7 @@ namespace CotizadorSeguros.BO
                 foreach (var p in polizasViejas) _dalPoliza.ActualizarDVH(p.Id, CalcularDVH(p));
                 foreach (var v in versionesViejas) _dalPolizaVersion.ActualizarDVH(v.Id, CalcularDVH(v));
                 // Sin filas que cambiar (base nueva, o ya re-sellada por RecalcularTodo)
-                // el DVV queda como esta: en una base vacia no se crea un DVV de la nada.
+                // el DVV queda como esta.
                 if (polizasViejas.Count > 0) RecalcularDVVPoliza();
                 if (versionesViejas.Count > 0) RecalcularDVVPolizaVersion();
 
@@ -394,11 +394,15 @@ namespace CotizadorSeguros.BO
             return viejas;
         }
 
+        // Solo mientras RecalcularTodo arma el baseline (por hilo).
+        [ThreadStatic] private static bool _creandoBaseline;
+
         private static void RecalcularDVV(string tabla, Func<List<string>> obtenerDvhs)
         {
             // Dentro de una unidad de trabajo el error se propaga, para que haga rollback
             // en vez de confirmar las filas con un DVV desactualizado.
-            try { _dalDV.GuardarDVV(tabla, CalcularDVV(obtenerDvhs())); }
+            // Una escritura comun no crea un DVV que falta: lo tiene que informar la verificacion.
+            try { _dalDV.ActualizarDVV(tabla, CalcularDVV(obtenerDvhs()), _creandoBaseline); }
             catch (SqlException ex) when (!UnidadDeTrabajo.Activa) { Trace.TraceWarning($"[VerificadorIntegridad.RecalcularDVV {tabla}] " + ex.Message); }
         }
 
@@ -450,9 +454,9 @@ namespace CotizadorSeguros.BO
                 }
                 return false;
             }
-            catch (SqlException ex)
+            catch (Exception ex)
             {
-                // Sin poder leer el arbol no se concede nada.
+                // Sin poder leer el arbol (error de SQL o un dato ilegible) no se concede nada.
                 Trace.TraceWarning("[VerificadorIntegridad.TienePatenteConfiable] " + ex.Message);
                 return false;
             }
@@ -525,6 +529,7 @@ namespace CotizadorSeguros.BO
                 return ResultadoRecalculo.Error;
             }
 
+            _creandoBaseline = true;
             try
             {
                 // Cada tabla en su propia transaccion con el applock de la tabla: el
@@ -614,6 +619,7 @@ namespace CotizadorSeguros.BO
                 Trace.TraceWarning("[VerificadorIntegridad.RecalcularTodo] " + ex.Message);
                 return ResultadoRecalculo.Error;
             }
+            finally { _creandoBaseline = false; }
         }
 
         // ---- Verificar integridad (lectura) ----
@@ -695,12 +701,15 @@ namespace CotizadorSeguros.BO
         // timeout) para que una manipulacion pasara por alto. Como el resultado
         // incompleto no se reutiliza, el proximo pedido vuelve a verificar y un
         // error pasajero se limpia solo.
+        // Se atrapa cualquier excepcion, no solo las de SQL: un dato que no se puede
+        // convertir (un TipoEndoso que no existe, un texto donde va un numero) cortaba
+        // la verificacion entera, y con ella todos los logins y el arranque del sitio.
         private static bool EnvolverEnTryCatch(Action accion, List<DiferenciaIntegridad> diffs, string contexto)
         {
             try { accion(); return true; }
-            catch (SqlException ex)
+            catch (Exception ex)
             {
-                Trace.TraceWarning($"[VerificadorIntegridad.{contexto}] " + ex.Message);
+                Trace.TraceError($"[VerificadorIntegridad.{contexto}] " + ex);
                 diffs.Add(new DiferenciaIntegridad
                 {
                     Tabla = contexto.StartsWith("Verificar") ? contexto.Substring("Verificar".Length) : contexto,
@@ -928,15 +937,10 @@ namespace CotizadorSeguros.BO
             var dvvStored = dvvGuardado ?? _dalDV.ObtenerDVV(tabla);
             if (string.IsNullOrEmpty(dvvStored))
             {
-                // Distinguir dos casos de DVV ausente:
-                //  - Primer arranque, antes del baseline: ninguna fila tiene DVH todavia.
-                //    No es inconsistencia (se inicializa via RecalcularTodo).
-                //  - Ya habia baseline (hay filas con DVH sembrado) pero el registro DVV
-                //    desaparecio: alguien borro la fila de DigitoVerificador para evadir
-                //    la deteccion. Eso SI es manipulacion y hay que reportarlo.
-                var habiaBaseline = filas.Any(f => !string.IsNullOrEmpty(leerDVHGuardado(f)));
-                if (habiaBaseline)
-                    diffs.Add(new DiferenciaIntegridad { Tabla = tabla, Clase = ClaseDiferencia.DvvFaltante });
+                // Siempre es una diferencia, tambien con la tabla vacia: todas reciben su DVV
+                // al arrancar (SembrarDvvTablasVacias). Si falta, alguien borro la fila de
+                // DigitoVerificador para evadir la deteccion.
+                diffs.Add(new DiferenciaIntegridad { Tabla = tabla, Clase = ClaseDiferencia.DvvFaltante });
                 return;
             }
 
@@ -976,9 +980,9 @@ namespace CotizadorSeguros.BO
     {
         DvhFaltante,   // la fila no tiene DVH almacenado (posible borrado del digito)
         DvhDistinto,   // el DVH de la fila no coincide: la fila fue modificada
-        DvvFaltante,   // falta el DVV agregado de la tabla teniendo baseline
+        DvvFaltante,   // falta el DVV agregado de la tabla (aunque este vacia)
         DvvDistinto,   // el DVV agregado de la tabla no coincide
-        NoVerificada   // la tabla no se pudo leer (error SQL): no se la da por sana
+        NoVerificada   // la tabla no se pudo leer (error SQL o dato ilegible): no se la da por sana
     }
 
     // Una inconsistencia de integridad concreta. Reemplaza al string suelto para

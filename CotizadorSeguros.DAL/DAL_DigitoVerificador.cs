@@ -17,20 +17,49 @@ namespace CotizadorSeguros.DAL
             return dt.Rows.Count == 0 ? null : dt.Rows[0]["DVV"].ToString();
         }
 
-        public void GuardarDVV(string tabla, string dvv)
+        // Tablas con DVH propio. baseline: solo RecalcularTodo puede crear un DVV que
+        // falta (ver BaseDAL.GuardarDVV).
+        public void ActualizarDVV(string tabla, string dvv, bool baseline) => GuardarDVV(tabla, dvv, baseline);
+
+        // ---- DVV de las tablas vacias ----
+        // Toda tabla protegida tiene DVV, tambien sin filas: asi un DVV que falta es
+        // siempre una diferencia. Antes una tabla vacia sin DVV pasaba por "todavia sin
+        // usar" y alcanzaba con borrar las filas y el DVV para que no se notara.
+        //
+        // Se siembra una sola vez por base (marca en Configuracion) y solo en tablas que
+        // nunca tuvieron filas (su identity no se uso): si no, vaciar una tabla y reiniciar
+        // la app bastaria para darla por buena. Las que tuvieron filas quedan sin DVV y la
+        // verificacion las informa. Limite conocido: Configuracion no tiene DVH.
+        // Devuelve las tablas que recibieron su DVV.
+        public const string ClaveDvvTablasVacias = "DvvTablasVacias";
+
+        public List<string> SembrarDvvTablasVacias()
         {
-            Escribir(@"
-                MERGE DigitoVerificador AS d
-                USING (SELECT @T AS Tabla, @V AS DVV) AS s ON d.Tabla = s.Tabla
-                WHEN MATCHED THEN
-                    UPDATE SET DVV = s.DVV, FechaCalculo = GETDATE()
-                WHEN NOT MATCHED THEN
-                    INSERT (Tabla, DVV) VALUES (s.Tabla, s.DVV);",
-                new[]
-                {
-                    Parametro("@T", tabla),
-                    Parametro("@V", dvv)
-                });
+            var sembradas = new List<string>();
+            var configuracion = new DAL_Configuracion();
+            configuracion.AsegurarTabla();
+            if (configuracion.Obtener(ClaveDvvTablasVacias) != null) return sembradas;
+
+            foreach (var tabla in DigitoVerificadorFila.TablasDvhPropio)
+                SembrarSiNuncaSeUso(tabla, DigitoVerificadorFila.DvvConcatenado(new string[0]), sembradas);
+            foreach (var tabla in DigitoVerificadorFila.TablasSelladas)
+                SembrarSiNuncaSeUso(tabla, DigitoVerificadorFila.DvvEncadenado(new string[0]), sembradas);
+
+            configuracion.Guardar(ClaveDvvTablasVacias, "1", null);
+            return sembradas;
+        }
+
+        private void SembrarSiNuncaSeUso(string tabla, string dvvVacio, List<string> sembradas)
+        {
+            // Los vinculos no tienen identity: no pueden existir sin su tabla principal.
+            var conIdentity = tabla == "FamiliaHijo" ? "Componente" : tabla == "UsuarioComponente" ? "Usuario" : tabla;
+            var filas = ConLockDeTabla(tabla, "Exclusive", () => Escribir(
+                "INSERT INTO DigitoVerificador (Tabla, DVV) SELECT @T, @V "
+                + "WHERE NOT EXISTS (SELECT 1 FROM DigitoVerificador WHERE Tabla = @T) "
+                + "AND NOT EXISTS (SELECT 1 FROM " + tabla + ") "
+                + "AND EXISTS (SELECT 1 FROM sys.identity_columns WHERE object_id = OBJECT_ID(@I) AND last_value IS NULL)",
+                new[] { Parametro("@T", tabla), Parametro("@V", dvvVacio), Parametro("@I", "dbo." + conIdentity) }));
+            if (filas > 0) sembradas.Add(tabla);
         }
 
         // ---- Tablas con DVH generico (DigitoVerificadorFila.TablasSelladas) ----
