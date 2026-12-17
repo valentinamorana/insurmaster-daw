@@ -155,10 +155,27 @@ namespace CotizadorSeguros.BO
 
         // ========== ENDOSOS ==========
 
+        // Version de la poliza para el control de concurrencia de los endosos: el numero
+        // de la proxima revision de PolizaVersion, que avanza con cada endoso y con cada
+        // reversion. La pantalla la guarda al mostrar la poliza y la manda con la
+        // operacion. No se usa la fecha de modificacion, como en los ABM (Concurrencia):
+        // DATETIME redondea a 1/300 s y la revision no se repite nunca.
+        public string VersionDe(int polizaId) =>
+            _dalVersion.ProximaRevision(polizaId).ToString(CultureInfo.InvariantCulture);
+
+        // Va con el lock de Poliza/PolizaVersion tomado: de dos envios iguales (F5, doble
+        // clic) el segundo espera al primero y ya encuentra otra version.
+        // Sin version leida (semilla, tests) no hay nada que comparar.
+        private void ExigirVersion(int polizaId, string versionLeida)
+        {
+            if (!string.IsNullOrEmpty(versionLeida) && VersionDe(polizaId) != versionLeida)
+                throw new ExcepcionConcurrencia(Textos.T("ERR_POLIZA_MODIFICADA"));
+        }
+
         // Con invoker (la GUI pasa el de la poliza, guardado en Session) el comando
         // queda en su historial y despues se puede deshacer. Sin invoker es un
         // endoso "one-shot": se aplica igual pero no queda para deshacer.
-        public void EjecutarEndoso(int polizaId, IPolizaCommand comando, PolizaCommandInvoker invoker = null)
+        public void EjecutarEndoso(int polizaId, IPolizaCommand comando, PolizaCommandInvoker invoker = null, string versionLeida = null)
         {
             ExigirPatente("ENDOSAR_POLIZA");
             if (invoker != null && invoker.PolizaId != polizaId)
@@ -178,6 +195,7 @@ namespace CotizadorSeguros.BO
                 // poliza se vuelve a leer con el lock tomado: dos endosos simultaneos
                 // sobre la misma poliza partian de la misma foto y uno pisaba al otro.
                 VerificadorIntegridad.BloquearParaEscritura(VerificadorIntegridad.TablaPoliza, VerificadorIntegridad.TablaPolizaVersion);
+                ExigirVersion(polizaId, versionLeida);
                 poliza = _dal.ObtenerPorId(polizaId) ?? poliza;
                 primaAntes = poliza.Prima;
                 // Mismo control que arriba, sobre la poliza releida con el lock.
@@ -251,7 +269,7 @@ namespace CotizadorSeguros.BO
         // y una revision inmutable nueva en PolizaVersion (append-only: la reversion
         // no borra historia, la agrega). El endoso revertido queda marcado
         // (EndosoPoliza.Revertido/FechaReversion) por el Deshacer() del comando.
-        public IPolizaCommand DeshacerUltimoEndoso(int polizaId, PolizaCommandInvoker invoker)
+        public IPolizaCommand DeshacerUltimoEndoso(int polizaId, PolizaCommandInvoker invoker, string versionLeida = null)
         {
             ExigirPatente("ENDOSAR_POLIZA");
             // Sin invoker (sesion nueva o vencida) no hay historial: nada que deshacer.
@@ -267,6 +285,7 @@ namespace CotizadorSeguros.BO
             using (var uow = new UnidadDeTrabajo())
             {
                 VerificadorIntegridad.BloquearParaEscritura(VerificadorIntegridad.TablaPoliza, VerificadorIntegridad.TablaPolizaVersion);
+                ExigirVersion(polizaId, versionLeida);
                 // Releida con el lock tomado (y con vehiculos: los comandos de flota los usan).
                 poliza = _dal.ObtenerPorId(polizaId);
                 if (poliza == null) throw new ExcepcionNegocio(Textos.T("ERR_POLIZA_NO_EXISTE"));
@@ -311,34 +330,34 @@ namespace CotizadorSeguros.BO
         // Atajos por tipo de endoso. Con invoker el endoso se puede deshacer despues;
         // sin el es one-shot.
 
-        public void Suspender(int polizaId, string motivo, PolizaCommandInvoker invoker = null)
+        public void Suspender(int polizaId, string motivo, PolizaCommandInvoker invoker = null, string versionLeida = null)
         {
             ValidacionTexto.ExigirTextoLibre(motivo, "CAMPO_MOTIVO", 300);
-            EjecutarEndoso(polizaId, new SuspenderPolizaCommand(motivo), invoker);
+            EjecutarEndoso(polizaId, new SuspenderPolizaCommand(motivo), invoker, versionLeida);
         }
 
-        public void Reactivar(int polizaId, PolizaCommandInvoker invoker = null) =>
-            EjecutarEndoso(polizaId, new ActivarPolizaCommand(), invoker);
+        public void Reactivar(int polizaId, PolizaCommandInvoker invoker = null, string versionLeida = null) =>
+            EjecutarEndoso(polizaId, new ActivarPolizaCommand(), invoker, versionLeida);
 
-        public void Cancelar(int polizaId, string motivo, PolizaCommandInvoker invoker = null)
+        public void Cancelar(int polizaId, string motivo, PolizaCommandInvoker invoker = null, string versionLeida = null)
         {
             ValidacionTexto.ExigirTextoLibre(motivo, "CAMPO_MOTIVO", 300);
-            EjecutarEndoso(polizaId, new CancelarPolizaCommand(motivo), invoker);
+            EjecutarEndoso(polizaId, new CancelarPolizaCommand(motivo), invoker, versionLeida);
         }
 
-        public void Renovar(int polizaId, int meses, PolizaCommandInvoker invoker = null) =>
-            EjecutarEndoso(polizaId, new RenovarPolizaCommand(meses), invoker);
+        public void Renovar(int polizaId, int meses, PolizaCommandInvoker invoker = null, string versionLeida = null) =>
+            EjecutarEndoso(polizaId, new RenovarPolizaCommand(meses), invoker, versionLeida);
 
-        public void CambiarCobertura(int polizaId, int nuevoTipoCoberturaId, PolizaCommandInvoker invoker = null) =>
-            EjecutarEndoso(polizaId, new CambiarCoberturaCommand(nuevoTipoCoberturaId), invoker);
+        public void CambiarCobertura(int polizaId, int nuevoTipoCoberturaId, PolizaCommandInvoker invoker = null, string versionLeida = null) =>
+            EjecutarEndoso(polizaId, new CambiarCoberturaCommand(nuevoTipoCoberturaId), invoker, versionLeida);
 
         // La prima del vehiculo que se agrega la calcula el sistema con las mismas
         // reglas de la cotizacion (producto, cobertura y factores vigentes de la
         // poliza). Antes la escribia a mano quien hacia el endoso.
-        public void AltaVehiculoFlota(int polizaId, int vehiculoId, PolizaCommandInvoker invoker = null)
+        public void AltaVehiculoFlota(int polizaId, int vehiculoId, PolizaCommandInvoker invoker = null, string versionLeida = null)
         {
             ExigirPatente("ENDOSAR_POLIZA");   // antes de calcular la prima, que lee datos
-            EjecutarEndoso(polizaId, new AltaVehiculoFlotaCommand(vehiculoId, CalcularPrimaAltaVehiculo(polizaId, vehiculoId)), invoker);
+            EjecutarEndoso(polizaId, new AltaVehiculoFlotaCommand(vehiculoId, CalcularPrimaAltaVehiculo(polizaId, vehiculoId)), invoker, versionLeida);
         }
 
         public decimal CalcularPrimaAltaVehiculo(int polizaId, int vehiculoId)
@@ -382,8 +401,8 @@ namespace CotizadorSeguros.BO
 
         public static EstadoPoliza EstadoEfectivo(Poliza p) => EstaVencida(p) ? EstadoPoliza.Vencida : p.Estado;
 
-        public void BajaVehiculoFlota(int polizaId, int polizaVehiculoId, string motivo, PolizaCommandInvoker invoker = null) =>
-            EjecutarEndoso(polizaId, new BajaVehiculoFlotaCommand(polizaVehiculoId, motivo), invoker);
+        public void BajaVehiculoFlota(int polizaId, int polizaVehiculoId, string motivo, PolizaCommandInvoker invoker = null, string versionLeida = null) =>
+            EjecutarEndoso(polizaId, new BajaVehiculoFlotaCommand(polizaVehiculoId, motivo), invoker, versionLeida);
 
         public List<EndosoPoliza> ListarEndosos(int polizaId) => _dalEndoso.ListarPorPoliza(polizaId);
 

@@ -89,11 +89,16 @@ namespace CotizadorSeguros.GUI
                 return;
             }
 
-            if (!IsPostBack) CargarTodo();
+            if (IsPostBack) return;
+            CargarTodo();
+            MostrarMensajePendiente();
         }
 
         private void CargarTodo()
         {
+            // Antes que los datos: si otro endosa en el medio, la version queda vieja y la
+            // BO rechaza (al reves se aceptaria un endoso sobre datos que no se vieron).
+            VersionMostrada = _bo.VersionDe(PolizaId);
             var p = _bo.ObtenerPorId(PolizaId);
             if (p == null)
             {
@@ -165,103 +170,140 @@ namespace CotizadorSeguros.GUI
             GridEndosos.DataBind();
         }
 
-        protected void GridVeh_RowCommand(object sender, GridViewCommandEventArgs e)
+        // ---- Endosos: Post/Redirect/Get ----
+        // Cada endoso termina en una redireccion a esta misma pagina: F5 repite el GET y
+        // no el endoso. Ademas manda la version de la poliza que se mostro en pantalla: un
+        // doble clic, un reenvio o la pestana de otro usuario llegan con una version vieja
+        // y la BO los rechaza (ver BO_Poliza.VersionDe).
+
+        // En ViewState (firmado y atado a la sesion). Sin version no se endosa: "?" no
+        // coincide con ninguna.
+        private string VersionMostrada
         {
-            if (e.CommandName == "BajaVehiculo")
-            {
-                if (!PuedeEndosar()) return;
-                int polizaVehiculoId = int.Parse(e.CommandArgument.ToString());
-                try
-                {
-                    _bo.BajaVehiculoFlota(PolizaId, polizaVehiculoId, T("POLIZADETALLE_MOTIVO_BAJA_VEH"), Invoker);
-                    Mensaje(T("POLIZADETALLE_MSG_VEH_BAJA"), "alert-success");
-                    CargarTodo();
-                }
-                catch (Exception ex) { Mensaje(MensajeError(ex), "alert-danger"); }
-            }
+            get { return ViewState["VersionPoliza"] as string ?? "?"; }
+            set { ViewState["VersionPoliza"] = value; }
         }
 
-        protected void BtnSuspender_Click(object sender, EventArgs e)
-        {
-            if (!PuedeEndosar()) return;
-            if (!Page.IsValid) return;
-            try { _bo.Suspender(PolizaId, TxtMotivoSusp.Text, Invoker); Mensaje(T("POLIZADETALLE_MSG_SUSPENDIDA"), "alert-success"); CargarTodo(); }
-            catch (Exception ex) { Mensaje(MensajeError(ex), "alert-danger"); }
-        }
+        private string ClaveMensaje => "PolizaMensaje_" + PolizaId;
 
-        protected void BtnReactivar_Click(object sender, EventArgs e)
-        {
-            if (!PuedeEndosar()) return;
-            try { _bo.Reactivar(PolizaId, Invoker); Mensaje(T("POLIZADETALLE_MSG_REACTIVADA"), "alert-success"); CargarTodo(); }
-            catch (Exception ex) { Mensaje(MensajeError(ex), "alert-danger"); }
-        }
-
-        protected void BtnCancelar_Click(object sender, EventArgs e)
-        {
-            if (!PuedeEndosar()) return;
-            if (!Page.IsValid) return;
-            try { _bo.Cancelar(PolizaId, TxtMotivoCanc.Text, Invoker); Mensaje(T("POLIZADETALLE_MSG_CANCELADA"), "alert-success"); CargarTodo(); }
-            catch (Exception ex) { Mensaje(MensajeError(ex), "alert-danger"); }
-        }
-
-        protected void BtnRenovar_Click(object sender, EventArgs e)
-        {
-            if (!PuedeEndosar()) return;
-            if (!Page.IsValid) return;
-            try
-            {
-                int meses; int.TryParse(TxtMesesRenov.Text, out meses);
-                _bo.Renovar(PolizaId, meses, Invoker);
-                Mensaje(T("POLIZADETALLE_MSG_RENOVADA", meses), "alert-success");
-                CargarTodo();
-            }
-            catch (Exception ex) { Mensaje(MensajeError(ex), "alert-danger"); }
-        }
-
-        protected void BtnCambiarCob_Click(object sender, EventArgs e)
-        {
-            if (!PuedeEndosar()) return;
-            if (!Page.IsValid) return;
-            try
-            {
-                int nueva = int.Parse(DdlNuevaCobertura.SelectedValue);
-                _bo.CambiarCobertura(PolizaId, nueva, Invoker);
-                Mensaje(T("POLIZADETALLE_MSG_COB_CAMBIADA"), "alert-success");
-                CargarTodo();
-            }
-            catch (Exception ex) { Mensaje(MensajeError(ex), "alert-danger"); }
-        }
-
-        protected void BtnAltaVeh_Click(object sender, EventArgs e)
-        {
-            if (!PuedeEndosar()) return;
-            if (!Page.IsValid) return;
-            try
-            {
-                int vid = int.Parse(DdlVehiculoAlta.SelectedValue);
-                _bo.AltaVehiculoFlota(PolizaId, vid, Invoker);
-                Mensaje(T("POLIZADETALLE_MSG_VEH_AGREGADO"), "alert-success");
-                CargarTodo();
-            }
-            catch (Exception ex) { Mensaje(MensajeError(ex), "alert-danger"); }
-        }
-
-        protected void BtnDeshacer_Click(object sender, EventArgs e)
+        // endoso: recibe la version mostrada y devuelve el mensaje de exito.
+        private void Endosar(Func<string, string> endoso)
         {
             if (!PuedeEndosar()) return;
             try
             {
-                var deshecho = _bo.DeshacerUltimoEndoso(PolizaId, InvokerSiExiste);
-                OlvidarInvokerSiVacio();
-                Mensaje(T("POLIZADETALLE_MSG_ENDOSO_DESHECHO", deshecho.Descripcion), "alert-success");
-                CargarTodo();
+                Session[ClaveMensaje] = new[] { endoso(VersionMostrada), "alert-success" };
+                VolverAMostrar();
+            }
+            catch (ExcepcionConcurrencia ex)
+            {
+                // La pantalla esta desactualizada: se recarga. Si el primer clic de un doble
+                // clic ya dejo su mensaje de exito y todavia no se mostro, se conserva.
+                if (Session[ClaveMensaje] == null) Session[ClaveMensaje] = new[] { ex.Message, "alert-warning" };
+                VolverAMostrar();
             }
             catch (Exception ex)
             {
+                // No se aplico nada: se muestra el motivo sin perder lo cargado.
                 Mensaje(MensajeError(ex), "alert-danger");
                 // Pudo dejar de ser deshacible (otro usuario endoso entre medio).
                 ActualizarDeshacer();
             }
+        }
+
+        private void VolverAMostrar()
+        {
+            Response.Redirect("PolizaDetalle.aspx?id=" + PolizaId, false);
+            Context.ApplicationInstance.CompleteRequest();
+        }
+
+        private void MostrarMensajePendiente()
+        {
+            var pendiente = Session[ClaveMensaje] as string[];
+            if (pendiente == null) return;
+            Session.Remove(ClaveMensaje);
+            Mensaje(pendiente[0], pendiente[1]);
+        }
+
+        protected void GridVeh_RowCommand(object sender, GridViewCommandEventArgs e)
+        {
+            if (e.CommandName != "BajaVehiculo") return;
+            int polizaVehiculoId = int.Parse(e.CommandArgument.ToString());
+            Endosar(version =>
+            {
+                _bo.BajaVehiculoFlota(PolizaId, polizaVehiculoId, T("POLIZADETALLE_MOTIVO_BAJA_VEH"), Invoker, version);
+                return T("POLIZADETALLE_MSG_VEH_BAJA");
+            });
+        }
+
+        protected void BtnSuspender_Click(object sender, EventArgs e)
+        {
+            if (!Page.IsValid) return;
+            Endosar(version =>
+            {
+                _bo.Suspender(PolizaId, TxtMotivoSusp.Text, Invoker, version);
+                return T("POLIZADETALLE_MSG_SUSPENDIDA");
+            });
+        }
+
+        protected void BtnReactivar_Click(object sender, EventArgs e)
+        {
+            Endosar(version =>
+            {
+                _bo.Reactivar(PolizaId, Invoker, version);
+                return T("POLIZADETALLE_MSG_REACTIVADA");
+            });
+        }
+
+        protected void BtnCancelar_Click(object sender, EventArgs e)
+        {
+            if (!Page.IsValid) return;
+            Endosar(version =>
+            {
+                _bo.Cancelar(PolizaId, TxtMotivoCanc.Text, Invoker, version);
+                return T("POLIZADETALLE_MSG_CANCELADA");
+            });
+        }
+
+        protected void BtnRenovar_Click(object sender, EventArgs e)
+        {
+            if (!Page.IsValid) return;
+            Endosar(version =>
+            {
+                int meses; int.TryParse(TxtMesesRenov.Text, out meses);
+                _bo.Renovar(PolizaId, meses, Invoker, version);
+                return T("POLIZADETALLE_MSG_RENOVADA", meses);
+            });
+        }
+
+        protected void BtnCambiarCob_Click(object sender, EventArgs e)
+        {
+            if (!Page.IsValid) return;
+            Endosar(version =>
+            {
+                _bo.CambiarCobertura(PolizaId, int.Parse(DdlNuevaCobertura.SelectedValue), Invoker, version);
+                return T("POLIZADETALLE_MSG_COB_CAMBIADA");
+            });
+        }
+
+        protected void BtnAltaVeh_Click(object sender, EventArgs e)
+        {
+            if (!Page.IsValid) return;
+            Endosar(version =>
+            {
+                _bo.AltaVehiculoFlota(PolizaId, int.Parse(DdlVehiculoAlta.SelectedValue), Invoker, version);
+                return T("POLIZADETALLE_MSG_VEH_AGREGADO");
+            });
+        }
+
+        protected void BtnDeshacer_Click(object sender, EventArgs e)
+        {
+            Endosar(version =>
+            {
+                var deshecho = _bo.DeshacerUltimoEndoso(PolizaId, InvokerSiExiste, version);
+                OlvidarInvokerSiVacio();
+                return T("POLIZADETALLE_MSG_ENDOSO_DESHECHO", deshecho.Descripcion);
+            });
         }
 
         // El boton aparece solo si hay algo que esta sesion pueda deshacer y el
