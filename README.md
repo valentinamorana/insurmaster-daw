@@ -279,14 +279,17 @@ Convención: `PANTALLA_TIPO_NOMBRE` (`CLIENTES_BTN_NUEVO`); las claves `COMUN` (
    arranque, `Global.asax` siembra los datos iniciales con `DatosSemilla.Inicializar()` (solo si la
    base está vacía).
 
-**Producción.** Cada push a `master` compila, publica en el IIS del servidor y hace un smoke test
-(`.github/workflows/deploy.yml`, runner self-hosted; ese workflow no está incluido en este repositorio). Si el runner está apagado, el deploy queda en
-cola hasta que vuelva.
+**Producción.** Este repositorio no despliega: un push a `master` no publica nada. El sitio publicado
+se actualiza desde el repositorio del servidor de despliegue, en este orden:
+
+1. backup de la base de producción;
+2. publicación de la versión nueva;
+3. ejecución de `database/008_check_tipo_endoso.sql`.
 
 - La app se conecta con el usuario `insurmaster_app` (no `sa`), creado por
   `database/007_usuario_app_y_claves.sql`: `db_owner` de la base, `dbcreator` para el restore y
   lectura del historial de backups. No es sysadmin.
-- Su cadena de conexión está en el secret `INSURMASTER_DB` del repo. El deploy la carga como
+- Su cadena de conexión está en el secret `INSURMASTER_DB` del repositorio de despliegue. El deploy la carga como
   variable de entorno del app pool `InsurMaster`; sin el secret, el deploy se corta antes de
   tocar el sitio.
 
