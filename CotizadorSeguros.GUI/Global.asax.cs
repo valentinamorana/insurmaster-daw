@@ -28,7 +28,14 @@ namespace CotizadorSeguros.GUI
                 // mantenimiento hasta que se corrija el dato.
                 System.Diagnostics.Trace.TraceError("[Application_Start] Inicializacion incompleta: " + ex);
             }
+            catch (Exception ex)
+            {
+                // Un dato que no se puede leer: si la excepcion sale de aca, ASP.NET
+                // responde 500 a todos los pedidos. La verificacion de abajo lo informa.
+                System.Diagnostics.Trace.TraceError("[Application_Start] Inicializacion interrumpida: " + ex);
+            }
 
+            // Verificar no lanza: lo que no puede leer lo informa como NoVerificada.
             var diferencias = VerificadorIntegridad.Verificar();
             if (diferencias.Count > 0)
             {

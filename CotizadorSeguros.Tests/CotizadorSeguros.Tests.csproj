@@ -30,4 +30,9 @@
     <Reference Include="System.Web" />
   </ItemGroup>
 
+  <!-- Scripts que usan los tests de integracion (base LocalDB descartable). -->
+  <ItemGroup>
+    <None Include="..\database\CotizadorSeguros_DDL.sql;..\database\008_check_tipo_endoso.sql" CopyToOutputDirectory="PreserveNewest" Link="%(Filename)%(Extension)" />
+  </ItemGroup>
+
 </Project>
