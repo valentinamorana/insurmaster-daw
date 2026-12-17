@@ -450,9 +450,9 @@ namespace CotizadorSeguros.BO
                 }
                 return false;
             }
-            catch (SqlException ex)
+            catch (Exception ex)
             {
-                // Sin poder leer el arbol no se concede nada.
+                // Sin poder leer el arbol (error de SQL o un dato ilegible) no se concede nada.
                 Trace.TraceWarning("[VerificadorIntegridad.TienePatenteConfiable] " + ex.Message);
                 return false;
             }
@@ -695,12 +695,15 @@ namespace CotizadorSeguros.BO
         // timeout) para que una manipulacion pasara por alto. Como el resultado
         // incompleto no se reutiliza, el proximo pedido vuelve a verificar y un
         // error pasajero se limpia solo.
+        // Se atrapa cualquier excepcion, no solo las de SQL: un dato que no se puede
+        // convertir (un TipoEndoso que no existe, un texto donde va un numero) cortaba
+        // la verificacion entera, y con ella todos los logins y el arranque del sitio.
         private static bool EnvolverEnTryCatch(Action accion, List<DiferenciaIntegridad> diffs, string contexto)
         {
             try { accion(); return true; }
-            catch (SqlException ex)
+            catch (Exception ex)
             {
-                Trace.TraceWarning($"[VerificadorIntegridad.{contexto}] " + ex.Message);
+                Trace.TraceError($"[VerificadorIntegridad.{contexto}] " + ex);
                 diffs.Add(new DiferenciaIntegridad
                 {
                     Tabla = contexto.StartsWith("Verificar") ? contexto.Substring("Verificar".Length) : contexto,
@@ -978,7 +981,7 @@ namespace CotizadorSeguros.BO
         DvhDistinto,   // el DVH de la fila no coincide: la fila fue modificada
         DvvFaltante,   // falta el DVV agregado de la tabla teniendo baseline
         DvvDistinto,   // el DVV agregado de la tabla no coincide
-        NoVerificada   // la tabla no se pudo leer (error SQL): no se la da por sana
+        NoVerificada   // la tabla no se pudo leer (error SQL o dato ilegible): no se la da por sana
     }
 
     // Una inconsistencia de integridad concreta. Reemplaza al string suelto para
