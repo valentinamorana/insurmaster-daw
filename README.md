@@ -33,7 +33,7 @@ por patentes y familias, dígitos verificadores de integridad y política de bac
 | Acceso a datos | **ADO.NET puro** (`SqlConnection`/`SqlCommand`/`SqlDataAdapter`), sin ORM |
 | Base de datos | **SQL Server** 2019+ (producción: Azure SQL Edge) |
 | Seguridad | PBKDF2 (HMAC-SHA256), cifrado AES-256 en el motor (`ENCRYPTBYKEY`), SHA-256 (dígitos verificadores) |
-| Deploy | GitHub Actions con runner propio → IIS ([insurmaster.example.com](https://insurmaster.example.com)) |
+| Deploy | GitHub Actions con runner propio → IIS ([insurmaster.clustermagico.com](https://insurmaster.clustermagico.com)) |
 
 ---
 
@@ -64,7 +64,7 @@ database/                → Scripts SQL (DDL consolidado, migraciones, jobs de 
 - **Builder** — construcción de entidades complejas (`Builders/`): `CotizacionBuilder` y `PolizaBuilder`
   (cotizar/emitir) y `VehiculoBuilder` (alta y modificación de vehículos en `GUI/Vehiculos.aspx`).
 - **Observer** — multiidioma: `BO/SujetoIdioma` (`IObservable<Idioma>`) notifica a las páginas y al master (`GUI/PaginaTraducible`, `Site.Master`, `IObserver<Idioma>`) cuando cambia el idioma.
-- Complementarios: **Factory** (`Factories/PolizaFactory`: póliza a partir de una cotización), **Unit of Work** (`DAL/UnidadDeTrabajo`), **Template Method** (`DAL/BaseDAL`).
+- Complementarios: **Factory** (`Factories/PolizaFactory`: póliza a partir de una cotización), **Unit of Work** (`DAL/UnidadDeTrabajo`), **Layer Supertype** (`DAL/BaseDAL`).
 
 ---
 
@@ -80,13 +80,13 @@ database/                → Scripts SQL (DDL consolidado, migraciones, jobs de 
 | **Estrategia para evitar intrusos** (autenticación, red, BD, auditoría, física) | `BO/BO_Usuario`, `GUI/PaginaSegura`, `DAL/BaseDAL` · informe §1.4 |
 | **Nivel de seguridad de contraseñas** (mín. 8 + complejidad, hash+salt, sin MD5) | `BO/BO_Usuario.ValidarPoliticaPassword`, `BO/Hashing.cs` · informe §1.5 |
 | **Capas del sistema** (GUI/BLL/DAL/BE/DB + 4 patrones) | Solución completa · informe §1.6 |
-| **Encriptación** (hash de contraseñas + cifrado reversible) | `BO/Hashing.cs`, `DAL/CifradoAes.cs` · informe §1.7 |
+| **Encriptación** (hash de contraseñas + cifrado reversible) | `BO/Hashing.cs`, `DAL/BaseDAL.cs` (`Cifrar`/`Descifrar`, claves del motor) · informe §1.7 |
 | **Diagrama de clases** | `Entity/ClassDiagram1.cd` · informe §3.1 |
 | **DER** (todas las tablas y relaciones) | `database/CotizadorSeguros_DDL.sql` · informe §3.2 |
-| **Política de backup y restore** (RTO/RPO, full/diferencial/log) | `database/003_backup_jobs.sql`, `GUI/BackupRestore.aspx` · informe §1.10 |
-| **Conectado / desconectado** (sin Entity Framework) | `DAL/BaseDAL` (using/pooling + DataTable + transacciones) · informe §1.11 |
+| **Política de backup y restore** (RTO/RPO, full/diferencial/log) | `database/003_backup_jobs.sql`, `GUI/BackupRestore.aspx` · informe §1.8 |
+| **Conectado / desconectado** (sin Entity Framework) | `DAL/BaseDAL` (using/pooling + DataTable + transacciones) · informe §1.9 |
 | **Diagrama de casos de uso** | informe §3.3 |
-| **Dígitos verificadores** (DVH/DVV de integridad de la BD) | `BO/VerificadorIntegridad.cs` · informe §1.13 |
+| **Dígitos verificadores** (DVH/DVV de integridad de la BD) | `BO/VerificadorIntegridad.cs` · informe §1.10 |
 | **Pantallas** (Login, Bitácora, gestión de BD, etc.) | `GUI/*.aspx` · informe §2.1 |
 
 ### 🔹 Segunda entrega (mejoras + devolución de la cátedra)
@@ -94,7 +94,7 @@ database/                → Scripts SQL (DDL consolidado, migraciones, jobs de 
 | Mejora | Implementación |
 |--------|----------------|
 | **Hashing PBKDF2** (HMAC-SHA256, 100.000 iteraciones, sal de 16 bytes) en reemplazo de SHA-256 simple | `BO/Hashing.cs` |
-| **Cifrado reversible AES-256** (CBC + PKCS7) de datos sensibles del cliente | `DAL/CifradoAes.cs`, `DAL/DAL_Cliente.cs` |
+| **Cifrado reversible AES-256** de datos sensibles del cliente | Desde la tercera entrega lo hace SQL Server con sus claves (ver abajo). `DAL/CifradoAes.cs` (CBC + PKCS7) es legado: solo descifra los clientes de una base anterior al migrarla |
 | **Integridad DVH/DVV** + **lockdown**: si se manipula la BD por fuera, solo el Webmaster entra | `BO/VerificadorIntegridad.cs`, `GUI/Global.asax.cs` |
 | **Pantalla de Mantenimiento**: al romperse el sistema, el Webmaster solo puede **restaurar** o **recalcular** (sin navegar) | `GUI/Mantenimiento.aspx(.cs)` |
 | **Mensaje "sistema no disponible"** (no revela que es una inconsistencia de datos) | `BO/BO_Usuario.cs` |
@@ -150,8 +150,10 @@ database/                → Scripts SQL (DDL consolidado, migraciones, jobs de 
 - **Integridad:** **DVH** (SHA-256 por fila) y **DVV** (SHA-256 por tabla) en las 21 tablas
   detectan manipulación directa de la BD; el sistema entra en modo mantenimiento. Una tabla que no
   se puede verificar (error al leerla) tampoco se da por sana. El DVH del cliente incluye todos sus
-  datos (zona, contacto, `Validado`, aprobación especial); **al actualizar una base existente el
-  Webmaster tiene que "Recalcular" una vez**, porque cambió la fórmula. Cubre también el
+  datos (zona, contacto, `Validado`, aprobación especial). El formato del DVH de las pólizas **se migra
+  solo** al arrancar o al restaurar un backup anterior, y solo si los datos coinciden con el DVH que
+  traían; si no coinciden, no se modifica nada y se informa. Un DVV que falta es siempre una
+  diferencia, aunque la tabla esté vacía. Cubre también el
   árbol de seguridad (`Componente`, `FamiliaHijo`, `UsuarioComponente`), así un `INSERT` a mano no
   regala permisos. El login y el dashboard reutilizan la última verificación durante 60 s; la
   verificación lee en una transacción snapshot (no frena a las escrituras) y las tablas genéricas
@@ -169,7 +171,7 @@ database/                → Scripts SQL (DDL consolidado, migraciones, jobs de 
 
 | Backup | Cuándo | Archivo |
 |---|---|---|
-| **Manual** | Botón "Ejecutar backup" (Webmaster, `BackupRestore.aspx`) | `manual_AAAAMMDD_HHMMSS.bak`, único, nunca se pisa |
+| **Manual** | Botón "Ejecutar backup" (Webmaster, `BackupRestore.aspx`) | `manual_AAAAMMDD_HHMMSS_fff.bak`, único, nunca se pisa |
 | **Al iniciar sesión** | En cada login de cualquier rol, salvo que el último backup tenga menos que el intervalo configurado (por defecto **60 minutos**; 0 = en todos los logins) | Rotativo |
 | **Programado** | Un reloj dentro de la app (`BackupProgramado`, arranca en `Global.asax`) revisa cada hora y hace uno si el último tiene **24 h o más** | Rotativo |
 | **Jobs del SQL Server Agent** (opcional) | `database/003_backup_jobs.sql`; no existe en SQL Server Express | Los define el job |
@@ -259,6 +261,8 @@ Convención: `PANTALLA_TIPO_NOMBRE` (`CLIENTES_BTN_NUEVO`); las claves `COMUN` (
    falten: `005_idioma_traduccion.sql` (crea `Idioma` y `Traduccion`),
    `006_cifrado_sql_y_dvh.sql` (cifrado en el motor y DVH en todas las tablas) y
    `007_usuario_app_y_claves.sql` (usuario de la app sin `sa`, rotación de la master key, snapshot).
+   En toda base, nueva o existente, correr también `008_check_tipo_endoso.sql` (CHECK de
+   `TipoEndoso`; no está incluido en el DDL ni en el MASTER).
    Después del 006 **hay que levantar la app**: al arrancar re-cifra los clientes, crea el índice
    único del DNI y calcula los dígitos verificadores. Si la base tiene clientes con el cifrado
    viejo de C#, la app necesita la variable `INSURMASTER_AES_LEGADO` con esa clave (está en el
@@ -315,7 +319,8 @@ insurmaster-daw/
 ├─ CotizadorSeguros.BO/       # lógica de negocio + patrones + seguridad
 ├─ CotizadorSeguros.DAL/      # acceso a datos (ADO.NET), cifrado, transacciones
 ├─ CotizadorSeguros.Entity/   # entidades de dominio
-├─ database/                  # DDL consolidado, migraciones 005–007, jobs de backup (003)
+├─ CotizadorSeguros.Tests/    # pruebas (MSTest): unitarias y de integración sobre LocalDB
+├─ database/                  # DDL consolidado, migraciones 005–008, jobs de backup (003)
 │  └─ legacy/                 # migraciones viejas ya incluidas en el DDL (004)
 ├─ docs/                     # entregas: trabajo final, Clase 13-8 y proyecto de negocio
 └─ CotizadorSeguros.sln
