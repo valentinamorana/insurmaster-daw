@@ -17,10 +17,11 @@ namespace CotizadorSeguros.GUI
         private readonly BO_Vehiculo _boVeh = new BO_Vehiculo();
         private readonly BO_Cliente _boCli = new BO_Cliente();
 
+        // Catalogo marca -> modelos para el script que filtra el datalist de modelos.
+        protected string CatalogoJson => CatalogoVehiculos.ComoJson();
+
         protected void Page_Load(object sender, EventArgs e)
         {
-            RvAnio.MaximumValue = (DateTime.Now.Year + 1).ToString();
-
             if (!IsPostBack)
             {
                 int clienteId;
@@ -39,8 +40,48 @@ namespace CotizadorSeguros.GUI
                 // Label.Text no codifica: nombre y DNI los carga el usuario.
                 LblCliente.Text = System.Web.HttpUtility.HtmlEncode(c.NombreCompleto + " (DNI " + c.Dni + ")");
                 CargarTiposFiltro();
+                CargarAnios();
+                CargarMarcas();
                 Cargar();
             }
+        }
+
+        private const int AnioMinimo = 1950;
+
+        // Del proximo anio a 1950, el mas nuevo primero, con una primera opcion vacia
+        // (VEHICULOS_LBL_SELECCIONE, valor "") para que RfvAnio (InitialValue="")
+        // exija elegir uno. El rango real lo sigue validando BO_Vehiculo.
+        private void CargarAnios()
+        {
+            DdlAnio.Items.Clear();
+            var seleccione = new ListItem(T("VEHICULOS_LBL_SELECCIONE"), "");
+            seleccione.Attributes[AtributoClave] = "VEHICULOS_LBL_SELECCIONE";
+            DdlAnio.Items.Add(seleccione);
+            for (var anio = DateTime.Now.Year + 1; anio >= AnioMinimo; anio--)
+            {
+                var texto = anio.ToString(CultureInfo.InvariantCulture);
+                DdlAnio.Items.Add(new ListItem(texto, texto));
+            }
+        }
+
+        // Sugerencias del datalist de marcas. Los valores van codificados: el
+        // catalogo es fijo, pero el Literal no codifica nada por si solo.
+        private void CargarMarcas()
+        {
+            var opciones = new System.Text.StringBuilder();
+            foreach (var marca in CatalogoVehiculos.Marcas)
+                opciones.Append("<option value=\"").Append(System.Web.HttpUtility.HtmlEncode(marca)).Append("\"></option>");
+            LitMarcas.Text = opciones.ToString();
+        }
+
+        // En edicion: si el anio guardado no esta en la lista (fuera del rango
+        // actual), se agrega para no perderlo ni mostrar otro.
+        private void SeleccionarAnio(int anio)
+        {
+            var valor = anio.ToString(CultureInfo.InvariantCulture);
+            if (DdlAnio.Items.FindByValue(valor) == null)
+                DdlAnio.Items.Add(new ListItem(valor, valor));
+            DdlAnio.SelectedValue = valor;
         }
 
         private void VolverAClientes()
@@ -111,7 +152,7 @@ namespace CotizadorSeguros.GUI
                     VolverAClientes();
                     return;
                 }
-                int anio; int.TryParse(TxtAnio.Text, out anio);
+                int anio; int.TryParse(DdlAnio.SelectedValue, NumberStyles.None, CultureInfo.InvariantCulture, out anio);
                 // Builder: el alta parte de un vehiculo nuevo del cliente; la
                 // modificacion, del guardado (conserva lo que el formulario no edita).
                 // La normalizacion (mayusculas, opcionales vacios) la hace el builder.
@@ -169,9 +210,10 @@ namespace CotizadorSeguros.GUI
                 HfVehId.Value = v.Id.ToString();
                 HfVersion.Value = Concurrencia.Version(v);
                 TxtPatente.Text = v.Patente;
+                // Marca y modelo van tal cual, esten o no en el catalogo: el datalist solo sugiere.
                 TxtMarca.Text = v.Marca;
                 TxtModelo.Text = v.Modelo;
-                TxtAnio.Text = v.AnioFabricacion.ToString();
+                SeleccionarAnio(v.AnioFabricacion);
                 if (DdlTipo.Items.FindByValue(v.TipoVehiculo) != null) DdlTipo.SelectedValue = v.TipoVehiculo;
                 TxtMotor.Text = v.NumeroMotor;
                 TxtChasis.Text = v.NumeroChasis;
@@ -192,7 +234,8 @@ namespace CotizadorSeguros.GUI
         {
             HfVehId.Value = "0";
             HfVersion.Value = "";
-            TxtPatente.Text = TxtMarca.Text = TxtModelo.Text = TxtAnio.Text = "";
+            TxtPatente.Text = TxtMarca.Text = TxtModelo.Text = "";
+            DdlAnio.ClearSelection();   // vuelve a la primera opcion: "Seleccioná…" (valor "")
             TxtMotor.Text = TxtChasis.Text = TxtValorMercado.Text = "";
             DdlTipo.SelectedValue = "SEDAN";
             Etiquetar(tituloModal, "VEHICULOS_TIT_NUEVO");

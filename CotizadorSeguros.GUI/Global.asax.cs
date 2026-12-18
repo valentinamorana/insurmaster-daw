@@ -35,6 +35,21 @@ namespace CotizadorSeguros.GUI
                 System.Diagnostics.Trace.TraceError("[Application_Start] Inicializacion interrumpida: " + ex);
             }
 
+#if DEBUG
+            // SOLO DESARROLLO (en Release no se compila): actividad de demo de julio a
+            // diciembre de 2026 para el dashboard. Una sola vez: al terminar bien deja
+            // DatosDemoHistoricos = "1" en Configuracion. Si falla, la app arranca igual
+            // y la verificacion de abajo informa lo que haya quedado mal.
+            try
+            {
+                if (!DatosDemoHistoricos.YaCargados()) DatosDemoHistoricos.Cargar();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError("[Application_Start] Datos de demo historicos no cargados: " + ex);
+            }
+#endif
+
             // Verificar no lanza: lo que no puede leer lo informa como NoVerificada.
             var diferencias = VerificadorIntegridad.Verificar();
             if (diferencias.Count > 0)

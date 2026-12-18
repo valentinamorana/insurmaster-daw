@@ -24,6 +24,10 @@ namespace CotizadorSeguros.BO
 
         public static void Configurar(IContextoUsuario proveedor) => _proveedor = proveedor;
 
+        // El proveedor configurado, para quien lo reemplaza por un rato y despues lo
+        // restaura (la carga de datos de demo, que endosa como un usuario de la semilla).
+        internal static IContextoUsuario Proveedor => _proveedor;
+
         public static int? UsuarioId => _proveedor?.UsuarioId;
         public static string NombreUsuario => _proveedor?.NombreUsuario;
         public static string IpCliente => _proveedor?.IpCliente;
