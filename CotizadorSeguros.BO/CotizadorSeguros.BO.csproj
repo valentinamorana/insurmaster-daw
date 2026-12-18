@@ -108,6 +108,7 @@
     <Compile Include="ValidacionTexto.cs" />
     <Compile Include="BO_Bitacora.cs" />
     <Compile Include="MapaZonas.cs" />
+    <Compile Include="CatalogoVehiculos.cs" />
     <Compile Include="VerificadorIntegridad.cs" />
     <Compile Include="Duplicados.cs" />
     <Compile Include="Hashing.cs" />
@@ -127,6 +128,7 @@
     <Compile Include="BO_Patente.cs" />
     <Compile Include="VersionSeguridad.cs" />
     <Compile Include="DatosSemilla.cs" />
+    <Compile Include="DatosDemoHistoricos.cs" />
     <Compile Include="BO_Idioma.cs" />
     <Compile Include="SujetoIdioma.cs" />
     <Compile Include="TraduccionesSemilla.cs" />

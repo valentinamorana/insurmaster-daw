@@ -774,9 +774,10 @@ namespace CotizadorSeguros.BO
             A(M, "VEHICULOS_TIT_EDITAR", "Editar vehiculo #{0}", "Edit vehicle #{0}");
             A(M, "VEHICULOS_LBL_MARCA", "Marca", "Make");
             A(M, "VEHICULOS_LBL_MODELO", "Modelo", "Model");
-            A(M, "VEHICULOS_LBL_ANIO", "Anio de fabricacion", "Year of manufacture");
-            A(M, "VEHICULOS_LBL_MOTOR", "Numero de motor", "Engine number");
-            A(M, "VEHICULOS_LBL_CHASIS", "Numero de chasis", "Chassis number");
+            A(M, "VEHICULOS_LBL_ANIO", "Año de fabricación", "Year of manufacture");
+            A(M, "VEHICULOS_LBL_MOTOR", "Número de motor", "Engine number");
+            A(M, "VEHICULOS_LBL_CHASIS", "Número de chasis", "Chassis number");
+            A(M, "VEHICULOS_LBL_SELECCIONE", "Seleccioná…", "Select…");
             A(M, "VEHICULOS_LBL_VALOR_MERCADO", "Valor de mercado", "Market value");
             A(M, "VEHICULOS_VAL_PATENTE", "Patente requerida", "License plate is required");
             A(M, "VEHICULOS_VAL_PATENTE_FORMATO", "Patente inválida", "Invalid license plate");

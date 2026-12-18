@@ -52,7 +52,33 @@ namespace CotizadorSeguros.GUI
         {
             Persona("304567899", "Juan", "Perez", new DateTime(1991, 3, 15), "M"),
             Persona("201112222", "Maria", "Gonzalez", new DateTime(1998, 7, 20), "F"),
-            Persona("278883337", "Carlos", "Rodriguez", new DateTime(1971, 11, 5), "M")
+            Persona("278883337", "Carlos", "Rodriguez", new DateTime(1971, 11, 5), "M"),
+
+            // Personas ficticias de los datos de demo historicos (BO/DatosDemoHistoricos.cs,
+            // solo se cargan en Debug). Tienen que coincidir con las de esa clase: sin esto
+            // el padron simulado inventaba otro nombre y otra fecha para sus DNI.
+            Persona("9901472583", "Lucía", "Ferreyra", new DateTime(1994, 2, 11), "F"),
+            Persona("9902583614", "Martín", "Aguirre", new DateTime(1987, 6, 23), "M"),
+            Persona("9903694725", "Sofía", "Benítez", new DateTime(1999, 10, 4), "F"),
+            Persona("9904715836", "Federico", "Castro", new DateTime(1979, 1, 30), "M"),
+            Persona("9905826947", "Valeria", "Domínguez", new DateTime(1968, 5, 17), "F"),
+            Persona("9906937158", "Gonzalo", "Herrera", new DateTime(2001, 8, 9), "M"),
+            Persona("9907148269", "Carla", "Medina", new DateTime(1985, 12, 2), "F"),
+            Persona("9908259371", "Diego", "Acosta", new DateTime(1976, 3, 14), "M"),
+            Persona("9909361482", "Romina", "Ruiz", new DateTime(1991, 7, 28), "F"),
+            Persona("9910472593", "Pablo", "Molina", new DateTime(1983, 11, 6), "M"),
+            Persona("9911583614", "Agustina", "Ortiz", new DateTime(1997, 4, 19), "F"),
+            Persona("9912694725", "Sergio", "Navarro", new DateTime(1964, 9, 25), "M"),
+            Persona("9913715836", "Florencia", "Godoy", new DateTime(1989, 1, 8), "F"),
+            Persona("9914826947", "Emiliano", "Rojas", new DateTime(2002, 6, 30), "M"),
+            Persona("9915937158", "Daniela", "Vera", new DateTime(1981, 2, 13), "F"),
+            Persona("9916148269", "Ramiro", "Paz", new DateTime(1972, 8, 21), "M"),
+            Persona("9917259371", "Julieta", "Sosa", new DateTime(1995, 11, 27), "F"),
+            Persona("9918361482", "Nicolás", "Peralta", new DateTime(1986, 4, 2), "M"),
+            Persona("9919472593", "Mariela", "Quiroga", new DateTime(1958, 10, 15), "F"),
+            Persona("9920583614", "Luis", "Ibarra", new DateTime(1975, 12, 19), "M"),
+            Persona("9921694725", "Laura", "Cabrera", new DateTime(1990, 3, 7), "F"),
+            Persona("9922715836", "Carlos", "Moreno", new DateTime(1969, 7, 11), "M")
         };
 
         // Mismo rango que acepta el formulario de clientes (^\d{8,10}$).

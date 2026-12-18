@@ -88,7 +88,9 @@
                                 ValidationGroup="VehForm" />
                         </div>
                         <div class="col-md-6"><asp:Label runat="server" AssociatedControlID="TxtMarca" CssClass="form-label" Text="Marca" data-i18n="VEHICULOS_LBL_MARCA" />
-                            <asp:TextBox ID="TxtMarca" runat="server" CssClass="form-control" />
+                            <%-- Combobox: sugiere las marcas del catalogo (datalist) pero admite cualquier valor. --%>
+                            <asp:TextBox ID="TxtMarca" runat="server" CssClass="form-control" list="dlMarcas" autocomplete="off" />
+                            <datalist id="dlMarcas"><asp:Literal ID="LitMarcas" runat="server" /></datalist>
                             <asp:RequiredFieldValidator ID="RfvMarca" runat="server" ControlToValidate="TxtMarca"
                                 ErrorMessage="Marca requerida" data-i18n="VEHICULOS_VAL_MARCA" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="VehForm" />
@@ -98,7 +100,9 @@
                                 ValidationGroup="VehForm" />
                         </div>
                         <div class="col-md-6"><asp:Label runat="server" AssociatedControlID="TxtModelo" CssClass="form-label" Text="Modelo" data-i18n="VEHICULOS_LBL_MODELO" />
-                            <asp:TextBox ID="TxtModelo" runat="server" CssClass="form-control" />
+                            <%-- Las opciones las carga el script del final segun la marca elegida. --%>
+                            <asp:TextBox ID="TxtModelo" runat="server" CssClass="form-control" list="dlModelos" autocomplete="off" />
+                            <datalist id="dlModelos"></datalist>
                             <asp:RequiredFieldValidator ID="RfvModelo" runat="server" ControlToValidate="TxtModelo"
                                 ErrorMessage="Modelo requerido" data-i18n="VEHICULOS_VAL_MODELO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="VehForm" />
@@ -107,14 +111,11 @@
                                 ErrorMessage="Modelo inválido" data-i18n="VEHICULOS_VAL_MODELO_FORMATO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="VehForm" />
                         </div>
-                        <div class="col-md-6"><asp:Label runat="server" AssociatedControlID="TxtAnio" CssClass="form-label" Text="Anio de fabricacion" data-i18n="VEHICULOS_LBL_ANIO" />
-                            <asp:TextBox ID="TxtAnio" runat="server" CssClass="form-control" TextMode="Number" />
-                            <asp:RequiredFieldValidator ID="RfvAnio" runat="server" ControlToValidate="TxtAnio"
+                        <div class="col-md-6"><asp:Label runat="server" AssociatedControlID="DdlAnio" CssClass="form-label" Text="Año de fabricación" data-i18n="VEHICULOS_LBL_ANIO" />
+                            <%-- Los anios (del proximo a 1950) se cargan en Page_Load; el rango lo valida BO_Vehiculo. --%>
+                            <asp:DropDownList ID="DdlAnio" runat="server" CssClass="form-select" />
+                            <asp:RequiredFieldValidator ID="RfvAnio" runat="server" ControlToValidate="DdlAnio" InitialValue=""
                                 ErrorMessage="Anio requerido" data-i18n="VEHICULOS_VAL_ANIO" CssClass="text-danger small" Display="Dynamic"
-                                ValidationGroup="VehForm" />
-                            <asp:RangeValidator ID="RvAnio" runat="server" ControlToValidate="TxtAnio"
-                                MinimumValue="1950" Type="Integer"
-                                ErrorMessage="Anio fuera de rango (1950 al proximo)" data-i18n="VEHICULOS_VAL_ANIO_RANGO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="VehForm" />
                         </div>
                         <div class="col-md-6"><asp:Label runat="server" AssociatedControlID="DdlTipo" CssClass="form-label" Text="Tipo" data-i18n="VEHICULOS_COL_TIPO" />
@@ -131,14 +132,14 @@
                                 <asp:ListItem Value="MOTO" data-i18n="TIPOVEHICULO_MOTO">Moto</asp:ListItem>
                             </asp:DropDownList>
                         </div>
-                        <div class="col-md-6"><asp:Label runat="server" AssociatedControlID="TxtMotor" CssClass="form-label" Text="Numero de motor" data-i18n="VEHICULOS_LBL_MOTOR" />
+                        <div class="col-md-6"><asp:Label runat="server" AssociatedControlID="TxtMotor" CssClass="form-label" Text="Número de motor" data-i18n="VEHICULOS_LBL_MOTOR" />
                             <asp:TextBox ID="TxtMotor" runat="server" CssClass="form-control" />
                             <asp:RegularExpressionValidator ID="RevMotor" runat="server" ControlToValidate="TxtMotor"
                                 ValidationExpression="^[A-Za-z0-9\-\.]{5,30}$"
                                 ErrorMessage="Motor inválido" data-i18n="VEHICULOS_VAL_MOTOR_FORMATO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="VehForm" />
                         </div>
-                        <div class="col-md-6"><asp:Label runat="server" AssociatedControlID="TxtChasis" CssClass="form-label" Text="Numero de chasis" data-i18n="VEHICULOS_LBL_CHASIS" />
+                        <div class="col-md-6"><asp:Label runat="server" AssociatedControlID="TxtChasis" CssClass="form-label" Text="Número de chasis" data-i18n="VEHICULOS_LBL_CHASIS" />
                             <asp:TextBox ID="TxtChasis" runat="server" CssClass="form-control" />
                             <asp:RegularExpressionValidator ID="RevChasis" runat="server" ControlToValidate="TxtChasis"
                                 ValidationExpression="^[A-HJ-NPR-Za-hj-npr-z0-9]{11,17}$"
@@ -167,4 +168,49 @@
             </div>
         </div>
     </div>
+
+    <%-- Catalogo marca -> modelos (CatalogoVehiculos), serializado una sola vez.
+         Es JSON con < > & ' escapados: no se interpreta como HTML ni como script. --%>
+    <script type="application/json" id="catalogoVehiculos"><%= CatalogoJson %></script>
+    <script>
+        // Filtra las sugerencias de Modelo segun la Marca. Solo cambia la lista:
+        // el TextBox de modelo conserva lo que tenga (en edicion, aunque no este
+        // en el catalogo) y se puede seguir tipeando un valor nuevo.
+        (function () {
+            var fuente = document.getElementById('catalogoVehiculos');
+            var marca = document.getElementById('<%= TxtMarca.ClientID %>');
+            var lista = document.getElementById('dlModelos');
+            if (!fuente || !marca || !lista) { return; }
+
+            var catalogo;
+            try { catalogo = JSON.parse(fuente.textContent || '{}'); } catch (e) { return; }
+
+            // "citroen", "CITROËN" y " Citroën " son la misma marca.
+            function normalizar(texto) {
+                var s = (texto || '').trim().toUpperCase();
+                return s.normalize ? s.normalize('NFD').replace(/[\u0300-\u036f]/g, '') : s;
+            }
+
+            var modelosPorMarca = {};
+            Object.keys(catalogo).forEach(function (m) { modelosPorMarca[normalizar(m)] = catalogo[m]; });
+
+            var ultima = null;
+            function actualizarModelos() {
+                var clave = normalizar(marca.value);
+                if (clave === ultima) { return; }
+                ultima = clave;
+                while (lista.firstChild) { lista.removeChild(lista.firstChild); }
+                (modelosPorMarca[clave] || []).forEach(function (modelo) {
+                    var opcion = document.createElement('option');
+                    opcion.value = modelo;
+                    lista.appendChild(opcion);
+                });
+            }
+
+            marca.addEventListener('input', actualizarModelos);
+            marca.addEventListener('change', actualizarModelos);
+            // Al editar, o al volver con un error de validacion, la marca ya viene cargada.
+            actualizarModelos();
+        })();
+    </script>
 </asp:Content>

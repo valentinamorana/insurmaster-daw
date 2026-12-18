@@ -17,12 +17,12 @@ namespace CotizadorSeguros.GUI {
         protected global::System.Web.UI.WebControls.TextBox TxtPatente;
         protected global::System.Web.UI.WebControls.RequiredFieldValidator RfvPatente;
         protected global::System.Web.UI.WebControls.TextBox TxtMarca;
+        protected global::System.Web.UI.WebControls.Literal LitMarcas;
         protected global::System.Web.UI.WebControls.RequiredFieldValidator RfvMarca;
         protected global::System.Web.UI.WebControls.TextBox TxtModelo;
         protected global::System.Web.UI.WebControls.RequiredFieldValidator RfvModelo;
-        protected global::System.Web.UI.WebControls.TextBox TxtAnio;
+        protected global::System.Web.UI.WebControls.DropDownList DdlAnio;
         protected global::System.Web.UI.WebControls.RequiredFieldValidator RfvAnio;
-        protected global::System.Web.UI.WebControls.RangeValidator RvAnio;
         protected global::System.Web.UI.WebControls.DropDownList DdlTipo;
         protected global::System.Web.UI.WebControls.TextBox TxtMotor;
         protected global::System.Web.UI.WebControls.TextBox TxtChasis;
