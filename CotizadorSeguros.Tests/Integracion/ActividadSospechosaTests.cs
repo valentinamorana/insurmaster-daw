@@ -112,13 +112,14 @@ namespace CotizadorSeguros.Tests.Integracion
         [TestMethod]
         public void RF03_LosUmbralesSeLeenDeConfiguracion() => Ejecutar(() =>
         {
-            Sql(@"INSERT INTO Configuracion (Clave, Valor) VALUES
-                    ('SEGURIDAD_IP_FALLOS', '4'), ('SEGURIDAD_IP_USUARIOS', '2'), ('SEGURIDAD_IP_BLOQUEO_MINUTOS', '60')");
+            FijarConfiguracion("SEGURIDAD_IP_FALLOS", "4");
+            FijarConfiguracion("SEGURIDAD_IP_USUARIOS", "2");
+            FijarConfiguracion("SEGURIDAD_IP_BLOQUEO_MINUTOS", "60");
             Ataque(IpAtacante, fallos: 4, usuarios: 2);
             Assert.AreEqual(1, Contar("BloqueoIp WHERE DATEDIFF(MINUTE, Desde, Hasta) = 60"));
 
             // Un valor invalido usa el de por defecto.
-            Sql("UPDATE Configuracion SET Valor = 'abc' WHERE Clave = 'SEGURIDAD_IP_FALLOS'");
+            FijarConfiguracion("SEGURIDAD_IP_FALLOS", "abc");
             Assert.AreEqual(DetectorActividadSospechosa.FallosIpPorDefecto, DetectorActividadSospechosa.FallosIp);
         });
 
@@ -136,7 +137,7 @@ namespace CotizadorSeguros.Tests.Integracion
             Assert.IsTrue(Login(OtraIp, "supervisor", clave).Exito);
 
             var aviso = Eventos(SeveridadBitacora.Warning).Single();
-            StringAssert.Contains(aviso.Descripcion, "Login exitoso de supervisor despues de 3 intentos fallidos");
+            StringAssert.Contains(aviso.Descripcion, "Login exitoso de supervisor después de 3 intentos fallidos");
             SinDiferencias();
         });
 
@@ -147,7 +148,7 @@ namespace CotizadorSeguros.Tests.Integracion
             Assert.IsFalse(r.Exito);
             Assert.AreEqual(MensajeGenerico(), r.MensajeError);
             var aviso = Eventos(SeveridadBitacora.Warning).Single();
-            StringAssert.Contains(aviso.Descripcion, "Posible intento de inyeccion");
+            StringAssert.Contains(aviso.Descripcion, "Posible intento de inyección");
             Assert.AreEqual(TipoEventoBitacora.ActividadSospechosa, aviso.TipoEvento);
             SinDiferencias();
         });

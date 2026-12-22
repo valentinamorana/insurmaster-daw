@@ -167,7 +167,7 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <asp:HyperLink runat="server" NavigateUrl="#" CssClass="btn btn-link text-secondary text-decoration-none" data-bs-dismiss="modal" Text="Cancelar" data-i18n="BTN_CANCELAR" />
+                    <asp:HyperLink runat="server" NavigateUrl="#" CssClass="btn btn-outline-secondary" data-bs-dismiss="modal" Text="Cancelar" data-i18n="BTN_CANCELAR" />
                     <asp:Button ID="BtnGuardar" runat="server" Text="Crear cobertura" data-i18n="COBERTURAS_BTN_CREAR" CssClass="btn btn-primary"
                         OnClick="BtnGuardar_Click" ValidationGroup="CobForm" />
                 </div>

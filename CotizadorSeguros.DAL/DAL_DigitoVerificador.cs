@@ -29,7 +29,7 @@ namespace CotizadorSeguros.DAL
         // Se siembra una sola vez por base (marca en Configuracion) y solo en tablas que
         // nunca tuvieron filas (su identity no se uso): si no, vaciar una tabla y reiniciar
         // la app bastaria para darla por buena. Las que tuvieron filas quedan sin DVV y la
-        // verificacion las informa. Limite conocido: Configuracion no tiene DVH.
+        // verificacion las informa.
         // Devuelve las tablas que recibieron su DVV.
         public const string ClaveDvvTablasVacias = "DvvTablasVacias";
 

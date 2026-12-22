@@ -44,6 +44,7 @@
                         <asp:ListItem Value="Endoso" Text="Endoso" data-i18n="TIPOEVENTOBITACORA_ENDOSO" />
                         <asp:ListItem Value="CambioPermiso" Text="Cambio de permisos" data-i18n="TIPOEVENTOBITACORA_CAMBIOPERMISO" />
                         <asp:ListItem Value="Sistema" Text="Sistema" data-i18n="TIPOEVENTOBITACORA_SISTEMA" />
+                        <asp:ListItem Value="ActividadSospechosa" Text="Actividad sospechosa" data-i18n="TIPOEVENTOBITACORA_ACTIVIDADSOSPECHOSA" />
                     </asp:DropDownList>
                 </div>
                 <div class="col-md-2">
@@ -60,7 +61,7 @@
                 </div>
                 <div class="col-md-9 d-flex align-items-end gap-2">
                     <asp:Button ID="BtnFiltrar" runat="server" Text="Filtrar" data-i18n="BITACORA_BTN_FILTRAR" CssClass="btn btn-primary" OnClick="BtnFiltrar_Click" ValidationGroup="BitFiltro" />
-                    <asp:Button ID="BtnLimpiar" runat="server" Text="Limpiar" data-i18n="BTN_LIMPIAR" CssClass="btn btn-secondary" CausesValidation="false" OnClick="BtnLimpiar_Click" />
+                    <asp:Button ID="BtnLimpiar" runat="server" Text="Limpiar" data-i18n="BTN_LIMPIAR" CssClass="btn btn-outline-secondary" CausesValidation="false" OnClick="BtnLimpiar_Click" />
                 </div>
             </div>
         </div>
@@ -108,9 +109,9 @@
                           AllowSorting="true" OnSorting="GridEventos_Sorting"
                           DataKeyNames="Id">
                 <Columns>
-                    <asp:BoundField DataField="Id" HeaderText="#" SortExpression="Id" />
-                    <asp:BoundField DataField="Fecha" HeaderText="Fecha" AccessibleHeaderText="COL_FECHA" SortExpression="Fecha" DataFormatString="{0:yyyy/MM/dd HH:mm:ss}" />
-                    <asp:TemplateField HeaderText="Severidad" AccessibleHeaderText="BITACORA_LBL_SEVERIDAD" SortExpression="Severidad">
+                    <asp:BoundField DataField="Id" HeaderText="#" SortExpression="Id" ItemStyle-CssClass="celda-codigo" HeaderStyle-CssClass="celda-codigo" />
+                    <asp:BoundField DataField="Fecha" HeaderText="Fecha" AccessibleHeaderText="COL_FECHA" SortExpression="Fecha" DataFormatString="{0:G}" ItemStyle-CssClass="celda-fecha" HeaderStyle-CssClass="celda-fecha" />
+                    <asp:TemplateField HeaderText="Severidad" AccessibleHeaderText="BITACORA_LBL_SEVERIDAD" SortExpression="Severidad" ItemStyle-CssClass="celda-codigo" HeaderStyle-CssClass="celda-codigo">
                         <ItemTemplate>
                             <asp:Label runat="server" CssClass='<%# SeveridadCss(Eval("Severidad")) %>' Text='<%# HttpUtility.HtmlEncode(TEnum(Eval("Severidad"))) %>' />
                         </ItemTemplate>
@@ -122,11 +123,11 @@
                         <ItemTemplate><asp:Literal runat="server" Mode="Encode" Text='<%# TModulo(Eval("Modulo")) %>' /></ItemTemplate>
                     </asp:TemplateField>
                     <asp:BoundField DataField="NombreUsuario" HeaderText="Usuario" AccessibleHeaderText="BITACORA_COL_USUARIO" SortExpression="NombreUsuario" />
-                    <asp:BoundField DataField="IpAddress" HeaderText="IP" AccessibleHeaderText="BITACORA_COL_IP" />
-                    <asp:BoundField DataField="Descripcion" HeaderText="Descripcion" AccessibleHeaderText="COL_DESCRIPCION" />
+                    <asp:BoundField DataField="IpAddress" HeaderText="IP" AccessibleHeaderText="BITACORA_COL_IP" ItemStyle-CssClass="celda-ip" HeaderStyle-CssClass="celda-ip" />
+                    <asp:BoundField DataField="Descripcion" HeaderText="Descripcion" AccessibleHeaderText="COL_DESCRIPCION" ItemStyle-CssClass="celda-descripcion" HeaderStyle-CssClass="celda-descripcion" />
                 </Columns>
                 <EmptyDataTemplate><div class="p-3 text-muted"><asp:Label runat="server" Text="Sin eventos para los filtros aplicados." data-i18n="BITACORA_VACIO" /></div></EmptyDataTemplate>
-                <PagerStyle CssClass="bg-light p-2" HorizontalAlign="Center" />
+                <PagerStyle CssClass="bg-body-tertiary p-2" HorizontalAlign="Center" />
             </asp:GridView>
         </div>
     </div>

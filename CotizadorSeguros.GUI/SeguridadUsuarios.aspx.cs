@@ -103,11 +103,14 @@ namespace CotizadorSeguros.GUI
             return HttpUtility.HtmlEncode(T(clave));
         }
 
+        protected static string EstadoIntento(object exitoso) => EstadoVisual.CssIntentoLogin(Convert.ToBoolean(exitoso));
+
+        protected string CssBloqueoIp(object item) => EstadoVisual.CssBloqueoIp(Vigente(item));
+
         protected string EstadoCss(object item)
         {
             var u = (Usuario)item;
-            if (!u.Bloqueado) return "badge bg-success-subtle text-success-emphasis border border-success-subtle";
-            return u.BloqueoManual ? "badge bg-danger" : "badge bg-warning text-dark";
+            return EstadoVisual.CssUsuario(u.Bloqueado, u.BloqueoManual);
         }
 
         protected void GridUsuarios_RowCommand(object sender, GridViewCommandEventArgs e)
@@ -177,8 +180,8 @@ namespace CotizadorSeguros.GUI
                 DdlIntMotivo.Items.Add(new ListItem(TEnum(m), m.ToString()));
 
             // Por defecto, los ultimos 7 dias.
-            TxtIntDesde.Text = DateTime.Today.AddDays(-6).ToString(FormatoFecha);
-            TxtIntHasta.Text = DateTime.Today.ToString(FormatoFecha);
+            TxtIntDesde.Text = Formato.TextoFecha(DateTime.Today.AddDays(-6));
+            TxtIntHasta.Text = Formato.TextoFecha(DateTime.Today);
         }
 
         private FiltroIntentoLogin FiltroIntentos()
@@ -236,8 +239,8 @@ namespace CotizadorSeguros.GUI
             DdlIntUsuario.SelectedIndex = 0;
             DdlIntResultado.SelectedIndex = 0;
             DdlIntMotivo.SelectedIndex = 0;
-            TxtIntDesde.Text = DateTime.Today.AddDays(-6).ToString(FormatoFecha);
-            TxtIntHasta.Text = DateTime.Today.ToString(FormatoFecha);
+            TxtIntDesde.Text = Formato.TextoFecha(DateTime.Today.AddDays(-6));
+            TxtIntHasta.Text = Formato.TextoFecha(DateTime.Today);
             GridIntentos.PageIndex = 0;
             CargarIntentos();
         }

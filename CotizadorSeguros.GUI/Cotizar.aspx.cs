@@ -193,7 +193,7 @@ namespace CotizadorSeguros.GUI
             LitCliente.Text = HttpUtility.HtmlEncode(c.Cliente?.NombreCompleto ?? "-");
             LitProducto.Text = HttpUtility.HtmlEncode(c.Producto?.Nombre ?? "-");
             LitCobertura.Text = HttpUtility.HtmlEncode(c.TipoCobertura?.Nombre ?? "-");
-            LitVigencia.Text = c.VigenteHasta.ToString("yyyy/MM/dd");
+            LitVigencia.Text = Formato.Fecha(c.VigenteHasta);
 
             GridVeh.DataSource = c.Vehiculos; GridVeh.DataBind();
 
@@ -207,12 +207,12 @@ namespace CotizadorSeguros.GUI
 
             GridDesc.DataSource = c.Descuentos; GridDesc.DataBind();
 
-            LitPB.Text = c.PrimaBase.ToString("C2");
-            LitDesc.Text = c.MontoDescuentos.ToString("C2");
-            LitPF.Text = c.PrimaFinal.ToString("C2");
+            LitPB.Text = Formato.Moneda(c.PrimaBase);
+            LitDesc.Text = Formato.Moneda(c.MontoDescuentos);
+            LitPF.Text = Formato.Moneda(c.PrimaFinal);
             // La prima es anual: lo que se paga por la vigencia elegida es su proporcion.
             LitTotalPeriodo.Text = HttpUtility.HtmlEncode(T("COTIZAR_LBL_TOTAL_PERIODO",
-                c.VigenciaMeses, BO_Poliza.PrimaDelPeriodo(c.PrimaFinal, c.VigenciaMeses).ToString("C2")));
+                c.VigenciaMeses, Formato.Moneda(BO_Poliza.PrimaDelPeriodo(c.PrimaFinal, c.VigenciaMeses))));
 
             LinkEmitir.NavigateUrl = "Polizas.aspx?emitir=" + c.Id;
         }

@@ -58,7 +58,7 @@
                     <asp:TemplateField HeaderText="Origen" AccessibleHeaderText="PATENTES_COL_ORIGEN">
                         <ItemTemplate>
                             <asp:Label runat="server"
-                                CssClass='<%# (bool)Eval("EsSistema") ? "badge bg-secondary" : "badge bg-light text-dark border" %>'
+                                CssClass='<%# (bool)Eval("EsSistema") ? "etiqueta etiqueta--sistema" : "etiqueta" %>'
                                 Text='<%# HttpUtility.HtmlEncode((bool)Eval("EsSistema") ? T("PATENTES_LBL_SISTEMA") : T("PATENTES_LBL_PROPIA")) %>' />
                         </ItemTemplate>
                     </asp:TemplateField>
@@ -102,7 +102,7 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <asp:HyperLink runat="server" NavigateUrl="#" CssClass="btn btn-link text-secondary text-decoration-none" data-bs-dismiss="modal" Text="Cancelar" data-i18n="BTN_CANCELAR" />
+                    <asp:HyperLink runat="server" NavigateUrl="#" CssClass="btn btn-outline-secondary" data-bs-dismiss="modal" Text="Cancelar" data-i18n="BTN_CANCELAR" />
                     <asp:Button ID="BtnGuardar" runat="server" Text="Guardar cambios" data-i18n="BTN_GUARDAR_CAMBIOS" CssClass="btn btn-primary"
                         OnClick="BtnGuardar_Click" ValidationGroup="PatenteForm" />
                 </div>

@@ -11,7 +11,9 @@ namespace CotizadorSeguros.GUI.App_Start
             // crashes on modern syntax.
             bundles.Add(new Bundle("~/bundles/bootstrap").Include(
                       "~/Scripts/bootstrap.bundle.min.js",
-                      "~/Scripts/fechas.js"));
+                      "~/Scripts/fechas.js",
+                      "~/Scripts/chatbot.js",
+                      "~/Scripts/confirmacion.js"));
         }
     }
 }

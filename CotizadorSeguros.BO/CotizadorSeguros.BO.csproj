@@ -111,6 +111,12 @@
     <Compile Include="BO_IntentoLogin.cs" />
     <Compile Include="DetectorActividadSospechosa.cs" />
     <Compile Include="BO_Chatbot.cs" />
+    <Compile Include="BO_Incidencia.cs" />
+    <Compile Include="BO_RecuperacionClave.cs" />
+    <Compile Include="BO_Reportes.cs" />
+    <Compile Include="BO_Configuracion.cs" />
+    <Compile Include="Formato.cs" />
+    <Compile Include="Correo\ServicioCorreo.cs" />
     <Compile Include="IpCliente.cs" />
     <Compile Include="Identidad\IServicioIdentidad.cs" />
     <Compile Include="Identidad\PadronSimulado.cs" />
@@ -139,6 +145,7 @@
     <Compile Include="DatosDemoHistoricos.cs" />
     <Compile Include="BO_Idioma.cs" />
     <Compile Include="SujetoIdioma.cs" />
+    <Compile Include="TraduccionesAnteriores.cs" />
     <Compile Include="TraduccionesSemilla.cs" />
     <Compile Include="Textos.cs" />
     <Compile Include="Builders\VehiculoBuilder.cs" />
@@ -161,6 +168,8 @@
     <Compile Include="Endosos\PolizaCommandInvoker.cs" />
     <Compile Include="Documentos\GeneradorPdfBitacora.cs" />
     <Compile Include="Documentos\GeneradorPdfIntentos.cs" />
+    <Compile Include="Documentos\GeneradorPdfReporte.cs" />
+    <Compile Include="Documentos\ExportadorCsv.cs" />
     <Compile Include="Documentos\GeneradorPdfPoliza.cs" />
   </ItemGroup>
   <ItemGroup>

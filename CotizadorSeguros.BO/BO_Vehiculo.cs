@@ -46,7 +46,7 @@ namespace CotizadorSeguros.BO
             }, VerificadorIntegridad.TablaVehiculo);
             v.DVH = VerificadorIntegridad.CalcularDVH(v);
             BO_Bitacora.LogAlta("Vehiculo",
-                $"Alta Vehiculo #{id} {v.Patente} {v.Marca} {v.Modelo} ({v.AnioFabricacion}) cliente={v.ClienteId} valor={v.ValorMercado:C0}");
+                $"Alta Vehículo #{id} {v.Patente} {v.Marca} {v.Modelo} ({v.AnioFabricacion}) cliente={v.ClienteId} valor={v.ValorMercado:C0}");
             return id;
         }
 
@@ -85,7 +85,7 @@ namespace CotizadorSeguros.BO
                 VerificadorIntegridad.SellarVehiculo(v.Id);
             }, VerificadorIntegridad.TablaVehiculo);
             BO_Bitacora.LogModificacion("Vehiculo",
-                $"Modificacion Vehiculo #{v.Id} {v.Patente} valor={v.ValorMercado:C0}");
+                $"Modificación Vehículo #{v.Id} {v.Patente} valor={v.ValorMercado:C0}");
         }
 
         private int Reactivar(int id, Vehiculo v)
@@ -99,7 +99,7 @@ namespace CotizadorSeguros.BO
                 _dal.Modificar(v);
                 VerificadorIntegridad.SellarVehiculo(id);
             }, VerificadorIntegridad.TablaVehiculo);
-            BO_Bitacora.LogAlta("Vehiculo", $"Reactivacion Vehiculo #{id} {v.Patente} cliente={v.ClienteId}");
+            BO_Bitacora.LogAlta("Vehiculo", $"Reactivación Vehículo #{id} {v.Patente} cliente={v.ClienteId}");
             return id;
         }
 
@@ -132,7 +132,7 @@ namespace CotizadorSeguros.BO
                 _dal.Baja(id, Auditoria.UsuarioActual(), v.DVH);
                 VerificadorIntegridad.SellarVehiculo(id);
             }, VerificadorIntegridad.TablaVehiculo);
-            BO_Bitacora.LogBaja("Vehiculo", $"Baja Vehiculo #{id} {v.Patente}");
+            BO_Bitacora.LogBaja("Vehiculo", $"Baja Vehículo #{id} {v.Patente}");
         }
 
         private static void Validar(Vehiculo v)

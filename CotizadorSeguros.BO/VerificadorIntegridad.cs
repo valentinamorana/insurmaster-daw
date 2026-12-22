@@ -110,7 +110,7 @@ namespace CotizadorSeguros.BO
         // cambiar por SQL sin que el sistema lo notara.
         public static string CalcularDVH(Cliente c) => CalcularDVH(
             c.Id, c.Dni, c.Nombre, c.Apellido,
-            c.FechaNacimiento.ToString("yyyyMMdd"),
+            c.FechaNacimiento.ToString("yyyyMMdd", CultureInfo.InvariantCulture),
             c.AntecedentesNegativos, c.CantidadSiniestros, c.Activo,
             c.Email, c.Telefono, c.Direccion, c.CodigoPostal,
             c.Validado, c.RequiereAprobacionEspecial);
@@ -125,7 +125,7 @@ namespace CotizadorSeguros.BO
         public static string CalcularDVH(Poliza p) => CalcularDVH(
             p.Id, p.NumeroPoliza, p.CotizacionId, p.ClienteId,
             p.ProductoId, p.TipoCoberturaId,
-            p.FechaInicio.ToString("yyyyMMdd"), p.FechaFin.ToString("yyyyMMdd"),
+            p.FechaInicio.ToString("yyyyMMdd", CultureInfo.InvariantCulture), p.FechaFin.ToString("yyyyMMdd", CultureInfo.InvariantCulture),
             p.Prima, (int)p.Estado, p.FormaPago, p.EstadoPago, p.Activo,
             FechaHora(p.FechaActivacion), FechaHora(p.FechaSuspension), FechaHora(p.FechaCancelacion),
             p.MotivoCancelacion);
@@ -136,7 +136,7 @@ namespace CotizadorSeguros.BO
 
         public static string CalcularDVH(Cotizacion c) => CalcularDVH(
             c.Id, c.NumeroCotizacion, c.ClienteId, c.ProductoId, c.TipoCoberturaId,
-            c.VigenciaMeses, c.VigenteHasta.ToString("yyyyMMdd"),
+            c.VigenciaMeses, c.VigenteHasta.ToString("yyyyMMdd", CultureInfo.InvariantCulture),
             c.PrimaBase, c.FactorClienteTotal, c.MontoDescuentos, c.PrimaFinal,
             (int)c.Estado, c.Activo);
 
@@ -146,9 +146,9 @@ namespace CotizadorSeguros.BO
         // quien hizo un endoso o por que sin romper el DVH.
         public static string CalcularDVH(PolizaVersion v) => CalcularDVH(
             v.Id, v.PolizaId, v.NumeroRevision, (int)v.TipoEndoso,
-            v.FechaVigencia.ToString("yyyyMMdd"), v.TipoCoberturaId,
+            v.FechaVigencia.ToString("yyyyMMdd", CultureInfo.InvariantCulture), v.TipoCoberturaId,
             v.Prima, v.PrimaAjuste, (int)v.Estado,
-            v.FechaInicio.ToString("yyyyMMdd"), v.FechaFin.ToString("yyyyMMdd"),
+            v.FechaInicio.ToString("yyyyMMdd", CultureInfo.InvariantCulture), v.FechaFin.ToString("yyyyMMdd", CultureInfo.InvariantCulture),
             v.NumeroEndoso, v.EndosoId, v.SnapshotVehiculos, v.Motivo, v.EmitidoPor);
 
         // ---- Formato 1 del DVH de Poliza y PolizaVersion ----
@@ -158,14 +158,14 @@ namespace CotizadorSeguros.BO
         private static string CalcularDVHPolizaFormato1(Poliza p) => CalcularDVH(
             p.Id, p.NumeroPoliza, p.CotizacionId, p.ClienteId,
             p.ProductoId, p.TipoCoberturaId,
-            p.FechaInicio.ToString("yyyyMMdd"), p.FechaFin.ToString("yyyyMMdd"),
+            p.FechaInicio.ToString("yyyyMMdd", CultureInfo.InvariantCulture), p.FechaFin.ToString("yyyyMMdd", CultureInfo.InvariantCulture),
             p.Prima, (int)p.Estado, p.FormaPago, p.EstadoPago, p.Activo);
 
         private static string CalcularDVHPolizaVersionFormato1(PolizaVersion v) => CalcularDVH(
             v.Id, v.PolizaId, v.NumeroRevision, (int)v.TipoEndoso,
-            v.FechaVigencia.ToString("yyyyMMdd"), v.TipoCoberturaId,
+            v.FechaVigencia.ToString("yyyyMMdd", CultureInfo.InvariantCulture), v.TipoCoberturaId,
             v.Prima, v.PrimaAjuste, (int)v.Estado,
-            v.FechaInicio.ToString("yyyyMMdd"), v.FechaFin.ToString("yyyyMMdd"));
+            v.FechaInicio.ToString("yyyyMMdd", CultureInfo.InvariantCulture), v.FechaFin.ToString("yyyyMMdd", CultureInfo.InvariantCulture));
 
         public static string CalcularDVH(Vehiculo v) => CalcularDVH(
             v.Id, v.ClienteId, v.Patente, v.Marca, v.Modelo, v.AnioFabricacion,
@@ -382,7 +382,7 @@ namespace CotizadorSeguros.BO
                 var guardado = dvhGuardado(fila);
                 if (DvhCoincide(guardado, formato2(fila))) continue;
                 if (DvhCoincide(guardado, formato1(fila))) viejas.Add(fila);
-                else problemas.Add($"{tabla} #{id(fila)}: el DVH no coincide con ningun formato");
+                else problemas.Add($"{tabla} #{id(fila)}: el DVH no coincide con ningún formato");
             }
 
             var dvv = _dalDV.ObtenerDVV(tabla);
@@ -647,6 +647,8 @@ namespace CotizadorSeguros.BO
             foreach (var tabla in DigitoVerificadorFila.TablasSelladas)
                 completa &= EnvolverEnTryCatch(() => VerificarTablaSellada(tabla, diffs), diffs, "Verificar" + tabla);
             UltimasDiferencias = diffs.AsReadOnly();
+            // RF-06: una diferencia nueva abre (o suma a) una incidencia de Integridad.
+            BO_Incidencia.TrasVerificarIntegridad(UltimasDiferencias);
             // Si alguna tabla no se pudo verificar (error SQL, timeout del lock) el
             // resultado no se reutiliza: el proximo login vuelve a verificar.
             _ultimaVerificacion = completa ? DateTime.UtcNow : DateTime.MinValue;
@@ -787,7 +789,7 @@ namespace CotizadorSeguros.BO
                 filas:           LeerConDvv(TablaPolizaVersion, () => _dalPolizaVersion.Listar(), out var dvv),
                 calcularDVH:     version => CalcularDVH(version),
                 leerDVHGuardado: version => version.DVH,
-                describirFila:   version => $"#{version.Id} poliza {version.PolizaId} rev {version.NumeroRevision}",
+                describirFila:   version => $"#{version.Id} póliza {version.PolizaId} rev {version.NumeroRevision}",
                 leerClaveOrden:  version => Clave(version.Id),
                 dvvGuardado:     dvv);
         }

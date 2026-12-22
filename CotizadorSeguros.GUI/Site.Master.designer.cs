@@ -8,6 +8,7 @@ namespace CotizadorSeguros.GUI {
         protected global::System.Web.UI.WebControls.PlaceHolder PhClientes;
         protected global::System.Web.UI.WebControls.PlaceHolder PhCotizaciones;
         protected global::System.Web.UI.WebControls.PlaceHolder PhPolizas;
+        protected global::System.Web.UI.WebControls.PlaceHolder PhReportes;
         protected global::System.Web.UI.WebControls.PlaceHolder PhCatalogos;
         protected global::System.Web.UI.WebControls.PlaceHolder PhProductos;
         protected global::System.Web.UI.WebControls.PlaceHolder PhCoberturas;
@@ -27,6 +28,11 @@ namespace CotizadorSeguros.GUI {
         protected global::System.Web.UI.WebControls.LinkButton LnkSalir;
         protected global::System.Web.UI.WebControls.ContentPlaceHolder MainContent;
         protected global::System.Web.UI.WebControls.PlaceHolder PhChatbotAdmin;
+        protected global::System.Web.UI.WebControls.PlaceHolder PhIncidencias;
+        protected global::System.Web.UI.WebControls.HyperLink LnkReportar;
+        protected global::System.Web.UI.WebControls.PlaceHolder PhConfiguracion;
+        protected global::System.Web.UI.WebControls.LinkButton LnkTema;
+        protected global::System.Web.UI.WebControls.HyperLink LnkSaltar;
         protected global::System.Web.UI.WebControls.Panel PnlChatbot;
         protected global::System.Web.UI.WebControls.HyperLink LnkChatbotAbrir;
         protected global::System.Web.UI.WebControls.HyperLink LnkChatbotCerrar;

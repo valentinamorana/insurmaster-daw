@@ -73,7 +73,7 @@ namespace CotizadorSeguros.GUI
         // Una cotizacion Activa con la vigencia vencida se muestra (y se filtra y ordena)
         // como Vencida: ningun proceso la marca asi en la base. La regla es de negocio y
         // esta en BO_Cotizacion.EstadoEfectivo; aca solo se adapta lo que da Eval().
-        // El badge es un asp:Label de la grilla: CssEstado da el color y TextoEstado el texto.
+        // La etiqueta es un asp:Label de la grilla: CssEstado (EstadoVisual) da la clase y TextoEstado el texto.
         private static EstadoCotizacion EstadoEfectivo(object estadoObj, object vigenteHastaObj) =>
             BO_Cotizacion.EstadoEfectivo((EstadoCotizacion)Convert.ToInt32(estadoObj), Convert.ToDateTime(vigenteHastaObj));
 
@@ -90,17 +90,8 @@ namespace CotizadorSeguros.GUI
             }
         }
 
-        protected string CssEstado(object estadoObj, object vigenteHastaObj)
-        {
-            switch (EstadoEfectivo(estadoObj, vigenteHastaObj))
-            {
-                case EstadoCotizacion.Activa:     return "bg-success";
-                case EstadoCotizacion.Convertida: return "bg-primary";
-                case EstadoCotizacion.Vencida:    return "bg-secondary";
-                case EstadoCotizacion.Cancelada:  return "bg-dark";
-                default:                          return "bg-light text-dark";
-            }
-        }
+        protected string CssEstado(object estadoObj, object vigenteHastaObj) =>
+            EstadoVisual.Css(EstadoEfectivo(estadoObj, vigenteHastaObj));
 
         // Solo se ofrece emitir si la cotizacion es emitible (regla de BO_Cotizacion:
         // activa y no vencida) y el usuario tiene el permiso.

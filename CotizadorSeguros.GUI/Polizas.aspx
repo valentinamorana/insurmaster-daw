@@ -25,7 +25,7 @@
             <asp:HiddenField ID="HfCotId" runat="server" />
             <div class="d-flex flex-wrap gap-2">
                 <asp:Button ID="BtnEmitir" runat="server" Text="Emitir póliza" data-i18n="POLIZAS_TIT_EMITIR" CssClass="btn btn-primary" OnClick="BtnEmitir_Click" ValidationGroup="EmitirPoliza" />
-                <asp:LinkButton ID="BtnCancelarEmision" runat="server" Text="Cancelar" data-i18n="BTN_CANCELAR" CssClass="btn btn-secondary" OnClick="BtnCancelarEmision_Click" CausesValidation="false" />
+                <asp:LinkButton ID="BtnCancelarEmision" runat="server" Text="Cancelar" data-i18n="BTN_CANCELAR" CssClass="btn btn-outline-secondary" OnClick="BtnCancelarEmision_Click" CausesValidation="false" />
             </div>
         </div>
     </asp:Panel>
@@ -69,7 +69,7 @@
                           AllowSorting="true" OnSorting="Grid_Sorting"
                           PagerStyle-CssClass="p-2" PagerSettings-Mode="NumericFirstLast">
                 <Columns>
-                    <asp:BoundField DataField="NumeroPoliza" HeaderText="Numero" AccessibleHeaderText="POLIZAS_COL_NUMERO" SortExpression="Numero" />
+                    <asp:BoundField DataField="NumeroPoliza" HeaderText="Numero" AccessibleHeaderText="POLIZAS_COL_NUMERO" SortExpression="Numero" ItemStyle-CssClass="celda-codigo" HeaderStyle-CssClass="celda-codigo" />
                     <asp:TemplateField HeaderText="Cliente" AccessibleHeaderText="POLIZAS_COL_CLIENTE" SortExpression="Cliente">
                         <ItemTemplate><asp:Literal runat="server" Mode="Encode" Text='<%# Eval("Cliente.NombreCompleto") %>' /></ItemTemplate>
                     </asp:TemplateField>
@@ -77,17 +77,17 @@
                         <ItemTemplate><asp:Literal runat="server" Mode="Encode" Text='<%# Eval("Producto.Nombre") %>' /></ItemTemplate>
                     </asp:TemplateField>
                     <asp:TemplateField HeaderText="Estado" AccessibleHeaderText="COL_ESTADO" SortExpression="Estado">
-                        <ItemTemplate><asp:Literal runat="server" Mode="Encode" Text='<%# TEnum(EstadoEfectivo(Container.DataItem)) %>' /></ItemTemplate>
+                        <ItemTemplate><asp:Label runat="server" CssClass='<%# CssEstado(EstadoEfectivo(Container.DataItem)) %>' Text='<%# HttpUtility.HtmlEncode(TEnum(EstadoEfectivo(Container.DataItem))) %>' /></ItemTemplate>
                     </asp:TemplateField>
-                    <asp:BoundField DataField="Prima" HeaderText="Prima" AccessibleHeaderText="POLIZAS_COL_PRIMA" DataFormatString="{0:C2}" SortExpression="Prima" />
-                    <asp:BoundField DataField="FechaInicio" HeaderText="Inicio" AccessibleHeaderText="POLIZAS_COL_INICIO" DataFormatString="{0:yyyy/MM/dd}" SortExpression="Inicio" />
-                    <asp:BoundField DataField="FechaFin" HeaderText="Fin" AccessibleHeaderText="POLIZAS_COL_FIN" DataFormatString="{0:yyyy/MM/dd}" SortExpression="Fin" />
+                    <asp:BoundField DataField="Prima" HeaderText="Prima" AccessibleHeaderText="POLIZAS_COL_PRIMA" DataFormatString="{0:C2}" SortExpression="Prima" ItemStyle-CssClass="celda-monto" HeaderStyle-CssClass="celda-monto" />
+                    <asp:BoundField DataField="FechaInicio" HeaderText="Inicio" AccessibleHeaderText="POLIZAS_COL_INICIO" DataFormatString="{0:d}" SortExpression="Inicio" ItemStyle-CssClass="celda-fecha" HeaderStyle-CssClass="celda-fecha" />
+                    <asp:BoundField DataField="FechaFin" HeaderText="Fin" AccessibleHeaderText="POLIZAS_COL_FIN" DataFormatString="{0:d}" SortExpression="Fin" ItemStyle-CssClass="celda-fecha" HeaderStyle-CssClass="celda-fecha" />
                     <asp:TemplateField HeaderText="Acciones" AccessibleHeaderText="POLIZAS_COL_ACCIONES">
                         <ItemTemplate>
-                            <asp:HyperLink runat="server" CssClass="btn btn-sm btn-primary"
+                            <asp:HyperLink runat="server" CssClass="btn btn-sm btn-outline-primary"
                                 NavigateUrl='<%# "PolizaDetalle.aspx?id=" + Eval("Id") %>' Text="Detalle" data-i18n="POLIZAS_BTN_DETALLE" />
-                            <asp:LinkButton runat="server" CssClass="btn btn-sm btn-secondary" CommandName="DescargarPdf"
-                                CommandArgument='<%# Eval("Id") %>' Text="PDF" />
+                            <asp:LinkButton runat="server" CssClass="btn btn-sm btn-outline-secondary" CommandName="DescargarPdf"
+                                CommandArgument='<%# Eval("Id") %>' Text="PDF" data-i18n="POLIZAS_BTN_PDF" aria-label="Descargar la póliza en PDF" data-i18n-aria="POLIZAS_ARIA_PDF" />
                         </ItemTemplate>
                     </asp:TemplateField>
                 </Columns>

@@ -126,13 +126,23 @@ database/                → Scripts SQL (DDL consolidado, migraciones, jobs de 
 | **Backups automáticos** al iniciar sesión (todos los roles) y **cada 24 h** aunque nadie entre; intervalo configurable y archivos rotativos (ver §6) | `BO/BO_Backup.cs`, `BO/BackupProgramado.cs`, `GUI/Login.aspx.cs`, `GUI/BackupRestore.aspx` |
 | **Export XML filtrado**: exporta solo los clientes de la búsqueda; sin filtro pide confirmación | `GUI/Clientes.aspx.cs`, `BO/BO_Cliente.ExportarXml` |
 | **Import XML reactiva clientes dados de baja** (mismo registro, conserva historial) en vez de rechazar el DNI | `BO/BO_Cliente.ImportarXml` |
-| **Fechas en AAAA/MM/DD** en todo el sistema (grillas, PDFs, filtros) con campos de fecha propios y calendario | `GUI/PaginaTraducible.cs` (cultura), `GUI/Scripts/fechas.js` |
+| **Campos de fecha en AAAA/MM/DD** (filtros y formularios) con calendario; las grillas y los PDF muestran las fechas con el formato del idioma (RF-10) | `GUI/PaginaTraducible.cs`, `BO/Formato.cs`, `GUI/Scripts/fechas.js` |
 | **Orden por columna** en Bitácora, Clientes, Cotizaciones, Pólizas y Usuarios (click: menor a mayor, otro click invierte) | `GUI/PaginaTraducible.cs` (`Ordenar`, `AlternarOrden`), `DAL/DAL_Bitacora.cs` |
 | **Paginador de la bitácora** (antes no se veían los eventos desde el 51) | `GUI/Bitacora.aspx` (`AllowCustomPaging`) |
 | **Dashboard** con indicadores, gráficos (cotizaciones/pólizas por mes, clientes por zona), accesos rápidos y actividad reciente, según permisos | `GUI/Default.aspx(.cs)` |
 | **Mapa de zonas** con el contorno real de Argentina, CABA y GBA trazados por General Paz, Riachuelo y la costa, detalle del AMBA y zonas sin área (RURAL) en la leyenda | `BO/MapaZonas.cs`, `GUI/FactoresRiesgo.aspx` |
 | **Login rediseñado** (panel de marca, íconos, mostrar contraseña) y **checkboxes** con el mismo diseño en toda la app | `GUI/Login.aspx`, `GUI/PaginaTraducible.EstilarCheckBoxes`, `Content/Site.css` |
 | Usuarios: se quitó la asignación de **patentes sueltas** (solo familias; las existentes se conservan) | `GUI/Usuarios.aspx(.cs)` |
+
+### 🔹 Incidencias, recuperación, reportes y accesibilidad (RF-06 a RF-10)
+
+| Requerimiento | Implementación |
+|---------------|----------------|
+| **RF-06 Incidencias**: se abren solas ante integridad comprometida, bloqueo de IP, inyección, restore y errores no controlados (sin duplicar en la hora); los usuarios reportan problemas desde el menú; el webmaster las gestiona con historial y objetivo de resolución de 4 h | `BO/BO_Incidencia.cs`, `GUI/Incidencias.aspx`, `GUI/ReportarProblema.aspx` · patente `GESTIONAR_INCIDENCIAS` |
+| **RF-07 Recuperar contraseña** por correo: link de un solo uso (se guarda solo su hash), vence en 30 min (configurable), máximo 3 pedidos por hora, misma respuesta exista o no el usuario | `BO/BO_RecuperacionClave.cs`, `BO/Correo`, `GUI/RecuperarClave.aspx`, `GUI/RestablecerClave.aspx` |
+| **RF-08 Reportes**: conversión de cotizaciones por mes, primas por producto, cobertura, zona y mes, pólizas por vencer a 30/60/90 días y, para el webmaster, seguridad (intentos, bloqueos, incidencias); exportación a Excel (CSV `;` en UTF-8 con BOM) y PDF | `BO/BO_Reportes.cs`, `DAL/DAL_Reportes.cs`, `GUI/Reportes.aspx` · patente `VER_REPORTES` (Administrador y Supervisor) |
+| **RF-09 Accesibilidad y configuración**: grillas con scroll horizontal en pantallas chicas, etiquetas en todos los campos, errores asociados a su campo, foco visible, "saltar al contenido", contraste ≥ 4,5:1, **modo oscuro** (menú de usuario, cookie) y pantalla de **configuración** del webmaster (sesión, intentos de bloqueo, umbrales de IP, vigencia del link) | `GUI/Content/Site.css`, `GUI/Apariencia.cs`, `GUI/PaginaTraducible.AsociarValidadores`, `BO/BO_Configuracion.cs`, `GUI/Configuracion.aspx` |
+| **RF-10 Traducciones**: todo texto visible sale de una clave en español e inglés (lo controla una prueba), y fechas, números y moneda con el formato de cada idioma (es: 21/12/2026 y $ 1.234,56; en: 12/21/2026 y $1,234.56). La carga de fechas sigue en AAAA/MM/DD | `BO/TraduccionesSemilla.cs`, `BO/Formato.cs`, `Tests/TraduccionesTests.cs` |
 
 ---
 
@@ -281,6 +291,16 @@ Para un servidor, o para armar la base por partes:
    intentos de login, bloqueo de IP, asistente de ayuda y DNI de ejemplo; idempotente). Una base
    nueva ya lo trae en el DDL y en el MASTER. Sin el 009, la versión nueva no arranca: la
    verificación de integridad informa las tablas que faltan.
+   Después del 009, correr `010_incidencias_recuperacion.sql` (incidencias, recuperación de
+   contraseña, patente `VER_REPORTES` y configuración del webmaster; idempotente). También una base
+   nueva lo trae en el DDL y en el MASTER. Sin el 010, la verificación de integridad informa las
+   tablas `Incidencia`, `IncidenciaHistorial` y `RecuperacionClave` y el sistema entra en
+   mantenimiento. Después de correrlo, **reiniciar la app**.
+   Después del 010, correr `011_configuracion_dvh.sql`: la tabla `Configuracion` (umbrales de
+   seguridad, tiempo de sesión, intentos antes del bloqueo) pasa a tener DVH y DVV como las demás
+   tablas protegidas (idempotente; una base nueva ya lo trae en el DDL y en el MASTER). Si no se
+   corre, la app hace lo mismo al arrancar. También sella la tabla después de restaurar un backup
+   anterior a este cambio.
    Después del 006 **hay que levantar la app**: al arrancar re-cifra los clientes, crea el índice
    único del DNI y calcula los dígitos verificadores. Si la base tiene clientes con el cifrado
    viejo de C#, la app necesita la variable `INSURMASTER_AES_LEGADO` con esa clave (está en el
@@ -296,6 +316,17 @@ Para un servidor, o para armar la base por partes:
 3. **Compilar y ejecutar** `CotizadorSeguros.sln` con Visual Studio (IIS Express). Al primer
    arranque, `Global.asax` siembra los datos iniciales con `DatosSemilla.Inicializar()` (solo si la
    base está vacía).
+4. **Correo (recuperación de contraseña).** En Debug los correos no salen: se guardan como `.eml`
+   en `CotizadorSeguros.GUI/App_Data/Correos` (ignorada por git). En Release se envían por SMTP
+   con estas variables de entorno del servidor, sin credenciales en el código ni en `Web.config`:
+   `INSURMASTER_SMTP_HOST`, `INSURMASTER_SMTP_PUERTO` (587 si falta), `INSURMASTER_SMTP_USUARIO`,
+   `INSURMASTER_SMTP_CLAVE`, `INSURMASTER_SMTP_SSL` (`true` si falta) e
+   `INSURMASTER_CORREO_REMITENTE`. `INSURMASTER_CORREO_MODO` (`Smtp` o `Carpeta`) y
+   `INSURMASTER_CORREO_CARPETA` cambian el modo y la carpeta.
+   El link del correo se arma con el `appSettings` **`UrlPublica`** (por ejemplo
+   `https://insurmaster.example.com`); no se toma del pedido, así nadie puede hacer que el link
+   apunte a otro sitio. Si está vacío, solo funciona desde el propio equipo (desarrollo); en un
+   servidor, sin `UrlPublica` no se envía el correo y queda un error en la bitácora.
 
 **Producción.** Este repositorio no despliega: un push a `master` no publica nada. El sitio publicado
 se actualiza desde el repositorio del servidor de despliegue, en este orden:
@@ -303,8 +334,12 @@ se actualiza desde el repositorio del servidor de despliegue, en este orden:
 1. backup de la base de producción;
 2. ejecución de `database/009_seguridad_intentos_chatbot.sql` (antes de publicar: la versión
    anterior sigue funcionando con la base migrada);
-3. publicación de la versión nueva;
-4. ejecución de `database/008_check_tipo_endoso.sql`.
+3. ejecución de `database/010_incidencias_recuperacion.sql` (la versión anterior sigue
+   funcionando con la base migrada);
+4. ejecución de `database/011_configuracion_dvh.sql` y, **enseguida**, publicación de la versión
+   nueva: la versión anterior guarda la configuración sin sellarla, y un cambio hecho con ella
+   después del 011 aparecería como diferencia de integridad;
+5. ejecución de `database/008_check_tipo_endoso.sql`.
 
 - La app se conecta con el usuario `insurmaster_app` (no `sa`), creado por
   `database/007_usuario_app_y_claves.sql`: `db_owner` de la base, `dbcreator` para el restore y

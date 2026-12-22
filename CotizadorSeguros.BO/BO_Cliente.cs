@@ -77,7 +77,7 @@ namespace CotizadorSeguros.BO
                 // todas las columnas del DVH (ej. Activo).
                 VerificadorIntegridad.SellarCliente(cliente.Id);
             }, VerificadorIntegridad.TablaCliente);
-            BO_Bitacora.LogModificacion("Cliente", $"Modificacion Cliente #{cliente.Id} {cliente.Dni}");
+            BO_Bitacora.LogModificacion("Cliente", $"Modificación Cliente #{cliente.Id} {cliente.Dni}");
         }
 
         private int Reactivar(int id, Cliente cliente)
@@ -92,7 +92,7 @@ namespace CotizadorSeguros.BO
                 _dal.Modificar(cliente);
                 VerificadorIntegridad.SellarCliente(id);
             }, VerificadorIntegridad.TablaCliente);
-            BO_Bitacora.LogAlta("Cliente", $"Reactivacion Cliente #{id} {cliente.Dni} {cliente.Apellido}, {cliente.Nombre}");
+            BO_Bitacora.LogAlta("Cliente", $"Reactivación Cliente #{id} {cliente.Dni} {cliente.Apellido}, {cliente.Nombre}");
             return id;
         }
 

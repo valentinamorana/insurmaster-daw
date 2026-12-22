@@ -19,6 +19,9 @@ namespace CotizadorSeguros.GUI
 
         private bool EsAlta => HfId.Value == "0";
 
+        // Activo o bloqueado (por intentos o a mano: aca se muestran igual).
+        protected static string CssUsuario(object bloqueado) => EstadoVisual.CssUsuario(Convert.ToBoolean(bloqueado), true);
+
         protected void Page_Load(object sender, EventArgs e)
         {
             if (!IsPostBack)

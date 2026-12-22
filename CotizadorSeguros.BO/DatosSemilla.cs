@@ -11,9 +11,6 @@ namespace CotizadorSeguros.BO
         public static void Inicializar()
         {
             MigrarBaseExistente();
-            // Tabla de parametros (intervalo del backup de login): una base creada
-            // antes de que existiera la recibe aca.
-            new DAL_Configuracion().AsegurarTabla();
             AsegurarCotizacionUnicaPorPoliza();
             // Despues de AsegurarTabla (la marca vive en Configuracion) y antes de
             // sembrar polizas: en una base nueva las tablas estan vacias, se marca el
@@ -40,6 +37,9 @@ namespace CotizadorSeguros.BO
             // El baseline va primero: solo se hace con la migracion 006 en curso, y los
             // pasos siguientes son los que la dan por terminada.
             migracion.AmpliarColumnaDvv();
+            // Tabla de parametros, sellada (011). Antes que todo lo que la recorre como
+            // tabla sellada y que cualquier escritura en ella.
+            var configuracion = new DAL_Configuracion().AsegurarTabla();
             var selladas = migracion.SellarTablasPendientes();
             var clientes = migracion.MigrarClientesLegados();
             var indiceDni = migracion.CompletarDniHash();
@@ -48,6 +48,7 @@ namespace CotizadorSeguros.BO
             // un DVV que falta.
             var conDvvInicial = new DAL_DigitoVerificador().SembrarDvvTablasVacias();
 
+            RegistrarConfiguracionAsegurada(configuracion, "Migracion");
             if (clientes > 0)
                 BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Integridad",
                     $"Migracion de cifrado: {clientes} clientes re-cifrados con la clave de SQL Server",
@@ -68,6 +69,18 @@ namespace CotizadorSeguros.BO
                 BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Integridad",
                     "Baseline inicial de DVH/DVV en: " + string.Join(", ", selladas),
                     SeveridadBitacora.Warning);
+        }
+
+        // La tabla Configuracion recien creada o sellada (base o backup anterior al 011)
+        // queda en la bitacora. Inconsistente no se registra aca: lo informa la verificacion.
+        internal static void RegistrarConfiguracionAsegurada(DAL_Configuracion.ResultadoAsegurar resultado, string origen)
+        {
+            if (resultado == DAL_Configuracion.ResultadoAsegurar.Creada)
+                BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Integridad",
+                    origen + ": tabla Configuracion creada con DVH y DVV inicial", SeveridadBitacora.Info);
+            else if (resultado == DAL_Configuracion.ResultadoAsegurar.Sellada)
+                BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Integridad",
+                    origen + ": tabla Configuracion sin DVH (anterior al script 011); se sellaron sus filas", SeveridadBitacora.Warning);
         }
 
         // -------- Migracion: indice unico Poliza(CotizacionId) --------
@@ -234,6 +247,7 @@ namespace CotizadorSeguros.BO
             var dalIdioma = new DAL_Idioma();
             var dalTraduccion = new DAL_Traduccion();
             var existentes = dalIdioma.Listar(incluirInactivos: true);
+            var actualizados = 0;
 
             foreach (var semilla in TraduccionesSemilla.Idiomas)
             {
@@ -256,10 +270,39 @@ namespace CotizadorSeguros.BO
                     .Select(e => new Traduccion(idioma.Id, e.Clave, e.Texto(semilla.Codigo), e.Modulo))
                     .ToList();
                 if (faltantes.Count > 0) dalTraduccion.AltaVarias(faltantes);
+                actualizados += ActualizarTextosDeFabrica(dalTraduccion, idioma.Id, semilla.Codigo);
             }
+
+            if (actualizados > 0)
+                BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Traduccion",
+                    $"Semilla: {actualizados} textos de fabrica actualizados (tenian el texto anterior)",
+                    SeveridadBitacora.Info);
 
             BO_Idioma.InvalidarCache();
             SembrarPatentesNuevas();
+        }
+
+        // Reemplaza los textos que siguen con un texto de fabrica anterior
+        // (TraduccionesSemilla.TextosAnteriores) por el actual. Cada cambio pasa por
+        // DAL_Traduccion.Modificar, que sella la fila y el DVV en la misma transaccion.
+        private static int ActualizarTextosDeFabrica(DAL_Traduccion dal, int idiomaId, string codigoIdioma)
+        {
+            var anteriores = TraduccionesSemilla.TextosAnteriores.Where(a => a.CodigoIdioma == codigoIdioma).ToList();
+            if (anteriores.Count == 0) return 0;
+            var actuales = dal.ListarPorIdioma(idiomaId).ToDictionary(t => t.Clave);
+            var cambios = 0;
+            foreach (var anterior in anteriores)
+            {
+                var nuevo = TraduccionesSemilla.TextoDeFabrica(anterior.Clave, codigoIdioma);
+                if (nuevo == null || !actuales.TryGetValue(anterior.Clave, out var fila)
+                    || fila.Texto != anterior.Texto || fila.Texto == nuevo) continue;
+                fila.Texto = nuevo;
+                fila.FechaModificacion = DateTime.Now;
+                fila.ModificadoPor = null;
+                dal.Modificar(fila);
+                cambios++;
+            }
+            return cambios;
         }
 
         // Patentes que se agregaron despues de la semilla original, con la familia de
@@ -273,6 +316,8 @@ namespace CotizadorSeguros.BO
             { "ABM_IDIOMA",       "Administracion de Idiomas",         "Administrador" },
             { "BLOQUEAR_USUARIO", "Bloqueo y desbloqueo de usuarios",  "Webmaster" },
             { "ABM_CHATBOT",      "Administracion del asistente de ayuda", "Administrador" },
+            { "GESTIONAR_INCIDENCIAS", "Gestion de incidencias",          "Webmaster" },
+            { "VER_REPORTES",     "Ver reportes de gestion",          "Administrador,Supervisor" },
         };
 
 
@@ -344,10 +389,12 @@ namespace CotizadorSeguros.BO
                 dalPatente.AltaPatente(patente);
                 dalPatente.ActualizarDVH(patente.Id, VerificadorIntegridad.CalcularDVH(patente));
 
-                var destino = dalPatente.ListarFamilias(incluirInactivos: true)
-                                        .FirstOrDefault(f => f.Nombre == familia && f.EsSistema);
-                if (destino != null)
+                // Una o varias familias separadas por coma (VER_REPORTES: Administrador,Supervisor).
+                var familias = dalPatente.ListarFamilias(incluirInactivos: true);
+                foreach (var nombreFamilia in familia.Split(','))
                 {
+                    var destino = familias.FirstOrDefault(f => f.Nombre == nombreFamilia.Trim() && f.EsSistema);
+                    if (destino == null) continue;
                     var vinculo = new FamiliaHijo { FamiliaId = destino.Id, HijoId = patente.Id };
                     dalPatente.AgregarHijoAFamilia(destino.Id, patente.Id, VerificadorIntegridad.CalcularDVH(vinculo));
                 }

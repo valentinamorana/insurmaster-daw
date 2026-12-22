@@ -54,7 +54,7 @@ namespace CotizadorSeguros.GUI
         private void CargarEncabezado()
         {
             LblUsuario.Text = HttpUtility.HtmlEncode(Convert.ToString(Session["NombreUsuario"]));
-            LblFecha.Text = HttpUtility.HtmlEncode(DateTime.Now.ToString(FormatoFecha));
+            LblFecha.Text = HttpUtility.HtmlEncode(Formato.Fecha(DateTime.Now));
         }
 
         // ---- Aviso del backup automatico del login: se muestra una sola vez ----
@@ -128,17 +128,40 @@ namespace CotizadorSeguros.GUI
             public string Valor { get; set; }
             public string Titulo { get; set; }
             public string Url { get; set; }
+            public string ClaseValor { get; set; } = "kpi-valor";
+            public string ClaseTarjeta { get; set; } = ClaseTarjetaBase;
         }
+
+        private const string ClaseTarjetaBase = "card kpi h-100 text-center text-decoration-none";
 
         private void CargarIndicadores()
         {
             var indicadores = new List<Indicador>();
 
             // Un indicador que falla (base lenta, permisos) no tumba el dashboard.
-            void Agregar(string icono, string clave, string url, Func<string> valor)
+            void Agregar(string icono, string clave, string url, Func<string> valor, string variante = null)
             {
-                try { indicadores.Add(new Indicador { Icono = icono, Titulo = T(clave), Url = url, Valor = valor() }); }
+                try
+                {
+                    var indicador = new Indicador { Icono = icono, Titulo = T(clave), Url = url, Valor = valor() };
+                    if (variante != null)
+                    {
+                        indicador.ClaseValor += " kpi-valor--" + variante;
+                        indicador.ClaseTarjeta += " kpi--" + variante;
+                    }
+                    indicadores.Add(indicador);
+                }
                 catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("[Dashboard] " + clave + ": " + ex.Message); }
+            }
+
+            // D-07: integridad primero y con color (verde sana, rojo comprometida). Usa la
+            // ultima verificacion, la misma que arma el aviso de arriba.
+            if (UsuarioTienePatente("VER_BITACORA") || UsuarioTienePatente("WEBMASTER"))
+            {
+                var sana = VerificadorIntegridad.UltimasDiferencias.Count == 0;
+                Agregar("escudo", "DASHBOARD_KPI_INTEGRIDAD", "~/Bitacora.aspx?modulo=Integridad",
+                    () => T(sana ? "DASHBOARD_KPI_INTEGRIDAD_SANA" : "DASHBOARD_KPI_INTEGRIDAD_COMPROMETIDA"),
+                    sana ? "ok" : "alerta");
             }
 
             if (UsuarioTienePatente("ABM_CLIENTE"))
@@ -162,7 +185,7 @@ namespace CotizadorSeguros.GUI
                 List<Poliza> Vigentes() => vigentes ?? (vigentes = new BO_Poliza().ListarSinRelaciones()
                     .Where(p => p.EstaVigente && !BO_Poliza.EstaVencida(p)).ToList());
                 Agregar("polizas", "DASHBOARD_KPI_POLIZAS", "~/Polizas.aspx", () => Vigentes().Count.ToString("N0"));
-                Agregar("prima", "DASHBOARD_KPI_PRIMA", "~/Polizas.aspx", () => Vigentes().Sum(p => p.Prima).ToString("C0"));
+                Agregar("prima", "DASHBOARD_KPI_PRIMA", "~/Polizas.aspx", () => Formato.Moneda(Vigentes().Sum(p => p.Prima), 0));
             }
 
             if (UsuarioTienePatente("WEBMASTER"))
@@ -172,13 +195,28 @@ namespace CotizadorSeguros.GUI
                     return ultimo.HasValue ? BO_Backup.HaceCuanto(ultimo.Value) : "-";
                 });
 
+            // RF-06: incidencias pendientes y resueltas dentro del objetivo de 4 horas
+            // (ultimos 30 dias).
+            if (UsuarioTienePatente(BO_Incidencia.PatenteGestionar))
+            {
+                IndicadoresIncidencias inc = null;
+                IndicadoresIncidencias Inc() => inc ?? (inc = new BO_Incidencia().Indicadores());
+                Agregar("bitacora", "DASHBOARD_KPI_INCIDENCIAS", "~/Incidencias.aspx", () => Inc().Abiertas.ToString("N0"));
+                Agregar("reloj-gris", "DASHBOARD_KPI_INCIDENCIAS_OBJETIVO", "~/Incidencias.aspx", () =>
+                    Inc().PorcentajeEnObjetivo.HasValue
+                        ? T("DASHBOARD_KPI_OBJETIVO_VALOR", Inc().ResueltasEnObjetivo, Inc().Resueltas, Inc().PorcentajeEnObjetivo.Value.ToString("N0"))
+                        : "-");
+            }
+
             // RF-03: actividad sospechosa de hoy e IP bloqueadas ahora (webmaster).
             if (UsuarioTienePatente(BO_Usuario.PatenteBloquearUsuario))
             {
                 int sospechosos = -1, ips = -1;
                 void Leer() { if (sospechosos < 0) DetectorActividadSospechosa.Indicadores(out sospechosos, out ips); }
-                Agregar("escudo", "DASHBOARD_KPI_SOSPECHOSOS", "~/Bitacora.aspx", () => { Leer(); return sospechosos.ToString("N0"); });
+                Agregar("ojo", "DASHBOARD_KPI_SOSPECHOSOS", "~/Bitacora.aspx", () => { Leer(); return sospechosos.ToString("N0"); });
                 Agregar("candado", "DASHBOARD_KPI_IPS_BLOQUEADAS", "~/SeguridadUsuarios.aspx", () => { Leer(); return ips.ToString("N0"); });
+                Agregar("usuario", "DASHBOARD_KPI_USUARIOS_BLOQUEADOS", "~/SeguridadUsuarios.aspx",
+                    () => new BO_Usuario().ListarParaSeguridad().Count(u => u.Bloqueado).ToString("N0"));
             }
 
             LvIndicadores.Visible = indicadores.Count > 0;
@@ -396,6 +434,9 @@ namespace CotizadorSeguros.GUI
             Si("ABM_IDIOMA", "idiomas", "MENU_IDIOMAS", "~/Idiomas.aspx");
             Si("VER_BITACORA", "bitacora", "MENU_BITACORA", "~/Bitacora.aspx");
             Si("WEBMASTER", "backup", "MENU_BACKUP", "~/BackupRestore.aspx");
+            if (UsuarioTienePatente(BO_Reportes.PatenteVerReportes) || UsuarioTienePatente(BO_Incidencia.PatenteGestionar))
+                lista.Add(new Acceso { Icono = "reportes", Titulo = T("MENU_REPORTES"), Url = "~/Reportes.aspx" });
+            Si(BO_Incidencia.PatenteGestionar, "escudo", "MENU_INCIDENCIAS", "~/Incidencias.aspx");
 
             PnlAccesos.Visible = lista.Count > 0;
             PnlAccesos.CssClass = _cantidadActividad > 0 ? "col-lg-6" : "col-lg-10";

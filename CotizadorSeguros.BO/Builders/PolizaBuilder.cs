@@ -80,7 +80,7 @@ namespace CotizadorSeguros.BO.Builders
         public Poliza Build()
         {
             if (string.IsNullOrEmpty(_p.NumeroPoliza))
-                _p.NumeroPoliza = "POL-" + DateTime.Now.ToString("yyyyMMddHHmmss") + "-" + _rand.Next(100, 999);
+                _p.NumeroPoliza = "POL-" + DateTime.Now.ToString("yyyyMMddHHmmss", System.Globalization.CultureInfo.InvariantCulture) + "-" + _rand.Next(100, 999);
             _p.Estado = EstadoPoliza.Vigente;
             _p.FechaActivacion = DateTime.Now;
             Auditoria.AsignarCreacion(_p);

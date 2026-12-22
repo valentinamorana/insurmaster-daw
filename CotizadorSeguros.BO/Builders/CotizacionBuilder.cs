@@ -67,7 +67,7 @@ namespace CotizadorSeguros.BO.Builders
         public Cotizacion Build()
         {
             if (string.IsNullOrEmpty(_c.NumeroCotizacion))
-                _c.NumeroCotizacion = "COT-" + DateTime.Now.ToString("yyyyMMddHHmmss") + "-" + _rand.Next(100, 999);
+                _c.NumeroCotizacion = "COT-" + DateTime.Now.ToString("yyyyMMddHHmmss", System.Globalization.CultureInfo.InvariantCulture) + "-" + _rand.Next(100, 999);
             _c.Fecha = DateTime.Now;
             _c.Estado = EstadoCotizacion.Activa;
             Auditoria.AsignarCreacion(_c);

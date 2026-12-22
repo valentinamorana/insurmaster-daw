@@ -12,7 +12,7 @@ namespace CotizadorSeguros.GUI
     [System.ComponentModel.ToolboxItem(false)]
     public class RenaperService : System.Web.Services.WebService
     {
-        [WebMethod(Description = "Devuelve los datos de identidad asociados a un numero de documento.")]
+        [WebMethod(Description = "Devuelve los datos de identidad asociados a un número de documento.")]
         public PersonaRenaper ConsultarPersona(string dni)
         {
             var p = PadronSimulado.Buscar(dni);

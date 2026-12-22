@@ -131,7 +131,7 @@ namespace CotizadorSeguros.BO
             idioma.EsDefecto = guardado.EsDefecto || pasaADefecto;
 
             InvalidarCache();
-            BO_Bitacora.LogModificacion("Idioma", $"Modificacion Idioma #{idioma.Id} {idioma.Codigo} ({idioma.Nombre})");
+            BO_Bitacora.LogModificacion("Idioma", $"Modificación Idioma #{idioma.Id} {idioma.Codigo} ({idioma.Nombre})");
         }
 
         public void EstablecerDefecto(int id)
@@ -190,7 +190,7 @@ namespace CotizadorSeguros.BO
             var id = _dalTraduccion.Alta(t);
 
             InvalidarCache(t.IdiomaId);
-            BO_Bitacora.LogAlta("Traduccion", $"Alta Traduccion #{id} [{t.Clave}] idioma #{t.IdiomaId}");
+            BO_Bitacora.LogAlta("Traduccion", $"Alta Traducción #{id} [{t.Clave}] idioma #{t.IdiomaId}");
             return id;
         }
 
@@ -211,7 +211,7 @@ namespace CotizadorSeguros.BO
             _dalTraduccion.Modificar(t);
 
             InvalidarCache(t.IdiomaId);
-            BO_Bitacora.LogModificacion("Traduccion", $"Modificacion Traduccion #{t.Id} [{t.Clave}] idioma #{t.IdiomaId}");
+            BO_Bitacora.LogModificacion("Traduccion", $"Modificación Traducción #{t.Id} [{t.Clave}] idioma #{t.IdiomaId}");
         }
 
         public void EliminarTraduccion(int id)
@@ -221,7 +221,7 @@ namespace CotizadorSeguros.BO
 
             _dalTraduccion.Eliminar(id);
             InvalidarCache(t.IdiomaId);
-            BO_Bitacora.LogBaja("Traduccion", $"Baja Traduccion #{id} [{t.Clave}] idioma #{t.IdiomaId}");
+            BO_Bitacora.LogBaja("Traduccion", $"Baja Traducción #{id} [{t.Clave}] idioma #{t.IdiomaId}");
         }
 
         // ---- Validaciones ----

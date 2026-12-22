@@ -183,6 +183,27 @@ namespace CotizadorSeguros.Tests.Integracion
             VersionSeguridad.Marcar();
         }
 
+        // Configuracion esta sellada (011): un valor de prueba se guarda como lo haria la
+        // aplicacion, con DVH y DVV. Acepta valores invalidos (los valida el BO, no la DAL).
+        public static void FijarConfiguracion(string clave, string valor) =>
+            new DAL_Configuracion().Guardar(clave, valor, null);
+
+        // Borra un parametro y re-sella la tabla, como si nunca se hubiera cargado.
+        public static void BorrarConfiguracion(string clave)
+        {
+            Sql($"DELETE FROM Configuracion WHERE Clave = '{clave}'");
+            new DAL_DigitoVerificador().SellarTabla(DAL_Configuracion.Tabla);
+        }
+
+        // Deja Configuracion como en una base anterior al script 011: sin Id ni DVH y
+        // sin DVV.
+        public static void VolverAntesDel011()
+        {
+            Sql(@"ALTER TABLE Configuracion DROP CONSTRAINT UQ_Configuracion_Id;
+                  ALTER TABLE Configuracion DROP COLUMN Id, DVH;
+                  DELETE FROM DigitoVerificador WHERE Tabla = 'Configuracion';");
+        }
+
         private class Ejecutor : MarshalByRefObject
         {
             // Las excepciones de negocio no son serializables: cruzan como texto.

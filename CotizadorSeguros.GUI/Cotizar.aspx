@@ -1,7 +1,7 @@
 <%@ Page Title="Cotizar" Language="C#" MasterPageFile="~/Site.Master" CodeBehind="Cotizar.aspx.cs" Inherits="CotizadorSeguros.GUI.Cotizar" ClaveTitulo="COTIZACIONES_BTN_NUEVA" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="MainContent" runat="server">
-    <nav aria-label="breadcrumb">
+    <nav aria-label="<%: T("ARIA_RUTA_NAVEGACION") %>">
         <ol class="breadcrumb mb-1">
             <li class="breadcrumb-item"><asp:HyperLink runat="server" NavigateUrl="~/Cotizaciones.aspx" Text="Cotizaciones" data-i18n="MENU_COTIZACIONES" /></li>
             <li class="breadcrumb-item active" aria-current="page"><asp:Label runat="server" Text="Nueva cotización" data-i18n="COTIZACIONES_BTN_NUEVA" /></li>
@@ -63,6 +63,7 @@
                         <p class="mb-3"><strong><asp:Label runat="server" Text="Vigente hasta" data-i18n="COTIZACIONES_COL_VIGENTE" />:</strong> <asp:Literal ID="LitVigencia" runat="server" /></p>
 
                         <h4 class="h6 mt-3"><asp:Label runat="server" Text="Detalle por vehiculo" data-i18n="COTIZAR_LBL_DETALLE_VEH" /></h4>
+                        <div class="table-responsive">
                         <asp:GridView ID="GridVeh" runat="server" AutoGenerateColumns="false" CssClass="table table-sm align-middle">
                             <Columns>
                                 <asp:TemplateField HeaderText="Patente" AccessibleHeaderText="VEHICULOS_COL_PATENTE">
@@ -77,6 +78,7 @@
                                 <asp:BoundField DataField="PrimaVehiculo" HeaderText="Prima" AccessibleHeaderText="POLIZAS_COL_PRIMA" DataFormatString="{0:C2}" />
                             </Columns>
                         </asp:GridView>
+                        </div>
 
                         <h4 class="h6 mt-3"><asp:Label runat="server" Text="Factor cliente" data-i18n="COTIZAR_LBL_FACTOR_CLIENTE" /></h4>
                         <p class="small">
@@ -87,6 +89,7 @@
                         </p>
 
                         <h4 class="h6 mt-3"><asp:Label runat="server" Text="Descuentos aplicados" data-i18n="COTIZAR_LBL_DESC_APLICADOS" /></h4>
+                        <div class="table-responsive">
                         <asp:GridView ID="GridDesc" runat="server" AutoGenerateColumns="false" CssClass="table table-sm align-middle">
                             <Columns>
                                 <asp:TemplateField HeaderText="Codigo" AccessibleHeaderText="COL_CODIGO">
@@ -99,6 +102,7 @@
                             </Columns>
                             <EmptyDataTemplate><span class="text-muted"><asp:Label runat="server" Text="Sin descuentos aplicados." data-i18n="COTIZAR_DESC_VACIO" /></span></EmptyDataTemplate>
                         </asp:GridView>
+                        </div>
 
                         <hr />
                         <h4 class="h5 mb-1">

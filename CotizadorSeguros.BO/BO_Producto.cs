@@ -33,7 +33,7 @@ namespace CotizadorSeguros.BO
                 p.Activo = true;
                 Auditoria.AsignarModificacion(p);
                 Duplicados.Reactivar(p.Nombre, () => _dal.Reactivar(p.Id), () => _dal.Modificar(p));
-                BO_Bitacora.LogAlta("Producto", $"Reactivacion Producto #{p.Id} {p.Nombre}");
+                BO_Bitacora.LogAlta("Producto", $"Reactivación Producto #{p.Id} {p.Nombre}");
                 return p.Id;
             }
             Auditoria.AsignarCreacion(p);
@@ -48,7 +48,7 @@ namespace CotizadorSeguros.BO
             Concurrencia.Exigir(_dal.ObtenerPorId(p.Id), versionLeida);
             Auditoria.AsignarModificacion(p);
             Duplicados.Controlar(p.Nombre, () => _dal.Modificar(p));
-            BO_Bitacora.LogModificacion("Producto", $"Modificacion Producto #{p.Id} {p.Nombre}");
+            BO_Bitacora.LogModificacion("Producto", $"Modificación Producto #{p.Id} {p.Nombre}");
         }
 
         public void Baja(int id)

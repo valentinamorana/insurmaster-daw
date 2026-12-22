@@ -80,8 +80,6 @@ namespace CotizadorSeguros.GUI
 
         protected void Page_Load(object sender, EventArgs e)
         {
-            BtnCancelar.OnClientClick = Confirmar("POLIZADETALLE_CONFIRMAR_CANCELAR");
-            BtnDeshacer.OnClientClick = Confirmar("POLIZADETALLE_CONFIRMAR_DESHACER");
             if (PolizaId <= 0)
             {
                 Response.Redirect("Polizas.aspx", false);
@@ -92,6 +90,28 @@ namespace CotizadorSeguros.GUI
             if (IsPostBack) return;
             CargarTodo();
             MostrarMensajePendiente();
+        }
+
+        // D-04: cancelar la poliza y deshacer un endoso se confirman en el modal, con
+        // el numero de poliza a la vista y una casilla para habilitar el boton.
+        private void ConfirmacionesDe(string numeroPoliza)
+        {
+            BtnCancelar.OnClientClick = ConfirmarAccion(new Confirmacion
+            {
+                Titulo = T("POLIZADETALLE_BTN_CANCELAR_POL"),
+                Mensaje = T("POLIZADETALLE_CONFIRMAR_CANCELAR"),
+                Consecuencia = T("POLIZADETALLE_CONFIRMAR_CANCELAR_CONSEC"),
+                Boton = T("POLIZADETALLE_BTN_CANCELAR_POL"),
+                Irreversible = true,
+                GrupoValidacion = "CancelarPoliza"
+            }.Con(T("CONFIRMAR_LBL_POLIZA"), numeroPoliza));
+            BtnDeshacer.OnClientClick = ConfirmarAccion(new Confirmacion
+            {
+                Titulo = T("POLIZADETALLE_BTN_DESHACER"),
+                Mensaje = T("POLIZADETALLE_CONFIRMAR_DESHACER"),
+                Boton = T("POLIZADETALLE_BTN_DESHACER"),
+                PideCasilla = true
+            }.Con(T("CONFIRMAR_LBL_POLIZA"), numeroPoliza));
         }
 
         private void CargarTodo()
@@ -109,16 +129,18 @@ namespace CotizadorSeguros.GUI
 
             // Label.Text no codifica: todo dato que viene de la base pasa por HtmlEncode.
             LitNumero.Text = HttpUtility.HtmlEncode(p.NumeroPoliza);
+            ConfirmacionesDe(p.NumeroPoliza);
             // Estado efectivo: una poliza con la vigencia terminada se muestra Vencida.
             LitEstado.Text = HttpUtility.HtmlEncode(TEnum(BO_Poliza.EstadoEfectivo(p)));
+            LitEstado.CssClass = EstadoVisual.Css(BO_Poliza.EstadoEfectivo(p));
             LitCliente.Text = HttpUtility.HtmlEncode(p.Cliente?.NombreCompleto ?? "-");
             LitProducto.Text = HttpUtility.HtmlEncode(p.Producto?.Nombre ?? "-");
             LitCobertura.Text = HttpUtility.HtmlEncode(p.TipoCobertura?.Nombre ?? "-");
-            LitVigencia.Text = $"{p.FechaInicio:yyyy/MM/dd} - {p.FechaFin:yyyy/MM/dd}";
-            LitPrima.Text = p.Prima.ToString("C2");
+            LitVigencia.Text = Formato.Fecha(p.FechaInicio) + " - " + Formato.Fecha(p.FechaFin);
+            LitPrima.Text = Formato.Moneda(p.Prima);
             var meses = BO_Poliza.MesesDeVigencia(p);
             Etiquetar(LitEtiquetaPeriodo, "POLIZADETALLE_LBL_TOTAL_PERIODO", meses);
-            LitTotalPeriodo.Text = BO_Poliza.PrimaDelPeriodo(p.Prima, meses).ToString("C2");
+            LitTotalPeriodo.Text = Formato.Moneda(BO_Poliza.PrimaDelPeriodo(p.Prima, meses));
             // Los endosos solo se ofrecen a quien puede hacerlos (el servidor los
             // rechazaba igual, pero el operador veia botones que no podia usar).
             PanelEndosos.Visible = UsuarioTienePatente("ENDOSAR_POLIZA");

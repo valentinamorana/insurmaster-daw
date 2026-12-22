@@ -135,7 +135,7 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <asp:HyperLink runat="server" NavigateUrl="#" CssClass="btn btn-link text-secondary text-decoration-none" data-bs-dismiss="modal" Text="Cancelar" data-i18n="BTN_CANCELAR" />
+                    <asp:HyperLink runat="server" NavigateUrl="#" CssClass="btn btn-outline-secondary" data-bs-dismiss="modal" Text="Cancelar" data-i18n="BTN_CANCELAR" />
                     <asp:Button ID="BtnGuardar" runat="server" Text="Crear factor" data-i18n="FACTORES_BTN_CREAR" CssClass="btn btn-primary"
                         OnClick="BtnGuardar_Click" ValidationGroup="FactorForm" />
                 </div>
@@ -272,8 +272,8 @@
                         ? '<span class="zona-muestra" style="background:' + color + ';"></span>'
                         : '<span class="zona-muestra zona-muestra-sin-area" style="border-color:' + color + ';"></span>';
                     li.innerHTML = '<span>' + muestra + esc(clave) + '</span>'
-                                 + '<span><span class="badge bg-secondary me-1" title="' + esc('<%= HttpUtility.JavaScriptStringEncode(T("FACTORES_LBL_MAPA_CLIENTES")) %>') + '">' + (info.clientes || 0) + '</span>'
-                                 + '<span class="badge bg-dark" title="' + esc('<%= HttpUtility.JavaScriptStringEncode(T("FACTORES_LBL_MAPA_MULT")) %>') + '">' + mult + '</span></span>';
+                                 + '<span><span class="etiqueta me-1" title="' + esc('<%= HttpUtility.JavaScriptStringEncode(T("FACTORES_LBL_MAPA_CLIENTES")) %>') + '">' + (info.clientes || 0) + '</span>'
+                                 + '<span class="etiqueta etiqueta--sistema" title="' + esc('<%= HttpUtility.JavaScriptStringEncode(T("FACTORES_LBL_MAPA_MULT")) %>') + '">' + mult + '</span></span>';
                     return li;
                 }
                 function titulo(texto, nota) {

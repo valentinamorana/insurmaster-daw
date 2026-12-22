@@ -4,7 +4,7 @@
 ================================================================================
   Que hace, en orden:
     [1/3] Crea la base CotizadorSeguros desde cero (CotizadorSeguros_DDL.sql):
-          23 tablas con PK, FK, CHECK e indices; DVH en todas las tablas; tabla
+          29 tablas con PK, FK, CHECK e indices; DVH en todas las tablas; tabla
           DigitoVerificador; Idioma y Traduccion; cifrado de columnas (master key
           + certificado CertInsurMaster + clave AES-256 ClaveInsurMaster);
           funcion dbo.fn_HashDni; vistas VW_ClienteCompleto y VW_PolizaActiva.
@@ -121,6 +121,17 @@ BEGIN
 END
 GO
 
+-- Lo mismo para la IP de los intentos de login (IntentoLogin.IpHash, BloqueoIp.IpHash):
+-- agrupar y buscar por IP sin guardarla en claro. Un SHA-256 comun de una IPv4 se
+-- revierte probando las 2^32 posibles; firmada con el certificado, no. El prefijo la
+-- separa del hash de un DNI.
+CREATE FUNCTION dbo.fn_HashIp (@Ip NVARCHAR(64)) RETURNS VARBINARY(32) AS
+BEGIN
+    RETURN HASHBYTES('SHA2_256', SIGNBYCERT(CERT_ID('CertInsurMaster'), N'IP:' + LOWER(@Ip)));
+END
+GO
+
+
 -- =============================================================================
 -- 1. SEGURIDAD - Usuario y Composite (Patente/Familia)
 -- =============================================================================
@@ -131,6 +142,7 @@ CREATE TABLE Usuario (
     Email              VARBINARY(MAX)  NULL,      -- cifrado (ENCRYPTBYKEY)
     PasswordHash       NVARCHAR(200)   NOT NULL,
     Bloqueado          BIT             NOT NULL CONSTRAINT DF_Usuario_Bloqueado DEFAULT 0,
+    BloqueoManual      BIT             NOT NULL CONSTRAINT DF_Usuario_BloqueoManual DEFAULT 0,  -- bloqueo del webmaster (no vence solo)
     IntentosFallidos   INT             NOT NULL CONSTRAINT DF_Usuario_IntentosFallidos DEFAULT 0,
     UltimoAcceso       DATETIME        NULL,
     FechaCreacion      DATETIME        NOT NULL CONSTRAINT DF_Usuario_FechaCreacion DEFAULT GETDATE(),
@@ -559,6 +571,133 @@ CREATE INDEX IX_EventoBitacora_Fecha   ON EventoBitacora(Fecha DESC);
 CREATE INDEX IX_EventoBitacora_Usuario ON EventoBitacora(UsuarioId, Fecha DESC);
 CREATE INDEX IX_EventoBitacora_Modulo  ON EventoBitacora(Modulo, Fecha DESC);
 
+-- Intentos de inicio de sesion (RF-02), exitosos y fallidos. DVH generico.
+-- Motivo: nombre del enum MotivoIntentoLogin (Entity/IntentoLogin.cs).
+CREATE TABLE IntentoLogin (
+    Id              INT             IDENTITY(1,1) NOT NULL,
+    Fecha           DATETIME        NOT NULL CONSTRAINT DF_IntentoLogin_Fecha DEFAULT GETDATE(),
+    NombreIngresado VARBINARY(MAX)  NULL,          -- cifrado: lo que se escribio como usuario
+    UsuarioId       INT             NULL,          -- si el nombre es de un usuario
+    Exitoso         BIT             NOT NULL,
+    Motivo          NVARCHAR(30)    NOT NULL,
+    NumeroIntento   INT             NULL,          -- en ContrasenaIncorrecta: 1, 2, 3...
+    Ip              VARBINARY(MAX)  NULL,          -- cifrado
+    IpHash          VARBINARY(32)   NULL,          -- dbo.fn_HashIp(Ip), para agrupar por IP
+    DVH             NVARCHAR(64)    NULL,
+    CONSTRAINT PK_IntentoLogin PRIMARY KEY (Id),
+    CONSTRAINT FK_IntentoLogin_Usuario FOREIGN KEY (UsuarioId) REFERENCES Usuario(Id),
+    CONSTRAINT CK_IntentoLogin_Motivo CHECK (Motivo IN ('CredencialesVacias', 'UsuarioInexistente', 'UsuarioInactivo',
+        'UsuarioBloqueado', 'ContrasenaIncorrecta', 'FilaAlterada', 'IntegridadComprometida', 'IpBloqueada', 'Exitoso'))
+);
+
+CREATE INDEX IX_IntentoLogin_Fecha   ON IntentoLogin(Fecha DESC);
+CREATE INDEX IX_IntentoLogin_Usuario ON IntentoLogin(UsuarioId, Id);
+CREATE INDEX IX_IntentoLogin_IpHash  ON IntentoLogin(IpHash, Fecha);
+
+-- IP bloqueadas por actividad sospechosa (RF-03). DVH generico. Vigente mientras
+-- Hasta > ahora; levantar un bloqueo adelanta Hasta y registra quien lo levanto.
+CREATE TABLE BloqueoIp (
+    Id              INT             IDENTITY(1,1) NOT NULL,
+    IpHash          VARBINARY(32)   NOT NULL,      -- dbo.fn_HashIp(Ip)
+    Ip              VARBINARY(MAX)  NULL,          -- cifrado, para mostrarla al webmaster
+    Desde           DATETIME        NOT NULL,
+    Hasta           DATETIME        NOT NULL,
+    Motivo          NVARCHAR(200)   NOT NULL,
+    LevantadoPor    INT             NULL,
+    DVH             NVARCHAR(64)    NULL,
+    CONSTRAINT PK_BloqueoIp PRIMARY KEY (Id),
+    CONSTRAINT FK_BloqueoIp_Usuario FOREIGN KEY (LevantadoPor) REFERENCES Usuario(Id),
+    CONSTRAINT CK_BloqueoIp_Rango CHECK (Hasta >= Desde)
+);
+
+CREATE INDEX IX_BloqueoIp_IpHash ON BloqueoIp(IpHash, Hasta);
+
+-- Respuestas del asistente de ayuda (RF-04). DVH generico. Pregunta y Respuesta son
+-- claves de traduccion (CHATBOT_P_* / CHATBOT_R_*): el texto esta en cada idioma.
+CREATE TABLE ChatbotRespuesta (
+    Id                  INT             IDENTITY(1,1) NOT NULL,
+    PalabrasClave       NVARCHAR(400)   NOT NULL,      -- separadas por coma, normalizadas
+    Pregunta            NVARCHAR(100)   NOT NULL,      -- clave de traduccion
+    Respuesta           NVARCHAR(100)   NOT NULL,      -- clave de traduccion
+    PatenteRequerida    NVARCHAR(50)    NULL,          -- Componente.Codigo; NULL = cualquier usuario
+    Activo              BIT             NOT NULL CONSTRAINT DF_ChatbotRespuesta_Activo DEFAULT 1,
+    DVH                 NVARCHAR(64)    NULL,
+    CONSTRAINT PK_ChatbotRespuesta PRIMARY KEY (Id),
+    CONSTRAINT UQ_ChatbotRespuesta_Pregunta UNIQUE (Pregunta)
+);
+
+-- Incidencias (RF-06). DVH generico. Las abre el sistema (integridad, IP
+-- bloqueada, inyeccion, restore, error no controlado) o las reporta un usuario.
+-- Titulo es una clave de traduccion; Descripcion va cifrada.
+CREATE TABLE Incidencia (
+    Id                  INT             IDENTITY(1,1) NOT NULL,
+    Numero              NVARCHAR(20)    NOT NULL,      -- INC-yyyyMMdd-nnn
+    Tipo                NVARCHAR(20)    NOT NULL,      -- Seguridad, Integridad, Funcional, Disponibilidad
+    Origen              NVARCHAR(20)    NOT NULL,      -- Automatica, ReportadaPorUsuario
+    Fuente              NVARCHAR(40)    NOT NULL,      -- que la disparo (agrupa las repetidas)
+    Severidad           NVARCHAR(20)    NOT NULL,      -- escala de la bitacora
+    Estado              NVARCHAR(20)    NOT NULL,      -- Abierta, EnAnalisis, Resuelta, Cerrada
+    Titulo              NVARCHAR(100)   NOT NULL,
+    Descripcion         VARBINARY(MAX)  NULL,          -- cifrado
+    ReportadaPor        INT             NULL,
+    AsignadaA           INT             NULL,
+    FechaDeteccion      DATETIME        NOT NULL,
+    FechaUltimoEvento   DATETIME        NOT NULL,
+    Ocurrencias         INT             NOT NULL CONSTRAINT DF_Incidencia_Ocurrencias DEFAULT 1,
+    FechaResolucion     DATETIME        NULL,
+    FechaCierre         DATETIME        NULL,
+    AccionesTomadas     NVARCHAR(1000)  NULL,
+    EventoBitacoraId    INT             NULL,          -- evento que la abrio (sin FK: la bitacora se verifica aparte)
+    DVH                 NVARCHAR(64)    NULL,
+    CONSTRAINT PK_Incidencia PRIMARY KEY (Id),
+    CONSTRAINT UQ_Incidencia_Numero UNIQUE (Numero),
+    CONSTRAINT FK_Incidencia_ReportadaPor FOREIGN KEY (ReportadaPor) REFERENCES Usuario(Id),
+    CONSTRAINT FK_Incidencia_AsignadaA FOREIGN KEY (AsignadaA) REFERENCES Usuario(Id),
+    CONSTRAINT CK_Incidencia_Estado CHECK (Estado IN (N'Abierta', N'EnAnalisis', N'Resuelta', N'Cerrada')),
+    CONSTRAINT CK_Incidencia_Tipo CHECK (Tipo IN (N'Seguridad', N'Integridad', N'Funcional', N'Disponibilidad')),
+    CONSTRAINT CK_Incidencia_Origen CHECK (Origen IN (N'Automatica', N'ReportadaPorUsuario'))
+);
+
+CREATE INDEX IX_Incidencia_Pendientes ON Incidencia(Tipo, Fuente, Estado, FechaUltimoEvento);
+CREATE INDEX IX_Incidencia_ReportadaPor ON Incidencia(ReportadaPor, FechaDeteccion);
+
+-- Historial de cada incidencia: alta, cambios de estado, responsable y eventos
+-- sumados. DVH generico.
+CREATE TABLE IncidenciaHistorial (
+    Id                  INT             IDENTITY(1,1) NOT NULL,
+    IncidenciaId        INT             NOT NULL,
+    Fecha               DATETIME        NOT NULL,
+    UsuarioId           INT             NULL,          -- NULL: lo hizo el sistema
+    EstadoAnterior      NVARCHAR(20)    NULL,
+    EstadoNuevo         NVARCHAR(20)    NOT NULL,
+    Comentario          NVARCHAR(1000)  NOT NULL,
+    DVH                 NVARCHAR(64)    NULL,
+    CONSTRAINT PK_IncidenciaHistorial PRIMARY KEY (Id),
+    CONSTRAINT FK_IncidenciaHistorial_Incidencia FOREIGN KEY (IncidenciaId) REFERENCES Incidencia(Id),
+    CONSTRAINT FK_IncidenciaHistorial_Usuario FOREIGN KEY (UsuarioId) REFERENCES Usuario(Id)
+);
+
+CREATE INDEX IX_IncidenciaHistorial_Incidencia ON IncidenciaHistorial(IncidenciaId, Id);
+
+-- Pedidos de recuperacion de contrasena (RF-07). DVH generico. Del token solo se
+-- guarda el SHA-256: quien lea la tabla no puede usar los links pendientes.
+CREATE TABLE RecuperacionClave (
+    Id                  INT             IDENTITY(1,1) NOT NULL,
+    UsuarioId           INT             NOT NULL,
+    TokenHash           NVARCHAR(64)    NOT NULL,      -- SHA-256 (hex) del token del link
+    FechaCreacion       DATETIME        NOT NULL,
+    FechaExpiracion     DATETIME        NOT NULL,
+    Usado               BIT             NOT NULL CONSTRAINT DF_RecuperacionClave_Usado DEFAULT 0,
+    FechaUso            DATETIME        NULL,
+    DVH                 NVARCHAR(64)    NULL,
+    CONSTRAINT PK_RecuperacionClave PRIMARY KEY (Id),
+    CONSTRAINT UQ_RecuperacionClave_Token UNIQUE (TokenHash),
+    CONSTRAINT FK_RecuperacionClave_Usuario FOREIGN KEY (UsuarioId) REFERENCES Usuario(Id),
+    CONSTRAINT CK_RecuperacionClave_Rango CHECK (FechaExpiracion > FechaCreacion)
+);
+
+CREATE INDEX IX_RecuperacionClave_Usuario ON RecuperacionClave(UsuarioId, FechaCreacion);
+
 -- =============================================================================
 -- 7. INTEGRIDAD - DigitoVerificador (DVV agregado por tabla protegida)
 -- =============================================================================
@@ -571,16 +710,19 @@ CREATE TABLE DigitoVerificador (
 );
 
 -- =============================================================================
--- 7a. CONFIGURACION - parametros del sistema editables desde la app (sin DVH)
---     Ej.: BACKUP_LOGIN_INTERVALO_MINUTOS (cada cuanto como maximo se hace el
---     backup al iniciar sesion). La app tambien la crea al arrancar si falta.
+-- 7a. CONFIGURACION - parametros del sistema editables desde la app, con DVH
+--     generico (011): umbrales de seguridad, tiempo de sesion, intentos antes del
+--     bloqueo, intervalo del backup al iniciar sesion. La clave primaria es Clave;
+--     Id (identity) ordena el DVV encadenado. La app la crea sellada si falta.
 -- =============================================================================
 
 CREATE TABLE Configuracion (
     Clave             NVARCHAR(50)  NOT NULL CONSTRAINT PK_Configuracion PRIMARY KEY,
     Valor             NVARCHAR(200) NOT NULL,
     FechaModificacion DATETIME2     NULL,
-    ModificadoPor     INT           NULL
+    ModificadoPor     INT           NULL,
+    Id                INT           IDENTITY(1,1) NOT NULL CONSTRAINT UQ_Configuracion_Id UNIQUE,
+    DVH               NVARCHAR(64)  NULL
 );
 
 -- =============================================================================
@@ -660,7 +802,7 @@ FROM Poliza p
 WHERE p.Activo = 1 AND p.Estado IN (1, 6);
 GO
 
-PRINT '[1/3] Esquema creado: 23 tablas, claves de cifrado, funcion fn_HashDni y vistas.';
+PRINT '[1/3] Esquema creado: 29 tablas, claves de cifrado, funciones fn_HashDni y fn_HashIp y vistas.';
 GO
 
 
@@ -910,12 +1052,12 @@ DECLARE @descifrado NVARCHAR(50) =
 -- El hash del DNI tiene que ser determinista (es lo que hace cumplir el UNIQUE).
 DECLARE @hashOk BIT = CASE WHEN dbo.fn_HashDni(N'30456789') = dbo.fn_HashDni(N'30456789') THEN 1 ELSE 0 END;
 
-PRINT CONCAT('  Tablas: ', @tablas, ' (esperadas 23) | Vistas: ', @vistas, ' (esperadas 2)');
+PRINT CONCAT('  Tablas: ', @tablas, ' (esperadas 29) | Vistas: ', @vistas, ' (esperadas 2)');
 PRINT CONCAT('  Snapshot isolation: ', IIF(@snapshot = 1, 'ON', 'OFF'),
              ' | Cifrado AES-256: ', IIF(@descifrado = N'prueba', 'OK', 'FALLA'),
              ' | fn_HashDni: ', IIF(@hashOk = 1, 'OK', 'FALLA'));
 
-IF @tablas <> 23 OR @vistas <> 2 OR @snapshot <> 1 OR ISNULL(@descifrado, N'') <> N'prueba' OR @hashOk <> 1
+IF @tablas <> 29 OR @vistas <> 2 OR @snapshot <> 1 OR ISNULL(@descifrado, N'') <> N'prueba' OR @hashOk <> 1
     RAISERROR('La verificacion final fallo: revisar los mensajes de arriba.', 16, 1);
 ELSE
     PRINT '  Verificacion final OK.';
@@ -970,7 +1112,7 @@ SELECT TOP 3 Id, Dni, Nombre, Apellido FROM Cliente;
 SELECT * FROM VW_ClienteCompleto;
 
 -- b) DNI unico sobre un dato cifrado: se busca por hash (firma con el certificado).
-SELECT Id FROM Cliente WHERE DniHash = dbo.fn_HashDni(N'304567899');
+SELECT Id FROM Cliente WHERE DniHash = dbo.fn_HashDni(N'31163703');
 
 -- c) Seguridad Composite: permisos efectivos (patentes) de cada usuario,
 --    recorriendo familias anidadas.

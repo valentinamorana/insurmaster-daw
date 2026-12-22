@@ -61,7 +61,7 @@ namespace CotizadorSeguros.BO
 
         public void GuardarIntervaloLogin(int minutos)
         {
-            BO_Usuario.ExigirWebmasterConfiable("intervalo del backup al iniciar sesion");
+            BO_Usuario.ExigirWebmasterConfiable("intervalo del backup al iniciar sesión");
             if (minutos < 0 || minutos > IntervaloLoginMaximo)
                 throw new ExcepcionNegocio(Textos.T("ERR_BACKUP_INTERVALO", IntervaloLoginMaximo));
             var anterior = IntervaloLoginMinutos();
@@ -78,7 +78,7 @@ namespace CotizadorSeguros.BO
                 throw new ExcepcionNegocio(Textos.T("ERR_BACKUP_INTERVALO_GUARDAR"));
             }
             BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Backup",
-                $"Intervalo del backup al iniciar sesion: {anterior} -> {minutos} minutos",
+                $"Intervalo del backup al iniciar sesión: {anterior} -> {minutos} minutos",
                 SeveridadBitacora.Info);
         }
 
@@ -276,7 +276,7 @@ namespace CotizadorSeguros.BO
             }
 
             BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Backup",
-                (origen == OrigenBackup.Login ? "Backup automatico al iniciar sesion en "
+                (origen == OrigenBackup.Login ? "Backup automático al iniciar sesión en "
                     : origen == OrigenBackup.Programado ? "Backup programado (cada 24 h) en "
                     : "Backup manual ejecutado por webmaster en ") + pathCompleto,
                 SeveridadBitacora.Info);

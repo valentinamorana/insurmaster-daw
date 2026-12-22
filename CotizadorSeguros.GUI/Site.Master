@@ -2,7 +2,7 @@
 <%@ Import Namespace="System.Web.Optimization" %>
 
 <!DOCTYPE html>
-<html lang="<%: CodigoIdioma %>">
+<html lang="<%: CodigoIdioma %>" data-bs-theme="<%: Tema %>">
 <head runat="server">
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -17,6 +17,7 @@
     <%-- Un solo form para toda la aplicacion (patron estandar de WebForms): las
          paginas de contenido no declaran el suyo. --%>
     <form id="FormPrincipal" runat="server">
+    <asp:HyperLink ID="LnkSaltar" runat="server" NavigateUrl="#contenido" CssClass="visually-hidden-focusable saltar-contenido" Text="Saltar al contenido" data-i18n="MENU_SALTAR_CONTENIDO" />
     <nav class="navbar navbar-expand-lg navbar-dark bg-dark fixed-top">
         <div class="container">
             <asp:HyperLink ID="LnkMarca" runat="server" NavigateUrl="~/Default.aspx" CssClass="navbar-brand">
@@ -38,6 +39,9 @@
                     </asp:PlaceHolder>
                     <asp:PlaceHolder ID="PhPolizas" runat="server">
                         <li class="nav-item"><asp:HyperLink runat="server" NavigateUrl="~/Polizas.aspx" CssClass="nav-link" Text="Pólizas" data-i18n="MENU_POLIZAS" /></li>
+                    </asp:PlaceHolder>
+                    <asp:PlaceHolder ID="PhReportes" runat="server">
+                        <li class="nav-item"><asp:HyperLink runat="server" NavigateUrl="~/Reportes.aspx" CssClass="nav-link" Text="Reportes" data-i18n="MENU_REPORTES" /></li>
                     </asp:PlaceHolder>
                     <asp:PlaceHolder ID="PhCatalogos" runat="server">
                         <li class="nav-item dropdown">
@@ -88,6 +92,12 @@
                                 <asp:PlaceHolder ID="PhSeguridadUsuarios" runat="server">
                                     <li><asp:HyperLink runat="server" NavigateUrl="~/SeguridadUsuarios.aspx" CssClass="dropdown-item" Text="Seguridad de usuarios" data-i18n="MENU_SEGURIDAD_USUARIOS" /></li>
                                 </asp:PlaceHolder>
+                                <asp:PlaceHolder ID="PhIncidencias" runat="server">
+                                    <li><asp:HyperLink runat="server" NavigateUrl="~/Incidencias.aspx" CssClass="dropdown-item" Text="Incidencias" data-i18n="MENU_INCIDENCIAS" /></li>
+                                </asp:PlaceHolder>
+                                <asp:PlaceHolder ID="PhConfiguracion" runat="server">
+                                    <li><asp:HyperLink runat="server" NavigateUrl="~/Configuracion.aspx" CssClass="dropdown-item" Text="Configuración" data-i18n="MENU_CONFIGURACION" /></li>
+                                </asp:PlaceHolder>
                             </ul>
                         </li>
                     </asp:PlaceHolder>
@@ -105,9 +115,13 @@
                     </asp:PlaceHolder>
                     <li class="nav-item dropdown">
                         <asp:HyperLink ID="LnkUsuario" runat="server" NavigateUrl="#" CssClass="nav-link dropdown-toggle" role="button"
-                            data-bs-toggle="dropdown" aria-expanded="false" Text="Usuario" />
+                            data-bs-toggle="dropdown" aria-expanded="false" />
                         <ul class="dropdown-menu dropdown-menu-end">
                             <li><asp:HyperLink runat="server" NavigateUrl="~/CambiarClave.aspx" CssClass="dropdown-item" Text="Cambiar contraseña" data-i18n="MENU_CAMBIAR_CLAVE" /></li>
+                            <li><asp:HyperLink ID="LnkReportar" runat="server" NavigateUrl="~/ReportarProblema.aspx" CssClass="dropdown-item" Text="Reportar un problema" data-i18n="MENU_REPORTAR" /></li>
+                            <%-- Modo claro / oscuro (RF-09): postback que guarda la cookie y vuelve a la misma pagina. --%>
+                            <li><asp:LinkButton ID="LnkTema" runat="server" CssClass="dropdown-item" Text="Modo oscuro" data-i18n="MENU_TEMA_OSCURO"
+                                CausesValidation="false" OnClick="LnkTema_Click" /></li>
                             <li><hr class="dropdown-divider" /></li>
                             <%-- Salir es un postback (no un link a Logout.aspx): un GET que cierra
                                  la sesion se puede disparar desde cualquier sitio (CSRF). --%>
@@ -120,7 +134,7 @@
         </div>
     </nav>
 
-    <main class="container body-content py-4">
+    <main id="contenido" class="container body-content py-4" tabindex="-1">
         <asp:ContentPlaceHolder ID="MainContent" runat="server"></asp:ContentPlaceHolder>
     </main>
 

@@ -47,7 +47,7 @@ namespace CotizadorSeguros.BO
             }
             VersionSeguridad.Marcar();
             BO_Bitacora.Log(TipoEventoBitacora.CambioPermiso, "Patente",
-                $"Modificacion Patente #{id} {patente.Codigo}: nombre '{nombreAnterior}' -> '{nombre}'");
+                $"Modificación Patente #{id} {patente.Codigo}: nombre '{nombreAnterior}' -> '{nombre}'");
         }
 
         // ---- Familias ----
@@ -152,7 +152,7 @@ namespace CotizadorSeguros.BO
 
             VersionSeguridad.Marcar();
             BO_Bitacora.Log(TipoEventoBitacora.CambioPermiso, "Familia",
-                $"Modificacion Familia #{id} " +
+                $"Modificación Familia #{id} " +
                 (cambiaNombre ? $"({nombreAnterior} -> {nombre})" : $"({nombre})") +
                 $": +{agregados.Count} / -{quitados.Count} componentes");
         }

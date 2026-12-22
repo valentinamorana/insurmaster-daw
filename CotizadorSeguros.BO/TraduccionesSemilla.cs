@@ -9,7 +9,7 @@ namespace CotizadorSeguros.BO
     //
     // Convencion de claves (igual que el sistema de escritorio): MODULO_TIPO_NOMBRE.
     // Las claves COMUN se reutilizan en todas las pantallas.
-    public static class TraduccionesSemilla
+    public static partial class TraduccionesSemilla
     {
         public const string CodigoEspanol = "es";
         public const string CodigoIngles = "en";
@@ -96,7 +96,241 @@ namespace CotizadorSeguros.BO
             DatosEndoso();
             SeguridadUsuarios();
             Chatbot();
+            Incidencias();
+            RecuperacionClave();
+            TextosAuditoria();
+            Reportes();
+            ConfiguracionYApariencia();
+            TextosAnterioresDeFabrica();
         }
+
+        // -------- Configuracion del webmaster, modo oscuro y accesibilidad (RF-09) --------
+        private static void ConfiguracionYApariencia()
+        {
+            const string M = "CONFIGURACION";
+            A(M, "MENU_CONFIGURACION", "Configuración", "Settings");
+            A(M, "BITACORA_MOD_CONFIGURACION", "Configuración", "Settings");
+            A(M, "MENU_TEMA_OSCURO", "Modo oscuro", "Dark mode");
+            A(M, "MENU_TEMA_CLARO", "Modo claro", "Light mode");
+            A(M, "MENU_SALTAR_CONTENIDO", "Saltar al contenido", "Skip to content");
+
+            A(M, "CONFIG_TIT", "Configuración", "Settings");
+            A(M, "CONFIG_SUB", "Valores de seguridad del sistema. Cada cambio queda registrado en la bitácora.",
+                               "System security values. Every change is recorded in the audit log.");
+            A(M, "CONFIG_REVISAR", "Revisá los valores marcados.", "Check the highlighted values.");
+            A(M, "CONFIG_BTN_GUARDAR", "Guardar", "Save");
+            A(M, "CONFIG_BTN_DESHACER", "Deshacer cambios", "Discard changes");
+            A(M, "CONFIG_RANGO", "Entre {0} y {1}; por defecto, {2}.", "Between {0} and {1}; default {2}.");
+            A(M, "CONFIG_MSG_GUARDADO", "Se guardaron {0} cambios.", "{0} changes saved.");
+            A(M, "CONFIG_MSG_SIN_CAMBIOS", "No había cambios para guardar.", "There were no changes to save.");
+            A(M, "CONFIG_UNIDAD_MINUTOS", "minutos", "minutes");
+            A(M, "CONFIG_UNIDAD_INTENTOS", "intentos", "attempts");
+            A(M, "CONFIG_UNIDAD_USUARIOS", "usuarios", "users");
+
+            A(M, "CONFIG_SESION_MINUTOS", "Tiempo de sesión", "Session timeout");
+            A(M, "CONFIG_SESION_MINUTOS_AYUDA", "Minutos sin actividad hasta que la sesión se cierra. Rige desde el próximo ingreso.",
+                                                "Minutes of inactivity before the session ends. Applies from the next sign-in.");
+            A(M, "CONFIG_LOGIN_INTENTOS_BLOQUEO", "Intentos antes del bloqueo", "Attempts before lockout");
+            A(M, "CONFIG_LOGIN_INTENTOS_BLOQUEO_AYUDA", "Contraseñas incorrectas seguidas que bloquean la cuenta.",
+                                                        "Consecutive wrong passwords that lock the account.");
+            A(M, "CONFIG_SEGURIDAD_IP_FALLOS", "Fallos desde una IP", "Failures from one IP");
+            A(M, "CONFIG_SEGURIDAD_IP_FALLOS_AYUDA", "Ingresos fallidos desde una misma IP, dentro de la ventana, que bloquean esa IP.",
+                                                     "Failed sign-ins from the same IP, within the window, that block that IP.");
+            A(M, "CONFIG_SEGURIDAD_IP_USUARIOS", "Usuarios distintos desde una IP", "Different users from one IP");
+            A(M, "CONFIG_SEGURIDAD_IP_USUARIOS_AYUDA", "Usuarios distintos probados desde una misma IP, dentro de la ventana, que bloquean esa IP.",
+                                                       "Different users tried from the same IP, within the window, that block that IP.");
+            A(M, "CONFIG_SEGURIDAD_IP_VENTANA_MINUTOS", "Ventana de detección", "Detection window");
+            A(M, "CONFIG_SEGURIDAD_IP_VENTANA_MINUTOS_AYUDA", "Período en el que se cuentan los fallos y los usuarios de una IP.",
+                                                              "Period in which failures and users from one IP are counted.");
+            A(M, "CONFIG_SEGURIDAD_IP_BLOQUEO_MINUTOS", "Duración del bloqueo de IP", "IP block duration");
+            A(M, "CONFIG_SEGURIDAD_IP_BLOQUEO_MINUTOS_AYUDA", "Minutos que una IP queda bloqueada.", "Minutes an IP stays blocked.");
+            A(M, "CONFIG_RECUPERACION_MINUTOS", "Vigencia del link de recuperación", "Recovery link lifetime");
+            A(M, "CONFIG_RECUPERACION_MINUTOS_AYUDA", "Minutos que vale el link para restablecer la contraseña.",
+                                                      "Minutes the password reset link is valid.");
+
+            A(M, "ERR_CONFIG_RANGO", "{0}: ingresá un número entero entre {1} y {2}.", "{0}: enter a whole number between {1} and {2}.");
+            A(M, "ERR_CONFIG_CLAVE", "Hay un valor de configuración desconocido.", "There is an unknown setting.");
+            A(M, "ERR_CONFIG_GUARDAR", "No se pudo guardar la configuración. Probá de nuevo.", "The settings could not be saved. Try again.");
+        }
+
+        // -------- Reportes de gestion (RF-08) --------
+        private static void Reportes()
+        {
+            const string M = "REPORTES";
+            A(M, "MENU_REPORTES", "Reportes", "Reports");
+            A(M, "PATENTE_VER_REPORTES", "Ver reportes de gestión", "View management reports");
+            A(M, "BITACORA_MOD_REPORTES", "Reportes", "Reports");
+            A(M, "REPORTES_TIT", "Reportes", "Reports");
+            A(M, "REPORTES_SUB", "Conversión, primas emitidas, pólizas por vencer y seguridad, con exportación a Excel y PDF",
+                                 "Conversion, written premiums, policies about to expire and security, with Excel and PDF export");
+            A(M, "REPORTES_AYUDA_PERIODO", "El período se aplica a conversión, primas y seguridad. Las pólizas por vencer se cuentan desde hoy.",
+                                           "The period applies to conversion, premiums and security. Policies about to expire are counted from today.");
+            A(M, "REPORTES_BTN_CSV", "Excel (CSV)", "Excel (CSV)");
+            A(M, "REPORTES_BTN_PDF", "PDF", "PDF");
+            A(M, "REPORTES_VACIO", "Sin datos en el período.", "No data for the period.");
+            A(M, "REPORTES_POR_VENCER_VACIO", "No hay pólizas que venzan en ese plazo.", "No policies expire within that time.");
+            A(M, "REPORTES_LBL_TOTAL", "Total", "Total");
+            A(M, "REPORTES_LBL_VENCEN_EN", "Vencen en", "Expire within");
+            A(M, "REPORTES_LBL_DIAS_N", "{0} días", "{0} days");
+            A(M, "REPORTES_LBL_PRIMAS_TOTAL", "{0} pólizas · {1}", "{0} policies · {1}");
+            A(M, "REPORTES_PDF_RANGO", "Período: {0} a {1}", "Period: {0} to {1}");
+            A(M, "REPORTES_PDF_AL", "Al {0}", "As of {0}");
+
+            A(M, "REPORTES_TIT_CONVERSION", "Conversión de cotizaciones", "Quote conversion");
+            A(M, "REPORTES_TIT_PRIMAS", "Primas emitidas", "Written premiums");
+            A(M, "REPORTES_TIT_PRIMAS_PRODUCTO", "Por producto", "By product");
+            A(M, "REPORTES_TIT_PRIMAS_COBERTURA", "Por cobertura", "By coverage");
+            A(M, "REPORTES_TIT_PRIMAS_ZONA", "Por zona", "By area");
+            A(M, "REPORTES_TIT_PRIMAS_MES", "Por mes", "By month");
+            A(M, "REPORTES_TIT_PORVENCER", "Pólizas por vencer", "Policies about to expire");
+            A(M, "REPORTES_TIT_POR_VENCER", "Pólizas que vencen en {0} días", "Policies expiring within {0} days");
+            A(M, "REPORTES_TIT_SEGURIDAD", "Seguridad", "Security");
+            A(M, "REPORTES_TIT_INTENTOS", "Intentos de ingreso por resultado", "Login attempts by result");
+            A(M, "REPORTES_TIT_BLOQUEOS", "Bloqueos de usuarios e IP", "User and IP blocks");
+            A(M, "REPORTES_TIT_INCIDENCIAS", "Incidencias por estado", "Incidents by status");
+
+            A(M, "REPORTES_COL_MES", "Mes", "Month");
+            A(M, "REPORTES_COL_COTIZADAS", "Cotizadas", "Quoted");
+            A(M, "REPORTES_COL_CONVERTIDAS", "Convertidas", "Converted");
+            A(M, "REPORTES_COL_VENCIDAS", "Vencidas", "Expired");
+            A(M, "REPORTES_COL_CONVERSION", "% de conversión", "Conversion rate");
+            A(M, "REPORTES_COL_PRODUCTO", "Producto", "Product");
+            A(M, "REPORTES_COL_COBERTURA", "Cobertura", "Coverage");
+            A(M, "REPORTES_COL_ZONA", "Zona", "Area");
+            A(M, "REPORTES_COL_POLIZAS", "Pólizas", "Policies");
+            A(M, "REPORTES_COL_PRIMA", "Prima", "Premium");
+            A(M, "REPORTES_COL_POLIZA", "Póliza", "Policy");
+            A(M, "REPORTES_COL_CLIENTE", "Cliente", "Customer");
+            A(M, "REPORTES_COL_VENCE", "Vence", "Expires");
+            A(M, "REPORTES_COL_DIAS", "Días", "Days");
+            A(M, "REPORTES_COL_CANTIDAD", "Cantidad", "Count");
+            A(M, "REPORTES_COL_INDICADOR", "Indicador", "Indicator");
+
+            A(M, "REPORTES_LBL_BLOQUEOS_USUARIO", "Bloqueos por contraseña incorrecta en el período", "Lockouts for wrong password in the period");
+            A(M, "REPORTES_LBL_USUARIOS_BLOQUEADOS", "Usuarios bloqueados ahora", "Users locked now");
+            A(M, "REPORTES_LBL_USUARIOS_BLOQUEADOS_MANUAL", "De ellos, bloqueados por el webmaster", "Of those, locked by the webmaster");
+            A(M, "REPORTES_LBL_BLOQUEOS_IP", "Bloqueos de IP en el período", "IP blocks in the period");
+            A(M, "REPORTES_LBL_IPS_BLOQUEADAS", "IP bloqueadas ahora", "IPs blocked now");
+
+            A(M, "ERR_REPORTES_FECHA", "Ingresá las fechas desde y hasta con el formato AAAA/MM/DD.", "Enter the from and to dates as YYYY/MM/DD.");
+            A(M, "ERR_REPORTES_RANGO", "La fecha hasta no puede ser anterior a la fecha desde.", "The to date cannot be earlier than the from date.");
+            A(M, "ERR_REPORTES_RANGO_LARGO", "El período no puede superar los {0} años.", "The period cannot be longer than {0} years.");
+            A(M, "ERR_REPORTES_DIAS", "Elegí 30, 60 o 90 días.", "Choose 30, 60 or 90 days.");
+        }
+
+        // -------- Textos que estaban fijos en las paginas (RF-10) --------
+        private static void TextosAuditoria()
+        {
+            const string M = "COMUN";
+            A(M, "ARIA_RUTA_NAVEGACION", "Ruta de navegación", "Breadcrumb");
+            A(M, "POLIZAS_BTN_PDF", "PDF", "PDF");
+            A(M, "POLIZAS_ARIA_PDF", "Descargar la póliza en PDF", "Download the policy as PDF");
+        }
+
+        // -------- Recuperacion de contrasena (RF-07) --------
+        private static void RecuperacionClave()
+        {
+            const string M = "SEGURIDAD";
+            A(M, "LOGIN_LNK_OLVIDE", "¿Olvidaste tu contraseña?", "Forgot your password?");
+            A(M, "RECUPERAR_TIT", "Recuperar contraseña", "Recover password");
+            A(M, "RECUPERAR_SUB", "Ingresá tu usuario o tu correo y te enviamos un link para elegir una contraseña nueva.", "Enter your user name or email and we will send you a link to choose a new password.");
+            A(M, "RECUPERAR_LBL_USUARIO", "Usuario o correo", "User name or email");
+            A(M, "RECUPERAR_VAL_USUARIO", "Ingresá tu usuario o tu correo", "Enter your user name or email");
+            A(M, "RECUPERAR_BTN_ENVIAR", "Enviar link", "Send link");
+            A(M, "RECUPERAR_LNK_LOGIN", "Volver a iniciar sesión", "Back to sign in");
+            A(M, "RECUPERAR_MSG_ENVIADO", "Si el usuario existe, vas a recibir un correo con un link para elegir una contraseña nueva.", "If the user exists, you will receive an email with a link to choose a new password.");
+            A(M, "RECUPERAR_CORREO_ASUNTO", "InsurMaster: recuperación de contraseña", "InsurMaster: password recovery");
+            A(M, "RECUPERAR_CORREO_CUERPO",
+                "Hola, {0}:\r\n\r\nPediste elegir una contraseña nueva para InsurMaster. Entrá a este link (sirve una sola vez y vence en {2} minutos):\r\n\r\n{1}\r\n\r\nSi no lo pediste, ignorá este correo: tu contraseña no cambia.",
+                "Hello, {0}:\r\n\r\nYou asked to choose a new InsurMaster password. Open this link (it works only once and expires in {2} minutes):\r\n\r\n{1}\r\n\r\nIf you did not ask for it, ignore this email: your password does not change.");
+            A(M, "RESTABLECER_TIT", "Elegí una contraseña nueva", "Choose a new password");
+            A(M, "RESTABLECER_BTN_GUARDAR", "Guardar contraseña", "Save password");
+            A(M, "RESTABLECER_LNK_LOGIN", "Ir a iniciar sesión", "Go to sign in");
+            A(M, "RESTABLECER_LNK_OTRO", "Pedir otro link", "Request another link");
+            A(M, "RESTABLECER_MSG_LISTO", "Listo: tu contraseña cambió. Ya podés iniciar sesión con la nueva.", "Done: your password changed. You can now sign in with the new one.");
+            A(M, "ERR_RECUPERAR_TOKEN", "El link no es válido, ya se usó o venció. Pedí otro.", "The link is not valid, was already used or has expired. Request another one.");
+        }
+
+        // -------- Incidencias (RF-06) --------
+        private static void Incidencias()
+        {
+            const string M = "INCIDENCIAS";
+            A(M, "MENU_INCIDENCIAS", "Incidencias", "Incidents");
+            A(M, "MENU_REPORTAR", "Reportar un problema", "Report a problem");
+            A(M, "PATENTE_GESTIONAR_INCIDENCIAS", "Gestión de incidencias", "Incident management");
+            A(M, "BITACORA_MOD_INCIDENCIAS", "Incidencias", "Incidents");
+            A(M, "INCIDENCIAS_TIT", "Incidencias", "Incidents");
+            A(M, "INCIDENCIAS_SUB", "Eventos graves detectados por el sistema y problemas reportados por los usuarios, hasta su resolución", "Serious events detected by the system and problems reported by users, until they are resolved");
+            A(M, "INCIDENCIAS_COL_NUMERO", "Número", "Number");
+            A(M, "INCIDENCIAS_COL_DETECTADA", "Detectada", "Detected");
+            A(M, "INCIDENCIAS_COL_TIPO", "Tipo", "Type");
+            A(M, "INCIDENCIAS_COL_SEVERIDAD", "Severidad", "Severity");
+            A(M, "INCIDENCIAS_COL_TITULO", "Título", "Title");
+            A(M, "INCIDENCIAS_COL_RESPONSABLE", "Responsable", "Assignee");
+            A(M, "INCIDENCIAS_COL_ORIGEN", "Origen", "Source");
+            A(M, "INCIDENCIAS_COL_REPORTADA", "Reportada por", "Reported by");
+            A(M, "INCIDENCIAS_COL_TIEMPO", "Tiempo de resolución", "Resolution time");
+            A(M, "INCIDENCIAS_COL_DESCRIPCION", "Descripción", "Description");
+            A(M, "INCIDENCIAS_COL_ACCIONES", "Acciones tomadas", "Actions taken");
+            A(M, "INCIDENCIAS_BTN_VER", "Ver", "View");
+            A(M, "INCIDENCIAS_BTN_ESTADO", "Cambiar estado", "Change status");
+            A(M, "INCIDENCIAS_BTN_ASIGNAR", "Asignar", "Assign");
+            A(M, "INCIDENCIAS_TIT_ESTADO", "Cambiar estado", "Change status");
+            A(M, "INCIDENCIAS_TIT_HISTORIAL", "Historial", "History");
+            A(M, "INCIDENCIAS_LBL_TODOS", "(Todos)", "(All)");
+            A(M, "INCIDENCIAS_LBL_NUEVO_ESTADO", "Nuevo estado", "New status");
+            A(M, "INCIDENCIAS_LBL_COMENTARIO", "Comentario", "Comment");
+            A(M, "INCIDENCIAS_LBL_ACCIONES", "Acciones tomadas (opcional)", "Actions taken (optional)");
+            A(M, "INCIDENCIAS_LBL_ASIGNAR", "Asignar a", "Assign to");
+            A(M, "INCIDENCIAS_LBL_SIN_RESPONSABLE", "(Sin responsable)", "(Unassigned)");
+            A(M, "INCIDENCIAS_LBL_OCURRENCIAS", "({0} eventos)", "({0} events)");
+            A(M, "INCIDENCIAS_LBL_SIN_RESOLVER", "Sin resolver", "Not resolved");
+            A(M, "INCIDENCIAS_LBL_EN_OBJETIVO", "dentro del objetivo de 4 h", "within the 4 h target");
+            A(M, "INCIDENCIAS_LBL_FUERA_OBJETIVO", "fuera del objetivo de 4 h", "outside the 4 h target");
+            A(M, "INCIDENCIAS_VAL_COMENTARIO", "El comentario es obligatorio.", "A comment is required.");
+            A(M, "INCIDENCIAS_VACIO", "No hay incidencias.", "There are no incidents.");
+            A(M, "INCIDENCIAS_MSG_ESTADO", "Estado actualizado.", "Status updated.");
+            A(M, "INCIDENCIAS_MSG_ASIGNADA", "Responsable actualizado.", "Assignee updated.");
+            A(M, "INCIDENCIA_TIT_INTEGRIDAD", "Integridad de datos comprometida", "Data integrity compromised");
+            A(M, "INCIDENCIA_TIT_BLOQUEO_IP", "IP bloqueada por intentos fallidos", "IP blocked after failed attempts");
+            A(M, "INCIDENCIA_TIT_INYECCION", "Posible intento de inyección", "Possible injection attempt");
+            A(M, "INCIDENCIA_TIT_RESTORE", "Restauración de la base de datos", "Database restore");
+            A(M, "INCIDENCIA_TIT_ERROR", "Error no controlado", "Unhandled error");
+            A(M, "INCIDENCIA_TIT_REPORTE", "Problema reportado por un usuario", "Problem reported by a user");
+            A(M, "ESTADOINCIDENCIA_ABIERTA", "Abierta", "Open");
+            A(M, "ESTADOINCIDENCIA_ENANALISIS", "En análisis", "Under analysis");
+            A(M, "ESTADOINCIDENCIA_RESUELTA", "Resuelta", "Resolved");
+            A(M, "ESTADOINCIDENCIA_CERRADA", "Cerrada", "Closed");
+            A(M, "TIPOINCIDENCIA_SEGURIDAD", "Seguridad", "Security");
+            A(M, "TIPOINCIDENCIA_INTEGRIDAD", "Integridad", "Integrity");
+            A(M, "TIPOINCIDENCIA_FUNCIONAL", "Funcional", "Functional");
+            A(M, "TIPOINCIDENCIA_DISPONIBILIDAD", "Disponibilidad", "Availability");
+            A(M, "ORIGENINCIDENCIA_AUTOMATICA", "Automática", "Automatic");
+            A(M, "ORIGENINCIDENCIA_REPORTADAPORUSUARIO", "Reportada por un usuario", "Reported by a user");
+            A(M, "DASHBOARD_KPI_INCIDENCIAS", "Incidencias abiertas", "Open incidents");
+            A(M, "DASHBOARD_KPI_INCIDENCIAS_OBJETIVO", "Resueltas en menos de 4 h (30 días)", "Resolved within 4 h (30 days)");
+            A(M, "DASHBOARD_KPI_OBJETIVO_VALOR", "{0}/{1} ({2} %)", "{0}/{1} ({2}%)");
+            A(M, "ERR_INCIDENCIA_NO_EXISTE", "La incidencia no existe.", "The incident does not exist.");
+            A(M, "ERR_INCIDENCIA_TRANSICION", "No se puede pasar de {0} a {1}.", "Cannot change from {0} to {1}.");
+            A(M, "ERR_INCIDENCIA_CAMBIADA", "Otro usuario cambió la incidencia. Volvé a abrirla.", "Another user changed the incident. Open it again.");
+            A(M, "ERR_INCIDENCIA_COMENTARIO", "El comentario es obligatorio.", "A comment is required.");
+            A(M, "ERR_INCIDENCIA_TEXTO_LARGO", "El texto no puede superar los {0} caracteres.", "The text cannot exceed {0} characters.");
+            A(M, "ERR_INCIDENCIA_TEXTO_INVALIDO", "El texto tiene caracteres no permitidos.", "The text contains characters that are not allowed.");
+            A(M, "ERR_INCIDENCIA_RESPONSABLE", "El responsable tiene que ser un usuario activo que gestione incidencias.", "The assignee must be an active user who manages incidents.");
+            A(M, "ERR_INCIDENCIA_REPORTE_REQUERIDO", "Contanos qué pasó y qué esperabas que pasara.", "Tell us what happened and what you expected.");
+            A(M, "ERR_INCIDENCIA_LIMITE", "Enviaste muchos reportes en la última hora. Probá más tarde.", "You sent too many reports in the last hour. Try again later.");
+            A(M, "REPORTE_TIT", "Reportar un problema", "Report a problem");
+            A(M, "REPORTE_SUB", "Contanos qué pasó. Se adjuntan solo la página, la fecha, tu usuario y el último error de tu sesión.", "Tell us what happened. Only the page, the date, your user and your session's last error are attached.");
+            A(M, "REPORTE_LBL_QUE_PASO", "¿Qué pasó?", "What happened?");
+            A(M, "REPORTE_LBL_ESPERABA", "¿Qué esperabas que pasara?", "What did you expect to happen?");
+            A(M, "REPORTE_VAL_REQUERIDO", "Completá este campo.", "Fill in this field.");
+            A(M, "REPORTE_VAL_LARGO", "Hasta 1000 caracteres.", "Up to 1000 characters.");
+            A(M, "REPORTE_BTN_ENVIAR", "Enviar reporte", "Send report");
+            A(M, "REPORTE_MSG_ENVIADO", "Gracias. Registramos tu reporte con el número {0}.", "Thank you. Your report was registered as {0}.");
+            A(M, "REPORTE_TIT_MIS", "Mis reportes", "My reports");
+            A(M, "REPORTE_VACIO", "Todavía no reportaste problemas.", "You have not reported any problems yet.");
+        }
+
 
         // RF-04: asistente de ayuda (boton flotante y pantalla de administracion).
         // Las preguntas y respuestas de fabrica son CHATBOT_P_* / CHATBOT_R_*; sus palabras
@@ -165,15 +399,15 @@ namespace CotizadorSeguros.BO
             A(M, "CHATBOT_P_COTIZAR", "¿Cómo hago una cotización?", "How do I create a quote?");
             A(M, "CHATBOT_R_COTIZAR", "1) Entrá a Cotizaciones y tocá Nueva cotización. 2) Elegí el cliente y sus vehículos. 3) Elegí producto y cobertura. 4) Revisá la prima, que se calcula con los factores de riesgo y los descuentos que correspondan. 5) Guardá. Después la podés emitir desde Cotizaciones.", "1) Go to Quotes and click New quote. 2) Choose the customer and their vehicles. 3) Choose product and coverage. 4) Review the premium, calculated with the applicable risk factors and discounts. 5) Save. You can then issue it from Quotes.");
             A(M, "CHATBOT_P_ENDOSO", "¿Cómo hago un endoso?", "How do I make an endorsement?");
-            A(M, "CHATBOT_R_ENDOSO", "En Pólizas abrí el Detalle de la póliza. Ahí están los endosos: Cambiar cobertura, Agregar vehículo, Dar de baja un vehículo, Suspender, Reactivar, Renovar y Cancelar póliza. Cada uno pide confirmación y queda en la historia de la póliza. El último endoso se puede deshacer.", "Under Policies open the policy Details. The endorsements are there: Change coverage, Add vehicle, Remove a vehicle, Suspend, Reactivate, Renew and Cancel policy. Each one asks for confirmation and is kept in the policy history. The last endorsement can be undone.");
+            A(M, "CHATBOT_R_ENDOSO", "En Pólizas abrí el detalle de la póliza. Ahí están los endosos: Cambiar cobertura, Agregar vehículo, Dar de baja un vehículo, Suspender, Reactivar, Renovar y Cancelar póliza. Cada uno pide confirmación y queda en la historia de la póliza. El último endoso se puede deshacer.", "Under Policies open the policy details. The endorsements are there: Change coverage, Add vehicle, Remove a vehicle, Suspend, Reactivate, Renew and Cancel policy. Each one asks for confirmation and is kept in the policy history. The last endorsement can be undone.");
             A(M, "CHATBOT_P_CANCELAR_POLIZA", "¿Cómo cancelo una póliza?", "How do I cancel a policy?");
-            A(M, "CHATBOT_R_CANCELAR_POLIZA", "En Pólizas abrí el Detalle de la póliza y tocá Cancelar póliza. Indicá el motivo y confirmá. La cancelación es un endoso: queda en la historia y, si fue el último, se puede deshacer.", "Under Policies open the policy Details and click Cancel policy. Enter the reason and confirm. The cancellation is an endorsement: it stays in the history and, if it was the last one, it can be undone.");
+            A(M, "CHATBOT_R_CANCELAR_POLIZA", "En Pólizas abrí el detalle de la póliza y tocá Cancelar póliza. Indicá el motivo y confirmá. La cancelación es un endoso: queda en la historia y, si fue el último, se puede deshacer.", "Under Policies open the policy details and click Cancel policy. Enter the reason and confirm. The cancellation is an endorsement: it stays in the history and, if it was the last one, it can be undone.");
             A(M, "CHATBOT_P_RENOVAR", "¿Cómo renuevo una póliza?", "How do I renew a policy?");
-            A(M, "CHATBOT_R_RENOVAR", "En Pólizas abrí el Detalle de la póliza vigente y tocá Renovar. Se extiende la vigencia y se recalcula la prima. Queda como endoso en la historia de la póliza.", "Under Policies open the active policy Details and click Renew. The term is extended and the premium recalculated. It is recorded as an endorsement in the policy history.");
+            A(M, "CHATBOT_R_RENOVAR", "En Pólizas abrí el detalle de la póliza vigente y tocá Renovar. Se extiende la vigencia y se recalcula la prima. Queda como endoso en la historia de la póliza.", "Under Policies open the active policy details and click Renew. The term is extended and the premium recalculated. It is recorded as an endorsement in the policy history.");
             A(M, "CHATBOT_P_SUSPENDER", "¿Cómo suspendo o reactivo una póliza?", "How do I suspend or reactivate a policy?");
-            A(M, "CHATBOT_R_SUSPENDER", "En Pólizas abrí el Detalle de la póliza y tocá Suspender. Mientras está suspendida no cubre. Para volver a activarla, tocá Reactivar en el mismo lugar.", "Under Policies open the policy Details and click Suspend. While suspended it provides no coverage. To activate it again, click Reactivate in the same place.");
+            A(M, "CHATBOT_R_SUSPENDER", "En Pólizas abrí el detalle de la póliza y tocá Suspender. Mientras está suspendida no cubre. Para volver a activarla, tocá Reactivar en el mismo lugar.", "Under Policies open the policy details and click Suspend. While suspended it provides no coverage. To activate it again, click Reactivate in the same place.");
             A(M, "CHATBOT_P_PDF_POLIZA", "¿Cómo descargo una póliza en PDF?", "How do I download a policy as PDF?");
-            A(M, "CHATBOT_R_PDF_POLIZA", "En Pólizas abrí el Detalle de la póliza y tocá Descargar PDF. El documento tiene los datos del cliente, los vehículos, la cobertura y la prima vigente.", "Under Policies open the policy Details and click Download PDF. The document has the customer data, vehicles, coverage and current premium.");
+            A(M, "CHATBOT_R_PDF_POLIZA", "En Pólizas abrí el detalle de la póliza y tocá Descargar PDF. El documento tiene los datos del cliente, los vehículos, la cobertura y la prima vigente.", "Under Policies open the policy details and click Download PDF. The document has the customer data, vehicles, coverage and current premium.");
             A(M, "CHATBOT_P_CLIENTE_ALTA", "¿Cómo doy de alta un cliente?", "How do I add a customer?");
             A(M, "CHATBOT_R_CLIENTE_ALTA", "1) Entrá a Clientes y tocá Nuevo cliente. 2) Cargá el DNI y tocá Consultar RENAPER para completar nombre, apellido y fecha de nacimiento. 3) Completá contacto y dirección. 4) Tocá Crear cliente. Solo un cliente validado se puede cotizar.", "1) Go to Customers and click New customer. 2) Enter the ID number and click Check RENAPER to fill in name, last name and date of birth. 3) Fill in contact and address. 4) Click Create customer. Only a validated customer can be quoted.");
             A(M, "CHATBOT_P_CLIENTE_VALIDADO", "¿Por qué un cliente queda sin validar?", "Why is a customer not validated?");
@@ -189,7 +423,7 @@ namespace CotizadorSeguros.BO
             A(M, "CHATBOT_P_BLOQUEO", "Mi cuenta quedó bloqueada, ¿qué hago?", "My account is locked, what do I do?");
             A(M, "CHATBOT_R_BLOQUEO", "Después de varias contraseñas incorrectas la cuenta se bloquea. Pedile a un administrador o al webmaster que la desbloquee. Por seguridad, la pantalla de ingreso no indica el motivo.", "After several wrong passwords the account is locked. Ask an administrator or the webmaster to unlock it. For security reasons, the sign-in screen does not show the reason.");
             A(M, "CHATBOT_P_BITACORA", "¿Dónde veo la bitácora?", "Where do I see the audit log?");
-            A(M, "CHATBOT_R_BITACORA", "En Bitácora podés filtrar los eventos por usuario, módulo, tipo, severidad y fechas, y descargarlos en PDF.", "Under Audit Log you can filter events by user, module, type, severity and dates, and download them as PDF.");
+            A(M, "CHATBOT_R_BITACORA", "En Bitácora podés filtrar los eventos por usuario, módulo, tipo, severidad y fechas, y descargarlos en PDF.", "Under Audit log you can filter events by user, module, type, severity and dates, and download them as PDF.");
             A(M, "CHATBOT_P_BACKUP", "¿Cómo hago un backup?", "How do I make a backup?");
             A(M, "CHATBOT_R_BACKUP", "En Backup tocá Ejecutar backup. En la misma pantalla ves los backups hechos, podés restaurar uno y configurar cada cuánto se hace el backup automático.", "Under Backup click Run backup. On the same screen you can see past backups, restore one and set how often the automatic backup runs.");
             A(M, "CHATBOT_P_USUARIO_ALTA", "¿Cómo creo un usuario?", "How do I create a user?");
@@ -305,20 +539,20 @@ namespace CotizadorSeguros.BO
             A(M, "FAMILIA_SUPERVISOR", "Supervisor", "Supervisor");
             A(M, "FAMILIA_ADMINISTRADOR", "Administrador", "Administrator");
             A(M, "FAMILIA_WEBMASTER", "Webmaster", "Webmaster");
-            A(M, "PATENTE_ABM_CLIENTE", "Administracion de Clientes", "Customer management");
-            A(M, "PATENTE_ABM_VEHICULO", "Administracion de Vehiculos", "Vehicle management");
-            A(M, "PATENTE_COTIZAR", "Realizar Cotizaciones", "Create quotes");
-            A(M, "PATENTE_EMITIR_POLIZA", "Emitir Polizas", "Issue policies");
-            A(M, "PATENTE_ENDOSAR_POLIZA", "Realizar Endosos", "Endorse policies");
-            A(M, "PATENTE_ABM_COBERTURA", "Administracion de Tipos de Cobertura", "Coverage type management");
-            A(M, "PATENTE_ABM_FACTOR", "Administracion de Factores de Riesgo", "Risk factor management");
-            A(M, "PATENTE_ABM_PRODUCTO", "Administracion de Productos", "Product management");
-            A(M, "PATENTE_ABM_DESCUENTO", "Administracion de Descuentos", "Discount management");
-            A(M, "PATENTE_ABM_USUARIO", "Administracion de Usuarios", "User management");
-            A(M, "PATENTE_ABM_FAMILIA", "Administracion de Familias", "Family management");
-            A(M, "PATENTE_ABM_PATENTE", "Administracion de Patentes", "Permission management");
-            A(M, "PATENTE_ABM_IDIOMA", "Administracion de Idiomas", "Language management");
-            A(M, "PATENTE_VER_BITACORA", "Ver Bitacora del sistema", "View system log");
+            A(M, "PATENTE_ABM_CLIENTE", "Administración de clientes", "Customer management");
+            A(M, "PATENTE_ABM_VEHICULO", "Administración de vehículos", "Vehicle management");
+            A(M, "PATENTE_COTIZAR", "Realizar cotizaciones", "Create quotes");
+            A(M, "PATENTE_EMITIR_POLIZA", "Emitir pólizas", "Issue policies");
+            A(M, "PATENTE_ENDOSAR_POLIZA", "Realizar endosos", "Endorse policies");
+            A(M, "PATENTE_ABM_COBERTURA", "Administración de tipos de cobertura", "Coverage type management");
+            A(M, "PATENTE_ABM_FACTOR", "Administración de factores de riesgo", "Risk factor management");
+            A(M, "PATENTE_ABM_PRODUCTO", "Administración de productos", "Product management");
+            A(M, "PATENTE_ABM_DESCUENTO", "Administración de descuentos", "Discount management");
+            A(M, "PATENTE_ABM_USUARIO", "Administración de usuarios", "User management");
+            A(M, "PATENTE_ABM_FAMILIA", "Administración de familias", "Family management");
+            A(M, "PATENTE_ABM_PATENTE", "Administración de patentes", "Permission management");
+            A(M, "PATENTE_ABM_IDIOMA", "Administración de idiomas", "Language management");
+            A(M, "PATENTE_VER_BITACORA", "Ver bitácora del sistema", "View system log");
             A(M, "PATENTE_WEBMASTER", "Acceso de emergencia con bypass de DV", "Emergency access (integrity check bypass)");
         }
 
@@ -374,9 +608,23 @@ namespace CotizadorSeguros.BO
             A(M, "LBL_INACTIVO", "Inactivo", "Inactive");
             A(M, "CONFIRMAR_BAJA", "¿Dar de baja este registro?", "Deactivate this record?");
             A(M, "CONFIRMAR_BAJA_DE", "¿Dar de baja {0}?", "Deactivate {0}?");
+            // Modal de confirmacion de acciones peligrosas (D-04).
+            A(M, "CONFIRMAR_TIT", "Confirmar acción", "Confirm action");
+            A(M, "BTN_CONFIRMAR", "Confirmar", "Confirm");
+            A(M, "CONFIRMAR_CASILLA", "Revisé los datos y quiero continuar", "I checked the details and want to continue");
+            A(M, "CONFIRMAR_CASILLA_IRREVERSIBLE", "Entiendo que esta acción no se puede deshacer", "I understand this action cannot be undone");
+            A(M, "CONFIRMAR_LBL_ARCHIVO", "Archivo", "File");
+            A(M, "CONFIRMAR_LBL_FECHA_BACKUP", "Fecha del backup", "Backup date");
+            A(M, "CONFIRMAR_LBL_POLIZA", "Póliza", "Policy");
+            A(M, "CONFIRMAR_LBL_USUARIO", "Usuario", "User");
+            A(M, "CONFIRMAR_LBL_IP", "IP", "IP");
+            A(M, "BACKUP_CONFIRMAR_TIT", "Restaurar backup", "Restore backup");
+            A(M, "BACKUP_CONFIRMAR_PERDIDA", "Se pierde todo lo que se cargó o modificó después de la fecha del backup: pólizas, cotizaciones, usuarios, configuración y bitácora.", "Everything entered or changed after the backup date is lost: policies, quotes, users, settings and audit log.");
+            A(M, "POLIZADETALLE_CONFIRMAR_CANCELAR_CONSEC", "La póliza queda sin cobertura y no se puede reactivar.", "The policy loses its coverage and cannot be reactivated.");
             A(M, "LBL_RESULTADOS", "{0} resultado(s)", "{0} result(s)");
             A(M, "LBL_BUSCAR", "Buscar", "Search");
             A(M, "LBL_FORMATO_FECHA", "AAAA/MM/DD", "YYYY/MM/DD");
+            A(M, "LBL_AYUDA_FECHA", "Formato: {0}", "Format: {0}");
             A(M, "LBL_ABRIR_CALENDARIO", "Abrir calendario", "Open calendar");
         }
 
@@ -389,14 +637,14 @@ namespace CotizadorSeguros.BO
             A(M, "MENU_POLIZAS", "Pólizas", "Policies");
             A(M, "MENU_CATALOGOS", "Catálogos", "Catalogs");
             A(M, "MENU_PRODUCTOS", "Productos", "Products");
-            A(M, "MENU_COBERTURAS", "Tipos de Cobertura", "Coverage Types");
-            A(M, "MENU_FACTORES", "Factores de Riesgo", "Risk Factors");
+            A(M, "MENU_COBERTURAS", "Tipos de cobertura", "Coverage types");
+            A(M, "MENU_FACTORES", "Factores de riesgo", "Risk factors");
             A(M, "MENU_DESCUENTOS", "Descuentos", "Discounts");
             A(M, "MENU_SEGURIDAD", "Seguridad", "Security");
             A(M, "MENU_USUARIOS", "Usuarios", "Users");
             A(M, "MENU_FAMILIAS", "Familias", "Families");
             A(M, "MENU_PATENTES", "Patentes", "Permissions");
-            A(M, "MENU_BITACORA", "Bitácora", "Audit Log");
+            A(M, "MENU_BITACORA", "Bitácora", "Audit log");
             A(M, "MENU_BACKUP", "Backup", "Backup");
             A(M, "MENU_IDIOMAS", "Idiomas", "Languages");
             A(M, "MENU_IDIOMA", "Idioma", "Language");
@@ -495,36 +743,36 @@ namespace CotizadorSeguros.BO
         {
             const string M = "COBERTURAS";
             A(M, "COBERTURAS_TIT", "Tipos de cobertura", "Coverage types");
-            A(M, "COBERTURAS_SUB", "Alcances que puede tener una poliza", "Scopes a policy can have");
+            A(M, "COBERTURAS_SUB", "Alcances que puede tener una póliza", "Scopes a policy can have");
             A(M, "COBERTURAS_BTN_NUEVA", "Nueva cobertura", "New coverage");
             A(M, "COBERTURAS_BTN_CREAR", "Crear cobertura", "Create coverage");
-            A(M, "COBERTURAS_COL_CATEGORIA", "Categoria", "Category");
+            A(M, "COBERTURAS_COL_CATEGORIA", "Categoría", "Category");
             A(M, "COBERTURAS_COL_PCT_PRIMA", "% Prima", "% Premium");
-            A(M, "COBERTURAS_COL_SUMA_ASEG", "Suma Aseg", "Sum insured");
+            A(M, "COBERTURAS_COL_SUMA_ASEG", "Suma aseg.", "Sum insured");
             A(M, "COBERTURAS_COL_FRANQ", "Franq", "Deductible");
             A(M, "COBERTURAS_VACIO", "Sin coberturas registradas.", "No coverages registered.");
             A(M, "COBERTURAS_TIT_NUEVA", "Nueva cobertura", "New coverage");
             A(M, "COBERTURAS_TIT_EDITAR", "Editar cobertura #{0}", "Edit coverage #{0}");
             A(M, "COBERTURAS_LBL_PCT_PRIMA", "Porcentaje sobre prima (%)", "Percentage of premium (%)");
             A(M, "COBERTURAS_LBL_FRANQUICIA", "Franquicia", "Deductible");
-            A(M, "COBERTURAS_LBL_LIMITE", "Limite de cobertura", "Coverage limit");
+            A(M, "COBERTURAS_LBL_LIMITE", "Límite de cobertura", "Coverage limit");
             A(M, "COBERTURAS_LBL_SUMA", "Suma asegurada", "Sum insured");
             A(M, "COBERTURAS_LBL_PRIMA_BASE", "Prima base", "Base premium");
-            A(M, "COBERTURAS_LBL_RC", "Responsabilidad Civil", "Third-Party Liability");
-            A(M, "COBERTURAS_LBL_TERCEROS", "Terceros Completos", "Comprehensive Third-Party");
-            A(M, "COBERTURAS_LBL_TODO_RIESGO", "Todo Riesgo", "All Risks");
+            A(M, "COBERTURAS_LBL_RC", "Responsabilidad civil", "Third-party liability");
+            A(M, "COBERTURAS_LBL_TERCEROS", "Terceros completos", "Comprehensive third-party");
+            A(M, "COBERTURAS_LBL_TODO_RIESGO", "Todo riesgo", "All risks");
             A(M, "COBERTURAS_VAL_NOMBRE", "Nombre requerido", "Name is required");
-            A(M, "COBERTURAS_VAL_CATEGORIA", "Categoria requerida", "Category is required");
+            A(M, "COBERTURAS_VAL_CATEGORIA", "Categoría requerida", "Category is required");
             A(M, "COBERTURAS_VAL_PCT", "Porcentaje requerido", "Percentage is required");
-            A(M, "COBERTURAS_VAL_NUMERO", "Debe ser un numero valido", "Must be a valid number");
+            A(M, "COBERTURAS_VAL_NUMERO", "Debe ser un número válido", "Must be a valid number");
             A(M, "COBERTURAS_VAL_PCT_RANGO", "Entre 0 y 200", "Between 0 and 200");
             A(M, "COBERTURAS_VAL_RANGO", "Fuera de rango", "Out of range");
             A(M, "COBERTURAS_VAL_FRANQ_SUMA", "Franquicia mayor a la suma", "Deductible exceeds the sum insured");
-            A(M, "COBERTURAS_VAL_LIMITE_SUMA", "Limite menor a la suma", "Limit is below the sum insured");
+            A(M, "COBERTURAS_VAL_LIMITE_SUMA", "Límite menor a la suma", "Limit is below the sum insured");
             A(M, "COBERTURAS_VAL_SUMA", "Suma requerida", "Sum insured is required");
             A(M, "COBERTURAS_VAL_SUMA_POSITIVA", "Debe ser mayor a 0", "Must be greater than 0");
             A(M, "COBERTURAS_VAL_PRIMA", "Prima requerida", "Premium is required");
-            A(M, "COBERTURAS_VAL_DESC", "Descripcion requerida", "Description is required");
+            A(M, "COBERTURAS_VAL_DESC", "Descripción requerida", "Description is required");
             A(M, "COBERTURAS_MSG_GUARDADA", "Cobertura guardada.", "Coverage saved.");
             A(M, "COBERTURAS_MSG_BAJA", "Cobertura dada de baja.", "Coverage deactivated.");
             A(M, "COBERTURAS_PH_BUSCAR", "Nombre o descripción", "Name or description");
@@ -575,18 +823,18 @@ namespace CotizadorSeguros.BO
             A(M, "FACTORES_BTN_CREAR", "Crear factor", "Create factor");
             A(M, "FACTORES_LBL_EDAD", "Edad", "Age");
             A(M, "FACTORES_LBL_ZONA", "Zona", "Zone");
-            A(M, "FACTORES_LBL_ANTIGUEDAD", "Antiguedad Vehiculo", "Vehicle Age");
-            A(M, "FACTORES_LBL_TIPO_VEHICULO", "Tipo Vehiculo", "Vehicle Type");
-            A(M, "FACTORES_LBL_ANTECEDENTES", "Antecedentes", "Claims History");
+            A(M, "FACTORES_LBL_ANTIGUEDAD", "Antigüedad del vehículo", "Vehicle age");
+            A(M, "FACTORES_LBL_TIPO_VEHICULO", "Tipo de vehículo", "Vehicle type");
+            A(M, "FACTORES_LBL_ANTECEDENTES", "Antecedentes", "Claims history");
             A(M, "FACTORES_LBL_HISTORIAL", "Historial", "Record");
             A(M, "FACTORES_TIT_GRILLA", "Factores de {0}", "{0} factors");
             A(M, "FACTORES_LBL_TIPO", "Tipo: {0}", "Type: {0}");
-            A(M, "FACTORES_AYUDA_EDAD", "Rango en anos. Ej. \"18-25\", \"26-35\", \"66+\".", "Age range in years, e.g. \"18-25\", \"26-35\", \"66+\".");
-            A(M, "FACTORES_AYUDA_ZONA", "Codigo de zona. Ej. CABA, GBA, INTERIOR, RURAL.", "Zone code, e.g. CABA, GBA, INTERIOR, RURAL.");
-            A(M, "FACTORES_AYUDA_ANTIGUEDAD", "Rango en anos del vehiculo. Ej. \"0-3\", \"4-7\", \"16+\".", "Vehicle age range in years, e.g. \"0-3\", \"4-7\", \"16+\".");
-            A(M, "FACTORES_AYUDA_TIPO_VEHICULO", "Categoria del vehiculo en mayusculas. Ej. SEDAN, SUV, MOTO.", "Vehicle category in uppercase, e.g. SEDAN, SUV, MOTO.");
+            A(M, "FACTORES_AYUDA_EDAD", "Rango en años. Ej. \"18-25\", \"26-35\", \"66+\".", "Age range in years, e.g. \"18-25\", \"26-35\", \"66+\".");
+            A(M, "FACTORES_AYUDA_ZONA", "Código de zona. Ej. CABA, GBA, INTERIOR, RURAL.", "Zone code, e.g. CABA, GBA, INTERIOR, RURAL.");
+            A(M, "FACTORES_AYUDA_ANTIGUEDAD", "Rango en años del vehículo. Ej. \"0-3\", \"4-7\", \"16+\".", "Vehicle age range in years, e.g. \"0-3\", \"4-7\", \"16+\".");
+            A(M, "FACTORES_AYUDA_TIPO_VEHICULO", "Categoría del vehículo en mayúsculas. Ej. SEDAN, SUV, MOTO.", "Vehicle category in uppercase, e.g. SEDAN, SUV, MOTO.");
             A(M, "FACTORES_AYUDA_ANTECEDENTES", "Cantidad de siniestros. Ej. \"0\", \"1\", \"2\", \"4+\".", "Number of claims, e.g. \"0\", \"1\", \"2\", \"4+\".");
-            A(M, "FACTORES_AYUDA_HISTORIAL", "Codigo de historial. \"LIMPIO\" o \"CON_OBS\".", "Record code: \"LIMPIO\" or \"CON_OBS\".");
+            A(M, "FACTORES_AYUDA_HISTORIAL", "Código de historial. \"LIMPIO\" o \"CON_OBS\".", "Record code: \"LIMPIO\" or \"CON_OBS\".");
             A(M, "FACTORES_COL_CLAVE", "Clave", "Key");
             A(M, "FACTORES_COL_MULT", "Mult", "Mult.");
             A(M, "FACTORES_VACIO", "Sin factores registrados para este tipo.", "No factors registered for this type.");
@@ -599,7 +847,7 @@ namespace CotizadorSeguros.BO
             A(M, "FACTORES_VAL_RANGO", "Fuera de rango", "Out of range");
             A(M, "FACTORES_VAL_DECIMALES", "Máximo 4 decimales", "Up to 4 decimal places");
             A(M, "FACTORES_VAL_DESC_LARGO", "Máximo 500 caracteres", "Up to 500 characters");
-            A(M, "FACTORES_TIT_MAPA", "Mapa de Zonas", "Zone Map");
+            A(M, "FACTORES_TIT_MAPA", "Mapa de zonas", "Zone map");
             A(M, "FACTORES_LBL_LEYENDA", "Leyenda", "Legend");
             A(M, "FACTORES_LBL_SIN_FACTOR", "(sin factor)", "(no factor)");
             A(M, "FACTORES_LBL_ZONAS_EN_MAPA", "En el mapa", "On the map");
@@ -618,7 +866,7 @@ namespace CotizadorSeguros.BO
         {
             const string M = "DESCUENTOS";
             A(M, "DESCUENTOS_TIT", "Descuentos", "Discounts");
-            A(M, "DESCUENTOS_SUB", "Promociones aplicables a una cotizacion", "Promotions applicable to a quote");
+            A(M, "DESCUENTOS_SUB", "Promociones aplicables a una cotización", "Promotions applicable to a quote");
             A(M, "DESCUENTOS_BTN_NUEVO", "Nuevo descuento", "New discount");
             A(M, "DESCUENTOS_BTN_CREAR", "Crear descuento", "Create discount");
             A(M, "DESCUENTOS_COL_TIPO", "Tipo", "Type");
@@ -631,21 +879,21 @@ namespace CotizadorSeguros.BO
             A(M, "DESCUENTOS_LBL_ESCALONADO", "Escalonado", "Tiered");
             A(M, "DESCUENTOS_LBL_VALOR", "Valor (% o $)", "Value (% or $)");
             A(M, "DESCUENTOS_LBL_VALOR_EXTRA", "Valor extra (escalonado)", "Extra value (tiered)");
-            A(M, "DESCUENTOS_LBL_MONTO_MIN", "Monto minimo (escalonado)", "Minimum amount (tiered)");
+            A(M, "DESCUENTOS_LBL_MONTO_MIN", "Monto mínimo (escalonado)", "Minimum amount (tiered)");
             A(M, "DESCUENTOS_LBL_VIGENCIA_DESDE", "Vigencia desde", "Valid from");
             A(M, "DESCUENTOS_LBL_VIGENCIA_HASTA", "Vigencia hasta", "Valid until");
             A(M, "DESCUENTOS_LBL_REQUIERE_APROB", "Requiere aprobación", "Requires approval");
-            A(M, "DESCUENTOS_VAL_CODIGO", "Codigo requerido", "Code is required");
+            A(M, "DESCUENTOS_VAL_CODIGO", "Código requerido", "Code is required");
             A(M, "DESCUENTOS_VAL_CODIGO_FORMATO", "Código inválido: de 3 a 20 letras, números o guion bajo", "Invalid code: 3 to 20 letters, numbers or underscores");
             A(M, "DESCUENTOS_VAL_NOMBRE", "Nombre requerido", "Name is required");
             A(M, "DESCUENTOS_VAL_TIPO", "Tipo requerido", "Type is required");
             A(M, "DESCUENTOS_VAL_VALOR", "Valor requerido", "Value is required");
-            A(M, "DESCUENTOS_VAL_NUMERO", "Debe ser un numero valido", "Must be a valid number");
+            A(M, "DESCUENTOS_VAL_NUMERO", "Debe ser un número válido", "Must be a valid number");
             A(M, "DESCUENTOS_VAL_VALOR_RANGO", "Valor fuera de rango", "Value out of range");
             A(M, "DESCUENTOS_VAL_VALOR_EXTRA_RANGO", "Valor extra fuera de rango", "Extra value out of range");
-            A(M, "DESCUENTOS_VAL_MONTO_MIN_RANGO", "Monto minimo fuera de rango", "Minimum amount out of range");
+            A(M, "DESCUENTOS_VAL_MONTO_MIN_RANGO", "Monto mínimo fuera de rango", "Minimum amount out of range");
             A(M, "DESCUENTOS_VAL_VIGENCIA", "Vigencia inválida", "Invalid validity period");
-            A(M, "DESCUENTOS_VAL_DESC_LARGO", "Maximo 500 caracteres", "Up to 500 characters");
+            A(M, "DESCUENTOS_VAL_DESC_LARGO", "Máximo 500 caracteres", "Up to 500 characters");
             A(M, "DESCUENTOS_MSG_GUARDADO", "Descuento guardado.", "Discount saved.");
             A(M, "DESCUENTOS_MSG_BAJA", "Descuento dado de baja.", "Discount deactivated.");
             A(M, "DESCUENTOS_PH_BUSCAR", "Código, nombre o descripción", "Code, name or description");
@@ -728,7 +976,7 @@ namespace CotizadorSeguros.BO
         private static void Bitacora()
         {
             const string M = "BITACORA";
-            A(M, "BITACORA_TIT", "Bitacora del sistema", "System audit log");
+            A(M, "BITACORA_TIT", "Bitácora del sistema", "System audit log");
             A(M, "BITACORA_LBL_FILTROS", "Filtros", "Filters");
             A(M, "BITACORA_LBL_DESDE", "Desde", "From");
             A(M, "BITACORA_LBL_HASTA", "Hasta (exclusivo)", "To (exclusive)");
@@ -737,12 +985,12 @@ namespace CotizadorSeguros.BO
             A(M, "BITACORA_LBL_TODAS", "(todas)", "(all)");
             A(M, "BITACORA_LBL_TIPO_EVENTO", "Tipo evento", "Event type");
             A(M, "BITACORA_LBL_TODOS", "(todos)", "(all)");
-            A(M, "BITACORA_LBL_MODULO", "Modulo", "Module");
+            A(M, "BITACORA_LBL_MODULO", "Módulo", "Module");
             A(M, "BITACORA_LBL_USUARIO_ID", "Usuario (id)", "User (id)");
             A(M, "BITACORA_VAL_USUARIO_ID", "Id inválido", "Invalid id");
             A(M, "BITACORA_BTN_FILTRAR", "Filtrar", "Filter");
             A(M, "BITACORA_LBL_EVENTOS", "Eventos", "Events");
-            A(M, "BITACORA_LBL_TOTAL", "{0} evento(s) - pagina {1}", "{0} event(s) - page {1}");
+            A(M, "BITACORA_LBL_TOTAL", "{0} evento(s) - página {1}", "{0} event(s) - page {1}");
             A(M, "BITACORA_COL_TIPO", "Tipo", "Type");
             A(M, "BITACORA_COL_USUARIO", "Usuario", "User");
             A(M, "BITACORA_COL_IP", "IP", "IP");
@@ -770,19 +1018,19 @@ namespace CotizadorSeguros.BO
             A(M, "BACKUP_VAL_RUTA", "Ruta requerida", "Path is required");
             A(M, "BACKUP_VAL_RUTA_FORMATO", "Ruta inválida", "Invalid path");
             A(M, "BACKUP_BTN_EJECUTAR", "Ejecutar backup", "Run backup");
-            A(M, "BACKUP_CONFIRMAR_BACKUP", "Ejecutar backup ahora?", "Run the backup now?");
+            A(M, "BACKUP_CONFIRMAR_BACKUP", "¿Ejecutar un backup ahora?", "Run the backup now?");
             A(M, "BACKUP_LBL_HISTORIAL", "Historial", "History");
             A(M, "BACKUP_BTN_REFRESCAR", "Refrescar", "Refresh");
             A(M, "BACKUP_COL_TIPO", "Tipo", "Type");
-            A(M, "BACKUP_COL_TAMANO", "Tamano", "Size");
+            A(M, "BACKUP_COL_TAMANO", "Tamaño", "Size");
             A(M, "BACKUP_COL_ARCHIVO", "Archivo", "File");
             A(M, "BACKUP_COL_USUARIO", "Usuario", "User");
             A(M, "BACKUP_BTN_RESTAURAR", "Restaurar", "Restore");
-            A(M, "BACKUP_CONFIRMAR_RESTORE", "Esto REEMPLAZA la base actual con este backup y desconecta a todos los usuarios. Esta accion no se puede deshacer. Continuar?", "This REPLACES the current database with this backup and disconnects every user. This action cannot be undone. Continue?");
+            A(M, "BACKUP_CONFIRMAR_RESTORE", "Esto reemplaza la base actual con este backup y desconecta a todos los usuarios. Esta acción no se puede deshacer. ¿Continuar?", "This replaces the current database with this backup and disconnects every user. This action cannot be undone. Continue?");
             A(M, "BACKUP_VACIO", "Sin backups.", "No backups.");
             A(M, "BACKUP_MSG_OK", "Backup OK en: {0}", "Backup completed at: {0}");
             A(M, "BACKUP_MSG_ERROR", "Error: {0}", "Error: {0}");
-            A(M, "BACKUP_MSG_RESTORE_OK", "Restore OK desde: {0}. Se recomienda cerrar sesion y volver a entrar.", "Restore completed from: {0}. Signing out and back in is recommended.");
+            A(M, "BACKUP_MSG_RESTORE_OK", "Restore OK desde: {0}. Se recomienda cerrar sesión y volver a entrar.", "Restore completed from: {0}. Signing out and back in is recommended.");
             A(M, "BACKUP_MSG_RESTORE_ERROR", "Error en restore: {0}", "Restore error: {0}");
             A(M, "BACKUP_MSG_LISTAR_ERROR", "Error listando backups: {0}", "Error listing backups: {0}");
             A(M, "BACKUP_LBL_ULTIMO", "Último backup: {0} ({1}).", "Last backup: {0} ({1}).");
@@ -818,7 +1066,7 @@ namespace CotizadorSeguros.BO
             A(M, "DASHBOARD_COL_QUE_PASO", "Qué pasó", "What happened");
             A(M, "DASHBOARD_LBL_DETALLE", "Detalle técnico", "Technical details");
             A(M, "DASHBOARD_BTN_ACEPTAR", "Aceptar cambios", "Accept changes");
-            A(M, "DASHBOARD_CONFIRMAR_ACEPTAR", "Aceptar los datos actuales como correctos?", "Accept the current data as correct?");
+            A(M, "DASHBOARD_CONFIRMAR_ACEPTAR", "¿Aceptar los datos actuales como correctos?", "Accept the current data as correct?");
             A(M, "DASHBOARD_LBL_CLIENTES_DESC", "ABM y consulta de clientes", "Manage and look up customers");
             A(M, "DASHBOARD_LBL_COTIZACIONES_DESC", "Generar cotizaciones (individuales o de flota) y consultar las existentes", "Create quotes (individual or fleet) and review existing ones");
             A(M, "DASHBOARD_BTN_VER_COTIZACIONES", "Ver cotizaciones", "View quotes");
@@ -839,6 +1087,10 @@ namespace CotizadorSeguros.BO
             A(M, "DASHBOARD_KPI_BACKUP", "Último backup", "Last backup");
             A(M, "DASHBOARD_KPI_SOSPECHOSOS", "Actividad sospechosa hoy", "Suspicious activity today");
             A(M, "DASHBOARD_KPI_IPS_BLOQUEADAS", "IP bloqueadas", "Blocked IPs");
+            A(M, "DASHBOARD_KPI_USUARIOS_BLOQUEADOS", "Usuarios bloqueados", "Locked users");
+            A(M, "DASHBOARD_KPI_INTEGRIDAD", "Integridad de los datos", "Data integrity");
+            A(M, "DASHBOARD_KPI_INTEGRIDAD_SANA", "Sana", "Healthy");
+            A(M, "DASHBOARD_KPI_INTEGRIDAD_COMPROMETIDA", "Comprometida", "Compromised");
             A(M, "DASHBOARD_LBL_ACCESOS", "Accesos rápidos", "Quick access");
             A(M, "DASHBOARD_LBL_ACTIVIDAD", "Actividad reciente", "Recent activity");
             A(M, "DASHBOARD_BTN_VER_BITACORA", "Ver bitácora completa", "View full audit log");
@@ -872,16 +1124,16 @@ namespace CotizadorSeguros.BO
             A(M, "MANTENIMIENTO_LBL_RECALCULAR", "Recalcular dígito verificador", "Recalculate check digits");
             A(M, "MANTENIMIENTO_LBL_RECALCULAR_DESC", "Aceptar los datos actuales como correctos.", "Accept the current data as correct.");
             A(M, "MANTENIMIENTO_BTN_RECALCULAR", "Recalcular", "Recalculate");
-            A(M, "MANTENIMIENTO_CONFIRMAR_RECALCULAR", "Aceptar los datos actuales como correctos?", "Accept the current data as correct?");
+            A(M, "MANTENIMIENTO_CONFIRMAR_RECALCULAR", "¿Aceptar los datos actuales como correctos?", "Accept the current data as correct?");
             A(M, "MANTENIMIENTO_LBL_RESTAURAR", "Restaurar desde backup", "Restore from backup");
             A(M, "MANTENIMIENTO_COL_TIPO", "Tipo", "Type");
-            A(M, "MANTENIMIENTO_COL_TAMANO", "Tamano", "Size");
+            A(M, "MANTENIMIENTO_COL_TAMANO", "Tamaño", "Size");
             A(M, "MANTENIMIENTO_COL_ARCHIVO", "Archivo", "File");
             A(M, "MANTENIMIENTO_BTN_RESTAURAR", "Restaurar", "Restore");
-            A(M, "MANTENIMIENTO_CONFIRMAR_RESTORE", "Esto REEMPLAZA la base actual con este backup y desconecta a todos los usuarios. Esta accion no se puede deshacer. Continuar?", "This REPLACES the current database with this backup and disconnects every user. This action cannot be undone. Continue?");
+            A(M, "MANTENIMIENTO_CONFIRMAR_RESTORE", "Esto reemplaza la base actual con este backup y desconecta a todos los usuarios. Esta acción no se puede deshacer. ¿Continuar?", "This replaces the current database with this backup and disconnects every user. This action cannot be undone. Continue?");
             A(M, "MANTENIMIENTO_VACIO", "Sin backups disponibles.", "No backups available.");
             A(M, "MANTENIMIENTO_BTN_CERRAR_SESION", "Cerrar sesión", "Sign out");
-            A(M, "MANTENIMIENTO_MSG_RECALCULO_PENDIENTE", "Se recalculo el baseline pero aun hay inconsistencias.", "The baseline was recalculated but inconsistencies remain.");
+            A(M, "MANTENIMIENTO_MSG_RECALCULO_PENDIENTE", "Se recalculó el baseline pero aún hay inconsistencias.", "The baseline was recalculated but inconsistencies remain.");
             A(M, "MANTENIMIENTO_MSG_RESTORE_PENDIENTE", "Restore ejecutado pero aun hay inconsistencias.", "Restore completed but inconsistencies remain.");
             A(M, "MANTENIMIENTO_MSG_RESTORE_ERROR", "Error en restore: {0}", "Restore error: {0}");
             A(M, "MANTENIMIENTO_MSG_LISTAR_ERROR", "No se pudieron listar los backups: {0}", "Backups could not be listed: {0}");
@@ -894,10 +1146,10 @@ namespace CotizadorSeguros.BO
             A(M, "CLIENTES_SUB", "Titulares de pólizas y cotizaciones", "Policy and quote holders");
             A(M, "CLIENTES_BTN_NUEVO", "Nuevo cliente", "New customer");
             A(M, "CLIENTES_BTN_CREAR", "Crear cliente", "Create customer");
-            A(M, "CLIENTES_BTN_VEHICULOS", "Vehiculos", "Vehicles");
+            A(M, "CLIENTES_BTN_VEHICULOS", "Vehículos", "Vehicles");
             A(M, "CLIENTES_BTN_RENAPER", "Consultar RENAPER", "Check RENAPER");
             A(M, "CLIENTES_BTN_EXPORTAR", "Exportar XML", "Export XML");
-            A(M, "CLIENTES_CONFIRMAR_EXPORTAR_TODOS", "No hay ningún filtro aplicado: vas a exportar TODOS los clientes. ¿Continuar?", "No filter is applied: you are about to export ALL customers. Continue?");
+            A(M, "CLIENTES_CONFIRMAR_EXPORTAR_TODOS", "No hay ningún filtro aplicado: vas a exportar todos los clientes. ¿Continuar?", "No filter is applied: you are about to export all customers. Continue?");
             A(M, "CLIENTES_BTN_IMPORTAR", "Importar XML", "Import XML");
             A(M, "CLIENTES_BTN_CONFIRMAR_IMPORTAR", "Importar", "Import");
             A(M, "CLIENTES_TIT_IMPORTAR", "Importar clientes", "Import customers");
@@ -913,8 +1165,8 @@ namespace CotizadorSeguros.BO
             A(M, "CLIENTES_TIT_EDITAR", "Editar cliente #{0}", "Edit customer #{0}");
             A(M, "CLIENTES_LBL_APELLIDO", "Apellido", "Last name");
             A(M, "CLIENTES_LBL_FECHA_NAC", "Fecha de nacimiento", "Date of birth");
-            A(M, "CLIENTES_LBL_TELEFONO", "Telefono", "Phone");
-            A(M, "CLIENTES_LBL_DIRECCION", "Direccion", "Address");
+            A(M, "CLIENTES_LBL_TELEFONO", "Teléfono", "Phone");
+            A(M, "CLIENTES_LBL_DIRECCION", "Dirección", "Address");
             A(M, "CLIENTES_LBL_ZONA", "Zona", "Zone");
             A(M, "CLIENTES_LBL_SELECCIONE_ZONA", "Seleccione una zona", "Select a zone");
             A(M, "CLIENTES_LBL_SINIESTROS", "Cantidad de siniestros", "Number of claims");
@@ -938,9 +1190,9 @@ namespace CotizadorSeguros.BO
             A(M, "CLIENTES_MSG_RENAPER_FALLECIDO", "El titular figura como fallecido.", "The holder is registered as deceased.");
             A(M, "CLIENTES_MSG_RENAPER_VERIFICADO", "Identidad verificada.", "Identity verified.");
             A(M, "CLIENTES_MSG_RENAPER_NO_DISPONIBLE", "El servicio de consulta no está disponible.", "The lookup service is not available.");
-            A(M, "CLIENTES_MSG_SIN_VALIDAR_NO_ENCONTRADO", "Queda SIN VALIDAR porque el DNI no figura en el padrón: no se le va a poder cotizar.", "It is NOT VALIDATED because the ID is not in the registry: quoting is not allowed.");
-            A(M, "CLIENTES_MSG_SIN_VALIDAR_FALLECIDO", "Queda SIN VALIDAR porque el titular figura como fallecido: no se le va a poder cotizar.", "It is NOT VALIDATED because the holder is recorded as deceased: quoting is not allowed.");
-            A(M, "CLIENTES_MSG_SIN_VALIDAR_SIN_SERVICIO", "Queda SIN VALIDAR porque el servicio de identidad no respondió. Editalo y guardalo de nuevo para reintentar.", "It is NOT VALIDATED because the identity service did not respond. Edit and save it again to retry.");
+            A(M, "CLIENTES_MSG_SIN_VALIDAR_NO_ENCONTRADO", "Queda sin validar porque el DNI no figura en el padrón: no se le va a poder cotizar.", "It is not validated because the ID is not in the registry: quoting is not allowed.");
+            A(M, "CLIENTES_MSG_SIN_VALIDAR_FALLECIDO", "Queda sin validar porque el titular figura como fallecido: no se le va a poder cotizar.", "It is not validated because the holder is recorded as deceased: quoting is not allowed.");
+            A(M, "CLIENTES_MSG_SIN_VALIDAR_SIN_SERVICIO", "Queda sin validar porque el servicio de identidad no respondió. Editalo y guardalo de nuevo para reintentar.", "It is not validated because the identity service did not respond. Edit and save it again to retry.");
             A(M, "CLIENTES_PH_BUSCAR", "Apellido, nombre, DNI o email", "Last name, first name, ID or email");
             A(M, "CLIENTES_LBL_FILTRO_VALIDADO", "Validado RENAPER", "RENAPER validated");
         }
@@ -956,9 +1208,9 @@ namespace CotizadorSeguros.BO
             A(M, "VEHICULOS_COL_TIPO", "Tipo", "Type");
             A(M, "VEHICULOS_COL_VALOR", "Valor aseg.", "Insured value");
             A(M, "VEHICULOS_COL_ACCIONES", "Acciones", "Actions");
-            A(M, "VEHICULOS_VACIO", "Sin vehiculos para este cliente.", "No vehicles for this customer.");
+            A(M, "VEHICULOS_VACIO", "Sin vehículos para este cliente.", "No vehicles for this customer.");
             A(M, "VEHICULOS_TIT_NUEVO", "Nuevo vehículo", "New vehicle");
-            A(M, "VEHICULOS_TIT_EDITAR", "Editar vehiculo #{0}", "Edit vehicle #{0}");
+            A(M, "VEHICULOS_TIT_EDITAR", "Editar vehículo #{0}", "Edit vehicle #{0}");
             A(M, "VEHICULOS_LBL_MARCA", "Marca", "Make");
             A(M, "VEHICULOS_LBL_MODELO", "Modelo", "Model");
             A(M, "VEHICULOS_LBL_ANIO", "Año de fabricación", "Year of manufacture");
@@ -972,15 +1224,15 @@ namespace CotizadorSeguros.BO
             A(M, "VEHICULOS_VAL_MARCA_FORMATO", "Marca inválida", "Invalid make");
             A(M, "VEHICULOS_VAL_MODELO", "Modelo requerido", "Model is required");
             A(M, "VEHICULOS_VAL_MODELO_FORMATO", "Modelo inválido", "Invalid model");
-            A(M, "VEHICULOS_VAL_ANIO", "Anio requerido", "Year is required");
-            A(M, "VEHICULOS_VAL_ANIO_RANGO", "Anio fuera de rango (1950 al proximo)", "Year out of range (1950 to next year)");
+            A(M, "VEHICULOS_VAL_ANIO", "Año requerido", "Year is required");
+            A(M, "VEHICULOS_VAL_ANIO_RANGO", "Año fuera de rango (1950 al próximo)", "Year out of range (1950 to next year)");
             A(M, "VEHICULOS_VAL_MOTOR_FORMATO", "Motor inválido", "Invalid engine number");
             A(M, "VEHICULOS_VAL_CHASIS_FORMATO", "Chasis inválido", "Invalid chassis number");
             A(M, "VEHICULOS_VAL_VALOR", "Valor de mercado requerido", "Market value is required");
-            A(M, "VEHICULOS_VAL_VALOR_NUMERO", "Debe ser un numero valido", "Must be a valid number");
+            A(M, "VEHICULOS_VAL_VALOR_NUMERO", "Debe ser un número válido", "Must be a valid number");
             A(M, "VEHICULOS_VAL_VALOR_MAYOR", "Debe ser mayor a 0", "Must be greater than 0");
-            A(M, "VEHICULOS_MSG_GUARDADO", "Vehiculo guardado.", "Vehicle saved.");
-            A(M, "VEHICULOS_MSG_BAJA", "Vehiculo dado de baja.", "Vehicle deactivated.");
+            A(M, "VEHICULOS_MSG_GUARDADO", "Vehículo guardado.", "Vehicle saved.");
+            A(M, "VEHICULOS_MSG_BAJA", "Vehículo dado de baja.", "Vehicle deactivated.");
             A(M, "VEHICULOS_PH_BUSCAR", "Patente, marca, modelo, motor o chasis", "Plate, make, model, engine or chassis");
         }
 
@@ -1012,7 +1264,7 @@ namespace CotizadorSeguros.BO
             A(M, "POLIZAS_LBL_FORMA_PAGO", "Forma de pago", "Payment method");
             A(M, "POLIZAS_VAL_FORMA_PAGO", "Seleccioná una forma de pago", "Select a payment method");
             A(M, "POLIZAS_LBL_LISTADO", "Listado", "List");
-            A(M, "POLIZAS_COL_NUMERO", "Numero", "Number");
+            A(M, "POLIZAS_COL_NUMERO", "Número", "Number");
             A(M, "POLIZAS_COL_CLIENTE", "Cliente", "Customer");
             A(M, "POLIZAS_COL_PRODUCTO", "Producto", "Product");
             A(M, "POLIZAS_COL_PRIMA", "Prima", "Premium");
@@ -1030,16 +1282,16 @@ namespace CotizadorSeguros.BO
         private static void PolizaDetalle()
         {
             const string M = "POLIZADETALLE";
-            A(M, "POLIZADETALLE_TIT", "Detalle de Póliza", "Policy details");
+            A(M, "POLIZADETALLE_TIT", "Detalle de póliza", "Policy details");
             A(M, "POLIZADETALLE_LBL_POLIZA", "Póliza", "Policy");
             A(M, "POLIZADETALLE_LBL_INFORMACION", "Información", "Information");
             A(M, "POLIZADETALLE_COL_COBERTURA", "Cobertura", "Coverage");
             A(M, "POLIZADETALLE_COL_VIGENCIA", "Vigencia", "Term");
-            A(M, "POLIZADETALLE_COL_VEHICULO", "Vehiculo", "Vehicle");
-            A(M, "POLIZADETALLE_LBL_VEH_ACTIVO", "ACTIVO", "ACTIVE");
-            A(M, "POLIZADETALLE_LBL_VEH_BAJA", "BAJA {0}", "REMOVED {0}");
+            A(M, "POLIZADETALLE_COL_VEHICULO", "Vehículo", "Vehicle");
+            A(M, "POLIZADETALLE_LBL_VEH_ACTIVO", "Activo", "ACTIVE");
+            A(M, "POLIZADETALLE_LBL_VEH_BAJA", "Baja {0}", "REMOVED {0}");
             A(M, "POLIZADETALLE_BTN_BAJA_VEH", "Dar de baja", "Remove");
-            A(M, "POLIZADETALLE_CONFIRMAR_BAJA_VEH", "Dar de baja este vehiculo de la flota?", "Remove this vehicle from the fleet?");
+            A(M, "POLIZADETALLE_CONFIRMAR_BAJA_VEH", "¿Dar de baja este vehículo de la flota?", "Remove this vehicle from the fleet?");
             A(M, "POLIZADETALLE_LBL_DOCUMENTO", "Documento", "Document");
             A(M, "POLIZADETALLE_BTN_PDF", "Descargar PDF", "Download PDF");
             A(M, "POLIZADETALLE_END_SUSPENDER", "Suspender / Reactivar", "Suspend / Reactivate");
@@ -1049,6 +1301,8 @@ namespace CotizadorSeguros.BO
             A(M, "POLIZADETALLE_BTN_REACTIVAR", "Reactivar", "Reactivate");
             A(M, "POLIZADETALLE_BTN_CAMBIAR_COB", "Cambiar cobertura", "Change coverage");
             A(M, "POLIZADETALLE_VAL_COBERTURA", "Seleccioná una cobertura", "Select a coverage");
+            A(M, "POLIZADETALLE_LBL_NUEVA_COBERTURA", "Nueva cobertura", "New coverage");
+            A(M, "POLIZADETALLE_LBL_VEHICULO_ALTA", "Vehículo a agregar", "Vehicle to add");
             A(M, "POLIZADETALLE_BTN_RENOVAR", "Renovar", "Renew");
             A(M, "POLIZADETALLE_LBL_MESES", "Meses adicionales", "Additional months");
             A(M, "POLIZADETALLE_VAL_MESES", "Ingresá los meses", "Enter the months");
@@ -1061,7 +1315,7 @@ namespace CotizadorSeguros.BO
             A(M, "POLIZADETALLE_BTN_AGREGAR_VEH", "Agregar vehículo", "Add vehicle");
             A(M, "POLIZADETALLE_BTN_CANCELAR_POL", "Cancelar póliza", "Cancel policy");
             A(M, "POLIZADETALLE_LBL_MOTIVO_CANC", "Motivo (obligatorio)", "Reason (required)");
-            A(M, "POLIZADETALLE_CONFIRMAR_CANCELAR", "Confirma cancelar definitivamente esta poliza?", "Permanently cancel this policy?");
+            A(M, "POLIZADETALLE_CONFIRMAR_CANCELAR", "¿Confirmás cancelar definitivamente esta póliza?", "Permanently cancel this policy?");
             A(M, "POLIZADETALLE_LBL_VERSIONES", "Historial de versiones", "Version history");
             A(M, "POLIZADETALLE_COL_REV", "Rev", "Rev");
             A(M, "POLIZADETALLE_COL_ENDOSO", "Endoso", "Endorsement");
@@ -1070,16 +1324,16 @@ namespace CotizadorSeguros.BO
             A(M, "POLIZADETALLE_VERSIONES_VACIO", "Sin versiones.", "No versions.");
             A(M, "POLIZADETALLE_LBL_ENDOSOS", "Historial de endosos", "Endorsement history");
             A(M, "POLIZADETALLE_COL_ANTES", "Antes", "Before");
-            A(M, "POLIZADETALLE_COL_DESPUES", "Despues", "After");
+            A(M, "POLIZADETALLE_COL_DESPUES", "Después", "After");
             A(M, "POLIZADETALLE_COL_REVERTIDO", "Revertido", "Reverted");
             A(M, "POLIZADETALLE_ENDOSOS_VACIO", "Sin endosos registrados.", "No endorsements recorded.");
-            A(M, "POLIZADETALLE_MSG_VEH_BAJA", "Vehiculo dado de baja en la poliza.", "Vehicle removed from the policy.");
-            A(M, "POLIZADETALLE_MSG_SUSPENDIDA", "Poliza suspendida.", "Policy suspended.");
-            A(M, "POLIZADETALLE_MSG_REACTIVADA", "Poliza reactivada.", "Policy reactivated.");
-            A(M, "POLIZADETALLE_MSG_CANCELADA", "Poliza cancelada.", "Policy cancelled.");
-            A(M, "POLIZADETALLE_MSG_RENOVADA", "Poliza renovada por {0} meses.", "Policy renewed for {0} months.");
+            A(M, "POLIZADETALLE_MSG_VEH_BAJA", "Vehículo dado de baja en la póliza.", "Vehicle removed from the policy.");
+            A(M, "POLIZADETALLE_MSG_SUSPENDIDA", "Póliza suspendida.", "Policy suspended.");
+            A(M, "POLIZADETALLE_MSG_REACTIVADA", "Póliza reactivada.", "Policy reactivated.");
+            A(M, "POLIZADETALLE_MSG_CANCELADA", "Póliza cancelada.", "Policy cancelled.");
+            A(M, "POLIZADETALLE_MSG_RENOVADA", "Póliza renovada por {0} meses.", "Policy renewed for {0} months.");
             A(M, "POLIZADETALLE_MSG_COB_CAMBIADA", "Cobertura cambiada y prima recalculada.", "Coverage changed and premium recalculated.");
-            A(M, "POLIZADETALLE_MSG_VEH_AGREGADO", "Vehiculo agregado a la poliza.", "Vehicle added to the policy.");
+            A(M, "POLIZADETALLE_MSG_VEH_AGREGADO", "Vehículo agregado a la póliza.", "Vehicle added to the policy.");
             A(M, "POLIZADETALLE_MOTIVO_BAJA_VEH", "Baja por endoso", "Removed by endorsement");
             A(M, "POLIZADETALLE_MSG_SIN_PERMISO", "No tiene permiso para realizar endosos.", "You do not have permission to make endorsements.");
         }
@@ -1095,14 +1349,14 @@ namespace CotizadorSeguros.BO
             A(M, "COTIZAR_VAL_COBERTURA", "Seleccione una cobertura", "Select a coverage");
             A(M, "COTIZAR_LBL_VIGENCIA", "Vigencia (meses)", "Term (months)");
             A(M, "COTIZAR_LBL_MESES", "{0} meses", "{0} months");
-            A(M, "COTIZAR_LBL_VEHICULOS", "Vehiculos a asegurar (flota)", "Vehicles to insure (fleet)");
-            A(M, "COTIZAR_LBL_SIN_VEHICULOS", "Este cliente no tiene vehiculos cargados.", "This customer has no vehicles registered.");
-            A(M, "COTIZAR_BTN_CARGAR_VEHICULOS", "Cargar vehiculos", "Add vehicles");
+            A(M, "COTIZAR_LBL_VEHICULOS", "Vehículos a asegurar (flota)", "Vehicles to insure (fleet)");
+            A(M, "COTIZAR_LBL_SIN_VEHICULOS", "Este cliente no tiene vehículos cargados.", "This customer has no vehicles registered.");
+            A(M, "COTIZAR_BTN_CARGAR_VEHICULOS", "Cargar vehículos", "Add vehicles");
             A(M, "COTIZAR_VAL_VEHICULOS", "Seleccione al menos un vehículo", "Select at least one vehicle");
             A(M, "COTIZAR_LBL_DESCUENTOS", "Descuentos a aplicar (opcional)", "Discounts to apply (optional)");
             A(M, "COTIZAR_LBL_ESCALONADO", "escalonado {0}%/{1}%", "tiered {0}%/{1}%");
             A(M, "COTIZAR_BTN_CALCULAR", "Calcular cotización", "Calculate quote");
-            A(M, "COTIZAR_LBL_DETALLE_VEH", "Detalle por vehiculo", "Breakdown by vehicle");
+            A(M, "COTIZAR_LBL_DETALLE_VEH", "Detalle por vehículo", "Breakdown by vehicle");
             A(M, "COTIZAR_COL_F_ANTIG", "F.Antig", "Age f.");
             A(M, "COTIZAR_COL_F_TIPO", "F.Tipo", "Type f.");
             A(M, "COTIZAR_COL_F_ZONA", "F.Zona", "Zone f.");
@@ -1131,21 +1385,21 @@ namespace CotizadorSeguros.BO
             A(M, "ERR_CLIENTE_DNI_REQUERIDO", "DNI requerido", "ID number is required");
             A(M, "ERR_CLIENTE_NOMBRE_REQUERIDO", "Nombre requerido", "First name is required");
             A(M, "ERR_CLIENTE_APELLIDO_REQUERIDO", "Apellido requerido", "Last name is required");
-            A(M, "ERR_CLIENTE_SINIESTROS", "Cantidad de siniestros invalida", "Invalid number of claims");
-            A(M, "ERR_CLIENTE_XML_INVALIDO", "El archivo no es un XML de clientes valido", "The file is not a valid customer XML");
+            A(M, "ERR_CLIENTE_SINIESTROS", "Cantidad de siniestros inválida", "Invalid number of claims");
+            A(M, "ERR_CLIENTE_XML_INVALIDO", "El archivo no es un XML de clientes válido", "The file is not a valid customer XML");
             A(M, "ERR_CLIENTE_XML_VACIO", "El archivo no contiene clientes", "The file contains no customers");
-            A(M, "ERR_CLIENTE_XML_NINGUNO", "No se importo ningun cliente. {0}", "No customers were imported. {0}");
+            A(M, "ERR_CLIENTE_XML_NINGUNO", "No se importo ningún cliente. {0}", "No customers were imported. {0}");
             A(M, "ERR_CLIENTE_XML_FILA", "Cliente {0}: {1}", "Customer {0}: {1}");
             A(M, "ERR_CLIENTE_XML_DNI_REPETIDO", "DNI {0} repetido en el archivo", "ID number {0} appears more than once in the file");
             A(M, "ERR_CLIENTE_XML_DNI_REGISTRADO", "DNI {0} ya registrado en un cliente activo", "ID number {0} is already registered to an active customer");
             A(M, "ERR_CLIENTE_XML_FALTA_CAMPO", "falta el campo {0}", "field {0} is missing");
-            A(M, "ERR_CLIENTE_XML_CAMPO_VACIO", "{0} vacio", "{0} is empty");
+            A(M, "ERR_CLIENTE_XML_CAMPO_VACIO", "{0} vacío", "{0} is empty");
             A(M, "ERR_CLIENTE_XML_BOOLEANO", "{0} debe ser true o false", "{0} must be true or false");
-            A(M, "ERR_CLIENTE_XML_DNI", "Dni invalido", "invalid ID number");
-            A(M, "ERR_CLIENTE_XML_NOMBRE", "Nombre invalido", "invalid first name");
-            A(M, "ERR_CLIENTE_XML_APELLIDO", "Apellido invalido", "invalid last name");
-            A(M, "ERR_CLIENTE_XML_EMAIL", "Email invalido", "invalid email");
-            A(M, "ERR_CLIENTE_XML_TELEFONO", "Telefono invalido", "invalid phone number");
+            A(M, "ERR_CLIENTE_XML_DNI", "Dni inválido", "invalid ID number");
+            A(M, "ERR_CLIENTE_XML_NOMBRE", "Nombre inválido", "invalid first name");
+            A(M, "ERR_CLIENTE_XML_APELLIDO", "Apellido inválido", "invalid last name");
+            A(M, "ERR_CLIENTE_XML_EMAIL", "Email inválido", "invalid email");
+            A(M, "ERR_CLIENTE_XML_TELEFONO", "Teléfono inválido", "invalid phone number");
             A(M, "ERR_CLIENTE_XML_ZONA", "zona {0} inexistente", "zone {0} does not exist");
             A(M, "ERR_CLIENTE_XML_FECHA", "FechaNacimiento debe tener formato {0}", "FechaNacimiento must use the {0} format");
             A(M, "ERR_CLIENTE_XML_EDAD", "edad fuera de rango (18 a 120)", "age out of range (18 to 120)");
@@ -1158,64 +1412,64 @@ namespace CotizadorSeguros.BO
             A(M, "ERR_VEHICULO_PATENTE", "Patente requerida", "License plate is required");
             A(M, "ERR_VEHICULO_MARCA", "Marca requerida", "Make is required");
             A(M, "ERR_VEHICULO_MODELO", "Modelo requerido", "Model is required");
-            A(M, "ERR_VEHICULO_ANIO", "Anio de fabricacion invalido", "Invalid year of manufacture");
+            A(M, "ERR_VEHICULO_ANIO", "Año de fabricación inválido", "Invalid year of manufacture");
             A(M, "ERR_VEHICULO_CLIENTE", "Cliente requerido", "Customer is required");
             A(M, "ERR_VEHICULO_VALOR", "Valor de mercado requerido y mayor a 0", "Market value is required and must be greater than 0");
-            A(M, "ERR_VEHICULO_SIN_PATENTE", "Vehiculo sin patente", "Vehicle without a license plate");
-            A(M, "ERR_VEHICULO_SIN_CLIENTE", "Vehiculo sin cliente", "Vehicle without a customer");
-            A(M, "ERR_VEHICULO_YA_ASEGURADO", "El vehiculo ya esta asegurado en la poliza {0}.", "The vehicle is already insured under policy {0}.");
+            A(M, "ERR_VEHICULO_SIN_PATENTE", "Vehículo sin patente", "Vehicle without a license plate");
+            A(M, "ERR_VEHICULO_SIN_CLIENTE", "Vehículo sin cliente", "Vehicle without a customer");
+            A(M, "ERR_VEHICULO_YA_ASEGURADO", "El vehículo ya está asegurado en la póliza {0}.", "The vehicle is already insured under policy {0}.");
 
             // Catalogos
             A(M, "ERR_COBERTURA_NOMBRE", "Nombre requerido", "Name is required");
-            A(M, "ERR_COBERTURA_PRIMA", "Prima base invalida", "Invalid base premium");
+            A(M, "ERR_COBERTURA_PRIMA", "Prima base inválida", "Invalid base premium");
             A(M, "ERR_COBERTURA_PORCENTAJE", "Porcentaje de prima debe estar entre 0 y 200", "The premium percentage must be between 0 and 200");
             A(M, "ERR_PRODUCTO_NOMBRE", "Nombre requerido", "Name is required");
             A(M, "ERR_PRODUCTO_TIPO", "Tipo de seguro requerido", "Insurance type is required");
             A(M, "ERR_PRODUCTO_PRIMA", "Prima base debe ser mayor a 0", "The base premium must be greater than 0");
             A(M, "ERR_PRODUCTO_EDADES", "Rangos de edad invalidos", "Invalid age range");
-            A(M, "ERR_PRODUCTO_ANIO", "Anio minimo del vehiculo invalido", "Invalid minimum vehicle year");
+            A(M, "ERR_PRODUCTO_ANIO", "Año mínimo del vehículo inválido", "Invalid minimum vehicle year");
             A(M, "ERR_FACTOR_CLAVE", "Clave requerida", "Key is required");
             A(M, "ERR_FACTOR_MULTIPLICADOR", "Multiplicador debe ser mayor a 0", "The multiplier must be greater than 0");
-            A(M, "ERR_DESCUENTO_CODIGO", "Codigo requerido", "Code is required");
+            A(M, "ERR_DESCUENTO_CODIGO", "Código requerido", "Code is required");
             A(M, "ERR_DESCUENTO_NOMBRE", "Nombre requerido", "Name is required");
-            A(M, "ERR_DESCUENTO_VALOR", "Valor invalido", "Invalid value");
+            A(M, "ERR_DESCUENTO_VALOR", "Valor inválido", "Invalid value");
             A(M, "ERR_DESCUENTO_PORCENTAJE", "Porcentaje no puede superar 100%", "The percentage cannot exceed 100%");
 
             // Cotizaciones
-            A(M, "ERR_COTIZACION_SIN_VEHICULOS", "Debe seleccionar al menos un vehiculo.", "Select at least one vehicle.");
-            A(M, "ERR_COTIZACION_MAX_VEHICULOS", "Maximo 20 vehiculos por cotizacion.", "A quote can include up to 20 vehicles.");
+            A(M, "ERR_COTIZACION_SIN_VEHICULOS", "Debe seleccionar al menos un vehículo.", "Select at least one vehicle.");
+            A(M, "ERR_COTIZACION_MAX_VEHICULOS", "Máximo 20 vehículos por cotización.", "A quote can include up to 20 vehicles.");
             A(M, "ERR_COTIZACION_VIGENCIA", "Vigencia debe estar entre 1 y 24 meses.", "The term must be between 1 and 24 months.");
             A(M, "ERR_COTIZACION_CLIENTE", "Cliente no encontrado o inactivo.", "Customer not found or inactive.");
             A(M, "ERR_COTIZACION_CLIENTE_NO_VALIDADO", "Cliente no validado.", "The customer has not been validated.");
             A(M, "ERR_COTIZACION_PRODUCTO", "Producto no encontrado o inactivo.", "Product not found or inactive.");
             A(M, "ERR_COTIZACION_EDAD", "Edad del cliente ({0}) fuera del rango del producto [{1}-{2}].", "Customer age ({0}) is outside the product range [{1}-{2}].");
             A(M, "ERR_COTIZACION_COBERTURA", "Tipo de cobertura no encontrado o inactivo.", "Coverage type not found or inactive.");
-            A(M, "ERR_COTIZACION_VEHICULO", "Vehiculo #{0} no encontrado o inactivo.", "Vehicle #{0} not found or inactive.");
-            A(M, "ERR_COTIZACION_VEHICULO_AJENO", "Vehiculo {0} no pertenece al cliente.", "Vehicle {0} does not belong to the customer.");
-            A(M, "ERR_COTIZACION_VEHICULO_ANIO", "Vehiculo {0} ({1}) anterior al anio minimo del producto ({2}).", "Vehicle {0} ({1}) is older than the product's minimum year ({2}).");
-            A(M, "ERR_COTIZACION_VEHICULO_ASEGURADO", "El vehiculo {0} ya esta asegurado en la poliza {1}.", "Vehicle {0} is already insured under policy {1}.");
+            A(M, "ERR_COTIZACION_VEHICULO", "Vehículo #{0} no encontrado o inactivo.", "Vehicle #{0} not found or inactive.");
+            A(M, "ERR_COTIZACION_VEHICULO_AJENO", "Vehículo {0} no pertenece al cliente.", "Vehicle {0} does not belong to the customer.");
+            A(M, "ERR_COTIZACION_VEHICULO_ANIO", "Vehículo {0} ({1}) anterior al año mínimo del producto ({2}).", "Vehicle {0} ({1}) is older than the product's minimum year ({2}).");
+            A(M, "ERR_COTIZACION_VEHICULO_ASEGURADO", "El vehículo {0} ya está asegurado en la póliza {1}.", "Vehicle {0} is already insured under policy {1}.");
 
             // Polizas y endosos
-            A(M, "ERR_POLIZA_COTIZACION_NO_EXISTE", "Cotizacion no existe", "The quote does not exist");
-            A(M, "ERR_POLIZA_COTIZACION_INACTIVA", "Cotizacion no esta activa", "The quote is not active");
-            A(M, "ERR_POLIZA_COTIZACION_VENCIDA", "Cotizacion vencida", "The quote has expired");
-            A(M, "ERR_POLIZA_NO_EXISTE", "Poliza no existe", "The policy does not exist");
+            A(M, "ERR_POLIZA_COTIZACION_NO_EXISTE", "Cotización no existe", "The quote does not exist");
+            A(M, "ERR_POLIZA_COTIZACION_INACTIVA", "La cotización no está activa.", "The quote is not active");
+            A(M, "ERR_POLIZA_COTIZACION_VENCIDA", "Cotización vencida", "The quote has expired");
+            A(M, "ERR_POLIZA_NO_EXISTE", "Póliza no existe", "The policy does not exist");
             A(M, "ERR_ENDOSO_INVOKER", "Invoker requerido para deshacer.", "An invoker is required to undo.");
-            A(M, "ERR_ENDOSO_ACTIVAR_CANCELADA", "No se puede activar una poliza cancelada o anulada.", "A cancelled or voided policy cannot be activated.");
-            A(M, "ERR_ENDOSO_POLIZA_CANCELADA", "No se puede modificar una poliza cancelada.", "A cancelled policy cannot be modified.");
-            A(M, "ERR_ENDOSO_POLIZA_CANCELADA_ANULADA", "No se puede modificar una poliza cancelada o anulada.", "A cancelled or voided policy cannot be modified.");
-            A(M, "ERR_ENDOSO_VEHICULO", "Vehiculo no encontrado o inactivo.", "Vehicle not found or inactive.");
-            A(M, "ERR_ENDOSO_VEHICULO_AJENO", "El vehiculo no pertenece al cliente de la poliza.", "The vehicle does not belong to the policyholder.");
-            A(M, "ERR_ENDOSO_VEHICULO_EN_FLOTA", "El vehiculo ya esta en la flota de la poliza.", "The vehicle is already in the policy fleet.");
-            A(M, "ERR_ENDOSO_VEHICULO_NO_EN_POLIZA", "PolizaVehiculo no encontrado en esta poliza.", "The vehicle was not found in this policy.");
-            A(M, "ERR_ENDOSO_VEHICULO_YA_BAJA", "El vehiculo ya esta dado de baja.", "The vehicle has already been removed.");
-            A(M, "ERR_ENDOSO_UNICO_VEHICULO", "No se puede dar de baja al unico vehiculo activo de la poliza. Cancele la poliza si corresponde.", "The only active vehicle on the policy cannot be removed. Cancel the policy instead if appropriate.");
-            A(M, "ERR_ENDOSO_COBERTURA_INVALIDA", "Cobertura invalida.", "Invalid coverage.");
+            A(M, "ERR_ENDOSO_ACTIVAR_CANCELADA", "No se puede activar una póliza cancelada o anulada.", "A cancelled or voided policy cannot be activated.");
+            A(M, "ERR_ENDOSO_POLIZA_CANCELADA", "No se puede modificar una póliza cancelada.", "A cancelled policy cannot be modified.");
+            A(M, "ERR_ENDOSO_POLIZA_CANCELADA_ANULADA", "No se puede modificar una póliza cancelada o anulada.", "A cancelled or voided policy cannot be modified.");
+            A(M, "ERR_ENDOSO_VEHICULO", "Vehículo no encontrado o inactivo.", "Vehicle not found or inactive.");
+            A(M, "ERR_ENDOSO_VEHICULO_AJENO", "El vehículo no pertenece al cliente de la póliza.", "The vehicle does not belong to the policyholder.");
+            A(M, "ERR_ENDOSO_VEHICULO_EN_FLOTA", "El vehículo ya está en la flota de la póliza.", "The vehicle is already in the policy fleet.");
+            A(M, "ERR_ENDOSO_VEHICULO_NO_EN_POLIZA", "El vehículo no está en esta póliza.", "The vehicle was not found in this policy.");
+            A(M, "ERR_ENDOSO_VEHICULO_YA_BAJA", "El vehículo ya está dado de baja.", "The vehicle has already been removed.");
+            A(M, "ERR_ENDOSO_UNICO_VEHICULO", "No se puede dar de baja el único vehículo activo de la póliza. Si corresponde, cancelá la póliza.", "The only active vehicle on the policy cannot be removed. Cancel the policy instead if appropriate.");
+            A(M, "ERR_ENDOSO_COBERTURA_INVALIDA", "Cobertura inválida.", "Invalid coverage.");
             A(M, "ERR_ENDOSO_MISMA_COBERTURA", "La nueva cobertura es la misma que la actual.", "The new coverage is the same as the current one.");
             A(M, "ERR_ENDOSO_COBERTURA_NO_ENCONTRADA", "Cobertura no encontrada.", "Coverage not found.");
-            A(M, "ERR_ENDOSO_CANCELAR_MOTIVO", "La cancelacion requiere un motivo.", "A reason is required to cancel.");
-            A(M, "ERR_ENDOSO_YA_CANCELADA", "La poliza ya esta cancelada.", "The policy is already cancelled.");
-            A(M, "ERR_ENDOSO_RENOVAR_MESES", "Meses de renovacion fuera de rango (1-24).", "Renewal months out of range (1-24).");
+            A(M, "ERR_ENDOSO_CANCELAR_MOTIVO", "La cancelación requiere un motivo.", "A reason is required to cancel.");
+            A(M, "ERR_ENDOSO_YA_CANCELADA", "La póliza ya está cancelada.", "The policy is already cancelled.");
+            A(M, "ERR_ENDOSO_RENOVAR_MESES", "Meses de renovación fuera de rango (1-24).", "Renewal months out of range (1-24).");
             A(M, "ERR_ENDOSO_RENOVAR_TOPE", "La póliza no puede quedar con más de {0} meses de cobertura por delante (hoy vence el {1}).", "The policy cannot have more than {0} months of coverage ahead (it currently ends on {1}).");
             A(M, "ERR_ENDOSO_ACTIVAR_NO_SUSPENDIDA", "Solo se puede reactivar una póliza suspendida.", "Only a suspended policy can be reactivated.");
             A(M, "ERR_ENDOSO_POLIZA_SUSPENDIDA", "La póliza está suspendida: reactivala antes de hacer este endoso.", "The policy is suspended: reactivate it before this endorsement.");
@@ -1239,8 +1493,8 @@ namespace CotizadorSeguros.BO
             A(M, "ERR_BACKUP_FALLO", "No se pudo hacer el backup: {0}", "The backup could not be completed: {0}");
             A(M, "ERR_BACKUP_CARPETA", "la carpeta no existe o la cuenta de SQL Server no puede escribir en ella.", "the folder does not exist or the SQL Server account cannot write to it.");
             A(M, "ERR_BACKUP_MOTOR", "el motor de base de datos devolvió el error {0}.", "the database engine returned error {0}.");
-            A(M, "ERR_ENDOSO_RENOVAR_CANCELADA", "No se puede renovar una poliza cancelada.", "A cancelled policy cannot be renewed.");
-            A(M, "ERR_ENDOSO_SUSPENDER_NO_VIGENTE", "Solo se puede suspender una poliza vigente.", "Only an active policy can be suspended.");
+            A(M, "ERR_ENDOSO_RENOVAR_CANCELADA", "No se puede renovar una póliza cancelada.", "A cancelled policy cannot be renewed.");
+            A(M, "ERR_ENDOSO_SUSPENDER_NO_VIGENTE", "Solo se puede suspender una póliza vigente.", "Only an active policy can be suspended.");
 
             // Backup y restore
             A(M, "ERR_BACKUP_DIRECTORIO", "Directorio destino requerido.", "A destination folder is required.");
@@ -1250,7 +1504,7 @@ namespace CotizadorSeguros.BO
             A(M, "ERR_DESCUENTO_ESCALONADO_EXTRA", "El descuento escalonado requiere un valor extra mayor a 0.", "A tiered discount requires an extra value greater than 0.");
             A(M, "ERR_DESCUENTO_ESCALONADO_MINIMO", "El descuento escalonado requiere un monto mínimo mayor a 0.", "A tiered discount requires a minimum amount greater than 0.");
             A(M, "ERR_DESCUENTO_ESCALONADO_TOPE", "El porcentaje base más el extra no puede superar el 100%.", "Base plus extra percentage cannot exceed 100%.");
-            A(M, "ERR_LOGIN_FALLIDO", "Usuario o contraseña incorrectos. Después de 3 intentos fallidos la cuenta se bloquea: si no podés ingresar, pedile ayuda a un administrador.", "Incorrect username or password. After 3 failed attempts the account is locked: if you cannot sign in, ask an administrator for help.");
+            A(M, "ERR_LOGIN_FALLIDO", "Usuario o contraseña incorrectos. Después de {0} intentos fallidos la cuenta se bloquea: si no podés ingresar, pedile ayuda a un administrador.", "Incorrect username or password. After {0} failed attempts the account is locked: if you cannot sign in, ask an administrator for help.");
             A(M, "ERR_SOLO_WEBMASTER", "Solo un webmaster puede realizar esta operación.", "Only a webmaster can perform this operation.");
             A(M, "ERR_BACKUP_INTERVALO_GUARDAR", "No se pudo guardar el intervalo del backup. Intentá de nuevo o avisale al administrador de la base.", "The backup interval could not be saved. Try again or contact the database administrator.");
             A(M, "BACKUP_MSG_AUTO_EN_CURSO", "No se hizo backup al iniciar sesión: otro backup automático está en curso.", "No backup was made at sign-in: another automatic backup is in progress.");
@@ -1275,7 +1529,7 @@ namespace CotizadorSeguros.BO
             A(M, "ERR_RESTORE_BACKUP_DESCONOCIDO", "El archivo no corresponde a un backup Full conocido de esta base.", "The file is not a known full backup of this database.");
 
             // Login y usuarios
-            A(M, "ERR_LOGIN_REQUERIDOS", "Usuario y contrasena requeridos", "Username and password are required");
+            A(M, "ERR_LOGIN_REQUERIDOS", "Usuario y contraseña requeridos", "Username and password are required");
             A(M, "ERR_TEXTO_NOMBRE", "{0} no es válido: entre {1} y {2} caracteres, con letras y sin símbolos especiales.", "{0} is not valid: {1} to {2} characters, with letters and no special symbols.");
             A(M, "ERR_TEXTO_LIBRE", "{0} no es válido: hasta {1} caracteres y sin caracteres especiales.", "{0} is not valid: up to {1} characters and no special characters.");
             A(M, "CAMPO_NOMBRE", "El nombre", "The name");
@@ -1305,14 +1559,14 @@ namespace CotizadorSeguros.BO
             A(M, "ERR_USUARIO_REQUERIDO", "Usuario requerido", "Username is required");
             A(M, "ERR_USUARIO_EXISTE", "Usuario ya existe", "The username already exists");
             A(M, "ERR_USUARIO_NO_EXISTE", "Usuario no existe", "The user does not exist");
-            A(M, "ERR_USUARIO_BAJA_PROPIA", "No podes darte de baja a vos mismo.", "You cannot deactivate your own user.");
+            A(M, "ERR_USUARIO_BAJA_PROPIA", "No podés darte de baja a vos mismo.", "You cannot deactivate your own user.");
             A(M, "ERR_USUARIO_SIN_COMPONENTES", "Asignale al menos una familia o patente.", "Assign at least one family or permission.");
-            A(M, "ERR_USUARIO_ULTIMO_WEBMASTER", "Es el unico webmaster: asignale la familia Webmaster a otro usuario antes.", "This is the only webmaster: assign the Webmaster family to another user first.");
-            A(M, "ERR_USUARIO_ULTIMO_ADMIN", "Es el unico usuario que puede administrar usuarios: asignale la patente a otro antes.", "This is the only user who can manage users: assign the permission to someone else first.");
+            A(M, "ERR_USUARIO_ULTIMO_WEBMASTER", "Es el único webmaster: asignale la familia Webmaster a otro usuario antes.", "This is the only webmaster: assign the Webmaster family to another user first.");
+            A(M, "ERR_USUARIO_ULTIMO_ADMIN", "Es el único usuario que puede administrar usuarios: asignale la patente a otro antes.", "This is the only user who can manage users: assign the permission to someone else first.");
             A(M, "ERR_USUARIO_SOLO_WEBMASTER_MODIFICA", "Solo un webmaster puede modificar a otro webmaster.", "Only a webmaster can modify another webmaster.");
             A(M, "ERR_USUARIO_SOLO_WEBMASTER_ASIGNA", "Solo un webmaster puede asignar la familia o la patente Webmaster.", "Only a webmaster can assign the Webmaster family or permission.");
-            A(M, "ERR_USUARIO_CONTRASENA_LARGO", "La contrasena debe tener al menos 8 caracteres.", "The password must be at least 8 characters long.");
-            A(M, "ERR_USUARIO_CONTRASENA_POLITICA", "La contrasena debe incluir mayuscula, minuscula, numero y caracter especial.", "The password must include an uppercase letter, a lowercase letter, a digit and a special character.");
+            A(M, "ERR_USUARIO_CONTRASENA_LARGO", "La contraseña debe tener al menos 8 caracteres.", "The password must be at least 8 characters long.");
+            A(M, "ERR_USUARIO_CONTRASENA_POLITICA", "La contraseña debe incluir mayúscula, minúscula, número y carácter especial.", "The password must include an uppercase letter, a lowercase letter, a digit and a special character.");
 
             // Patentes y familias
             A(M, "ERR_PATENTE_NO_EXISTE", "La patente no existe.", "The permission does not exist.");
@@ -1323,31 +1577,31 @@ namespace CotizadorSeguros.BO
             A(M, "ERR_FAMILIA_NO_EXISTE", "La familia no existe.", "The family does not exist.");
             A(M, "ERR_FAMILIA_SOLO_WEBMASTER", "Solo un webmaster puede modificar familias que incluyen la patente Webmaster.", "Only a webmaster can modify families that include the Webmaster permission.");
             A(M, "ERR_FAMILIA_SISTEMA", "Las familias del sistema no se pueden renombrar ni quitarles componentes.", "System families cannot be renamed and their components cannot be removed.");
-            A(M, "ERR_FAMILIA_SE_CONTIENE", "Una familia no puede contenerse a si misma.", "A family cannot contain itself.");
+            A(M, "ERR_FAMILIA_SE_CONTIENE", "Una familia no puede contenerse a sí misma.", "A family cannot contain itself.");
             A(M, "ERR_FAMILIA_CICLO", "No se puede agregar {0} a {1}: {0} ya contiene a {1}.", "{0} cannot be added to {1}: {0} already contains {1}.");
-            A(M, "ERR_COMPONENTE_NO_DISPONIBLE", "Alguno de los componentes seleccionados ya no esta disponible.", "Some of the selected components are no longer available.");
+            A(M, "ERR_COMPONENTE_NO_DISPONIBLE", "Alguno de los componentes seleccionados ya no está disponible.", "Some of the selected components are no longer available.");
             A(M, "ERR_COMPONENTE_NO_EXISTE", "El componente no existe.", "The component does not exist.");
             A(M, "ERR_COMPONENTE_SISTEMA_BAJA", "Los componentes del sistema no se pueden dar de baja.", "System components cannot be deactivated.");
             A(M, "ERR_COMPONENTE_EN_FAMILIAS", "Antes de dar de baja hay que quitarlo de estas familias: {0}.", "Before deactivating it, remove it from these families: {0}.");
             A(M, "ERR_COMPONENTE_EN_USUARIOS", "Lo tienen asignado estos usuarios: {0}.", "It is assigned to these users: {0}.");
-            A(M, "ERR_COMPONENTE_DADO_DE_BAJA", "{0} esta dado de baja y no se puede asignar.", "{0} is deactivated and cannot be assigned.");
+            A(M, "ERR_COMPONENTE_DADO_DE_BAJA", "{0} está dado de baja y no se puede asignar.", "{0} is deactivated and cannot be assigned.");
 
             // Idiomas y traducciones
-            A(M, "ERR_IDIOMA_CODIGO_EXISTE", "Ya existe un idioma con el codigo {0}.", "A language with code {0} already exists.");
-            A(M, "ERR_IDIOMA_CODIGO_OTRO", "Ya existe otro idioma con el codigo {0}.", "Another language with code {0} already exists.");
+            A(M, "ERR_IDIOMA_CODIGO_EXISTE", "Ya existe un idioma con el código {0}.", "A language with code {0} already exists.");
+            A(M, "ERR_IDIOMA_CODIGO_OTRO", "Ya existe otro idioma con el código {0}.", "Another language with code {0} already exists.");
             A(M, "ERR_IDIOMA_NO_EXISTE", "El idioma no existe.", "The language does not exist.");
-            A(M, "ERR_IDIOMA_QUITAR_DEFECTO", "Para quitar el defecto, marca otro idioma como defecto.", "To remove the default, mark another language as the default.");
+            A(M, "ERR_IDIOMA_QUITAR_DEFECTO", "Para quitar el idioma por defecto, marcá otro como idioma por defecto.", "To remove the default, mark another language as the default.");
             A(M, "ERR_IDIOMA_DEFECTO_DESACTIVAR", "El idioma por defecto no se puede desactivar.", "The default language cannot be deactivated.");
             A(M, "ERR_IDIOMA_DEFECTO_BAJA", "El idioma por defecto no se puede dar de baja.", "The default language cannot be deactivated.");
             A(M, "ERR_IDIOMA_INACTIVO_DEFECTO", "Un idioma inactivo no puede ser el defecto.", "An inactive language cannot be the default.");
-            A(M, "ERR_IDIOMA_CODIGO_FORMATO", "El codigo debe tener entre 2 y 5 letras (se admite guion), por ejemplo es, en o pt-br.", "The code must have 2 to 5 letters (a hyphen is allowed), for example es, en or pt-br.");
+            A(M, "ERR_IDIOMA_CODIGO_FORMATO", "El código debe tener entre 2 y 5 letras (se admite guion), por ejemplo es, en o pt-br.", "The code must have 2 to 5 letters (a hyphen is allowed), for example es, en or pt-br.");
             A(M, "ERR_IDIOMA_NOMBRE_LARGO", "El nombre debe tener entre 2 y 50 caracteres.", "The name must be 2 to 50 characters long.");
-            A(M, "ERR_TRADUCCION_NO_EXISTE", "La traduccion no existe.", "The translation does not exist.");
+            A(M, "ERR_TRADUCCION_NO_EXISTE", "La traducción no existe.", "The translation does not exist.");
             A(M, "ERR_TRADUCCION_CLAVE_EXISTE", "Ya existe la clave {0} en este idioma.", "Key {0} already exists in this language.");
-            A(M, "ERR_TRADUCCION_CLAVE_FORMATO", "La clave debe tener entre 2 y 100 caracteres: letras, numeros, guion o guion bajo.", "The key must be 2 to 100 characters long: letters, digits, hyphens or underscores.");
+            A(M, "ERR_TRADUCCION_CLAVE_FORMATO", "La clave debe tener entre 2 y 100 caracteres: letras, números, guion o guion bajo.", "The key must be 2 to 100 characters long: letters, digits, hyphens or underscores.");
             A(M, "ERR_TRADUCCION_TEXTO_LARGO", "El texto debe tener entre 1 y 500 caracteres.", "The text must be 1 to 500 characters long.");
-            A(M, "ERR_TRADUCCION_TEXTO_MENOR", "El texto no puede contener el caracter <.", "The text cannot contain the < character.");
-            A(M, "ERR_TRADUCCION_MODULO_LARGO", "El modulo no puede superar los 50 caracteres.", "The module cannot exceed 50 characters.");
+            A(M, "ERR_TRADUCCION_TEXTO_MENOR", "El texto no puede contener el carácter <.", "The text cannot contain the < character.");
+            A(M, "ERR_TRADUCCION_MODULO_LARGO", "El módulo no puede superar los 50 caracteres.", "The module cannot exceed 50 characters.");
         }
 
         // Motivos y descripciones de endoso que genera el sistema. Se guardan en
@@ -1355,18 +1609,18 @@ namespace CotizadorSeguros.BO
         private static void Endosos()
         {
             const string M = "ENDOSOS";
-            A(M, "ENDOSO_MOTIVO_EMISION", "Emision", "Issuance");
-            A(M, "ENDOSO_MOTIVO_REVERSION", "Reversion de {0}", "Reversal of: {0}");
-            A(M, "ENDOSO_MOTIVO_REVERSION_ALTA", "Reversion de endoso de alta", "Reversal of vehicle addition endorsement");
-            A(M, "ENDOSO_DESC_ACTIVAR", "Activar poliza", "Activate policy");
-            A(M, "ENDOSO_DESC_SUSPENDER", "Suspender poliza", "Suspend policy");
-            A(M, "ENDOSO_DESC_SUSPENDER_MOTIVO", "Suspender poliza: {0}", "Suspend policy: {0}");
-            A(M, "ENDOSO_DESC_CANCELAR", "Cancelar poliza", "Cancel policy");
-            A(M, "ENDOSO_DESC_CANCELAR_MOTIVO", "Cancelar poliza: {0}", "Cancel policy: {0}");
-            A(M, "ENDOSO_DESC_RENOVAR", "Renovar poliza por {0} meses", "Renew policy for {0} months");
+            A(M, "ENDOSO_MOTIVO_EMISION", "Emisión", "Issuance");
+            A(M, "ENDOSO_MOTIVO_REVERSION", "Reversión de {0}", "Reversal of: {0}");
+            A(M, "ENDOSO_MOTIVO_REVERSION_ALTA", "Reversión de endoso de alta", "Reversal of vehicle addition endorsement");
+            A(M, "ENDOSO_DESC_ACTIVAR", "Activar póliza", "Activate policy");
+            A(M, "ENDOSO_DESC_SUSPENDER", "Suspender póliza", "Suspend policy");
+            A(M, "ENDOSO_DESC_SUSPENDER_MOTIVO", "Suspender póliza: {0}", "Suspend policy: {0}");
+            A(M, "ENDOSO_DESC_CANCELAR", "Cancelar póliza", "Cancel policy");
+            A(M, "ENDOSO_DESC_CANCELAR_MOTIVO", "Cancelar póliza: {0}", "Cancel policy: {0}");
+            A(M, "ENDOSO_DESC_RENOVAR", "Renovar póliza por {0} meses", "Renew policy for {0} months");
             A(M, "ENDOSO_DESC_CAMBIAR_COBERTURA", "Cambiar cobertura a #{0}", "Change coverage to #{0}");
-            A(M, "ENDOSO_DESC_ALTA_VEHICULO", "Alta de vehiculo #{0} en flota", "Add vehicle #{0} to fleet");
-            A(M, "ENDOSO_DESC_BAJA_VEHICULO", "Baja de vehiculo #{0} en flota", "Remove vehicle #{0} from fleet");
+            A(M, "ENDOSO_DESC_ALTA_VEHICULO", "Alta de vehículo #{0} en flota", "Add vehicle #{0} to fleet");
+            A(M, "ENDOSO_DESC_BAJA_VEHICULO", "Baja de vehículo #{0} en flota", "Remove vehicle #{0} from fleet");
         }
 
         // Valores de enum y codigos de catalogo que se muestran en pantalla.
@@ -1437,48 +1691,48 @@ namespace CotizadorSeguros.BO
         private static void Pdf()
         {
             const string M = "PDF";
-            A(M, "PDF_TITULO_DOC", "Poliza {0}", "Policy {0}");
+            A(M, "PDF_TITULO_DOC", "Póliza {0}", "Policy {0}");
             A(M, "PDF_TITULO", "PÓLIZA DE SEGURO", "INSURANCE POLICY");
-            A(M, "PDF_ENCABEZADO", "InsurMaster — Sistema de Gestión Digital de Productos de Seguros", "InsurMaster — Digital Insurance Product Management System");
-            A(M, "PDF_LBL_NUMERO", "Numero de poliza:", "Policy number:");
+            A(M, "PDF_ENCABEZADO", "InsurMaster — Sistema de gestión digital de productos de seguros", "InsurMaster — Digital insurance product management system");
+            A(M, "PDF_LBL_NUMERO", "Número de póliza:", "Policy number:");
             A(M, "PDF_LBL_ESTADO", "Estado:", "Status:");
-            A(M, "PDF_LBL_FECHA_EMISION", "Fecha emision:", "Issue date:");
+            A(M, "PDF_LBL_FECHA_EMISION", "Fecha emisión:", "Issue date:");
             A(M, "PDF_LBL_VIGENCIA", "Vigencia:", "Term:");
             A(M, "PDF_LBL_FORMA_PAGO", "Forma de pago:", "Payment method:");
             A(M, "PDF_SEC_ASEGURADO", "ASEGURADO", "POLICYHOLDER");
             A(M, "PDF_LBL_NOMBRE", "Nombre:", "Name:");
             A(M, "PDF_LBL_DNI", "DNI:", "ID number:");
             A(M, "PDF_LBL_EMAIL", "Email:", "Email:");
-            A(M, "PDF_LBL_TELEFONO", "Telefono:", "Phone:");
-            A(M, "PDF_LBL_DIRECCION", "Direccion:", "Address:");
+            A(M, "PDF_LBL_TELEFONO", "Teléfono:", "Phone:");
+            A(M, "PDF_LBL_DIRECCION", "Dirección:", "Address:");
             A(M, "PDF_SEC_PRODUCTO", "PRODUCTO Y COBERTURA", "PRODUCT AND COVERAGE");
             A(M, "PDF_LBL_PRODUCTO", "Producto:", "Product:");
             A(M, "PDF_LBL_TIPO", "Tipo:", "Type:");
             A(M, "PDF_LBL_COBERTURA", "Cobertura:", "Coverage:");
-            A(M, "PDF_LBL_CATEGORIA", "Categoria:", "Category:");
+            A(M, "PDF_LBL_CATEGORIA", "Categoría:", "Category:");
             A(M, "PDF_LBL_SUMA", "Suma asegurada:", "Sum insured:");
             A(M, "PDF_LBL_FRANQUICIA", "Franquicia:", "Deductible:");
-            A(M, "PDF_SEC_VEHICULOS_FLOTA", "VEHICULOS ASEGURADOS (FLOTA)", "INSURED VEHICLES (FLEET)");
-            A(M, "PDF_SEC_VEHICULO", "VEHICULO ASEGURADO", "INSURED VEHICLE");
+            A(M, "PDF_SEC_VEHICULOS_FLOTA", "VEHÍCULOS ASEGURADOS (FLOTA)", "INSURED VEHICLES (FLEET)");
+            A(M, "PDF_SEC_VEHICULO", "VEHÍCULO ASEGURADO", "INSURED VEHICLE");
             A(M, "PDF_COL_PATENTE", "Patente", "Plate");
             A(M, "PDF_COL_MARCA_MODELO", "Marca / Modelo", "Make / Model");
-            A(M, "PDF_COL_ANIO", "Anio", "Year");
+            A(M, "PDF_COL_ANIO", "Año", "Year");
             A(M, "PDF_COL_TIPO", "Tipo", "Type");
             A(M, "PDF_COL_PRIMA", "Prima", "Premium");
             A(M, "PDF_LBL_BAJA", "(BAJA)", "(REMOVED)");
             A(M, "PDF_SEC_TOTAL", "TOTAL", "TOTAL");
             A(M, "PDF_LBL_PRIMA_TOTAL", "Prima total:", "Total premium:");
-            A(M, "PDF_PIE", "Documento generado el {0} - Poliza {1}", "Document generated on {0} - Policy {1}");
+            A(M, "PDF_PIE", "Documento generado el {0} - Póliza {1}", "Document generated on {0} - Policy {1}");
         }
 
         private static void Integridad()
         {
             const string M = "INTEGRIDAD";
             A(M, "INTEGRIDAD_TODA_LA_TABLA", "{0} (toda la tabla)", "{0} (entire table)");
-            A(M, "INTEGRIDAD_DVH_FALTANTE", "Falta el digito verificador de la fila (posible manipulacion)", "The row check digit is missing (possible tampering)");
-            A(M, "INTEGRIDAD_DVH_DISTINTO", "Fila modificada por fuera de la aplicacion", "Row modified outside the application");
-            A(M, "INTEGRIDAD_DVV_FALTANTE", "Falta el control de verificacion de la tabla (posible borrado)", "The table check value is missing (possible deletion)");
-            A(M, "INTEGRIDAD_DVV_DISTINTO", "El control de verificacion de la tabla no coincide", "The table check value does not match");
+            A(M, "INTEGRIDAD_DVH_FALTANTE", "Falta el dígito verificador de la fila (posible manipulación)", "The row check digit is missing (possible tampering)");
+            A(M, "INTEGRIDAD_DVH_DISTINTO", "Fila modificada por fuera de la aplicación", "Row modified outside the application");
+            A(M, "INTEGRIDAD_DVV_FALTANTE", "Falta el control de verificación de la tabla (posible borrado)", "The table check value is missing (possible deletion)");
+            A(M, "INTEGRIDAD_DVV_DISTINTO", "El control de verificación de la tabla no coincide", "The table check value does not match");
             A(M, "INTEGRIDAD_INCONSISTENCIA", "Inconsistencia de integridad", "Integrity inconsistency");
             A(M, "INTEGRIDAD_NO_VERIFICADA", "No se pudo verificar la tabla (error al leerla)", "The table could not be verified (read error)");
         }

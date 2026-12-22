@@ -184,7 +184,7 @@ namespace CotizadorSeguros.GUI
             {
                 TxtNombre.Text = persona.Nombre;
                 TxtApellido.Text = persona.Apellido;
-                TxtFechaNac.Text = persona.FechaNacimiento.ToString(FormatoFecha);
+                TxtFechaNac.Text = Formato.TextoFecha(persona.FechaNacimiento);
             }
 
             switch (identidad)
@@ -289,7 +289,7 @@ namespace CotizadorSeguros.GUI
                 TxtDni.Text = c.Dni;
                 TxtNombre.Text = c.Nombre;
                 TxtApellido.Text = c.Apellido;
-                TxtFechaNac.Text = c.FechaNacimiento.ToString(FormatoFecha);
+                TxtFechaNac.Text = Formato.TextoFecha(c.FechaNacimiento);
                 TxtEmail.Text = c.Email;
                 TxtTelefono.Text = c.Telefono;
                 TxtDireccion.Text = c.Direccion;

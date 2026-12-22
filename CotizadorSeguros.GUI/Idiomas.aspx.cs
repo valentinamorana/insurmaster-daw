@@ -290,7 +290,7 @@ namespace CotizadorSeguros.GUI
         protected string ConfirmarEliminar(object clave)
         {
             var texto = T("IDIOMAS_CONFIRMAR_ELIMINAR", (clave ?? "").ToString());
-            return "return confirm('" + HttpUtility.JavaScriptStringEncode(texto) + "');";
+            return ConfirmarAccion(new Confirmacion { Mensaje = texto, Boton = T("BTN_ELIMINAR") });
         }
 
         // ---- Ayudas ----

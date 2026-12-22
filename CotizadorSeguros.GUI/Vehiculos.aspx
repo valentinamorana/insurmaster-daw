@@ -8,7 +8,7 @@
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
             <h2 class="mb-0"><asp:Label runat="server" Text="Vehículos" data-i18n="VEHICULOS_TIT" /></h2>
-            <small class="text-muted"><asp:Label runat="server" Text="Unidades aseguradas por cliente" data-i18n="VEHICULOS_SUB" /> &middot; <asp:Label ID="LblCliente" runat="server" Text="Cliente" /></small>
+            <small class="text-muted"><asp:Label runat="server" Text="Unidades aseguradas por cliente" data-i18n="VEHICULOS_SUB" /> &middot; <asp:Label ID="LblCliente" runat="server" /></small>
         </div>
         <asp:Button ID="BtnNuevo" runat="server" Text="Nuevo vehículo" data-i18n="VEHICULOS_BTN_NUEVO" CssClass="btn btn-primary"
             CausesValidation="false" OnClick="BtnNuevo_Click" />
@@ -47,12 +47,12 @@
                 AllowPaging="true" PageSize="15" OnPageIndexChanging="Grid_PageIndexChanging"
                 PagerStyle-CssClass="p-2" PagerSettings-Mode="NumericFirstLast">
                     <Columns>
-                        <asp:BoundField DataField="Patente" HeaderText="Patente" AccessibleHeaderText="VEHICULOS_COL_PATENTE" />
-                        <asp:BoundField DataField="DescripcionCompleta" HeaderText="Descripcion" AccessibleHeaderText="COL_DESCRIPCION" />
+                        <asp:BoundField DataField="Patente" HeaderText="Patente" AccessibleHeaderText="VEHICULOS_COL_PATENTE" ItemStyle-CssClass="celda-codigo" HeaderStyle-CssClass="celda-codigo" />
+                        <asp:BoundField DataField="DescripcionCompleta" HeaderText="Descripcion" AccessibleHeaderText="COL_DESCRIPCION" ItemStyle-CssClass="celda-descripcion" HeaderStyle-CssClass="celda-descripcion" />
                         <asp:TemplateField HeaderText="Tipo" AccessibleHeaderText="VEHICULOS_COL_TIPO">
                             <ItemTemplate><asp:Literal runat="server" Mode="Encode" Text='<%# TCodigo("TIPOVEHICULO_", Eval("TipoVehiculo")) %>' /></ItemTemplate>
                         </asp:TemplateField>
-                        <asp:BoundField DataField="ValorAsegurado" HeaderText="Valor aseg." AccessibleHeaderText="VEHICULOS_COL_VALOR" DataFormatString="{0:C0}" />
+                        <asp:BoundField DataField="ValorAsegurado" HeaderText="Valor aseg." AccessibleHeaderText="VEHICULOS_COL_VALOR" DataFormatString="{0:C0}" ItemStyle-CssClass="celda-monto" HeaderStyle-CssClass="celda-monto" />
                         <asp:TemplateField HeaderText="Acciones" AccessibleHeaderText="VEHICULOS_COL_ACCIONES">
                             <ItemTemplate>
                                 <asp:LinkButton runat="server" CssClass="btn btn-sm btn-outline-secondary" CommandName="Editar" CausesValidation="false" CommandArgument='<%# Eval("Id") %>' Text="Editar" data-i18n="BTN_EDITAR" />
@@ -161,7 +161,7 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <asp:HyperLink runat="server" NavigateUrl="#" CssClass="btn btn-link text-secondary text-decoration-none" data-bs-dismiss="modal" Text="Cancelar" data-i18n="BTN_CANCELAR" />
+                    <asp:HyperLink runat="server" NavigateUrl="#" CssClass="btn btn-outline-secondary" data-bs-dismiss="modal" Text="Cancelar" data-i18n="BTN_CANCELAR" />
                     <asp:Button ID="BtnGuardar" runat="server" Text="Crear vehículo" data-i18n="VEHICULOS_BTN_CREAR" CssClass="btn btn-primary"
                         OnClick="BtnGuardar_Click" ValidationGroup="VehForm" />
                 </div>

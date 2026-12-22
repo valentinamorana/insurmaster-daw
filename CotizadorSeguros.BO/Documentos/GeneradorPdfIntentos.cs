@@ -70,7 +70,7 @@ namespace CotizadorSeguros.BO.Documentos
             foreach (var t in totales)
                 filasTot.Add(new[] { t.UsuarioId.HasValue ? t.Usuario : T("SEGUSR_LBL_NO_USUARIO", t.Usuario),
                                      t.Total.ToString(), t.Exitosos.ToString(), t.Fallidos.ToString(),
-                                     t.UltimoIntento.ToString("yyyy/MM/dd HH:mm:ss") });
+                                     Textos.FechaHoraSegundos(t.UltimoIntento) });
             Tabla(anchosTot, headersTot, filasTot, null);
 
             _y += 10;
@@ -86,7 +86,7 @@ namespace CotizadorSeguros.BO.Documentos
                 if (!it.Exitoso) destacadas.Add(i);
                 filas.Add(new[]
                 {
-                    it.Fecha.ToString("yyyy/MM/dd HH:mm:ss"),
+                    Textos.FechaHoraSegundos(it.Fecha),
                     it.NombreIngresado ?? "-",
                     it.NombreUsuario ?? "-",
                     T(it.Exitoso ? "SEGUSR_LBL_EXITOSO" : "SEGUSR_LBL_FALLIDO"),
@@ -97,7 +97,7 @@ namespace CotizadorSeguros.BO.Documentos
             Tabla(anchos, headers, filas, destacadas);
 
             _gfx?.Dispose();
-            var ahora = DateTime.Now.ToString("yyyy/MM/dd HH:mm");
+            var ahora = Textos.FechaHora(DateTime.Now);
             for (int p = 0; p < _doc.PageCount; p++)
             {
                 var pag = _doc.Pages[p];
@@ -140,8 +140,8 @@ namespace CotizadorSeguros.BO.Documentos
         {
             _gfx.DrawRectangle(new XSolidBrush(Acento), Margen, _y, 4, 34);
             _gfx.DrawString("InsurMaster — " + T("SEGUSR_PDF_TITULO"), FuenteTitulo, new XSolidBrush(Grafito), Margen + 12, _y + 14);
-            var desde = filtro?.Desde?.ToString("yyyy/MM/dd") ?? "-";
-            var hasta = filtro?.Hasta?.AddSeconds(-1).ToString("yyyy/MM/dd") ?? "-";
+            var desde = (filtro?.Desde is DateTime fd ? Textos.Fecha(fd) : "-");
+            var hasta = (filtro?.Hasta is DateTime fh ? Textos.Fecha(fh.AddSeconds(-1)) : "-");
             _gfx.DrawString(T("SEGUSR_PDF_RANGO", desde, hasta), FuenteSubtitulo, new XSolidBrush(Grafito), Margen + 12, _y + 30);
             _y += 48;
             var resumen = T("BITACORA_PDF_TOTAL", totalRegistros) + "   ·   " +

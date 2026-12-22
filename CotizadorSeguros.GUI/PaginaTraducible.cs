@@ -40,23 +40,11 @@ namespace CotizadorSeguros.GUI
 
         // ---- Fechas ----
 
-        // Todo el sistema muestra y pide las fechas como año/mes/día. Es la cultura
-        // del Web.config (es-AR) con el formato corto de fecha cambiado: asi los
-        // numeros siguen igual y cualquier fecha que se muestre sin formato
-        // explicito (o que se lea con DateTime.Parse) usa yyyy/MM/dd.
-        public const string FormatoFecha = "yyyy/MM/dd";
-        public const string FormatoFechaHora = "yyyy/MM/dd HH:mm";
+        // Las fechas se MUESTRAN con el formato del idioma (Formato: es dd/MM/yyyy,
+        // en MM/dd/yyyy) y se CARGAN como año/mes/dia en todos los idiomas: los
+        // campos data-fecha, TryFecha y Formato.TextoFecha usan FormatoFecha.
+        public const string FormatoFecha = Formato.FormatoEntradaFecha;
         private static readonly string[] FormatosEntrada = { FormatoFecha, "yyyy-MM-dd" };
-
-        private static readonly System.Globalization.CultureInfo CulturaFechas = CrearCulturaFechas();
-
-        private static System.Globalization.CultureInfo CrearCulturaFechas()
-        {
-            var cultura = (System.Globalization.CultureInfo)System.Globalization.CultureInfo.GetCultureInfo("es-AR").Clone();
-            cultura.DateTimeFormat.ShortDatePattern = FormatoFecha;
-            cultura.DateTimeFormat.DateSeparator = "/";
-            return System.Globalization.CultureInfo.ReadOnly(cultura);
-        }
 
         // Lee una fecha cargada en un campo AAAA/MM/DD (tambien acepta AAAA-MM-DD).
         // Solo de 1900 en adelante: una fecha anterior a 1753 no entra en la base y
@@ -78,7 +66,8 @@ namespace CotizadorSeguros.GUI
 
         protected override void OnPreInit(EventArgs e)
         {
-            System.Threading.Thread.CurrentThread.CurrentCulture = CulturaFechas;
+            // La de es hasta saber el idioma (OnNext pone la del idioma elegido).
+            System.Threading.Thread.CurrentThread.CurrentCulture = Formato.CulturaDe("es");
             base.OnPreInit(e);
         }
 
@@ -147,6 +136,8 @@ namespace CotizadorSeguros.GUI
             AplicarTraducciones();
             EstilarCheckBoxes(this);
             MarcarOrden(this);
+            AgregarAyudaFecha();
+            AsociarValidadores();
         }
 
         // ---- Orden por columna (grillas con AllowSorting) ----
@@ -219,7 +210,7 @@ namespace CotizadorSeguros.GUI
                         var celda = grilla.HeaderRow.Cells[i];
                         var link = celda.Controls.OfType<LinkButton>().FirstOrDefault();
                         if (link == null) continue;
-                        link.CssClass = "link-dark text-decoration-none text-nowrap";
+                        link.CssClass = "link-body-emphasis text-decoration-none text-nowrap";
                         link.Text = System.Text.RegularExpressions.Regex.Replace(link.Text, MarcaOrden, "");
                         if (string.Equals(grilla.Columns[i].SortExpression, columna, StringComparison.OrdinalIgnoreCase))
                         {
@@ -251,6 +242,56 @@ namespace CotizadorSeguros.GUI
             }
         }
 
+        // Accesibilidad (RF-09): el mensaje de cada validador queda asociado a su campo
+        // (aria-describedby, lo lee el lector de pantalla al llegar al campo) y un campo
+        // con error queda marcado (aria-invalid). Vale para todas las paginas.
+        // Campos de fecha (data-fecha): ayuda visible con el formato de carga, debajo
+        // del campo y asociada con aria-describedby. El placeholder solo no alcanza:
+        // desaparece en cuanto se empieza a escribir. Una sola vez por pagina, para
+        // todos los campos, en vez de repetirla en cada .aspx.
+        public const string SufijoAyudaFecha = "_formato";
+
+        private void AgregarAyudaFecha()
+        {
+            var campos = new List<TextBox>();
+            BuscarCamposFecha(this, campos);
+            foreach (var campo in campos)
+            {
+                var id = campo.ClientID + SufijoAyudaFecha;
+                var padre = campo.Parent;
+                if (padre == null || padre.FindControl(campo.ID + SufijoAyudaFecha) != null) continue;
+                var ayuda = new LiteralControl("<div id=\"" + id + "\" class=\"form-text ayuda-fecha\">"
+                    + HttpUtility.HtmlEncode(T("LBL_AYUDA_FECHA", T("LBL_FORMATO_FECHA"))) + "</div>") { ID = campo.ID + SufijoAyudaFecha };
+                try { padre.Controls.AddAt(padre.Controls.IndexOf(campo) + 1, ayuda); }
+                catch (HttpException) { continue; }   // contenedor con bloques <%= %>: queda el placeholder
+                var ids = (campo.Attributes["aria-describedby"] ?? "").Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                if (Array.IndexOf(ids, id) < 0)
+                    campo.Attributes["aria-describedby"] = string.Join(" ", ids.Concat(new[] { id }));
+            }
+        }
+
+        private static void BuscarCamposFecha(Control raiz, List<TextBox> campos)
+        {
+            foreach (Control c in raiz.Controls)
+            {
+                if (c is TextBox t && t.Visible && t.Attributes["data-fecha"] == "true") campos.Add(t);
+                if (c.HasControls()) BuscarCamposFecha(c, campos);
+            }
+        }
+
+        private void AsociarValidadores()
+        {
+            foreach (System.Web.UI.IValidator iv in Validators)
+            {
+                if (!(iv is BaseValidator v) || !v.Visible || string.IsNullOrEmpty(v.ControlToValidate)) continue;
+                if (!(v.NamingContainer?.FindControl(v.ControlToValidate) is WebControl campo)) continue;
+                var ids = (campo.Attributes["aria-describedby"] ?? "").Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                if (Array.IndexOf(ids, v.ClientID) < 0)
+                    campo.Attributes["aria-describedby"] = string.Join(" ", ids.Concat(new[] { v.ClientID }));
+                if (!v.IsValid) campo.Attributes["aria-invalid"] = "true";
+            }
+        }
+
         protected override void OnUnload(EventArgs e)
         {
             _suscripcion?.Dispose();
@@ -263,6 +304,8 @@ namespace CotizadorSeguros.GUI
         {
             if (value == null) return;
             IdiomaActual = value;
+            // Fechas, numeros y moneda con el formato del idioma (RF-10).
+            System.Threading.Thread.CurrentThread.CurrentCulture = Formato.CulturaDe(value.Codigo);
             if (_arbolListo) AplicarTraducciones();
         }
 
@@ -274,6 +317,17 @@ namespace CotizadorSeguros.GUI
         public void OnCompleted() { }
 
         // ---- Traduccion ----
+
+        // Para los bindeos de las paginas (Formato con el idioma actual).
+        // Etiquetas de estado (D-01): la clase la decide EstadoVisual, no cada pagina.
+        protected static string CssEstado(object estado) => EstadoVisual.Css(estado);
+        protected static string CssActivo(object activo) => EstadoVisual.CssActivo(Convert.ToBoolean(activo));
+        protected static string CssMarca(string variante) => EstadoVisual.CssMarca(variante);
+
+        protected static string MostrarFecha(object fecha) => fecha is DateTime d ? Formato.Fecha(d) : "";
+        protected static string MostrarFechaHora(object fecha) => fecha is DateTime d ? Formato.FechaHora(d) : "";
+        protected static string MostrarMoneda(object valor) => valor == null || valor is DBNull ? "" : Formato.Moneda(Convert.ToDecimal(valor));
+        protected static string MostrarNumero(object valor) => valor == null || valor is DBNull ? "" : Formato.Numero(Convert.ToDecimal(valor));
 
         protected string T(string clave) => SujetoIdioma.Actual.Traducir(clave);
 
@@ -458,22 +512,107 @@ namespace CotizadorSeguros.GUI
 
         protected int IdiomaActualId => IdiomaActual?.Id ?? 0;
         protected string CodigoIdioma => IdiomaActual?.Codigo ?? "es";
+        protected string Tema => Apariencia.Tema(Request);
 
         // ---- Ayudas de UI compartidas por las paginas ----
 
-        // Confirmacion de baja que nombra el registro. Llamado desde <%# %> en
-        // los templates de las grillas.
-        // OnClientClick de confirmacion con un texto traducido.
+        // ---- Confirmaciones (D-04) ----
+        // OnClientClick que abre el modal de Scripts/confirmacion.js con textos ya
+        // traducidos. Sin Bootstrap (o sin el script) cae en confirm(), asi que la
+        // accion nunca queda sin confirmar. Los textos viajan como literales JS
+        // (JavaScriptStringEncode) y el script los pone con textContent.
+
+        // Confirmacion simple con un texto traducido.
         protected string Confirmar(string clave)
         {
-            return "return confirm('" + HttpUtility.JavaScriptStringEncode(T(clave)) + "');";
+            return ConfirmarAccion(new Confirmacion { Mensaje = T(clave) });
         }
 
+        // Confirmacion de baja que nombra el registro. Llamado desde <%# %> en
+        // los templates de las grillas.
         protected string ConfirmarBaja(object identificador)
         {
             var nombre = (identificador ?? "").ToString().Trim();
             var texto = nombre.Length == 0 ? T("CONFIRMAR_BAJA") : T("CONFIRMAR_BAJA_DE", nombre);
-            return "return confirm('" + HttpUtility.JavaScriptStringEncode(texto) + "');";
+            return ConfirmarAccion(new Confirmacion { Mensaje = texto, Boton = T("BTN_BAJA") });
+        }
+
+        // Accion peligrosa: muestra que se va a tocar (Detalle), que se pierde
+        // (Consecuencia) y pide tildar una casilla antes de habilitar el boton.
+        protected sealed class Confirmacion
+        {
+            public string Titulo;
+            public string Mensaje;
+            public string Consecuencia;
+            public string Boton;
+            public bool PideCasilla;
+            public bool Irreversible;
+            public string GrupoValidacion;
+            public readonly List<KeyValuePair<string, string>> Detalle = new List<KeyValuePair<string, string>>();
+
+            public Confirmacion Con(string etiqueta, object valor)
+            {
+                Detalle.Add(new KeyValuePair<string, string>(etiqueta, Convert.ToString(valor) ?? ""));
+                return this;
+            }
+        }
+
+        protected string ConfirmarAccion(Confirmacion c)
+        {
+            Func<string, string> J = s => HttpUtility.JavaScriptStringEncode(s ?? "", true);
+            var detalle = string.Join(",", c.Detalle.Select(d => "[" + J(d.Key) + "," + J(d.Value) + "]"));
+            var casilla = c.PideCasilla || c.Irreversible;
+            var opciones = "{"
+                + "t:" + J(c.Titulo ?? T("CONFIRMAR_TIT"))
+                + ",m:" + J(c.Mensaje)
+                + ",c:" + J(c.Consecuencia)
+                + ",d:[" + detalle + "]"
+                + ",i:" + (casilla ? "true" : "false")
+                + ",k:" + J(casilla ? T(c.Irreversible ? "CONFIRMAR_CASILLA_IRREVERSIBLE" : "CONFIRMAR_CASILLA") : "")
+                + ",b:" + J(c.Boton ?? T("BTN_CONFIRMAR"))
+                + ",x:" + J(T("BTN_CANCELAR"))
+                + ",g:" + J(c.GrupoValidacion)
+                + "}";
+            return "return window.imConfirmar ? imConfirmar(this, " + opciones + ") : confirm(" + J(c.Mensaje) + ");";
+        }
+
+        // D-04: desbloquear una cuenta o levantar el bloqueo de una IP afloja la
+        // seguridad: se confirma en el modal (Usuarios y Seguridad de usuarios), nombrando la cuenta o la IP.
+        protected string ConfirmarDesbloqueo(object usuario)
+        {
+            return ConfirmarAccion(new Confirmacion
+            {
+                Titulo = T("SEGUSR_BTN_DESBLOQUEAR"),
+                Mensaje = T("SEGUSR_CONFIRMAR_DESBLOQUEO"),
+                Boton = T("SEGUSR_BTN_DESBLOQUEAR"),
+                PideCasilla = true
+            }.Con(T("CONFIRMAR_LBL_USUARIO"), usuario));
+        }
+
+        protected string ConfirmarLevantarIp(object ip)
+        {
+            return ConfirmarAccion(new Confirmacion
+            {
+                Titulo = T("SEGUSR_BTN_LEVANTAR_IP"),
+                Mensaje = T("SEGUSR_CONFIRMAR_LEVANTAR_IP"),
+                Boton = T("SEGUSR_BTN_LEVANTAR_IP"),
+                PideCasilla = true
+            }.Con(T("CONFIRMAR_LBL_IP"), ip));
+        }
+
+        // Restaurar un backup (Backup y Mantenimiento): archivo, fecha y que se pierde.
+        protected string ConfirmarRestaurar(object ruta, object fecha)
+        {
+            return ConfirmarAccion(new Confirmacion
+            {
+                Titulo = T("BACKUP_CONFIRMAR_TIT"),
+                Mensaje = T("BACKUP_CONFIRMAR_RESTORE"),
+                Consecuencia = T("BACKUP_CONFIRMAR_PERDIDA"),
+                Boton = T("BACKUP_BTN_RESTAURAR"),
+                Irreversible = true
+            }
+            .Con(T("CONFIRMAR_LBL_ARCHIVO"), System.IO.Path.GetFileName(Convert.ToString(ruta) ?? ""))
+            .Con(T("CONFIRMAR_LBL_FECHA_BACKUP"), fecha is DateTime f ? Formato.FechaHora(f) : Convert.ToString(fecha)));
         }
 
         // Deja un modal de Bootstrap abierto despues del postback. Los validadores

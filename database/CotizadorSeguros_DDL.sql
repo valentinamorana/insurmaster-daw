@@ -591,6 +591,78 @@ CREATE TABLE ChatbotRespuesta (
     CONSTRAINT UQ_ChatbotRespuesta_Pregunta UNIQUE (Pregunta)
 );
 
+-- Incidencias (RF-06). DVH generico. Las abre el sistema (integridad, IP
+-- bloqueada, inyeccion, restore, error no controlado) o las reporta un usuario.
+-- Titulo es una clave de traduccion; Descripcion va cifrada.
+CREATE TABLE Incidencia (
+    Id                  INT             IDENTITY(1,1) NOT NULL,
+    Numero              NVARCHAR(20)    NOT NULL,      -- INC-yyyyMMdd-nnn
+    Tipo                NVARCHAR(20)    NOT NULL,      -- Seguridad, Integridad, Funcional, Disponibilidad
+    Origen              NVARCHAR(20)    NOT NULL,      -- Automatica, ReportadaPorUsuario
+    Fuente              NVARCHAR(40)    NOT NULL,      -- que la disparo (agrupa las repetidas)
+    Severidad           NVARCHAR(20)    NOT NULL,      -- escala de la bitacora
+    Estado              NVARCHAR(20)    NOT NULL,      -- Abierta, EnAnalisis, Resuelta, Cerrada
+    Titulo              NVARCHAR(100)   NOT NULL,
+    Descripcion         VARBINARY(MAX)  NULL,          -- cifrado
+    ReportadaPor        INT             NULL,
+    AsignadaA           INT             NULL,
+    FechaDeteccion      DATETIME        NOT NULL,
+    FechaUltimoEvento   DATETIME        NOT NULL,
+    Ocurrencias         INT             NOT NULL CONSTRAINT DF_Incidencia_Ocurrencias DEFAULT 1,
+    FechaResolucion     DATETIME        NULL,
+    FechaCierre         DATETIME        NULL,
+    AccionesTomadas     NVARCHAR(1000)  NULL,
+    EventoBitacoraId    INT             NULL,          -- evento que la abrio (sin FK: la bitacora se verifica aparte)
+    DVH                 NVARCHAR(64)    NULL,
+    CONSTRAINT PK_Incidencia PRIMARY KEY (Id),
+    CONSTRAINT UQ_Incidencia_Numero UNIQUE (Numero),
+    CONSTRAINT FK_Incidencia_ReportadaPor FOREIGN KEY (ReportadaPor) REFERENCES Usuario(Id),
+    CONSTRAINT FK_Incidencia_AsignadaA FOREIGN KEY (AsignadaA) REFERENCES Usuario(Id),
+    CONSTRAINT CK_Incidencia_Estado CHECK (Estado IN (N'Abierta', N'EnAnalisis', N'Resuelta', N'Cerrada')),
+    CONSTRAINT CK_Incidencia_Tipo CHECK (Tipo IN (N'Seguridad', N'Integridad', N'Funcional', N'Disponibilidad')),
+    CONSTRAINT CK_Incidencia_Origen CHECK (Origen IN (N'Automatica', N'ReportadaPorUsuario'))
+);
+
+CREATE INDEX IX_Incidencia_Pendientes ON Incidencia(Tipo, Fuente, Estado, FechaUltimoEvento);
+CREATE INDEX IX_Incidencia_ReportadaPor ON Incidencia(ReportadaPor, FechaDeteccion);
+
+-- Historial de cada incidencia: alta, cambios de estado, responsable y eventos
+-- sumados. DVH generico.
+CREATE TABLE IncidenciaHistorial (
+    Id                  INT             IDENTITY(1,1) NOT NULL,
+    IncidenciaId        INT             NOT NULL,
+    Fecha               DATETIME        NOT NULL,
+    UsuarioId           INT             NULL,          -- NULL: lo hizo el sistema
+    EstadoAnterior      NVARCHAR(20)    NULL,
+    EstadoNuevo         NVARCHAR(20)    NOT NULL,
+    Comentario          NVARCHAR(1000)  NOT NULL,
+    DVH                 NVARCHAR(64)    NULL,
+    CONSTRAINT PK_IncidenciaHistorial PRIMARY KEY (Id),
+    CONSTRAINT FK_IncidenciaHistorial_Incidencia FOREIGN KEY (IncidenciaId) REFERENCES Incidencia(Id),
+    CONSTRAINT FK_IncidenciaHistorial_Usuario FOREIGN KEY (UsuarioId) REFERENCES Usuario(Id)
+);
+
+CREATE INDEX IX_IncidenciaHistorial_Incidencia ON IncidenciaHistorial(IncidenciaId, Id);
+
+-- Pedidos de recuperacion de contrasena (RF-07). DVH generico. Del token solo se
+-- guarda el SHA-256: quien lea la tabla no puede usar los links pendientes.
+CREATE TABLE RecuperacionClave (
+    Id                  INT             IDENTITY(1,1) NOT NULL,
+    UsuarioId           INT             NOT NULL,
+    TokenHash           NVARCHAR(64)    NOT NULL,      -- SHA-256 (hex) del token del link
+    FechaCreacion       DATETIME        NOT NULL,
+    FechaExpiracion     DATETIME        NOT NULL,
+    Usado               BIT             NOT NULL CONSTRAINT DF_RecuperacionClave_Usado DEFAULT 0,
+    FechaUso            DATETIME        NULL,
+    DVH                 NVARCHAR(64)    NULL,
+    CONSTRAINT PK_RecuperacionClave PRIMARY KEY (Id),
+    CONSTRAINT UQ_RecuperacionClave_Token UNIQUE (TokenHash),
+    CONSTRAINT FK_RecuperacionClave_Usuario FOREIGN KEY (UsuarioId) REFERENCES Usuario(Id),
+    CONSTRAINT CK_RecuperacionClave_Rango CHECK (FechaExpiracion > FechaCreacion)
+);
+
+CREATE INDEX IX_RecuperacionClave_Usuario ON RecuperacionClave(UsuarioId, FechaCreacion);
+
 -- =============================================================================
 -- 7. INTEGRIDAD - DigitoVerificador (DVV agregado por tabla protegida)
 -- =============================================================================
@@ -603,16 +675,19 @@ CREATE TABLE DigitoVerificador (
 );
 
 -- =============================================================================
--- 7a. CONFIGURACION - parametros del sistema editables desde la app (sin DVH)
---     Ej.: BACKUP_LOGIN_INTERVALO_MINUTOS (cada cuanto como maximo se hace el
---     backup al iniciar sesion). La app tambien la crea al arrancar si falta.
+-- 7a. CONFIGURACION - parametros del sistema editables desde la app, con DVH
+--     generico (011): umbrales de seguridad, tiempo de sesion, intentos antes del
+--     bloqueo, intervalo del backup al iniciar sesion. La clave primaria es Clave;
+--     Id (identity) ordena el DVV encadenado. La app la crea sellada si falta.
 -- =============================================================================
 
 CREATE TABLE Configuracion (
     Clave             NVARCHAR(50)  NOT NULL CONSTRAINT PK_Configuracion PRIMARY KEY,
     Valor             NVARCHAR(200) NOT NULL,
     FechaModificacion DATETIME2     NULL,
-    ModificadoPor     INT           NULL
+    ModificadoPor     INT           NULL,
+    Id                INT           IDENTITY(1,1) NOT NULL CONSTRAINT UQ_Configuracion_Id UNIQUE,
+    DVH               NVARCHAR(64)  NULL
 );
 
 -- =============================================================================

@@ -1,3 +1,19 @@
+/* ===================================================================
+   Regla de botones (D-05). Vale para todas las pantallas:
+   - Primario: .btn-primary (bordo relleno). UNO por formulario o pantalla:
+     la accion principal (Guardar, Cotizar, Emitir, Buscar en un filtro...).
+   - Secundario: .btn-outline-secondary (gris con borde) para Limpiar,
+     Cancelar, Volver, Refrescar, Exportar. .btn-outline-primary (bordo con
+     borde) para acciones de fila que no son peligrosas (Editar, Detalle).
+   - Peligroso: .btn-outline-danger (rojo con borde) y SIEMPRE con
+     confirmacion (PaginaTraducible.ConfirmarAccion / Scripts/confirmacion.js).
+     Las acciones que no se deshacen piden ademas tildar una casilla.
+   - Dentro de una misma fila o barra, todos los botones con el mismo tamano
+     (todos .btn-sm o todos normales) y separados con gap-2 / me-2.
+   - Las etiquetas de estado (.estado) no son botones: sin cursor de mano
+     ni hover, y nunca en bordo relleno.
+   =================================================================== */
+
 /* Paleta InsurMaster: base neutra (grafito) con acento borgoña. */
 :root {
     --im-acento: #8b1e2d;
@@ -5,6 +21,11 @@
     --im-acento-claro: #f7e9eb;
     --im-grafito: #22262b;
     --im-fondo: #f6f6f7;
+    --im-superficie: #fff;           /* tarjetas, tablas, pie */
+    --im-texto: #22262b;             /* texto principal sobre superficie o fondo */
+    --im-texto-suave: #5c636a;       /* texto secundario: 5.9:1 sobre blanco, 5.5:1 sobre el fondo */
+    --im-acento-texto: #8b1e2d;      /* acento usado como color de texto */
+    --im-borde-foco: #c98a94;
 
     --bs-primary: #8b1e2d;
     --bs-primary-rgb: 139, 30, 45;
@@ -17,6 +38,19 @@
     --bs-link-hover-color: #5a121c;
     --bs-link-hover-color-rgb: 90, 18, 28;
     --bs-focus-ring-color: rgba(139, 30, 45, 0.25);
+
+    /* Etiquetas de estado (D-01): fondo suave y texto oscuro del mismo tono,
+       contraste >= 4,5:1 (AccesibilidadTests). Ninguna usa el bordo. */
+    --im-estado-verde-fondo: #e3f2e8;
+    --im-estado-verde-texto: #14532d;
+    --im-estado-azul-fondo: #e3edf9;
+    --im-estado-azul-texto: #0b3d7a;
+    --im-estado-gris-fondo: #e9ecef;
+    --im-estado-gris-texto: #343a40;
+    --im-estado-ambar-fondo: #fdf1d3;
+    --im-estado-ambar-texto: #6b4200;
+    --im-estado-rojo-fondo: #fbe4e4;
+    --im-estado-rojo-texto: #8a1c1c;
 }
 
 body {
@@ -35,7 +69,7 @@ main.body-content {
 }
 
 .table {
-    background-color: #fff;
+    background-color: var(--im-superficie);
 }
 
 .text-danger {
@@ -43,7 +77,7 @@ main.body-content {
 }
 
 .footer {
-    background-color: #fff !important;
+    background-color: var(--im-superficie) !important;
 }
 
 /* Barra superior: grafito con una linea borgoña abajo. */
@@ -125,6 +159,91 @@ main.body-content {
     --bs-btn-active-border-color: #4b5157;
 }
 
+/* Peligroso (D-05): rojo un tono mas oscuro que el de Bootstrap (#dc3545 no
+   llega a 4.5:1 sobre el fondo gris de la pagina). */
+.btn-outline-danger {
+    --bs-btn-color: #b02a37;
+    --bs-btn-border-color: #b02a37;
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: #b02a37;
+    --bs-btn-hover-border-color: #b02a37;
+    --bs-btn-focus-shadow-rgb: 176, 42, 55;
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: #921f2b;
+    --bs-btn-active-border-color: #921f2b;
+    --bs-btn-disabled-color: #b02a37;
+    --bs-btn-disabled-border-color: #b02a37;
+}
+
+[data-bs-theme="dark"] .btn-outline-danger {
+    --bs-btn-color: #f1aeb5;
+    --bs-btn-border-color: #f1aeb5;
+    --bs-btn-hover-color: #212529;
+    --bs-btn-hover-bg: #f1aeb5;
+    --bs-btn-hover-border-color: #f1aeb5;
+    --bs-btn-active-color: #212529;
+    --bs-btn-active-bg: #f5c2c7;
+    --bs-btn-active-border-color: #f5c2c7;
+    --bs-btn-disabled-color: #f1aeb5;
+    --bs-btn-disabled-border-color: #f1aeb5;
+}
+
+/* Iconos de botones (D-04): dibujados con mask en el color del texto, asi
+   siguen al hover y al modo oscuro. Van en ::before para que la traduccion del
+   texto del boton no los borre. Son decorativos: el texto ya dice la accion. */
+.icono::before {
+    content: "";
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    margin-inline-end: 0.35em;
+    vertical-align: -0.125em;
+    background-color: currentColor;
+    -webkit-mask: var(--im-icono) no-repeat center / contain;
+    mask: var(--im-icono) no-repeat center / contain;
+}
+
+.icono-restaurar {
+    --im-icono: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 3a5 5 0 1 1-4.546 2.914.5.5 0 0 0-.908-.417A6 6 0 1 0 8 2z'/%3E%3Cpath d='M8 4.466V.534a.25.25 0 0 0-.41-.192L5.23 2.308a.25.25 0 0 0 0 .384l2.36 1.966A.25.25 0 0 0 8 4.466'/%3E%3C/svg%3E");
+}
+
+.icono-bloquear {
+    --im-icono: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1a3 3 0 0 0-3 3v3H4a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1h-1V4a3 3 0 0 0-3-3m2 6H6V4a2 2 0 1 1 4 0z'/%3E%3C/svg%3E");
+}
+
+.icono-desbloquear {
+    --im-icono: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M11 1a3 3 0 0 0-3 3v3H4a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1H9V4a2 2 0 1 1 4 0v1h1V4a3 3 0 0 0-3-3'/%3E%3C/svg%3E");
+}
+
+/* Modal de confirmacion (D-04): que se toca, en una lista de dos columnas. */
+.confirmar-detalle {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.25rem 0.75rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.375rem;
+    background-color: var(--bs-tertiary-bg);
+}
+
+.confirmar-detalle dt {
+    font-weight: 600;
+}
+
+.confirmar-detalle dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.confirmar-consecuencia {
+    color: var(--bs-danger-text-emphasis);
+    font-weight: 500;
+}
+
+/* Ayuda visible del formato de fecha (D-06), debajo del campo. */
+.ayuda-fecha {
+    margin-top: 0.125rem;
+}
+
 /* Los textos .visually-hidden (ej. el titulo oculto "Acciones" de las grillas) son
    position:absolute: sin esto se escapan del scroll de la tabla y ensanchan la pagina. */
 .table-responsive {
@@ -134,7 +253,7 @@ main.body-content {
 .form-control:focus,
 .form-select:focus,
 .form-check-input:focus {
-    border-color: #c98a94;
+    border-color: var(--im-borde-foco);
     box-shadow: 0 0 0 0.25rem rgba(139, 30, 45, 0.2);
 }
 
@@ -156,11 +275,11 @@ main.body-content {
     margin-bottom: 1.25rem;
     font-size: 1.75rem;
     font-weight: 700;
-    color: var(--im-grafito);
+    color: var(--im-texto);
 }
 
 .marca .marca-acento {
-    color: var(--im-acento);
+    color: var(--im-acento-texto);
 }
 
 /* Tarjetas de modulos del dashboard: blancas con borde superior borgoña. */
@@ -169,8 +288,8 @@ main.body-content {
 }
 
 .tarjeta-modulo .card-header {
-    background-color: #fff;
-    color: var(--im-grafito);
+    background-color: var(--im-superficie);
+    color: var(--im-texto);
 }
 
 /* Pagina 404. */
@@ -178,7 +297,7 @@ main.body-content {
     font-size: 5rem;
     font-weight: 700;
     line-height: 1;
-    color: var(--im-acento);
+    color: var(--im-acento-texto);
     margin-bottom: 0.75rem;
 }
 
@@ -195,7 +314,7 @@ main.body-content {
 }
 
 code {
-    color: var(--im-acento);
+    color: var(--im-acento-texto);
 }
 
 /* Campos de fecha AAAA/MM/DD (Scripts/fechas.js): el input de fecha nativo
@@ -221,7 +340,6 @@ code {
     white-space: nowrap;
 }
 
-.badge-estado,
 .btn-estado {
     display: inline-flex;
     align-items: center;
@@ -232,6 +350,122 @@ code {
     font-size: 0.875rem;
     font-weight: 500;
     border-radius: var(--bs-border-radius-sm, 0.25rem);
+}
+
+/* ---------- Etiquetas de estado (D-01) ----------
+   Un estado se lee, no se toca: pastilla chica con fondo suave, sin cursor de
+   mano ni cambio al pasar el mouse, para que no se confunda con un boton. Que
+   variante corresponde a cada estado lo decide un solo helper de la GUI
+   (EstadoVisual.cs); las paginas no eligen colores. */
+.estado {
+    display: inline-block;
+    padding: 0.125rem 0.55rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.35;
+    white-space: nowrap;
+    vertical-align: middle;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    cursor: default;
+    color: var(--im-estado-gris-texto);
+    background-color: var(--im-estado-gris-fondo);
+}
+
+.estado--activa, .estado--vigente, .estado--resuelta, .estado--activo, .estado--exitoso {
+    color: var(--im-estado-verde-texto);
+    background-color: var(--im-estado-verde-fondo);
+}
+
+.estado--convertida, .estado--renovada {
+    color: var(--im-estado-azul-texto);
+    background-color: var(--im-estado-azul-fondo);
+}
+
+.estado--vencida, .estado--anulada, .estado--cerrada, .estado--inactivo, .estado--vencido,
+.estado--info, .estado--neutro, .estado--revertido {
+    color: var(--im-estado-gris-texto);
+    background-color: var(--im-estado-gris-fondo);
+}
+
+.estado--suspendida, .estado--en-analisis, .estado--advertencia, .estado--bloqueado-intentos,
+.estado--pendiente {
+    color: var(--im-estado-ambar-texto);
+    background-color: var(--im-estado-ambar-fondo);
+}
+
+.estado--cancelada, .estado--abierta, .estado--error, .estado--critico, .estado--bloqueado,
+.estado--fallido {
+    color: var(--im-estado-rojo-texto);
+    background-color: var(--im-estado-rojo-fondo);
+}
+
+/* Critico: mismo tono que error, con borde para distinguirlo sin depender del color. */
+.estado--critico {
+    font-weight: 700;
+    border-color: currentColor;
+}
+
+/* Etiquetas informativas (origen, tipo, contadores, idioma por defecto): no son
+   estados ni acciones. Contorno fino, sin relleno de color. */
+.etiqueta {
+    display: inline-block;
+    padding: 0.125rem 0.5rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1.35;
+    white-space: nowrap;
+    vertical-align: middle;
+    border-radius: var(--bs-border-radius-sm, 0.25rem);
+    border: 1px solid var(--bs-border-color);
+    color: var(--im-texto);
+    background-color: var(--im-superficie);
+    cursor: default;
+}
+
+.etiqueta--sistema {
+    color: var(--im-estado-gris-texto);
+    background-color: var(--im-estado-gris-fondo);
+    border-color: transparent;
+}
+
+.etiqueta--acento {
+    color: var(--bs-primary-text-emphasis);
+    background-color: var(--bs-primary-bg-subtle);
+    border-color: var(--bs-primary-border-subtle);
+}
+
+/* ---------- Columnas de las grillas (D-02) ----------
+   Codigos, numeros, IP, fechas y montos no se parten: un numero de poliza o una
+   IP cortados a la mitad no se leen. La descripcion se queda con el ancho que
+   sobra y corta entre palabras. Toda grilla va dentro de .table-responsive, que
+   le da su propio scroll horizontal en pantallas chicas. */
+.celda-codigo,
+.celda-ip,
+.celda-fecha,
+.celda-monto,
+.celda-cantidad {
+    white-space: nowrap;
+}
+
+.celda-monto,
+.celda-cantidad {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+}
+
+.celda-descripcion {
+    width: 100%;
+    min-width: 16rem;
+    white-space: normal;
+    overflow-wrap: break-word;
+    word-break: normal;
+}
+
+/* Rutas de archivo: no tienen espacios, se cortan en cualquier caracter. */
+.celda-ruta {
+    min-width: 12rem;
+    overflow-wrap: anywhere;
 }
 
 /* ---------- Dashboard ---------- */
@@ -249,12 +483,12 @@ code {
     height: 3rem;
     border-radius: 50%;
     background-color: var(--im-acento-claro);
-    color: var(--im-acento);
+    color: var(--im-acento-texto);
 }
 
 .kpi,
 .acceso-rapido {
-    color: var(--im-grafito);
+    color: var(--im-texto);
     border-color: rgba(0, 0, 0, 0.08);
     transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
 }
@@ -263,7 +497,7 @@ code {
 .acceso-rapido:hover,
 .kpi:focus-visible,
 .acceso-rapido:focus-visible {
-    color: var(--im-grafito);
+    color: var(--im-texto);
     border-color: var(--im-acento);
     box-shadow: 0 0.35rem 1rem rgba(34, 38, 43, 0.08);
     transform: translateY(-2px);
@@ -273,12 +507,44 @@ code {
     font-size: 1.75rem;
     font-weight: 700;
     line-height: 1.2;
-    color: var(--im-acento);
+    color: var(--im-acento-texto);
 }
 
 .kpi-titulo {
     font-size: 0.85rem;
-    color: #6c757d;
+    color: var(--im-texto-suave);
+}
+
+/* Tablero (D-07): todos los indicadores del mismo tamano (la grilla usa
+   row-cols), con icono, valor y texto chico. La integridad lleva color: verde
+   sana, rojo comprometida (los tonos de .estado, contraste >= 4.5:1). */
+.tablero-indicadores .kpi .card-body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 9.5rem;
+}
+
+.kpi-valor--ok { color: var(--im-estado-verde-texto); }
+.kpi-valor--alerta { color: var(--im-estado-rojo-texto); }
+
+.kpi--ok { border-top: 4px solid var(--im-estado-verde-texto); }
+.kpi--alerta {
+    border-top: 4px solid var(--im-estado-rojo-texto);
+    background-color: var(--im-estado-rojo-fondo);
+}
+
+/* Accesos rapidos y actividad reciente: misma tarjeta, mismo encabezado y
+   la misma altura en la fila. */
+.tablero-bloque-titulo {
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--im-texto-suave);
+    text-align: center;
 }
 
 .acceso-rapido img {
@@ -304,7 +570,7 @@ code {
     height: 1.1em;
     margin: 0;
     vertical-align: -0.2em;
-    background-color: #fff;
+    background-color: var(--im-superficie);
     background-repeat: no-repeat;
     background-position: center;
     background-size: contain;
@@ -322,7 +588,7 @@ code {
 
 .lista-checks input[type="checkbox"]:focus-visible {
     outline: 0;
-    border-color: #c98a94;
+    border-color: var(--im-borde-foco);
     box-shadow: 0 0 0 0.25rem rgba(139, 30, 45, 0.2);
 }
 
@@ -401,7 +667,7 @@ body.login-body {
 .login-idioma .form-select {
     width: auto;
     font-size: 1rem;
-    background-color: rgba(255, 255, 255, 0.95);
+    background-color: var(--im-superficie);
 }
 
 .login-centro {
@@ -411,7 +677,7 @@ body.login-body {
 
 .login-tarjeta {
     padding: 2.5rem 2.25rem 2rem;
-    background-color: #fff;
+    background-color: var(--im-superficie);
     border-radius: 1rem;
     /* Franja bordo arriba como sombra interna: respeta las esquinas redondeadas. */
     box-shadow: inset 0 6px 0 var(--im-acento), 0 1.5rem 3.5rem rgba(0, 0, 0, 0.45);
@@ -426,17 +692,17 @@ body.login-body {
     font-size: 2.2rem;
     font-weight: 700;
     letter-spacing: -0.01em;
-    color: var(--im-grafito);
+    color: var(--im-texto);
 }
 
 .login-marca .marca-acento {
-    color: var(--im-acento);
+    color: var(--im-acento-texto);
 }
 
 .login-lema {
     margin: 0.5rem 0 1.75rem;
     text-align: center;
-    color: #6c757d;
+    color: var(--im-texto-suave);
     font-size: 1.05rem;
 }
 
@@ -444,23 +710,23 @@ body.login-body {
     margin: 0 0 0.35rem;
     font-size: 1.85rem;
     font-weight: 700;
-    color: var(--im-grafito);
+    color: var(--im-texto);
 }
 
 .login-subtitulo {
     margin-bottom: 1.5rem;
-    color: #5c636a;
+    color: var(--im-texto-suave);
     font-size: 1.05rem;
 }
 
 .login-tarjeta .form-label {
     font-size: 1.05rem;
     font-weight: 600;
-    color: var(--im-grafito);
+    color: var(--im-texto);
 }
 
 .login-input .input-group-text {
-    background-color: #fff;
+    background-color: var(--im-superficie);
     color: #7d848c;
     border-right: 0;
 }
@@ -476,8 +742,8 @@ body.login-body {
 
 .login-input:focus-within .input-group-text,
 .login-input:focus-within .login-ver-clave {
-    border-color: #c98a94;
-    color: var(--im-acento);
+    border-color: var(--im-borde-foco);
+    color: var(--im-acento-texto);
 }
 
 .login-input:focus-within {
@@ -490,7 +756,7 @@ body.login-body {
 }
 
 .login-ver-clave {
-    background-color: #fff;
+    background-color: var(--im-superficie);
     color: #7d848c;
     border: var(--bs-border-width) solid var(--bs-border-color);
     border-left: 0;
@@ -498,8 +764,8 @@ body.login-body {
 
 .login-ver-clave:hover,
 .login-ver-clave[aria-pressed="true"] {
-    color: var(--im-acento);
-    background-color: #fff;
+    color: var(--im-acento-texto);
+    background-color: var(--im-superficie);
 }
 
 .login-tarjeta .text-danger {
@@ -561,7 +827,7 @@ body.login-body {
 }
 
 .grafico-datos summary {
-    color: #6c757d;
+    color: var(--im-texto-suave);
     cursor: pointer;
 }
 
@@ -574,6 +840,225 @@ body.login-body {
     font-size: 0.85em;
 }
 
-th a.link-dark:hover .orden-indicador {
-    color: var(--im-acento);
+th a.link-body-emphasis:hover .orden-indicador {
+    color: var(--im-acento-texto);
 }
+
+/* ---- Asistente de ayuda (RF-04): boton flotante y ventana ---- */
+.chatbot {
+    position: fixed;
+    right: 1rem;
+    bottom: 1rem;
+    z-index: 1040;
+}
+
+.chatbot-panel {
+    position: absolute;
+    right: 0;
+    bottom: 3.25rem;
+    width: min(22rem, calc(100vw - 2rem));
+    max-height: min(32rem, calc(100vh - 6rem));
+    display: flex;
+    flex-direction: column;
+}
+
+.chatbot-panel[hidden] {
+    display: none;
+}
+
+.chatbot-panel .card-header {
+    background: var(--im-grafito);
+    color: #fff;
+}
+
+.chatbot-panel .card-header .btn-close {
+    filter: invert(1) grayscale(100%) brightness(200%);
+}
+
+.chatbot-mensajes {
+    overflow-y: auto;
+    flex: 1 1 auto;
+    min-height: 10rem;
+    background: var(--im-fondo);
+}
+
+.chatbot-msg {
+    max-width: 90%;
+    margin-bottom: .5rem;
+    padding: .5rem .75rem;
+    border-radius: .5rem;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: .9rem;
+}
+
+.chatbot-autor {
+    font-size: .75rem;
+    font-weight: 600;
+    opacity: .75;
+}
+
+.chatbot-usuario {
+    margin-left: auto;
+    background: var(--im-acento-claro);
+    color: var(--im-texto);
+}
+
+.chatbot-asistente {
+    background: var(--im-superficie);
+    border: 1px solid var(--bs-border-color);
+}
+
+.chatbot-error {
+    background: var(--im-superficie);
+    border: 1px solid var(--im-acento);
+    color: var(--im-acento-texto);
+}
+
+.chatbot-sugerencias {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem;
+    margin-top: .5rem;
+    white-space: normal;
+}
+
+@media print {
+    .chatbot {
+        display: none;
+    }
+}
+
+/* Textos guardados con saltos de linea (descripcion de una incidencia). */
+.texto-preformateado {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* ---- Reportes (RF-08): barra del % de conversion ---- */
+.reporte-barra {
+    appearance: none;
+    -webkit-appearance: none;
+    height: .5rem;
+    min-width: 4rem;
+    border: 0;
+    border-radius: .25rem;
+    background-color: var(--im-acento-claro);
+    overflow: hidden;
+}
+.reporte-barra::-webkit-progress-bar { background-color: var(--im-acento-claro); }
+.reporte-barra::-webkit-progress-value { background-color: var(--im-acento); }
+.reporte-barra::-moz-progress-bar { background-color: var(--im-acento); }
+.reporte-pct { min-width: 4.5rem; }
+
+/* ---------- Foco visible y navegacion con teclado (RF-09) ----------
+   Un contorno de 3px en todo lo que se puede activar con el teclado; en la barra
+   superior (grafito) el contorno es blanco para que se vea. */
+:root { --im-foco: #8b1e2d; }
+
+a:focus-visible,
+.btn:focus-visible,
+[role="button"]:focus-visible,
+summary:focus-visible,
+.form-check-input:focus-visible,
+.form-control:focus-visible,
+.form-select:focus-visible {
+    outline: 3px solid var(--im-foco);
+    outline-offset: 2px;
+}
+
+.navbar a:focus-visible,
+.navbar .form-select:focus-visible,
+.chatbot-panel .card-header a:focus-visible {
+    outline-color: #fff;
+}
+
+/* "Saltar al contenido": oculto hasta que recibe el foco con Tab. */
+.saltar-contenido:focus {
+    position: fixed;
+    top: .5rem;
+    left: .5rem;
+    z-index: 2000;
+    padding: .5rem 1rem;
+    background: var(--im-superficie);
+    color: var(--im-texto);
+    border-radius: .25rem;
+}
+
+main:focus { outline: 0; }
+
+/* ---------- Modo oscuro (RF-09) ----------
+   Lo activa data-bs-theme="dark" en <html> (cookie del selector del menu de
+   usuario). Bootstrap 5.3 cambia sus propios colores; aca se ajustan los de la
+   marca: el bordo de los botones con texto blanco se mantiene (8.6:1), y donde
+   el bordo es color de texto se usa un rosado claro que contrasta con el fondo
+   oscuro (contrastes en ContrasteTests). */
+[data-bs-theme="dark"] {
+    --im-fondo: #16181b;
+    --im-superficie: #212529;
+    --im-texto: #e9ecef;
+    --im-texto-suave: #adb5bd;
+    --im-acento-texto: #f29aa5;
+    --im-acento-claro: #3b1a20;
+    --im-borde-foco: #b0606c;
+    --im-foco: #f29aa5;
+
+    --bs-primary-text-emphasis: #f29aa5;
+    --bs-primary-bg-subtle: #2c0d12;
+    --bs-primary-border-subtle: #6a1a25;
+    --bs-link-color: #f29aa5;
+    --bs-link-color-rgb: 242, 154, 165;
+    --bs-link-hover-color: #f7c3c9;
+    --bs-link-hover-color-rgb: 247, 195, 201;
+    --bs-focus-ring-color: rgba(242, 154, 165, 0.35);
+
+    --im-estado-verde-fondo: #1d3a29;
+    --im-estado-verde-texto: #a7e3bb;
+    --im-estado-azul-fondo: #1b2f4a;
+    --im-estado-azul-texto: #a9c8f0;
+    --im-estado-gris-fondo: #2f343a;
+    --im-estado-gris-texto: #d0d5da;
+    --im-estado-ambar-fondo: #3d2f12;
+    --im-estado-ambar-texto: #f3d08a;
+    --im-estado-rojo-fondo: #45201f;
+    --im-estado-rojo-texto: #f5b3b3;
+}
+
+[data-bs-theme="dark"] .btn-outline-primary {
+    --bs-btn-color: #f29aa5;
+    --bs-btn-border-color: #f29aa5;
+    --bs-btn-hover-color: #fff;
+    --bs-btn-disabled-color: #f29aa5;
+    --bs-btn-disabled-border-color: #f29aa5;
+}
+
+[data-bs-theme="dark"] .btn-outline-secondary {
+    --bs-btn-color: #ced4da;
+    --bs-btn-border-color: #8a9299;
+    --bs-btn-hover-color: #212529;
+    --bs-btn-hover-bg: #ced4da;
+    --bs-btn-hover-border-color: #ced4da;
+    --bs-btn-active-color: #212529;
+    --bs-btn-active-bg: #dee2e6;
+    --bs-btn-active-border-color: #dee2e6;
+}
+
+[data-bs-theme="dark"] .card { box-shadow: none; }
+
+[data-bs-theme="dark"] .kpi,
+[data-bs-theme="dark"] .acceso-rapido { border-color: rgba(255, 255, 255, 0.12); }
+
+[data-bs-theme="dark"] .kpi--ok { border-top-color: var(--im-estado-verde-texto); }
+[data-bs-theme="dark"] .kpi--alerta { border-top-color: var(--im-estado-rojo-texto); }
+
+[data-bs-theme="dark"] .dashboard-hero {
+    background: linear-gradient(180deg, var(--im-acento-claro) 0%, rgba(59, 26, 32, 0) 100%);
+}
+
+/* Los iconos SVG son bordo: sobre fondo oscuro se aclaran. */
+[data-bs-theme="dark"] .acceso-rapido img,
+[data-bs-theme="dark"] .icono-circulo img { filter: brightness(2.1) saturate(0.7); }
+
+/* Graficos del dashboard: son imagenes con fondo blanco; un borde redondeado
+   para que no se vean como un recorte. */
+[data-bs-theme="dark"] .grafico-chart img { border-radius: .25rem; }

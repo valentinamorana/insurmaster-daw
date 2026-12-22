@@ -55,14 +55,14 @@
                         <ItemTemplate>
                             <asp:Label runat="server" CssClass="text-muted" Text='<%# HttpUtility.HtmlEncode(T("FAMILIAS_LBL_COMPONENTES", Eval("CantidadComponentes"))) %>' />
                             <asp:Label runat="server" CssClass="mx-1 text-muted" Text="·" />
-                            <asp:Label runat="server" CssClass="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle"
+                            <asp:Label runat="server" CssClass="etiqueta etiqueta--acento"
                                 Text='<%# HttpUtility.HtmlEncode(T("FAMILIAS_LBL_PERMISOS", Eval("CantidadPatentes"))) %>' />
                         </ItemTemplate>
                     </asp:TemplateField>
                     <asp:TemplateField HeaderText="Origen" AccessibleHeaderText="FAMILIAS_COL_ORIGEN">
                         <ItemTemplate>
                             <asp:Label runat="server"
-                                CssClass='<%# (bool)Eval("EsSistema") ? "badge bg-secondary" : "badge bg-light text-dark border" %>'
+                                CssClass='<%# (bool)Eval("EsSistema") ? "etiqueta etiqueta--sistema" : "etiqueta" %>'
                                 Text='<%# HttpUtility.HtmlEncode((bool)Eval("EsSistema") ? T("FAMILIAS_LBL_SISTEMA") : T("FAMILIAS_LBL_PROPIA")) %>' />
                         </ItemTemplate>
                     </asp:TemplateField>
@@ -125,7 +125,7 @@
 
                         <h3 class="h6 text-uppercase text-muted small fw-semibold">
                             <asp:Label runat="server" Text="Permisos que otorga" data-i18n="FAMILIAS_LBL_PERMISOS_OTORGA" />
-                            <asp:Label ID="contadorEfectivas" runat="server" ClientIDMode="Static" CssClass="badge bg-secondary ms-1" Text="0" />
+                            <asp:Label ID="contadorEfectivas" runat="server" ClientIDMode="Static" CssClass="etiqueta ms-1" Text="0" />
                         </h3>
                         <%-- El script reemplaza el contenido con los permisos tildados; lo que
                              trae el servidor es el texto de "ninguno", que el script reusa. --%>
@@ -136,7 +136,7 @@
                     </asp:Panel>
                 </div>
                 <div class="modal-footer">
-                    <asp:HyperLink runat="server" NavigateUrl="#" CssClass="btn btn-link text-secondary text-decoration-none" data-bs-dismiss="modal" Text="Cancelar" data-i18n="BTN_CANCELAR" />
+                    <asp:HyperLink runat="server" NavigateUrl="#" CssClass="btn btn-outline-secondary" data-bs-dismiss="modal" Text="Cancelar" data-i18n="BTN_CANCELAR" />
                     <asp:Button ID="BtnGuardar" runat="server" Text="Crear familia" data-i18n="FAMILIAS_BTN_CREAR" CssClass="btn btn-primary"
                         OnClick="BtnGuardar_Click" ValidationGroup="FamiliaForm" />
                 </div>
@@ -182,7 +182,7 @@
                     return;
                 }
                 lista.innerHTML = codigos.map(function (c) {
-                    return '<span class="badge bg-light text-dark border me-1 mb-1">' + escapar(c) + '</span>';
+                    return '<span class="etiqueta me-1 mb-1">' + escapar(c) + '</span>';
                 }).join('');
             }
 

@@ -44,7 +44,7 @@ namespace CotizadorSeguros.BO
                 f.Activo = true;
                 Auditoria.AsignarModificacion(f);
                 Duplicados.Reactivar(f.Clave, () => _dal.Reactivar(f.Id), () => _dal.Modificar(f));
-                BO_Bitacora.LogAlta("FactorRiesgo", $"Reactivacion FactorRiesgo #{f.Id} {f.Clave}");
+                BO_Bitacora.LogAlta("FactorRiesgo", $"Reactivación FactorRiesgo #{f.Id} {f.Clave}");
                 return f.Id;
             }
             Auditoria.AsignarCreacion(f);
@@ -60,7 +60,7 @@ namespace CotizadorSeguros.BO
             Concurrencia.Exigir(_dal.ObtenerPorId(f.Id), versionLeida);
             Auditoria.AsignarModificacion(f);
             Duplicados.Controlar(f.Clave, () => _dal.Modificar(f));
-            BO_Bitacora.LogModificacion("FactorRiesgo", $"Modificacion FactorRiesgo #{f.Id} {f.Tipo} clave={f.Clave} mult={f.Multiplicador}");
+            BO_Bitacora.LogModificacion("FactorRiesgo", $"Modificación FactorRiesgo #{f.Id} {f.Tipo} clave={f.Clave} mult={f.Multiplicador}");
         }
 
         public void Baja(int id)

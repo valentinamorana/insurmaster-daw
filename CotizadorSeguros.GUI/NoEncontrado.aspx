@@ -1,7 +1,7 @@
 <%@ Page Language="C#" CodeBehind="NoEncontrado.aspx.cs" Inherits="CotizadorSeguros.GUI.NoEncontrado" ClaveTitulo="NOENCONTRADO_TIT" %>
 
 <!DOCTYPE html>
-<html lang="<%: CodigoIdioma %>">
+<html lang="<%: CodigoIdioma %>" data-bs-theme="<%: Tema %>">
 <head runat="server">
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -14,7 +14,7 @@
     <link ID="LnkBootstrap" runat="server" href="~/Content/bootstrap.min.css" rel="stylesheet" />
     <link ID="LnkSite" runat="server" href="~/Content/Site.css" rel="stylesheet" />
 </head>
-<body class="bg-light">
+<body class="bg-body-tertiary">
     <div class="container text-center" style="margin-top: 80px; max-width: 560px;">
         <div class="marca">
             <asp:Image ID="ImgLogo" runat="server" ImageUrl="~/Content/logo.svg" Width="44" Height="44" CssClass="logo" AlternateText="" GenerateEmptyAlternateText="true" />

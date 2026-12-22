@@ -182,3 +182,6 @@ docker-compose.override.yml
 *.diff
 *.orig
 *.rej
+
+# Correos de prueba (RF-07, modo Carpeta): pueden tener links de recuperacion vigentes.
+CotizadorSeguros.GUI/App_Data/Correos/

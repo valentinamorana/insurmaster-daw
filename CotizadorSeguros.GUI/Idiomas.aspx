@@ -28,22 +28,22 @@
                     <asp:TemplateField HeaderText="Nombre" AccessibleHeaderText="COL_NOMBRE">
                         <ItemTemplate>
                             <asp:Literal runat="server" Mode="Encode" Text='<%# Eval("Nombre") %>' />
-                            <asp:Label runat="server" CssClass="badge bg-primary ms-1" Text="Defecto" data-i18n="IDIOMAS_LBL_DEFECTO"
+                            <asp:Label runat="server" CssClass="etiqueta etiqueta--acento ms-1" Text="Defecto" data-i18n="IDIOMAS_LBL_DEFECTO"
                                 Visible='<%# (bool)Eval("EsDefecto") %>' />
                         </ItemTemplate>
                     </asp:TemplateField>
                     <asp:TemplateField HeaderText="Traducciones" AccessibleHeaderText="IDIOMAS_COL_TRADUCCIONES">
                         <ItemTemplate>
                             <asp:Literal runat="server" Mode="Encode" Text='<%# Eval("Total") %>' />
-                            <asp:Label runat="server" CssClass="badge bg-warning text-dark ms-1" data-i18n="IDIOMAS_LBL_PENDIENTES"
+                            <asp:Label runat="server" CssClass='<%# CssMarca("pendiente") + " ms-1" %>' data-i18n="IDIOMAS_LBL_PENDIENTES"
                                 data-i18n-arg='<%# Eval("Pendientes") %>' Text='<%# HttpUtility.HtmlEncode(T("IDIOMAS_LBL_PENDIENTES", Eval("Pendientes"))) %>'
                                 Visible='<%# (int)Eval("Pendientes") > 0 %>' />
                         </ItemTemplate>
                     </asp:TemplateField>
                     <asp:TemplateField HeaderText="Estado" AccessibleHeaderText="COL_ESTADO">
                         <ItemTemplate>
-                            <asp:Label runat="server" CssClass="badge bg-success" Text="Activo" data-i18n="LBL_ACTIVO" Visible='<%# (bool)Eval("Activo") %>' />
-                            <asp:Label runat="server" CssClass="badge bg-secondary" Text="Inactivo" data-i18n="LBL_INACTIVO" Visible='<%# !(bool)Eval("Activo") %>' />
+                            <asp:Label runat="server" CssClass='<%# CssActivo(true) %>' Text="Activo" data-i18n="LBL_ACTIVO" Visible='<%# (bool)Eval("Activo") %>' />
+                            <asp:Label runat="server" CssClass='<%# CssActivo(false) %>' Text="Inactivo" data-i18n="LBL_INACTIVO" Visible='<%# !(bool)Eval("Activo") %>' />
                         </ItemTemplate>
                     </asp:TemplateField>
                     <asp:TemplateField HeaderText="" ItemStyle-CssClass="text-end text-nowrap">
@@ -105,7 +105,7 @@
                     <asp:TemplateField HeaderText="Texto" AccessibleHeaderText="IDIOMAS_COL_TEXTO">
                         <ItemTemplate>
                             <asp:Literal runat="server" Mode="Encode" Text='<%# (string)Eval("Texto") %>' />
-                            <asp:Label runat="server" CssClass="badge bg-warning text-dark ms-1" Text="Pendiente" data-i18n="IDIOMAS_LBL_PENDIENTE"
+                            <asp:Label runat="server" CssClass='<%# CssMarca("pendiente") + " ms-1" %>' Text="Pendiente" data-i18n="IDIOMAS_LBL_PENDIENTE"
                                 Visible='<%# (bool)Eval("Pendiente") %>' />
                         </ItemTemplate>
                     </asp:TemplateField>
@@ -165,7 +165,7 @@
                     <div class="form-text mt-3"><asp:Label runat="server" Text="Al crear un idioma se copian todos los textos del idioma por defecto marcados con * para que los completes." data-i18n="IDIOMAS_AYUDA_COPIA" /></div>
                 </div>
                 <div class="modal-footer">
-                    <asp:HyperLink runat="server" NavigateUrl="#" CssClass="btn btn-link text-secondary text-decoration-none" data-bs-dismiss="modal" Text="Cancelar" data-i18n="BTN_CANCELAR" />
+                    <asp:HyperLink runat="server" NavigateUrl="#" CssClass="btn btn-outline-secondary" data-bs-dismiss="modal" Text="Cancelar" data-i18n="BTN_CANCELAR" />
                     <asp:Button ID="BtnGuardar" runat="server" Text="Crear idioma" data-i18n="IDIOMAS_BTN_CREAR" CssClass="btn btn-primary"
                         OnClick="BtnGuardar_Click" ValidationGroup="IdiomaForm" />
                 </div>
@@ -213,7 +213,7 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <asp:HyperLink runat="server" NavigateUrl="#" CssClass="btn btn-link text-secondary text-decoration-none" data-bs-dismiss="modal" Text="Cancelar" data-i18n="BTN_CANCELAR" />
+                    <asp:HyperLink runat="server" NavigateUrl="#" CssClass="btn btn-outline-secondary" data-bs-dismiss="modal" Text="Cancelar" data-i18n="BTN_CANCELAR" />
                     <asp:Button ID="BtnGuardarTraduccion" runat="server" Text="Crear traducción" data-i18n="IDIOMAS_BTN_CREAR_TRAD" CssClass="btn btn-primary"
                         OnClick="BtnGuardarTraduccion_Click" ValidationGroup="TraduccionForm" />
                 </div>

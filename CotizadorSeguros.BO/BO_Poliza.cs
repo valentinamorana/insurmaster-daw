@@ -186,7 +186,7 @@ namespace CotizadorSeguros.BO
 
             // Una poliza cuya vigencia ya termino solo admite renovarse o cancelarse.
             if (EstaVencida(poliza) && !(comando is RenovarPolizaCommand) && !(comando is CancelarPolizaCommand))
-                throw new ExcepcionEstadoPoliza(Textos.T("ERR_ENDOSO_POLIZA_VENCIDA", poliza.FechaFin.ToString("yyyy/MM/dd")));
+                throw new ExcepcionEstadoPoliza(Textos.T("ERR_ENDOSO_POLIZA_VENCIDA", Textos.Fecha(poliza.FechaFin)));
 
             // Atomico: el cambio del comando + DVH/DVV + version inmutable van juntos.
             using (var uow = new UnidadDeTrabajo())
@@ -200,7 +200,7 @@ namespace CotizadorSeguros.BO
                 primaAntes = poliza.Prima;
                 // Mismo control que arriba, sobre la poliza releida con el lock.
                 if (EstaVencida(poliza) && !(comando is RenovarPolizaCommand) && !(comando is CancelarPolizaCommand))
-                    throw new ExcepcionEstadoPoliza(Textos.T("ERR_ENDOSO_POLIZA_VENCIDA", poliza.FechaFin.ToString("yyyy/MM/dd")));
+                    throw new ExcepcionEstadoPoliza(Textos.T("ERR_ENDOSO_POLIZA_VENCIDA", Textos.Fecha(poliza.FechaFin)));
 
                 if (invoker != null) invoker.EjecutarComando(comando, poliza);
                 else comando.Ejecutar(poliza);
@@ -235,7 +235,7 @@ namespace CotizadorSeguros.BO
             }
 
             BO_Bitacora.LogEndoso(comando.GetType().Name, polizaId,
-                $"poliza={poliza.NumeroPoliza ?? polizaId.ToString()} estado={poliza.Estado}");
+                $"póliza={poliza.NumeroPoliza ?? polizaId.ToString()} estado={poliza.Estado}");
         }
 
         // Hay algo para deshacer en esta poliza con este invoker: el ultimo comando
@@ -321,8 +321,8 @@ namespace CotizadorSeguros.BO
             invoker.QuitarUltimo(deshecho);
 
             BO_Bitacora.Log(TipoEventoBitacora.Endoso, "Poliza",
-                $"Reversion de endoso {deshecho.GetType().Name} (endoso #{deshecho.EndosoId}) en Poliza #{polizaId}: " +
-                $"poliza={poliza.NumeroPoliza} estado={poliza.Estado}",
+                $"Reversión de endoso {deshecho.GetType().Name} (endoso #{deshecho.EndosoId}) en Póliza #{polizaId}: " +
+                $"póliza={poliza.NumeroPoliza} estado={poliza.Estado}",
                 SeveridadBitacora.Warning);
             return deshecho;
         }

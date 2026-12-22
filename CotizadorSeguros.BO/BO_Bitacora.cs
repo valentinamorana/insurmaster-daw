@@ -11,7 +11,7 @@ namespace CotizadorSeguros.BO
     {
         private static readonly DAL_Bitacora _dal = new DAL_Bitacora();
 
-        public static void Log(TipoEventoBitacora tipo, string modulo, string descripcion,
+        public static int? Log(TipoEventoBitacora tipo, string modulo, string descripcion,
                                SeveridadBitacora severidad = SeveridadBitacora.Info)
         {
             try
@@ -27,12 +27,13 @@ namespace CotizadorSeguros.BO
                     NombreUsuario = NombreUsuarioActual(),
                     IpAddress = IpClienteActual()
                 };
-                _dal.Alta(ev);
+                return _dal.Alta(ev);
             }
             catch (Exception ex)
             {
                 Trace.TraceError("BO_Bitacora.Log fallo: " + ex);
             }
+            return null;
         }
 
         public static void LogAlta(string modulo, string descripcion) =>
@@ -97,11 +98,11 @@ namespace CotizadorSeguros.BO
 
         public static void LogEndoso(string tipoEndoso, int polizaId, string detalle) =>
             Log(TipoEventoBitacora.Endoso, "Poliza",
-                $"Endoso {tipoEndoso} sobre Poliza #{polizaId}: {detalle}");
+                $"Endoso {tipoEndoso} sobre Póliza #{polizaId}: {detalle}");
 
         public static void LogEmision(int polizaId, string numero, decimal prima) =>
             Log(TipoEventoBitacora.Emision, "Poliza",
-                $"Emision Poliza #{polizaId} {numero} - prima {prima:C2}");
+                $"Emisión Póliza #{polizaId} {numero} - prima {prima:C2}");
 
         public static ResultadoBitacora Listar(FiltroBitacora filtro) => _dal.Listar(filtro);
 
@@ -126,7 +127,7 @@ namespace CotizadorSeguros.BO
                 .Generar(eventos, dias, desde, hasta, NombreUsuarioActual(), truncado);
 
             Log(TipoEventoBitacora.Sistema, "Bitacora",
-                $"Exportacion de bitacora a PDF: ultimos {dias} dia(s), {eventos.Count} evento(s)");
+                $"Exportación de bitácora a PDF: últimos {dias} día(s), {eventos.Count} evento(s)");
             return pdf;
         }
         public static System.Collections.Generic.List<string> ListarModulos() => _dal.ListarModulosDistintos();

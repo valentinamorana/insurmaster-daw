@@ -68,6 +68,9 @@
     <Compile Include="PersonaIdentidad.cs" />
     <Compile Include="BloqueoIp.cs" />
     <Compile Include="ChatbotRespuesta.cs" />
+    <Compile Include="Incidencia.cs" />
+    <Compile Include="RecuperacionClave.cs" />
+    <Compile Include="Reportes.cs" />
     <Compile Include="Idioma.cs" />
     <Compile Include="Traduccion.cs" />
   </ItemGroup>

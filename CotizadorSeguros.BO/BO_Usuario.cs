@@ -81,7 +81,7 @@ namespace CotizadorSeguros.BO
                     u.Bloqueado = false;
                     u.IntentosFallidos = 0;
                     BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Auth",
-                        $"Bloqueo de {u.NombreUsuario} levantado automaticamente a los {MinutosBloqueoAdministrativo} minutos (cuenta de administracion)",
+                        $"Bloqueo de {u.NombreUsuario} levantado automáticamente a los {MinutosBloqueoAdministrativo} minutos (cuenta de administración)",
                         SeveridadBitacora.Warning);
                 }
             }
@@ -102,8 +102,9 @@ namespace CotizadorSeguros.BO
             // un numero distinto y, entre todos, nunca se evaluan mas de
             // MaxIntentosFallidos contrasenas antes del bloqueo. IntentosFallidos no
             // integra el DVH, asi que no hace falta tocar DVH/DVV por esto.
+            var maxIntentos = MaxIntentosFallidos;
             var intento = _dal.RegistrarIntento(u.Id);
-            if (!intento.HasValue || intento.Value > MaxIntentosFallidos)
+            if (!intento.HasValue || intento.Value > maxIntentos)
             {
                 Hashing.VerificarDeRelleno(password);
                 // Si el bloqueo del intento que llego al limite fallo, se reintenta aca.
@@ -117,8 +118,8 @@ namespace CotizadorSeguros.BO
             {
                 // Tercer intento fallido: se bloquea. Bloqueado SI integra el DVH:
                 // CambiarBloqueo sella la fila y el DVV en la misma transaccion.
-                if (intento.Value >= MaxIntentosFallidos) IntentarBloquear(u);
-                BO_Bitacora.LogLoginFail(nombreUsuario, "contrasena incorrecta (intento " + intento.Value + ")");
+                if (intento.Value >= maxIntentos) IntentarBloquear(u);
+                BO_Bitacora.LogLoginFail(nombreUsuario, "contraseña incorrecta (intento " + intento.Value + ")");
                 BO_IntentoLogin.Registrar(nombreUsuario, u.Id, MotivoIntentoLogin.ContrasenaIncorrecta, intento.Value);
                 return LoginFallido();
             }
@@ -152,15 +153,18 @@ namespace CotizadorSeguros.BO
             return ResultadoAcceso.Exitoso(u);
         }
 
-        // Tres intentos fallidos bloquean la cuenta (requisito de la catedra).
-        internal const int MaxIntentosFallidos = 3;
+        // Intentos fallidos que bloquean la cuenta: 3 por defecto (requisito de la
+        // catedra); el webmaster lo puede cambiar entre 2 y 10 (RF-09).
+        internal static int MaxIntentosFallidos => BO_Configuracion.IntentosBloqueo;
 
         // Con la integridad comprometida, a quien no es webmaster se le contesta "no
         // disponible" aunque la contrasena sea correcta. Si el login fallido siguiera
         // diciendo "usuario o contrasena invalidos", el cambio de mensaje delataria
         // cual clave era la correcta.
         private static ResultadoAcceso LoginFallido() =>
-            ResultadoAcceso.Fallido(Textos.T(IntegridadComprometida() ? "ERR_LOGIN_NO_DISPONIBLE" : "ERR_LOGIN_FALLIDO"));
+            IntegridadComprometida()
+                ? ResultadoAcceso.Fallido(Textos.T("ERR_LOGIN_NO_DISPONIBLE"))
+                : ResultadoAcceso.Fallido(Textos.T("ERR_LOGIN_FALLIDO", MaxIntentosFallidos));
 
         private static bool IntegridadComprometida()
         {
@@ -216,7 +220,7 @@ namespace CotizadorSeguros.BO
                 if (!EscribirSobreFilaSana(u.Id, () => _dal.ActualizarPasswordHash(u.Id, anterior, nuevo))) return;
                 u.PasswordHash = nuevo;
                 BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Auth",
-                    $"Contrasena de {u.NombreUsuario} re-hasheada a PBKDF2 (formato legado)",
+                    $"Contraseña de {u.NombreUsuario} re-hasheada a PBKDF2 (formato legado)",
                     SeveridadBitacora.Info);
             }
             catch (SqlException ex)
@@ -262,7 +266,7 @@ namespace CotizadorSeguros.BO
             if (string.IsNullOrEmpty(passwordActual) || !Hashing.Verificar(passwordActual, u.PasswordHash))
             {
                 BO_Bitacora.Log(TipoEventoBitacora.LoginFail, "Auth",
-                    $"Cambio de contrasena rechazado para {u.NombreUsuario}: contrasena actual incorrecta",
+                    $"Cambio de contraseña rechazado para {u.NombreUsuario}: contraseña actual incorrecta",
                     SeveridadBitacora.Warning);
                 throw new ExcepcionNegocio(Textos.T("ERR_USUARIO_CONTRASENA_ACTUAL"));
             }
@@ -276,7 +280,32 @@ namespace CotizadorSeguros.BO
             GuardarProtegido(u);
             // Las demas sesiones abiertas de este usuario se cierran (ver SesionSeguridad).
             VersionSeguridad.Marcar();
-            BO_Bitacora.LogModificacion("Usuario", $"Usuario #{u.Id} {u.NombreUsuario} cambio su contrasena");
+            BO_Bitacora.LogModificacion("Usuario", $"Usuario #{u.Id} {u.NombreUsuario} cambió su contraseña");
+        }
+
+        // RF-07: contrasena nueva desde un link de recuperacion. La valida quien llama
+        // (ValidarNuevaPorRecuperacion) antes de consumir el token; esto escribe dentro
+        // de la UnidadDeTrabajo de quien llama, con el lock de Usuario ya tomado.
+        // Vuelve a cero los intentos fallidos y levanta el bloqueo solo si fue
+        // automatico: uno manual del webmaster sigue. Cambiar el hash cambia el sello
+        // de la sesion: las sesiones abiertas del usuario se cierran (SesionSeguridad).
+        internal static void ValidarNuevaPorRecuperacion(Usuario u, string passwordNueva)
+        {
+            ValidarPoliticaPassword(passwordNueva);
+            if (Hashing.Verificar(passwordNueva, u.PasswordHash))
+                throw new ExcepcionNegocio(Textos.T("ERR_USUARIO_CONTRASENA_IGUAL"));
+        }
+
+        internal bool GuardarPorRecuperacion(Usuario u, string passwordNueva)
+        {
+            u.PasswordHash = Hashing.Calcular(passwordNueva);
+            u.IntentosFallidos = 0;
+            var desbloquea = u.Bloqueado && !u.BloqueoManual;
+            if (desbloquea) u.Bloqueado = false;
+            Auditoria.AsignarModificacion(u);
+            u.DVH = VerificadorIntegridad.CalcularDVH(u);
+            GuardarProtegido(u, incluirAcceso: true);
+            return desbloquea;
         }
 
         // Para las reglas de negocio que dependen de quien opera (aprobaciones).
@@ -383,7 +412,7 @@ namespace CotizadorSeguros.BO
 
             VersionSeguridad.Marcar();
             BO_Bitacora.LogAlta("Usuario",
-                $"Reactivacion Usuario #{u.Id} {u.NombreUsuario} ({email}) con [{DescribirComponentes(componentes)}]");
+                $"Reactivación Usuario #{u.Id} {u.NombreUsuario} ({email}) con [{DescribirComponentes(componentes)}]");
             return u.Id;
         }
 
@@ -448,8 +477,8 @@ namespace CotizadorSeguros.BO
             VersionSeguridad.Marcar();
 
             BO_Bitacora.LogModificacion("Usuario",
-                $"Modificacion Usuario #{usuarioId} {u.NombreUsuario} ({email})"
-                + (cambiaPassword ? " + cambio de contrasena" : "")
+                $"Modificación Usuario #{usuarioId} {u.NombreUsuario} ({email})"
+                + (cambiaPassword ? " + cambio de contraseña" : "")
                 + $" con [{DescribirComponentes(componentes)}]");
         }
 
@@ -699,7 +728,7 @@ namespace CotizadorSeguros.BO
         {
             if (ActorEsWebmasterConfiable()) return;
             BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Auth",
-                $"Operacion de webmaster rechazada ({operacion}): el usuario no tiene WEBMASTER verificado",
+                $"Operación de webmaster rechazada ({operacion}): el usuario no tiene WEBMASTER verificado",
                 SeveridadBitacora.Warning);
             throw new ExcepcionNegocio(Textos.T("ERR_SOLO_WEBMASTER"));
         }

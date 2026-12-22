@@ -178,13 +178,24 @@ namespace CotizadorSeguros.GUI
                 "[Application_Error] " + root.GetType().FullName + ": " + root.Message + "\n" + root.StackTrace);
             try
             {
-                BO_Bitacora.Log(
+                var evento = BO_Bitacora.Log(
                     CotizadorSeguros.Entity.TipoEventoBitacora.Sistema,
                     "Error",
                     root.GetType().Name + ": " + root.Message,
                     manipulado ? CotizadorSeguros.Entity.SeveridadBitacora.Warning : CotizadorSeguros.Entity.SeveridadBitacora.Critical);
+                // RF-06: un error no controlado (no un postback manipulado) abre una
+                // incidencia; los repetidos en la hora se suman a la misma.
+                if (!manipulado)
+                    BO_Incidencia.RegistrarAutomatica(CotizadorSeguros.Entity.TipoIncidencia.Funcional, BO_Incidencia.FuenteError,
+                        CotizadorSeguros.Entity.SeveridadBitacora.Error, "INCIDENCIA_TIT_ERROR",
+                        root.GetType().Name + ": " + root.Message + " (" + Request.AppRelativeCurrentExecutionFilePath + ")", evento);
             }
             catch { /* la bitacora puede no estar disponible */ }
+
+            // Ultimo error de la sesion: lo adjunta "Reportar un problema" (sin el stack).
+            if (Context.Session != null)
+                Context.Session[ReportarProblema.ClaveUltimoError] =
+                    DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " " + root.GetType().Name + " en " + Request.AppRelativeCurrentExecutionFilePath;
 
             // Al usuario, solo un mensaje generico (sin internals). Se guarda la
             // CLAVE y no el texto: ErrorPage la traduce al renderizar, asi respeta

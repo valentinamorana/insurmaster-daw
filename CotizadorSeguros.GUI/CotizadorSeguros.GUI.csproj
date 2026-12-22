@@ -96,12 +96,14 @@
     <Content Include="Content\iconos\polizas.svg" />
     <Content Include="Content\iconos\prima.svg" />
     <Content Include="Content\iconos\productos.svg" />
+    <Content Include="Content\iconos\reportes.svg" />
     <Content Include="Content\iconos\reloj-gris.svg" />
     <Content Include="Content\iconos\usuario.svg" />
     <Content Include="Content\iconos\usuarios.svg" />
     <Content Include="Scripts\bootstrap.bundle.min.js" />
     <Content Include="Scripts\fechas.js" />
     <Content Include="Scripts\chatbot.js" />
+    <Content Include="Scripts\confirmacion.js" />
     <Content Include="Web.config" />
   </ItemGroup>
   <ItemGroup>
@@ -131,6 +133,7 @@
     <Compile Include="Logout.aspx.designer.cs">
       <DependentUpon>Logout.aspx</DependentUpon>
     </Compile>
+    <Compile Include="Apariencia.cs" />
     <Compile Include="PaginaTraducible.cs">
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
@@ -148,6 +151,49 @@
     </Compile>
     <Compile Include="ChatbotRespuestas.aspx.designer.cs">
       <DependentUpon>ChatbotRespuestas.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Incidencias.aspx.cs">
+      <DependentUpon>Incidencias.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Incidencias.aspx.designer.cs">
+      <DependentUpon>Incidencias.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Configuracion.aspx.cs">
+      <DependentUpon>Configuracion.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Configuracion.aspx.designer.cs">
+      <DependentUpon>Configuracion.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Reportes.aspx.cs">
+      <DependentUpon>Reportes.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Reportes.aspx.designer.cs">
+      <DependentUpon>Reportes.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="ReportarProblema.aspx.cs">
+      <DependentUpon>ReportarProblema.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="ReportarProblema.aspx.designer.cs">
+      <DependentUpon>ReportarProblema.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="VistaIncidencia.cs" />
+    <Compile Include="RecuperarClave.aspx.cs">
+      <DependentUpon>RecuperarClave.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="RecuperarClave.aspx.designer.cs">
+      <DependentUpon>RecuperarClave.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="RestablecerClave.aspx.cs">
+      <DependentUpon>RestablecerClave.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="RestablecerClave.aspx.designer.cs">
+      <DependentUpon>RestablecerClave.aspx</DependentUpon>
     </Compile>
     <Compile Include="Familias.aspx.cs">
       <DependentUpon>Familias.aspx</DependentUpon>
@@ -170,6 +216,7 @@
     <Compile Include="Default.aspx.designer.cs">
       <DependentUpon>Default.aspx</DependentUpon>
     </Compile>
+    <Compile Include="EstadoVisual.cs" />
     <Compile Include="ErrorPage.aspx.cs">
       <DependentUpon>ErrorPage.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
@@ -339,6 +386,12 @@
     <Content Include="SeguridadUsuarios.aspx" />
     <Content Include="Chatbot.ashx" />
     <Content Include="ChatbotRespuestas.aspx" />
+    <Content Include="Incidencias.aspx" />
+    <Content Include="Reportes.aspx" />
+    <Content Include="Configuracion.aspx" />
+    <Content Include="ReportarProblema.aspx" />
+    <Content Include="RecuperarClave.aspx" />
+    <Content Include="RestablecerClave.aspx" />
     <Content Include="Familias.aspx" />
     <Content Include="Patentes.aspx" />
     <Content Include="Bitacora.aspx" />

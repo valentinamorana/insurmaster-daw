@@ -103,8 +103,8 @@ namespace CotizadorSeguros.GUI
                 TxtValor.Text = TextoDecimal(d.Valor);
                 TxtValorExtra.Text = TextoDecimal(d.ValorExtra);
                 TxtMontoMin.Text = TextoDecimal(d.MontoMinimo);
-                TxtFIni.Text = d.FechaInicioVigencia?.ToString(FormatoFecha);
-                TxtFFin.Text = d.FechaFinVigencia?.ToString(FormatoFecha);
+                TxtFIni.Text = Formato.TextoFecha(d.FechaInicioVigencia);
+                TxtFFin.Text = Formato.TextoFecha(d.FechaFinVigencia);
                 ChkAprob.Checked = d.RequiereAprobacion;
                 TxtDesc.Text = d.Descripcion;
                 Etiquetar(tituloModal, "DESCUENTOS_TIT_EDITAR", d.Id);

@@ -47,16 +47,16 @@
                                     <asp:Label runat="server" CssClass='<%# EstadoCss(Container.DataItem) %>' Text='<%# EstadoTexto(Container.DataItem) %>' />
                                 </ItemTemplate>
                             </asp:TemplateField>
-                            <asp:BoundField DataField="IntentosFallidos" HeaderText="Intentos fallidos" AccessibleHeaderText="SEGUSR_COL_INTENTOS" SortExpression="Intentos" ItemStyle-CssClass="text-center" HeaderStyle-CssClass="text-center" />
-                            <asp:BoundField DataField="UltimoAcceso" HeaderText="Último acceso" AccessibleHeaderText="USUARIOS_COL_ULTIMO_ACCESO" DataFormatString="{0:yyyy/MM/dd HH:mm}" SortExpression="UltimoAcceso" />
+                            <asp:BoundField DataField="IntentosFallidos" HeaderText="Intentos fallidos" AccessibleHeaderText="SEGUSR_COL_INTENTOS" SortExpression="Intentos" ItemStyle-CssClass="celda-cantidad" HeaderStyle-CssClass="celda-cantidad" />
+                            <asp:BoundField DataField="UltimoAcceso" HeaderText="Último acceso" AccessibleHeaderText="USUARIOS_COL_ULTIMO_ACCESO" DataFormatString="{0:g}" SortExpression="UltimoAcceso" ItemStyle-CssClass="celda-fecha" HeaderStyle-CssClass="celda-fecha" />
                             <asp:TemplateField HeaderText="" ItemStyle-CssClass="text-end">
                                 <ItemTemplate>
-                                    <asp:LinkButton runat="server" CssClass="btn btn-sm btn-outline-danger" CommandName="Bloquear" CausesValidation="false"
+                                    <asp:LinkButton runat="server" CssClass="btn btn-sm btn-outline-danger icono icono-bloquear" CommandName="Bloquear" CausesValidation="false"
                                         CommandArgument='<%# Eval("Id") %>' Text="Bloquear" data-i18n="SEGUSR_BTN_BLOQUEAR"
                                         Visible='<%# !(bool)Eval("BloqueoManual") && !EsPropio(Eval("Id")) %>' />
-                                    <asp:LinkButton runat="server" CssClass="btn btn-sm btn-warning" CommandName="Desbloquear" CausesValidation="false"
+                                    <asp:LinkButton runat="server" CssClass="btn btn-sm btn-outline-danger icono icono-desbloquear" CommandName="Desbloquear" CausesValidation="false"
                                         CommandArgument='<%# Eval("Id") %>' Text="Desbloquear" data-i18n="SEGUSR_BTN_DESBLOQUEAR"
-                                        OnClientClick='<%# Confirmar("SEGUSR_CONFIRMAR_DESBLOQUEO") %>'
+                                        OnClientClick='<%# ConfirmarDesbloqueo(Eval("NombreUsuario")) %>'
                                         Visible='<%# (bool)Eval("Bloqueado") %>' />
                                 </ItemTemplate>
                             </asp:TemplateField>
@@ -102,7 +102,7 @@
                         <div class="col-12 d-flex gap-2">
                             <asp:Button ID="BtnFiltrarIntentos" runat="server" Text="Buscar" data-i18n="BTN_BUSCAR" CssClass="btn btn-primary"
                                 OnClick="BtnFiltrarIntentos_Click" ValidationGroup="Intentos" />
-                            <asp:Button ID="BtnLimpiarIntentos" runat="server" Text="Limpiar" data-i18n="BTN_LIMPIAR" CssClass="btn btn-secondary"
+                            <asp:Button ID="BtnLimpiarIntentos" runat="server" Text="Limpiar" data-i18n="BTN_LIMPIAR" CssClass="btn btn-outline-secondary"
                                 OnClick="BtnLimpiarIntentos_Click" CausesValidation="false" />
                             <asp:Button ID="BtnPdfIntentos" runat="server" Text="Exportar PDF" data-i18n="SEGUSR_BTN_EXPORTAR_PDF" CssClass="btn btn-outline-primary ms-auto"
                                 OnClick="BtnPdfIntentos_Click" ValidationGroup="Intentos" />
@@ -119,10 +119,10 @@
                             <asp:TemplateField HeaderText="Usuario" AccessibleHeaderText="USUARIOS_COL_USUARIO">
                                 <ItemTemplate><asp:Literal runat="server" Mode="Encode" Text='<%# NombreTotal(Container.DataItem) %>' /></ItemTemplate>
                             </asp:TemplateField>
-                            <asp:BoundField DataField="Total" HeaderText="Total" AccessibleHeaderText="SEGUSR_COL_TOTAL" ItemStyle-CssClass="text-center" HeaderStyle-CssClass="text-center" />
-                            <asp:BoundField DataField="Exitosos" HeaderText="Exitosos" AccessibleHeaderText="SEGUSR_COL_EXITOSOS" ItemStyle-CssClass="text-center" HeaderStyle-CssClass="text-center" />
-                            <asp:BoundField DataField="Fallidos" HeaderText="Fallidos" AccessibleHeaderText="SEGUSR_COL_FALLIDOS" ItemStyle-CssClass="text-center" HeaderStyle-CssClass="text-center" />
-                            <asp:BoundField DataField="UltimoIntento" HeaderText="Último intento" AccessibleHeaderText="SEGUSR_COL_ULTIMO" DataFormatString="{0:yyyy/MM/dd HH:mm:ss}" />
+                            <asp:BoundField DataField="Total" HeaderText="Total" AccessibleHeaderText="SEGUSR_COL_TOTAL" ItemStyle-CssClass="celda-cantidad" HeaderStyle-CssClass="celda-cantidad" />
+                            <asp:BoundField DataField="Exitosos" HeaderText="Exitosos" AccessibleHeaderText="SEGUSR_COL_EXITOSOS" ItemStyle-CssClass="celda-cantidad" HeaderStyle-CssClass="celda-cantidad" />
+                            <asp:BoundField DataField="Fallidos" HeaderText="Fallidos" AccessibleHeaderText="SEGUSR_COL_FALLIDOS" ItemStyle-CssClass="celda-cantidad" HeaderStyle-CssClass="celda-cantidad" />
+                            <asp:BoundField DataField="UltimoIntento" HeaderText="Último intento" AccessibleHeaderText="SEGUSR_COL_ULTIMO" DataFormatString="{0:G}" ItemStyle-CssClass="celda-fecha" HeaderStyle-CssClass="celda-fecha" />
                         </Columns>
                         <EmptyDataTemplate><div class="p-3 text-center text-muted"><asp:Label runat="server" Text="No hay intentos." data-i18n="SEGUSR_INTENTOS_VACIO" /></div></EmptyDataTemplate>
                     </asp:GridView>
@@ -136,19 +136,19 @@
                         AllowPaging="true" AllowCustomPaging="true" PageSize="50" OnPageIndexChanging="GridIntentos_PageIndexChanging"
                         PagerStyle-CssClass="p-2" PagerSettings-Mode="NumericFirstLast" DataKeyNames="Id">
                         <Columns>
-                            <asp:BoundField DataField="Fecha" HeaderText="Fecha" AccessibleHeaderText="COL_FECHA" DataFormatString="{0:yyyy/MM/dd HH:mm:ss}" />
+                            <asp:BoundField DataField="Fecha" HeaderText="Fecha" AccessibleHeaderText="COL_FECHA" DataFormatString="{0:G}" ItemStyle-CssClass="celda-fecha" HeaderStyle-CssClass="celda-fecha" />
                             <asp:BoundField DataField="NombreIngresado" HeaderText="Nombre ingresado" AccessibleHeaderText="SEGUSR_COL_NOMBRE_INGRESADO" HtmlEncode="true" />
                             <asp:BoundField DataField="NombreUsuario" HeaderText="Usuario" AccessibleHeaderText="USUARIOS_COL_USUARIO" HtmlEncode="true" />
                             <asp:TemplateField HeaderText="Resultado" AccessibleHeaderText="SEGUSR_COL_RESULTADO">
                                 <ItemTemplate>
-                                    <asp:Label runat="server" CssClass='<%# (bool)Eval("Exitoso") ? "badge bg-success" : "badge bg-danger" %>'
+                                    <asp:Label runat="server" CssClass='<%# EstadoIntento(Eval("Exitoso")) %>'
                                         Text='<%# HttpUtility.HtmlEncode(T((bool)Eval("Exitoso") ? "SEGUSR_LBL_EXITOSO" : "SEGUSR_LBL_FALLIDO")) %>' />
                                 </ItemTemplate>
                             </asp:TemplateField>
-                            <asp:TemplateField HeaderText="Motivo" AccessibleHeaderText="SEGUSR_COL_MOTIVO">
+                            <asp:TemplateField HeaderText="Motivo" AccessibleHeaderText="SEGUSR_COL_MOTIVO" ItemStyle-CssClass="celda-descripcion" HeaderStyle-CssClass="celda-descripcion">
                                 <ItemTemplate><asp:Literal runat="server" Mode="Encode" Text='<%# MotivoIntento(Container.DataItem) %>' /></ItemTemplate>
                             </asp:TemplateField>
-                            <asp:BoundField DataField="Ip" HeaderText="IP" AccessibleHeaderText="BITACORA_COL_IP" HtmlEncode="true" />
+                            <asp:BoundField DataField="Ip" HeaderText="IP" AccessibleHeaderText="BITACORA_COL_IP" HtmlEncode="true" ItemStyle-CssClass="celda-ip" HeaderStyle-CssClass="celda-ip" />
                         </Columns>
                         <EmptyDataTemplate><div class="p-4 text-center text-muted"><asp:Label runat="server" Text="No hay intentos." data-i18n="SEGUSR_INTENTOS_VACIO" /></div></EmptyDataTemplate>
                     </asp:GridView>
@@ -165,21 +165,21 @@
                     <asp:GridView ID="GridIps" runat="server" AutoGenerateColumns="false" CssClass="table table-hover align-middle mb-0"
                         DataKeyNames="Id" OnRowCommand="GridIps_RowCommand">
                         <Columns>
-                            <asp:BoundField DataField="Ip" HeaderText="IP" AccessibleHeaderText="BITACORA_COL_IP" HtmlEncode="true" ItemStyle-CssClass="text-nowrap" />
-                            <asp:BoundField DataField="Desde" HeaderText="Desde" AccessibleHeaderText="SEGUSR_LBL_DESDE" DataFormatString="{0:yyyy/MM/dd HH:mm}" ItemStyle-CssClass="text-nowrap" />
-                            <asp:BoundField DataField="Hasta" HeaderText="Hasta" AccessibleHeaderText="SEGUSR_LBL_HASTA" DataFormatString="{0:yyyy/MM/dd HH:mm}" ItemStyle-CssClass="text-nowrap" />
-                            <asp:BoundField DataField="Motivo" HeaderText="Motivo" AccessibleHeaderText="SEGUSR_COL_MOTIVO" HtmlEncode="true" />
+                            <asp:BoundField DataField="Ip" HeaderText="IP" AccessibleHeaderText="BITACORA_COL_IP" HtmlEncode="true" ItemStyle-CssClass="celda-ip" HeaderStyle-CssClass="celda-ip" />
+                            <asp:BoundField DataField="Desde" HeaderText="Desde" AccessibleHeaderText="SEGUSR_LBL_DESDE" DataFormatString="{0:g}" ItemStyle-CssClass="celda-fecha" HeaderStyle-CssClass="celda-fecha" />
+                            <asp:BoundField DataField="Hasta" HeaderText="Hasta" AccessibleHeaderText="SEGUSR_LBL_HASTA" DataFormatString="{0:g}" ItemStyle-CssClass="celda-fecha" HeaderStyle-CssClass="celda-fecha" />
+                            <asp:BoundField DataField="Motivo" HeaderText="Motivo" AccessibleHeaderText="SEGUSR_COL_MOTIVO" HtmlEncode="true" ItemStyle-CssClass="celda-descripcion" HeaderStyle-CssClass="celda-descripcion" />
                             <asp:TemplateField HeaderText="Estado" AccessibleHeaderText="COL_ESTADO">
                                 <ItemTemplate>
-                                    <asp:Label runat="server" CssClass='<%# Vigente(Container.DataItem) ? "badge bg-danger" : "badge bg-secondary" %>'
+                                    <asp:Label runat="server" CssClass='<%# CssBloqueoIp(Container.DataItem) %>'
                                         Text='<%# HttpUtility.HtmlEncode(EstadoIp(Container.DataItem)) %>' />
                                 </ItemTemplate>
                             </asp:TemplateField>
                             <asp:TemplateField HeaderText="" ItemStyle-CssClass="text-end">
                                 <ItemTemplate>
-                                    <asp:LinkButton runat="server" CssClass="btn btn-sm btn-outline-danger" CommandName="Levantar" CausesValidation="false"
+                                    <asp:LinkButton runat="server" CssClass="btn btn-sm btn-outline-danger icono icono-desbloquear" CommandName="Levantar" CausesValidation="false"
                                         CommandArgument='<%# Eval("Id") %>' Text="Levantar bloqueo" data-i18n="SEGUSR_BTN_LEVANTAR_IP"
-                                        OnClientClick='<%# Confirmar("SEGUSR_CONFIRMAR_LEVANTAR_IP") %>'
+                                        OnClientClick='<%# ConfirmarLevantarIp(Eval("Ip")) %>'
                                         Visible='<%# Vigente(Container.DataItem) %>' />
                                 </ItemTemplate>
                             </asp:TemplateField>
@@ -212,10 +212,14 @@
                         ValidationExpression="^[\s\S]{1,200}$"
                         ErrorMessage="El motivo admite hasta 200 caracteres" data-i18n="SEGUSR_VAL_MOTIVO_LARGO" CssClass="text-danger small" Display="Dynamic"
                         ValidationGroup="Bloquear" />
+                    <div class="form-check mt-3">
+                        <input type="checkbox" class="form-check-input" id="chkConfirmarBloqueo" />
+                        <label class="form-check-label" for="chkConfirmarBloqueo"><asp:Label runat="server" Text="Revisé los datos y quiero continuar" data-i18n="CONFIRMAR_CASILLA" /></label>
+                    </div>
                 </div>
                 <div class="modal-footer">
-                    <asp:HyperLink runat="server" NavigateUrl="#" CssClass="btn btn-link text-secondary text-decoration-none" data-bs-dismiss="modal" Text="Cancelar" data-i18n="BTN_CANCELAR" />
-                    <asp:Button ID="BtnConfirmarBloqueo" runat="server" Text="Bloquear cuenta" data-i18n="SEGUSR_BTN_CONFIRMAR_BLOQUEO" CssClass="btn btn-danger"
+                    <asp:HyperLink runat="server" NavigateUrl="#" CssClass="btn btn-outline-secondary" data-bs-dismiss="modal" Text="Cancelar" data-i18n="BTN_CANCELAR" />
+                    <asp:Button ID="BtnConfirmarBloqueo" runat="server" Text="Bloquear cuenta" data-i18n="SEGUSR_BTN_CONFIRMAR_BLOQUEO" CssClass="btn btn-outline-danger" data-im-requiere="chkConfirmarBloqueo"
                         OnClick="BtnConfirmarBloqueo_Click" ValidationGroup="Bloquear" />
                 </div>
             </div>

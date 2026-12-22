@@ -117,6 +117,9 @@ namespace CotizadorSeguros.GUI
             sesion[ClaveNombre] = usuario.NombreUsuario;
             sesion[ClaveSello] = Sello(usuario);
             sesion[ClaveVersionUsuario] = VersionSeguridad.Actual;
+            // Tiempo de inactividad de la sesion: lo configura el webmaster (RF-09) y se
+            // aplica desde el proximo login.
+            sesion.Timeout = BO_Configuracion.SesionMinutos;
             Guardar(usuario.Componentes);
             EscribirCookieToken(token, null);
         }

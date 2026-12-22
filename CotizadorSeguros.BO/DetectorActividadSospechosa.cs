@@ -31,28 +31,17 @@ namespace CotizadorSeguros.BO
 
         private static readonly DAL_BloqueoIp _dalBloqueo = new DAL_BloqueoIp();
         private static readonly DAL_IntentoLogin _dalIntentos = new DAL_IntentoLogin();
-        private static readonly DAL_Configuracion _dalConfig = new DAL_Configuracion();
 
         // Reloj del detector. Las pruebas lo adelantan para ver vencer un bloqueo.
         internal static Func<DateTime> Ahora = () => DateTime.Now;
 
         // ---- Umbrales ----
 
-        public static int FallosIp => Leer(ClaveFallosIp, FallosIpPorDefecto, 2, 1000);
-        public static int UsuariosIp => Leer(ClaveUsuariosIp, UsuariosIpPorDefecto, 1, 100);
-        public static int VentanaMinutos => Leer(ClaveVentanaMinutos, VentanaMinutosPorDefecto, 1, 1440);
-        public static int BloqueoMinutos => Leer(ClaveBloqueoMinutos, BloqueoMinutosPorDefecto, 1, 10080);
-
-        // Un valor faltante, invalido o fuera de rango usa el valor por defecto.
-        private static int Leer(string clave, int porDefecto, int minimo, int maximo)
-        {
-            try
-            {
-                return int.TryParse(_dalConfig.Obtener(clave), out var valor) && valor >= minimo && valor <= maximo
-                    ? valor : porDefecto;
-            }
-            catch (SqlException) { return porDefecto; }
-        }
+        // Rangos y valores por defecto en BO_Configuracion (los edita el webmaster).
+        public static int FallosIp => BO_Configuracion.Entero(ClaveFallosIp);
+        public static int UsuariosIp => BO_Configuracion.Entero(ClaveUsuariosIp);
+        public static int VentanaMinutos => BO_Configuracion.Entero(ClaveVentanaMinutos);
+        public static int BloqueoMinutos => BO_Configuracion.Entero(ClaveBloqueoMinutos);
 
         // ---- Regla 1: IP bloqueada ----
 
@@ -76,9 +65,12 @@ namespace CotizadorSeguros.BO
             try
             {
                 if (PareceInyeccion(intento.NombreIngresado))
-                    BO_Bitacora.Log(TipoEventoBitacora.ActividadSospechosa, BO_Usuario.ModuloSeguridad,
-                        $"Posible intento de inyeccion en el nombre de usuario del login (IP {intento.Ip ?? "-"}): \"{Recortar(intento.NombreIngresado, 100)}\"",
-                        SeveridadBitacora.Warning);
+                {
+                    var detalle = $"Posible intento de inyección en el nombre de usuario del login (IP {intento.Ip ?? "-"}): \"{Recortar(intento.NombreIngresado, 100)}\"";
+                    var evento = BO_Bitacora.Log(TipoEventoBitacora.ActividadSospechosa, BO_Usuario.ModuloSeguridad, detalle, SeveridadBitacora.Warning);
+                    BO_Incidencia.RegistrarAutomatica(TipoIncidencia.Seguridad, BO_Incidencia.FuenteInyeccion, SeveridadBitacora.Warning,
+                        "INCIDENCIA_TIT_INYECCION", detalle, evento);
+                }
 
                 if (intento.Exitoso)
                     EvaluarExitoTrasFallos(intento);
@@ -104,8 +96,10 @@ namespace CotizadorSeguros.BO
             var id = _dalBloqueo.AltaSiNoEstaBloqueada(ip, ahora, ahora.AddMinutes(minutos), motivo);
             if (!id.HasValue) return;   // ya estaba bloqueada
 
-            BO_Bitacora.Log(TipoEventoBitacora.ActividadSospechosa, BO_Usuario.ModuloSeguridad,
-                $"IP {ip} bloqueada por {minutos} minutos: {motivo}", SeveridadBitacora.Critical);
+            var texto = $"IP {ip} bloqueada por {minutos} minutos: {motivo}";
+            var evento = BO_Bitacora.Log(TipoEventoBitacora.ActividadSospechosa, BO_Usuario.ModuloSeguridad, texto, SeveridadBitacora.Critical);
+            BO_Incidencia.RegistrarAutomatica(TipoIncidencia.Seguridad, BO_Incidencia.FuenteBloqueoIp, SeveridadBitacora.Critical,
+                "INCIDENCIA_TIT_BLOQUEO_IP", texto, evento);
         }
 
         private static void EvaluarExitoTrasFallos(IntentoLogin intento)
@@ -114,7 +108,7 @@ namespace CotizadorSeguros.BO
             var fallos = _dalIntentos.FallosConsecutivosAntesDe(intento.UsuarioId.Value, intento.Id);
             if (fallos < FallosAntesDeExitoSospechoso) return;
             BO_Bitacora.Log(TipoEventoBitacora.ActividadSospechosa, BO_Usuario.ModuloSeguridad,
-                $"Login exitoso de {intento.NombreIngresado} despues de {fallos} intentos fallidos seguidos (IP {intento.Ip ?? "-"})",
+                $"Login exitoso de {intento.NombreIngresado} después de {fallos} intentos fallidos seguidos (IP {intento.Ip ?? "-"})",
                 SeveridadBitacora.Warning);
         }
 

@@ -28,7 +28,7 @@
                     </asp:TemplateField>
                     <asp:TemplateField HeaderText="Estado" AccessibleHeaderText="COL_ESTADO">
                         <ItemTemplate>
-                            <asp:Label runat="server" CssClass='<%# (bool)Eval("Activo") ? "badge bg-success" : "badge bg-secondary" %>'
+                            <asp:Label runat="server" CssClass='<%# CssActivo(Eval("Activo")) %>'
                                 Text='<%# HttpUtility.HtmlEncode(T((bool)Eval("Activo") ? "LBL_ACTIVO" : "LBL_INACTIVO")) %>' />
                         </ItemTemplate>
                     </asp:TemplateField>
@@ -102,7 +102,7 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <asp:HyperLink runat="server" NavigateUrl="#" CssClass="btn btn-link text-secondary text-decoration-none" data-bs-dismiss="modal" Text="Cancelar" data-i18n="BTN_CANCELAR" />
+                    <asp:HyperLink runat="server" NavigateUrl="#" CssClass="btn btn-outline-secondary" data-bs-dismiss="modal" Text="Cancelar" data-i18n="BTN_CANCELAR" />
                     <asp:Button ID="BtnGuardar" runat="server" Text="Guardar" data-i18n="CHATBOTADM_BTN_GUARDAR" CssClass="btn btn-primary"
                         OnClick="BtnGuardar_Click" ValidationGroup="Respuesta" />
                 </div>

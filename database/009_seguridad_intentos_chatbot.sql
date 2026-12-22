@@ -173,8 +173,9 @@ END
 GO
 
 -- Umbrales de la deteccion (DetectorActividadSospechosa), editables en Configuracion.
--- No se pisan si ya existen.
-IF OBJECT_ID('Configuracion', 'U') IS NOT NULL
+-- No se pisan si ya existen. Con el 011 aplicado la tabla esta sellada y no se
+-- escribe por SQL: si falta una clave la app usa su valor por defecto.
+IF OBJECT_ID('Configuracion', 'U') IS NOT NULL AND COL_LENGTH('Configuracion', 'DVH') IS NULL
 BEGIN
     INSERT INTO Configuracion (Clave, Valor)
     SELECT v.Clave, v.Valor FROM (VALUES

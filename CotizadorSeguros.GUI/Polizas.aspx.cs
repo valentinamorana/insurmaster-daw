@@ -105,7 +105,7 @@ namespace CotizadorSeguros.GUI
             HfCotId.Value = c.Id.ToString();
             LitNumeroCot.Text = System.Web.HttpUtility.HtmlEncode(c.NumeroCotizacion);
             LitClienteCot.Text = System.Web.HttpUtility.HtmlEncode(c.Cliente?.NombreCompleto ?? "-");
-            LitPrimaCot.Text = c.PrimaFinal.ToString("C2");
+            LitPrimaCot.Text = Formato.Moneda(c.PrimaFinal);
             PanelEmitir.Visible = true;
         }
 

@@ -44,24 +44,24 @@
                           AllowSorting="true" OnSorting="Grid_Sorting"
                           PagerStyle-CssClass="p-2" PagerSettings-Mode="NumericFirstLast">
                 <Columns>
-                    <asp:BoundField DataField="NumeroCotizacion" HeaderText="Número" AccessibleHeaderText="COTIZACIONES_COL_NUMERO" SortExpression="Numero" />
+                    <asp:BoundField DataField="NumeroCotizacion" HeaderText="Número" AccessibleHeaderText="COTIZACIONES_COL_NUMERO" SortExpression="Numero" ItemStyle-CssClass="celda-codigo" HeaderStyle-CssClass="celda-codigo" />
                     <asp:TemplateField HeaderText="Cliente" AccessibleHeaderText="COTIZACIONES_COL_CLIENTE" SortExpression="Cliente">
                         <ItemTemplate><asp:Literal runat="server" Mode="Encode" Text='<%# Convert.ToString(Eval("Cliente.NombreCompleto")) %>' /></ItemTemplate>
                     </asp:TemplateField>
                     <asp:TemplateField HeaderText="Producto" AccessibleHeaderText="COTIZACIONES_COL_PRODUCTO" SortExpression="Producto">
                         <ItemTemplate><asp:Literal runat="server" Mode="Encode" Text='<%# Convert.ToString(Eval("Producto.Nombre")) %>' /></ItemTemplate>
                     </asp:TemplateField>
-                    <asp:BoundField DataField="Fecha" HeaderText="Fecha" AccessibleHeaderText="COL_FECHA" DataFormatString="{0:yyyy/MM/dd}" SortExpression="Fecha" />
-                    <asp:BoundField DataField="VigenteHasta" HeaderText="Vigente hasta" AccessibleHeaderText="COTIZACIONES_COL_VIGENTE" DataFormatString="{0:yyyy/MM/dd}" SortExpression="VigenteHasta" />
-                    <asp:BoundField DataField="PrimaFinal" HeaderText="Prima" AccessibleHeaderText="COTIZACIONES_COL_PRIMA" DataFormatString="{0:C2}" ItemStyle-CssClass="text-end" SortExpression="Prima" />
+                    <asp:BoundField DataField="Fecha" HeaderText="Fecha" AccessibleHeaderText="COL_FECHA" DataFormatString="{0:d}" SortExpression="Fecha" ItemStyle-CssClass="celda-fecha" HeaderStyle-CssClass="celda-fecha" />
+                    <asp:BoundField DataField="VigenteHasta" HeaderText="Vigente hasta" AccessibleHeaderText="COTIZACIONES_COL_VIGENTE" DataFormatString="{0:d}" SortExpression="VigenteHasta" ItemStyle-CssClass="celda-fecha" HeaderStyle-CssClass="celda-fecha" />
+                    <asp:BoundField DataField="PrimaFinal" HeaderText="Prima" AccessibleHeaderText="COTIZACIONES_COL_PRIMA" DataFormatString="{0:C2}" ItemStyle-CssClass="celda-monto" SortExpression="Prima" HeaderStyle-CssClass="celda-monto" />
                     <%-- Estado y Emitir van juntos y con la misma altura: en columnas
                          separadas quedaban lejos y de distinto tamano. --%>
                     <asp:TemplateField HeaderText="Estado" AccessibleHeaderText="COL_ESTADO" SortExpression="Estado">
                         <ItemTemplate>
                             <div class="acciones-estado">
-                                <asp:Label runat="server" CssClass='<%# "badge badge-estado " + CssEstado(Eval("Estado"), Eval("VigenteHasta")) %>'
+                                <asp:Label runat="server" CssClass='<%# CssEstado(Eval("Estado"), Eval("VigenteHasta")) %>'
                                     Text='<%# System.Web.HttpUtility.HtmlEncode(TextoEstado(Eval("Estado"), Eval("VigenteHasta"))) %>' />
-                                <asp:HyperLink runat="server" CssClass="btn btn-sm btn-primary btn-estado" Text="Emitir" data-i18n="COTIZACIONES_BTN_EMITIR"
+                                <asp:HyperLink runat="server" CssClass="btn btn-sm btn-outline-primary btn-estado" Text="Emitir" data-i18n="COTIZACIONES_BTN_EMITIR"
                                     Visible='<%# PuedeEmitir(Eval("Estado"), Eval("VigenteHasta")) %>'
                                     NavigateUrl='<%# "Polizas.aspx?emitir=" + Eval("Id") %>' />
                             </div>

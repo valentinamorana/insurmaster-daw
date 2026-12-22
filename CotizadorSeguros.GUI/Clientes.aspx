@@ -57,9 +57,9 @@
                               AllowSorting="true" OnSorting="GridClientes_Sorting"
                               PagerStyle-CssClass="p-2" PagerSettings-Mode="NumericFirstLast">
                     <Columns>
-                        <asp:BoundField DataField="Dni" HeaderText="DNI" AccessibleHeaderText="CLIENTES_COL_DNI" SortExpression="Dni" />
+                        <asp:BoundField DataField="Dni" HeaderText="DNI" AccessibleHeaderText="CLIENTES_COL_DNI" SortExpression="Dni" ItemStyle-CssClass="celda-codigo" HeaderStyle-CssClass="celda-codigo" />
                         <asp:BoundField DataField="NombreCompleto" HeaderText="Nombre" AccessibleHeaderText="COL_NOMBRE" SortExpression="Nombre" />
-                        <asp:BoundField DataField="Edad" HeaderText="Edad" AccessibleHeaderText="CLIENTES_COL_EDAD" SortExpression="Edad" />
+                        <asp:BoundField DataField="Edad" HeaderText="Edad" AccessibleHeaderText="CLIENTES_COL_EDAD" SortExpression="Edad" ItemStyle-CssClass="celda-cantidad" HeaderStyle-CssClass="celda-cantidad" />
                         <asp:BoundField DataField="Email" HeaderText="Email" AccessibleHeaderText="CLIENTES_COL_EMAIL" SortExpression="Email" />
                         <asp:TemplateField HeaderText="Acciones" AccessibleHeaderText="CLIENTES_COL_ACCIONES">
                             <ItemTemplate>
@@ -175,7 +175,7 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <asp:HyperLink runat="server" NavigateUrl="#" CssClass="btn btn-link text-secondary text-decoration-none" data-bs-dismiss="modal" Text="Cancelar" data-i18n="BTN_CANCELAR" />
+                    <asp:HyperLink runat="server" NavigateUrl="#" CssClass="btn btn-outline-secondary" data-bs-dismiss="modal" Text="Cancelar" data-i18n="BTN_CANCELAR" />
                     <asp:Button ID="BtnGuardar" runat="server" Text="Crear cliente" data-i18n="CLIENTES_BTN_CREAR" CssClass="btn btn-primary"
                         OnClick="BtnGuardar_Click" ValidationGroup="CliForm" />
                 </div>
@@ -197,7 +197,7 @@
                     <asp:FileUpload ID="FileXml" runat="server" CssClass="form-control" accept=".xml" />
                 </div>
                 <div class="modal-footer">
-                    <asp:HyperLink runat="server" NavigateUrl="#" CssClass="btn btn-link text-secondary text-decoration-none" data-bs-dismiss="modal" Text="Cancelar" data-i18n="BTN_CANCELAR" />
+                    <asp:HyperLink runat="server" NavigateUrl="#" CssClass="btn btn-outline-secondary" data-bs-dismiss="modal" Text="Cancelar" data-i18n="BTN_CANCELAR" />
                     <asp:Button ID="BtnImportar" runat="server" Text="Importar" data-i18n="CLIENTES_BTN_CONFIRMAR_IMPORTAR" CssClass="btn btn-primary"
                         CausesValidation="false" OnClick="BtnImportar_Click" />
                 </div>

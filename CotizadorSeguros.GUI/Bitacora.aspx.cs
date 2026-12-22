@@ -148,16 +148,7 @@ namespace CotizadorSeguros.GUI
                 DdlModulo.Items.Add(new ListItem(TModulo(m), m));
         }
 
-        protected string SeveridadCss(object severidad)
-        {
-            switch (severidad?.ToString())
-            {
-                case "Warning": return "badge bg-warning text-dark";
-                case "Error":   return "badge bg-danger";
-                case "Critical": return "badge bg-danger fw-bold";
-                default: return "badge bg-secondary";
-            }
-        }
+        protected string SeveridadCss(object severidad) => EstadoVisual.Css(severidad);
 
     }
 }

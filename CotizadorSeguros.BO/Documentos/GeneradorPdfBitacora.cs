@@ -94,7 +94,7 @@ namespace CotizadorSeguros.BO.Documentos
                 var ev = eventos[i];
                 var celdas = new[]
                 {
-                    ev.Fecha.ToString("yyyy/MM/dd HH:mm:ss"),
+                    Textos.FechaHoraSegundos(ev.Fecha),
                     idioma.TraducirEnum(ev.Severidad),
                     idioma.TraducirEnum(ev.TipoEvento),
                     idioma.TraducirCodigo("BITACORA_MOD_", ev.Modulo),
@@ -142,7 +142,7 @@ namespace CotizadorSeguros.BO.Documentos
             gfx?.Dispose();
 
             // Pie con "pagina x de y": recien ahora se sabe el total de paginas.
-            var ahora = DateTime.Now.ToString("yyyy/MM/dd HH:mm");
+            var ahora = Textos.FechaHora(DateTime.Now);
             for (int p = 0; p < doc.PageCount; p++)
             {
                 var pag = doc.Pages[p];
@@ -169,7 +169,7 @@ namespace CotizadorSeguros.BO.Documentos
             double y = Margen;
             gfx.DrawRectangle(new XSolidBrush(Acento), Margen, y, 4, 34);
             gfx.DrawString("InsurMaster — " + T("BITACORA_PDF_TITULO"), FuenteTitulo, new XSolidBrush(Grafito), Margen + 12, y + 14);
-            gfx.DrawString(T("BITACORA_PDF_RANGO", dias, desde.ToString("yyyy/MM/dd"), hasta.ToString("yyyy/MM/dd HH:mm")),
+            gfx.DrawString(T("BITACORA_PDF_RANGO", dias, Textos.Fecha(desde), Textos.FechaHora(hasta)),
                            FuenteSubtitulo, new XSolidBrush(Grafito), Margen + 12, y + 30);
             y += 48;
 

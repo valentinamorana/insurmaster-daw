@@ -179,8 +179,8 @@ namespace CotizadorSeguros.BO
             cotizacion.TipoCobertura = tipoCob;
 
             BO_Bitacora.LogAlta("Cotizacion",
-                $"Cotizacion #{cotizacion.Id} cliente={clienteId} prod={productoId} cob={tipoCoberturaId} " +
-                $"vehiculos={vehiculos.Count} primaFinal={primaFinal:C2}");
+                $"Cotización #{cotizacion.Id} cliente={clienteId} prod={productoId} cob={tipoCoberturaId} " +
+                $"vehículos={vehiculos.Count} primaFinal={primaFinal:C2}");
 
             return cotizacion;
         }
@@ -251,7 +251,7 @@ namespace CotizadorSeguros.BO
                 VerificadorIntegridad.SellarCotizacion(cotizacionId);
             }, VerificadorIntegridad.TablaCotizacion);
             BO_Bitacora.LogModificacion("Cotizacion",
-                $"Cambio estado Cotizacion #{cotizacionId} a {nuevoEstado}");
+                $"Cambio estado Cotización #{cotizacionId} a {nuevoEstado}");
         }
 
         private FactorRiesgoCliente CalcularFactorCliente(Cliente c)

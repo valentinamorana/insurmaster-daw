@@ -16,7 +16,7 @@ namespace CotizadorSeguros.GUI
 
         protected void Page_Load(object sender, EventArgs e)
         {
-            BtnBackup.OnClientClick = "return confirm('" + HttpUtility.JavaScriptStringEncode(T("BACKUP_CONFIRMAR_BACKUP")) + "');";
+            BtnBackup.OnClientClick = Confirmar("BACKUP_CONFIRMAR_BACKUP");
 
             if (!IsPostBack)
             {
@@ -85,11 +85,6 @@ namespace CotizadorSeguros.GUI
             }
         }
 
-        protected string ConfirmarRestaurar()
-        {
-            return "return confirm('" + HttpUtility.JavaScriptStringEncode(T("BACKUP_CONFIRMAR_RESTORE")) + "');";
-        }
-
         private void Cargar()
         {
             try
@@ -101,12 +96,12 @@ namespace CotizadorSeguros.GUI
                 // Hace cuanto se hizo el ultimo backup y cuando toca el proximo automatico.
                 DateTime? ultimo = backups.Count == 0 ? (DateTime?)null : backups.Max(b => b.FechaBackup);
                 var textoUltimo = ultimo.HasValue
-                    ? T("BACKUP_LBL_ULTIMO", ultimo.Value.ToString(FormatoFechaHora), BO_Backup.HaceCuanto(ultimo.Value))
+                    ? T("BACKUP_LBL_ULTIMO", Formato.FechaHora(ultimo.Value), BO_Backup.HaceCuanto(ultimo.Value))
                     : T("BACKUP_LBL_SIN_BACKUPS");
                 var proximo = BO_Backup.ProximoBackupAutomatico(ultimo);
                 var textoProximo = proximo <= DateTime.Now
                     ? T("BACKUP_LBL_PROXIMO_YA")
-                    : T("BACKUP_LBL_PROXIMO", proximo.ToString(FormatoFechaHora));
+                    : T("BACKUP_LBL_PROXIMO", Formato.FechaHora(proximo));
                 LblUltimoBackup.Text = HttpUtility.HtmlEncode(textoUltimo + " " + textoProximo);
             }
             catch (Exception ex)

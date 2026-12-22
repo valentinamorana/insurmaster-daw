@@ -4,7 +4,7 @@
     <h2 class="mb-1"><asp:Label runat="server" Text="Póliza" data-i18n="POLIZADETALLE_LBL_POLIZA" /> <asp:Label ID="LitNumero" runat="server" Text="-" /></h2>
     <asp:Panel ID="PanelMensaje" runat="server" Visible="false" EnableViewState="false" CssClass="alert"></asp:Panel>
 
-    <p><asp:HyperLink ID="LnkVolver" runat="server" NavigateUrl="Polizas.aspx" CssClass="btn btn-secondary btn-sm">&laquo; <asp:Label runat="server" Text="Volver" data-i18n="BTN_VOLVER" /></asp:HyperLink></p>
+    <p><asp:HyperLink ID="LnkVolver" runat="server" NavigateUrl="Polizas.aspx" CssClass="btn btn-sm btn-outline-secondary">&laquo; <asp:Label runat="server" Text="Volver" data-i18n="BTN_VOLVER" /></asp:HyperLink></p>
 
     <div class="row g-3">
         <div class="col-md-6">
@@ -58,21 +58,21 @@
                                   AllowPaging="true" PageSize="10" OnPageIndexChanging="GridVeh_PageIndexChanging"
                                   PagerStyle-CssClass="p-2" PagerSettings-Mode="NumericFirstLast">
                         <Columns>
-                            <asp:TemplateField HeaderText="Patente" AccessibleHeaderText="VEHICULOS_COL_PATENTE">
+                            <asp:TemplateField HeaderText="Patente" AccessibleHeaderText="VEHICULOS_COL_PATENTE" ItemStyle-CssClass="celda-codigo" HeaderStyle-CssClass="celda-codigo">
                                 <ItemTemplate><asp:Literal runat="server" Mode="Encode" Text='<%# Eval("Vehiculo.Patente") %>' /></ItemTemplate>
                             </asp:TemplateField>
                             <asp:TemplateField HeaderText="Vehiculo" AccessibleHeaderText="POLIZADETALLE_COL_VEHICULO">
                                 <ItemTemplate><asp:Literal runat="server" Mode="Encode" Text='<%# Eval("Vehiculo.DescripcionCompleta") %>' /></ItemTemplate>
                             </asp:TemplateField>
-                            <asp:BoundField DataField="PrimaVehiculo" HeaderText="Prima" AccessibleHeaderText="POLIZAS_COL_PRIMA" DataFormatString="{0:C2}" />
+                            <asp:BoundField DataField="PrimaVehiculo" HeaderText="Prima" AccessibleHeaderText="POLIZAS_COL_PRIMA" DataFormatString="{0:C2}" ItemStyle-CssClass="celda-monto" HeaderStyle-CssClass="celda-monto" />
                             <asp:TemplateField HeaderText="Estado" AccessibleHeaderText="COL_ESTADO">
                                 <ItemTemplate>
-                                    <asp:Label runat="server" Text='<%# HttpUtility.HtmlEncode((object)Eval("FechaBaja") == null ? T("POLIZADETALLE_LBL_VEH_ACTIVO") : T("POLIZADETALLE_LBL_VEH_BAJA", Eval("FechaBaja", "{0:yyyy/MM/dd}"))) %>' />
+                                    <asp:Label runat="server" CssClass='<%# CssActivo((object)Eval("FechaBaja") == null) %>' Text='<%# HttpUtility.HtmlEncode((object)Eval("FechaBaja") == null ? T("POLIZADETALLE_LBL_VEH_ACTIVO") : T("POLIZADETALLE_LBL_VEH_BAJA", MostrarFecha(Eval("FechaBaja")))) %>' />
                                 </ItemTemplate>
                             </asp:TemplateField>
                             <asp:TemplateField HeaderText="">
                                 <ItemTemplate>
-                                    <asp:LinkButton runat="server" CssClass="btn btn-sm btn-warning" CommandName="BajaVehiculo" CausesValidation="false" CommandArgument='<%# Eval("Id") %>' Text="Dar de baja" data-i18n="POLIZADETALLE_BTN_BAJA_VEH"
+                                    <asp:LinkButton runat="server" CssClass="btn btn-sm btn-outline-danger" CommandName="BajaVehiculo" CausesValidation="false" CommandArgument='<%# Eval("Id") %>' Text="Dar de baja" data-i18n="POLIZADETALLE_BTN_BAJA_VEH"
                                         Visible='<%# (object)Eval("FechaBaja") == null %>'
                                         OnClientClick='<%# Confirmar("POLIZADETALLE_CONFIRMAR_BAJA_VEH") %>' />
                                 </ItemTemplate>
@@ -87,7 +87,7 @@
             <div class="card mb-3">
                 <div class="card-header"><h3 class="h5 card-title mb-0"><asp:Label runat="server" Text="Documento" data-i18n="POLIZADETALLE_LBL_DOCUMENTO" /></h3></div>
                 <div class="card-body">
-                    <asp:Button ID="BtnPdf" runat="server" Text="Descargar PDF" data-i18n="POLIZADETALLE_BTN_PDF" CssClass="btn btn-secondary" OnClick="BtnPdf_Click" CausesValidation="false" />
+                    <asp:Button ID="BtnPdf" runat="server" Text="Descargar PDF" data-i18n="POLIZADETALLE_BTN_PDF" CssClass="btn btn-outline-secondary" OnClick="BtnPdf_Click" CausesValidation="false" />
                 </div>
             </div>
 
@@ -107,8 +107,8 @@
                                         ErrorMessage="Indicá el motivo" data-i18n="POLIZADETALLE_VAL_MOTIVO" CssClass="text-danger" Display="Dynamic"
                                         ValidationGroup="Suspender" /></div>
                                 <div class="d-flex flex-wrap gap-2">
-                                    <asp:Button ID="BtnSuspender" runat="server" Text="Suspender" data-i18n="POLIZADETALLE_BTN_SUSPENDER" CssClass="btn btn-warning" OnClick="BtnSuspender_Click" ValidationGroup="Suspender" />
-                                    <asp:Button ID="BtnReactivar" runat="server" Text="Reactivar" data-i18n="POLIZADETALLE_BTN_REACTIVAR" CssClass="btn btn-success" OnClick="BtnReactivar_Click" CausesValidation="false" />
+                                    <asp:Button ID="BtnSuspender" runat="server" Text="Suspender" data-i18n="POLIZADETALLE_BTN_SUSPENDER" CssClass="btn btn-primary" OnClick="BtnSuspender_Click" ValidationGroup="Suspender" />
+                                    <asp:Button ID="BtnReactivar" runat="server" Text="Reactivar" data-i18n="POLIZADETALLE_BTN_REACTIVAR" CssClass="btn btn-primary" OnClick="BtnReactivar_Click" CausesValidation="false" />
                                 </div>
                             </div>
                         </div>
@@ -122,12 +122,13 @@
                         <div id="endCob" class="accordion-collapse collapse" data-bs-parent="#accEndosos">
                             <div class="accordion-body">
                                 <div class="mb-3">
+                                    <asp:Label runat="server" AssociatedControlID="DdlNuevaCobertura" CssClass="form-label" Text="Nueva cobertura" data-i18n="POLIZADETALLE_LBL_NUEVA_COBERTURA" />
                                     <asp:DropDownList ID="DdlNuevaCobertura" runat="server" CssClass="form-select" />
                                     <asp:RequiredFieldValidator ID="RfvNuevaCobertura" runat="server" ControlToValidate="DdlNuevaCobertura"
                                         InitialValue="" ErrorMessage="Seleccioná una cobertura" data-i18n="POLIZADETALLE_VAL_COBERTURA" CssClass="text-danger" Display="Dynamic"
                                         ValidationGroup="CambiarCobertura" />
                                 </div>
-                                <asp:Button ID="BtnCambiarCob" runat="server" Text="Cambiar cobertura" data-i18n="POLIZADETALLE_BTN_CAMBIAR_COB" CssClass="btn btn-info text-white" OnClick="BtnCambiarCob_Click" ValidationGroup="CambiarCobertura" />
+                                <asp:Button ID="BtnCambiarCob" runat="server" Text="Cambiar cobertura" data-i18n="POLIZADETALLE_BTN_CAMBIAR_COB" CssClass="btn btn-primary" OnClick="BtnCambiarCob_Click" ValidationGroup="CambiarCobertura" />
                             </div>
                         </div>
                     </div>
@@ -161,13 +162,14 @@
                         <div id="endAlta" class="accordion-collapse collapse" data-bs-parent="#accEndosos">
                             <div class="accordion-body">
                                 <div class="mb-3">
+                                    <asp:Label runat="server" AssociatedControlID="DdlVehiculoAlta" CssClass="form-label" Text="Vehículo a agregar" data-i18n="POLIZADETALLE_LBL_VEHICULO_ALTA" />
                                     <asp:DropDownList ID="DdlVehiculoAlta" runat="server" CssClass="form-select" />
                                     <asp:RequiredFieldValidator ID="RfvVehiculoAlta" runat="server" ControlToValidate="DdlVehiculoAlta"
                                         InitialValue="" ErrorMessage="Seleccioná un vehículo" data-i18n="POLIZADETALLE_VAL_VEHICULO" CssClass="text-danger" Display="Dynamic"
                                         ValidationGroup="AltaVehiculo" />
                                 </div>
                                 <p class="form-text"><asp:Label runat="server" Text="La prima del vehículo la calcula el sistema con el producto, la cobertura y los factores de la póliza." data-i18n="POLIZADETALLE_LBL_PRIMA_AUTO" /></p>
-                                <asp:Button ID="BtnAltaVeh" runat="server" Text="Agregar vehículo" data-i18n="POLIZADETALLE_BTN_AGREGAR_VEH" CssClass="btn btn-info text-white" OnClick="BtnAltaVeh_Click" ValidationGroup="AltaVehiculo" />
+                                <asp:Button ID="BtnAltaVeh" runat="server" Text="Agregar vehículo" data-i18n="POLIZADETALLE_BTN_AGREGAR_VEH" CssClass="btn btn-primary" OnClick="BtnAltaVeh_Click" ValidationGroup="AltaVehiculo" />
                             </div>
                         </div>
                     </div>
@@ -184,7 +186,7 @@
                                     <asp:RequiredFieldValidator ID="RfvMotivoCanc" runat="server" ControlToValidate="TxtMotivoCanc"
                                         ErrorMessage="Indicá el motivo" data-i18n="POLIZADETALLE_VAL_MOTIVO" CssClass="text-danger" Display="Dynamic"
                                         ValidationGroup="CancelarPoliza" /></div>
-                                <asp:Button ID="BtnCancelar" runat="server" Text="Cancelar póliza" data-i18n="POLIZADETALLE_BTN_CANCELAR_POL" CssClass="btn btn-danger" OnClick="BtnCancelar_Click" ValidationGroup="CancelarPoliza" />
+                                <asp:Button ID="BtnCancelar" runat="server" Text="Cancelar póliza" data-i18n="POLIZADETALLE_BTN_CANCELAR_POL" CssClass="btn btn-outline-danger" OnClick="BtnCancelar_Click" ValidationGroup="CancelarPoliza" />
                             </div>
                         </div>
                     </div>
@@ -204,12 +206,12 @@
                     <asp:TemplateField HeaderText="Endoso" AccessibleHeaderText="POLIZADETALLE_COL_ENDOSO">
                         <ItemTemplate><asp:Literal runat="server" Mode="Encode" Text='<%# TMotivo(Eval("NumeroEndoso")) %>' /></ItemTemplate>
                     </asp:TemplateField>
-                    <asp:BoundField DataField="FechaVigencia" HeaderText="Vigencia" AccessibleHeaderText="POLIZADETALLE_COL_VIGENCIA" DataFormatString="{0:yyyy/MM/dd}" />
+                    <asp:BoundField DataField="FechaVigencia" HeaderText="Vigencia" AccessibleHeaderText="POLIZADETALLE_COL_VIGENCIA" DataFormatString="{0:d}" />
                     <asp:TemplateField HeaderText="Tipo" AccessibleHeaderText="VEHICULOS_COL_TIPO">
                         <ItemTemplate><asp:Literal runat="server" Mode="Encode" Text='<%# TEnum(Eval("TipoEndoso")) %>' /></ItemTemplate>
                     </asp:TemplateField>
                     <asp:BoundField DataField="NombreCobertura" HeaderText="Cobertura" AccessibleHeaderText="POLIZADETALLE_COL_COBERTURA" />
-                    <asp:BoundField DataField="Prima" HeaderText="Prima" AccessibleHeaderText="POLIZAS_COL_PRIMA" DataFormatString="{0:C2}" ItemStyle-CssClass="text-end" />
+                    <asp:BoundField DataField="Prima" HeaderText="Prima" AccessibleHeaderText="POLIZAS_COL_PRIMA" DataFormatString="{0:C2}" ItemStyle-CssClass="celda-monto" HeaderStyle-CssClass="celda-monto" />
                     <asp:BoundField DataField="PrimaAjuste" HeaderText="Ajuste" AccessibleHeaderText="POLIZADETALLE_COL_AJUSTE" DataFormatString="{0:C2}" ItemStyle-CssClass="text-end" />
                     <asp:TemplateField HeaderText="Motivo" AccessibleHeaderText="POLIZADETALLE_COL_MOTIVO">
                         <ItemTemplate><asp:Literal runat="server" Mode="Encode" Text='<%# TMotivo(Eval("Motivo")) %>' /></ItemTemplate>
@@ -233,7 +235,7 @@
                 AllowPaging="true" PageSize="10" OnPageIndexChanging="GridEndosos_PageIndexChanging"
                 PagerStyle-CssClass="p-2" PagerSettings-Mode="NumericFirstLast">
                 <Columns>
-                    <asp:BoundField DataField="FechaEndoso" HeaderText="Fecha" AccessibleHeaderText="COL_FECHA" DataFormatString="{0:yyyy/MM/dd HH:mm}" />
+                    <asp:BoundField DataField="FechaEndoso" HeaderText="Fecha" AccessibleHeaderText="COL_FECHA" DataFormatString="{0:g}" />
                     <asp:TemplateField HeaderText="Tipo" AccessibleHeaderText="VEHICULOS_COL_TIPO">
                         <ItemTemplate><asp:Literal runat="server" Mode="Encode" Text='<%# TEnum(Eval("TipoEndoso")) %>' /></ItemTemplate>
                     </asp:TemplateField>
@@ -248,8 +250,8 @@
                     </asp:TemplateField>
                     <asp:TemplateField HeaderText="Revertido" AccessibleHeaderText="POLIZADETALLE_COL_REVERTIDO">
                         <ItemTemplate>
-                            <asp:Label runat="server" CssClass="badge text-bg-secondary" Visible='<%# (bool)Eval("Revertido") %>'
-                                Text='<%# HttpUtility.HtmlEncode(T("POLIZADETALLE_LBL_REVERTIDO_EL", Eval("FechaReversion", "{0:yyyy/MM/dd HH:mm}"))) %>' />
+                            <asp:Label runat="server" CssClass='<%# CssMarca("revertido") %>' Visible='<%# (bool)Eval("Revertido") %>'
+                                Text='<%# HttpUtility.HtmlEncode(T("POLIZADETALLE_LBL_REVERTIDO_EL", MostrarFechaHora(Eval("FechaReversion")))) %>' />
                         </ItemTemplate>
                     </asp:TemplateField>
                 </Columns>

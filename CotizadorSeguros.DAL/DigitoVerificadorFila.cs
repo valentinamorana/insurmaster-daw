@@ -26,7 +26,11 @@ namespace CotizadorSeguros.DAL
             "CotizacionVehiculo", "CotizacionDescuento", "FactorRiesgoCliente",
             "PolizaVehiculo", "EndosoPoliza", "EventoBitacora", "Idioma", "Traduccion",
             // 009: seguridad de usuarios
-            "IntentoLogin", "BloqueoIp", "ChatbotRespuesta"
+            "IntentoLogin", "BloqueoIp", "ChatbotRespuesta",
+            // 010: incidencias y recuperacion de contrasena
+            "Incidencia", "IncidenciaHistorial", "RecuperacionClave",
+            // 011: parametros del sistema (umbrales de seguridad, sesion, backup)
+            "Configuracion"
         };
 
         internal static void ValidarTabla(string tabla)

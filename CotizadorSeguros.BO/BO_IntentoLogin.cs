@@ -78,7 +78,7 @@ namespace CotizadorSeguros.BO
                 resultado.Total, ContextoUsuario.NombreUsuario);
 
             BO_Bitacora.Log(TipoEventoBitacora.Sistema, BO_Usuario.ModuloSeguridad,
-                $"Exportacion de intentos de login a PDF: {resultado.Intentos.Count} de {resultado.Total} intento(s)");
+                $"Exportación de intentos de login a PDF: {resultado.Intentos.Count} de {resultado.Total} intento(s)");
             return pdf;
         }
 

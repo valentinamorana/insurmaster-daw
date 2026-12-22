@@ -66,7 +66,7 @@ namespace CotizadorSeguros.Tests.Integracion
         // ---- H5: DVV faltante ----
 
         // Las 21 tablas originales mas las 3 del script 009 (IntentoLogin, BloqueoIp, ChatbotRespuesta).
-        private const int TablasProtegidas = 24;
+        private const int TablasProtegidas = 28;
 
         [TestMethod]
         public void TablasProtegidas_SonLasSelladasMasLasDeDvhPropio() =>
@@ -92,7 +92,9 @@ namespace CotizadorSeguros.Tests.Integracion
             Assert.IsTrue(FaltaDvv("EventoBitacora"), "Tabla vacia sin DVV");
 
             BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Sistema", "Evento posterior");
-            Assert.AreEqual(1, Contar("EventoBitacora"));
+            // (RF-06: la verificacion que detecta la tabla vaciada tambien registra la
+            // incidencia que abre; lo que importa es que hay eventos nuevos y ningun DVV.)
+            Assert.IsTrue(Contar("EventoBitacora") >= 1);
             Assert.IsTrue(FaltaDvv("EventoBitacora"), "El evento siguiente no puede crear el DVV");
 
             DatosSemilla.Inicializar();
@@ -129,7 +131,8 @@ namespace CotizadorSeguros.Tests.Integracion
         [TestMethod]
         public void H5_BaseExistenteConTablaNuncaUsada_ArrancaSinDiferencias() => Ejecutar(() =>
         {
-            Sql("DELETE DigitoVerificador WHERE Tabla = 'CotizacionDescuento'; DELETE Configuracion WHERE Clave = 'DvvTablasVacias'");
+            Sql("DELETE DigitoVerificador WHERE Tabla = 'CotizacionDescuento'");
+            BorrarConfiguracion("DvvTablasVacias");
 
             DatosSemilla.Inicializar();
 
@@ -141,7 +144,8 @@ namespace CotizadorSeguros.Tests.Integracion
         [TestMethod]
         public void H5_BaseExistenteConTablaVaciada_NoSeSiembra() => Ejecutar(() =>
         {
-            Sql("DELETE EventoBitacora; DELETE DigitoVerificador WHERE Tabla = 'EventoBitacora'; DELETE Configuracion WHERE Clave = 'DvvTablasVacias'");
+            Sql("DELETE EventoBitacora; DELETE DigitoVerificador WHERE Tabla = 'EventoBitacora'");
+            BorrarConfiguracion("DvvTablasVacias");
 
             DatosSemilla.Inicializar();
 

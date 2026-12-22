@@ -29,6 +29,8 @@ namespace CotizadorSeguros.GUI
                 Response.Redirect("Login.aspx", true);
                 return;
             }
+            // El texto del selector es el del modo al que se pasa.
+            LnkTema.Attributes["data-i18n"] = Apariencia.EsOscuro(Request) ? "MENU_TEMA_CLARO" : "MENU_TEMA_OSCURO";
         }
 
         // Cierre de sesion por POST: el postback lleva el __VIEWSTATE atado a la
@@ -41,6 +43,17 @@ namespace CotizadorSeguros.GUI
             Response.Redirect("Login.aspx", true);
         }
 
+        // Modo claro u oscuro (RF-09): guarda la cookie y vuelve a la misma pagina
+        // con un GET (Post/Redirect/Get), con el tema ya aplicado.
+        protected void LnkTema_Click(object sender, EventArgs e)
+        {
+            Apariencia.Guardar(Request, Response, !Apariencia.EsOscuro(Request));
+            Response.Redirect(Request.RawUrl, false);
+            Context.ApplicationInstance.CompleteRequest();
+        }
+
+        protected string Tema => Apariencia.Tema(Request);
+
         // El menu se arma en PreRender: si una accion de la pagina cambio permisos
         // o idioma, ya se ve reflejado.
         protected override void OnPreRender(EventArgs e)
@@ -51,6 +64,8 @@ namespace CotizadorSeguros.GUI
             LnkUsuario.Text = System.Web.HttpUtility.HtmlEncode(NombreUsuario ?? T("MENU_USUARIO"));
             Cuerpo.Attributes["data-txt-calendario"] = T("LBL_ABRIR_CALENDARIO");
             // Asistente de ayuda: URL del endpoint y textos que arma el script.
+            // Reportar un problema: lleva la pagina actual (sin query string).
+            LnkReportar.NavigateUrl = "~/ReportarProblema.aspx?pagina=" + System.Web.HttpUtility.UrlEncode(Request.AppRelativeCurrentExecutionFilePath);
             PnlChatbot.Attributes["data-url"] = ResolveUrl("~/Chatbot.ashx");
             PnlChatbot.Attributes["data-txt-vos"] = T("CHATBOT_LBL_VOS");
             PnlChatbot.Attributes["data-txt-asistente"] = T("CHATBOT_LBL_ASISTENTE");
@@ -64,6 +79,7 @@ namespace CotizadorSeguros.GUI
             PhClientes.Visible = P("ABM_CLIENTE");
             PhCotizaciones.Visible = P("COTIZAR");
             PhPolizas.Visible = P("EMITIR_POLIZA") || P("ENDOSAR_POLIZA");
+            PhReportes.Visible = P(BO_Reportes.PatenteVerReportes) || P(BO_Incidencia.PatenteGestionar);
 
             PhProductos.Visible = P("ABM_PRODUCTO");
             PhCoberturas.Visible = P("ABM_COBERTURA");
@@ -79,9 +95,11 @@ namespace CotizadorSeguros.GUI
             PhBitacora.Visible = P("VER_BITACORA");
             PhBackup.Visible = P("WEBMASTER");
             PhSeguridadUsuarios.Visible = P(BO_Usuario.PatenteBloquearUsuario);
+            PhIncidencias.Visible = P(BO_Incidencia.PatenteGestionar);
+            PhConfiguracion.Visible = P("WEBMASTER");
             PhSeguridad.Visible = PhUsuarios.Visible || PhFamilias.Visible || PhPatentes.Visible
                                   || PhIdiomas.Visible || PhChatbotAdmin.Visible || PhBitacora.Visible || PhBackup.Visible
-                                  || PhSeguridadUsuarios.Visible;
+                                  || PhSeguridadUsuarios.Visible || PhIncidencias.Visible || PhConfiguracion.Visible;
         }
 
         private void ArmarSelectorIdioma() => SelectorIdioma.Llenar(DdlIdioma, PhIdioma, Request, IdiomaActualId);

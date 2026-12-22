@@ -65,7 +65,7 @@
                             <%-- Familia y patente suelta se ven distinto: son las dos formas de colgar a un usuario del arbol. --%>
                             <asp:Repeater runat="server" DataSource='<%# Eval("Componentes") %>'>
                                 <ItemTemplate><asp:Label runat="server"
-                                    CssClass='<%# (bool)Eval("EsFamilia") ? "badge bg-primary-subtle text-primary-emphasis border border-primary-subtle me-1 mb-1" : "badge bg-light text-dark border me-1 mb-1" %>'
+                                    CssClass='<%# (bool)Eval("EsFamilia") ? "etiqueta etiqueta--acento me-1 mb-1" : "etiqueta me-1 mb-1" %>'
                                     Text='<%# TextoChip(Container.DataItem) %>' /></ItemTemplate>
                             </asp:Repeater>
                             <asp:Label runat="server" CssClass="text-muted small" Text="Sin asignar" data-i18n="USUARIOS_LBL_SIN_ASIGNAR"
@@ -75,15 +75,16 @@
                     <asp:TemplateField HeaderText="Estado" AccessibleHeaderText="COL_ESTADO" SortExpression="Estado">
                         <ItemTemplate>
                             <asp:Label runat="server"
-                                CssClass='<%# (bool)Eval("Bloqueado") ? "badge bg-danger" : "badge bg-success-subtle text-success-emphasis border border-success-subtle" %>'
+                                CssClass='<%# CssUsuario(Eval("Bloqueado")) %>'
                                 Text='<%# HttpUtility.HtmlEncode((bool)Eval("Bloqueado") ? T("USUARIOS_LBL_BLOQUEADO") : T("LBL_ACTIVO")) %>' />
                         </ItemTemplate>
                     </asp:TemplateField>
-                    <asp:BoundField DataField="UltimoAcceso" HeaderText="Último acceso" AccessibleHeaderText="USUARIOS_COL_ULTIMO_ACCESO" DataFormatString="{0:yyyy/MM/dd HH:mm}" SortExpression="UltimoAcceso" />
+                    <asp:BoundField DataField="UltimoAcceso" HeaderText="Último acceso" AccessibleHeaderText="USUARIOS_COL_ULTIMO_ACCESO" DataFormatString="{0:g}" SortExpression="UltimoAcceso" ItemStyle-CssClass="celda-fecha" HeaderStyle-CssClass="celda-fecha" />
                     <asp:TemplateField HeaderText="" ItemStyle-CssClass="text-end">
                         <ItemTemplate>
                             <asp:LinkButton runat="server" CssClass="btn btn-sm btn-outline-secondary" CommandName="Editar" CausesValidation="false" CommandArgument='<%# Eval("Id") %>' Text="Editar" data-i18n="BTN_EDITAR" />
-                            <asp:LinkButton runat="server" CssClass="btn btn-sm btn-warning" CommandName="Desbloquear" CausesValidation="false" CommandArgument='<%# Eval("Id") %>' Text="Desbloquear" data-i18n="USUARIOS_BTN_DESBLOQUEAR"
+                            <asp:LinkButton runat="server" CssClass="btn btn-sm btn-outline-danger icono icono-desbloquear" CommandName="Desbloquear" CausesValidation="false" CommandArgument='<%# Eval("Id") %>' Text="Desbloquear" data-i18n="USUARIOS_BTN_DESBLOQUEAR"
+                                OnClientClick='<%# ConfirmarDesbloqueo(Eval("NombreUsuario")) %>'
                                 Visible='<%# (bool)Eval("Bloqueado") %>' />
                             <asp:LinkButton runat="server" CssClass="btn btn-sm btn-outline-danger" CommandName="Baja" CausesValidation="false" CommandArgument='<%# Eval("Id") %>' Text="Baja" data-i18n="BTN_BAJA"
                                 OnClientClick='<%# ConfirmarBaja(Eval("NombreUsuario")) %>' />
@@ -156,7 +157,7 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <asp:HyperLink runat="server" NavigateUrl="#" CssClass="btn btn-link text-secondary text-decoration-none" data-bs-dismiss="modal" Text="Cancelar" data-i18n="BTN_CANCELAR" />
+                    <asp:HyperLink runat="server" NavigateUrl="#" CssClass="btn btn-outline-secondary" data-bs-dismiss="modal" Text="Cancelar" data-i18n="BTN_CANCELAR" />
                     <asp:Button ID="BtnGuardar" runat="server" Text="Crear usuario" data-i18n="USUARIOS_BTN_CREAR" CssClass="btn btn-primary"
                         OnClick="BtnGuardar_Click" ValidationGroup="UsuarioForm" />
                 </div>

@@ -2,7 +2,7 @@
 <%@ Import Namespace="System.Web.Optimization" %>
 
 <!DOCTYPE html>
-<html lang="<%: CodigoIdioma %>">
+<html lang="<%: CodigoIdioma %>" data-bs-theme="<%: Tema %>">
 <head runat="server">
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -78,8 +78,7 @@
                         <%-- Mostrar / ocultar la contrasena (lo maneja el script del final, sin postback).
                              data-mostrar / data-ocultar y el title se cargan traducidos en el code-behind. --%>
                         <asp:HyperLink ID="LnkVerClave" runat="server" ClientIDMode="Static" NavigateUrl="#" CssClass="btn login-ver-clave"
-                            role="button" aria-pressed="false" aria-label="Mostrar contraseña" data-i18n-aria="LOGIN_MOSTRAR_CLAVE"
-                            ToolTip="Mostrar contraseña">
+                            role="button" aria-pressed="false" aria-label="Mostrar contraseña" data-i18n-aria="LOGIN_MOSTRAR_CLAVE">
                             <asp:Image runat="server" ImageUrl="~/Content/iconos/ojo.svg" Width="22" Height="22" AlternateText="" GenerateEmptyAlternateText="true" />
                         </asp:HyperLink>
                     </div>
@@ -98,6 +97,9 @@
 
                 <asp:Button ID="BtnLogin" runat="server" Text="Ingresar" data-i18n="LOGIN_INGRESAR" CssClass="btn btn-primary btn-lg w-100 login-btn"
                            OnClick="BtnLogin_Click"/>
+                <p class="mt-3 mb-0 text-center">
+                    <asp:HyperLink ID="LnkOlvide" runat="server" NavigateUrl="~/RecuperarClave.aspx" Text="¿Olvidaste tu contraseña?" data-i18n="LOGIN_LNK_OLVIDE" />
+                </p>
             </div>
 
             <p class="login-pie"><asp:Label runat="server" Text="© 2026 InsurMaster. Todos los derechos reservados." data-i18n="MENU_FOOTER" /></p>

@@ -60,20 +60,20 @@
                           AllowPaging="true" PageSize="10" OnPageIndexChanging="GridBackups_PageIndexChanging"
                           PagerStyle-CssClass="p-2" PagerSettings-Mode="NumericFirstLast">
                 <Columns>
-                    <asp:BoundField DataField="FechaBackup"   HeaderText="Fecha"   AccessibleHeaderText="COL_FECHA" DataFormatString="{0:yyyy/MM/dd HH:mm}" />
+                    <asp:BoundField DataField="FechaBackup"   HeaderText="Fecha"   AccessibleHeaderText="COL_FECHA" DataFormatString="{0:g}" ItemStyle-CssClass="celda-fecha" HeaderStyle-CssClass="celda-fecha" />
                     <asp:TemplateField HeaderText="Tipo" AccessibleHeaderText="BACKUP_COL_TIPO">
                         <ItemTemplate><asp:Literal runat="server" Mode="Encode" Text='<%# TCodigo("BACKUP_TIPO_", Eval("Tipo")) %>' /></ItemTemplate>
                     </asp:TemplateField>
-                    <asp:BoundField DataField="TamanioFormateado" HeaderText="Tamano" AccessibleHeaderText="BACKUP_COL_TAMANO" ItemStyle-CssClass="text-end" />
-                    <asp:BoundField DataField="Ruta"          HeaderText="Archivo" AccessibleHeaderText="BACKUP_COL_ARCHIVO" />
+                    <asp:BoundField DataField="TamanioFormateado" HeaderText="Tamano" AccessibleHeaderText="BACKUP_COL_TAMANO" ItemStyle-CssClass="celda-cantidad" HeaderStyle-CssClass="celda-cantidad" />
+                    <asp:BoundField DataField="Ruta"          HeaderText="Archivo" AccessibleHeaderText="BACKUP_COL_ARCHIVO" ItemStyle-CssClass="celda-ruta" HeaderStyle-CssClass="celda-ruta" />
                     <asp:BoundField DataField="UsuarioSql"    HeaderText="Usuario" AccessibleHeaderText="BACKUP_COL_USUARIO" />
                     <asp:TemplateField HeaderText="" ItemStyle-CssClass="text-end">
                         <ItemTemplate>
                             <asp:LinkButton runat="server" CommandName="Restaurar"
                                 CommandArgument='<%# Eval("Ruta") %>'
-                                CssClass="btn btn-sm btn-warning" Text="Restaurar" data-i18n="BACKUP_BTN_RESTAURAR"
+                                CssClass="btn btn-sm btn-outline-danger icono icono-restaurar" Text="Restaurar" data-i18n="BACKUP_BTN_RESTAURAR"
                                 Visible='<%# (bool)Eval("EsCompleto") %>'
-                                OnClientClick='<%# ConfirmarRestaurar() %>' />
+                                OnClientClick='<%# ConfirmarRestaurar(Eval("Ruta"), Eval("FechaBackup")) %>' />
                         </ItemTemplate>
                     </asp:TemplateField>
                 </Columns>

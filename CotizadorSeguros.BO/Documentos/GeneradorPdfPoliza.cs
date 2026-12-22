@@ -66,8 +66,8 @@ namespace CotizadorSeguros.BO.Documentos
                     // ===== DATOS GENERALES =====
                     DibujarLinea(gfx, x, ref y, T("PDF_LBL_NUMERO"), p.NumeroPoliza);
                     DibujarLinea(gfx, x, ref y, T("PDF_LBL_ESTADO"), idioma.TraducirEnum(p.Estado));
-                    DibujarLinea(gfx, x, ref y, T("PDF_LBL_FECHA_EMISION"), p.FechaCreacion.ToString("yyyy/MM/dd"));
-                    DibujarLinea(gfx, x, ref y, T("PDF_LBL_VIGENCIA"), $"{p.FechaInicio:yyyy/MM/dd}  -  {p.FechaFin:yyyy/MM/dd}");
+                    DibujarLinea(gfx, x, ref y, T("PDF_LBL_FECHA_EMISION"), Textos.Fecha(p.FechaCreacion));
+                    DibujarLinea(gfx, x, ref y, T("PDF_LBL_VIGENCIA"), Formato.Fecha(p.FechaInicio) + "  -  " + Formato.Fecha(p.FechaFin));
                     DibujarLinea(gfx, x, ref y, T("PDF_LBL_FORMA_PAGO"), idioma.TraducirCodigo("FORMAPAGO_", p.FormaPago));
                     y += 8;
 
@@ -94,9 +94,9 @@ namespace CotizadorSeguros.BO.Documentos
                     {
                         DibujarLinea(gfx, x, ref y, T("PDF_LBL_COBERTURA"), p.TipoCobertura.Nombre);
                         DibujarLinea(gfx, x, ref y, T("PDF_LBL_CATEGORIA"), idioma.TraducirEnum(p.TipoCobertura.Tipo));
-                        DibujarLinea(gfx, x, ref y, T("PDF_LBL_SUMA"), p.TipoCobertura.SumaAsegurada.ToString("C2"));
+                        DibujarLinea(gfx, x, ref y, T("PDF_LBL_SUMA"), Formato.Moneda(p.TipoCobertura.SumaAsegurada));
                         if (p.TipoCobertura.Franquicia.HasValue)
-                            DibujarLinea(gfx, x, ref y, T("PDF_LBL_FRANQUICIA"), p.TipoCobertura.Franquicia.Value.ToString("C2"));
+                            DibujarLinea(gfx, x, ref y, T("PDF_LBL_FRANQUICIA"), Formato.Moneda(p.TipoCobertura.Franquicia.Value));
                     }
                     y += 12;
 
@@ -121,7 +121,7 @@ namespace CotizadorSeguros.BO.Documentos
                                 v.Marca + " " + v.Modelo,
                                 v.AnioFabricacion.ToString(),
                                 idioma.TraducirCodigo("TIPOVEHICULO_", v.TipoVehiculo),
-                                pv.PrimaVehiculo.ToString("C2")
+                                Formato.Moneda(pv.PrimaVehiculo)
                             };
                             DibujarFila(gfx, x, anchosCols, ref y, celdas, FuenteTexto, XBrushes.Black, null);
                         }
@@ -130,11 +130,11 @@ namespace CotizadorSeguros.BO.Documentos
                     y += 18;
                     // ===== TOTAL =====
                     gfx.DrawString(T("PDF_SEC_TOTAL"), FuenteSubtitulo, XBrushes.Black, x, y); y += InterLinea;
-                    DibujarLinea(gfx, x, ref y, T("PDF_LBL_PRIMA_TOTAL"), p.Prima.ToString("C2"));
+                    DibujarLinea(gfx, x, ref y, T("PDF_LBL_PRIMA_TOTAL"), Formato.Moneda(p.Prima));
 
                     // ===== FOOTER =====
                     gfx.DrawString(
-                        T("PDF_PIE", DateTime.Now.ToString("yyyy/MM/dd HH:mm"), p.NumeroPoliza),
+                        T("PDF_PIE", Textos.FechaHora(DateTime.Now), p.NumeroPoliza),
                         FuenteFooter, XBrushes.Gray, x, altoPagina - 25);
                 }
 

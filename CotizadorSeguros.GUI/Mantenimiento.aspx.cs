@@ -44,7 +44,7 @@ namespace CotizadorSeguros.GUI
             PanelWebmaster.Visible = EsWebmaster();
             if (PanelWebmaster.Visible)
             {
-                BtnRecalcular.OnClientClick = "return confirm('" + System.Web.HttpUtility.JavaScriptStringEncode(T("MANTENIMIENTO_CONFIRMAR_RECALCULAR")) + "');";
+                BtnRecalcular.OnClientClick = ConfirmarAccion(new Confirmacion { Titulo = T("MANTENIMIENTO_BTN_RECALCULAR"), Mensaje = T("MANTENIMIENTO_CONFIRMAR_RECALCULAR"), Boton = T("MANTENIMIENTO_BTN_RECALCULAR"), Irreversible = true });
                 CargarDetalle();
                 if (!IsPostBack) CargarBackups();
             }
@@ -98,11 +98,6 @@ namespace CotizadorSeguros.GUI
                 Mensaje(T("MANTENIMIENTO_MSG_RESTORE_ERROR", MensajeError(ex)), "alert-danger");
                 CargarBackups();
             }
-        }
-
-        protected string ConfirmarRestaurar()
-        {
-            return "return confirm('" + System.Web.HttpUtility.JavaScriptStringEncode(T("MANTENIMIENTO_CONFIRMAR_RESTORE")) + "');";
         }
 
         // Re-verifica: si quedo sano vuelve al dashboard, si no informa y se queda.
