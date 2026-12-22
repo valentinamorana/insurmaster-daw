@@ -94,6 +94,191 @@ namespace CotizadorSeguros.BO
             ComponentesDeFabrica();
             ModulosBitacora();
             DatosEndoso();
+            SeguridadUsuarios();
+            Chatbot();
+        }
+
+        // RF-04: asistente de ayuda (boton flotante y pantalla de administracion).
+        // Las preguntas y respuestas de fabrica son CHATBOT_P_* / CHATBOT_R_*; sus palabras
+        // clave y la patente que piden estan en DatosSemilla.RespuestasChatbot.
+        private static void Chatbot()
+        {
+            const string M = "CHATBOT";
+            // Ventana del asistente (Site.Master)
+            A(M, "CHATBOT_BTN_ABRIR", "Ayuda", "Help");
+            A(M, "CHATBOT_TIT", "Asistente de ayuda", "Help assistant");
+            A(M, "CHATBOT_BTN_CERRAR", "Cerrar el asistente", "Close the assistant");
+            A(M, "CHATBOT_BIENVENIDA", "Hola. Preguntame cómo usar el sistema. Por ejemplo:", "Hi. Ask me how to use the system. For example:");
+            A(M, "CHATBOT_PLACEHOLDER", "Escribí tu pregunta", "Type your question");
+            A(M, "CHATBOT_BTN_ENVIAR", "Enviar", "Send");
+            A(M, "CHATBOT_LBL_VOS", "Vos", "You");
+            A(M, "CHATBOT_LBL_ASISTENTE", "Asistente", "Assistant");
+            A(M, "CHATBOT_NO_ENTENDI", "No entendí la pregunta. Probá con alguna de estas:", "I didn't understand the question. Try one of these:");
+            A(M, "CHATBOT_SIN_PERMISO", "Esa función no está disponible para tu rol.", "That feature is not available for your role.");
+            A(M, "CHATBOT_ERR_LARGO", "El mensaje es demasiado largo (máximo {0} caracteres).", "The message is too long ({0} characters max).");
+            A(M, "CHATBOT_ERR_VACIO", "Escribí una pregunta.", "Type a question.");
+            A(M, "CHATBOT_ERR_LIMITE", "Mandaste muchos mensajes seguidos. Esperá un minuto y volvé a intentar.", "You sent too many messages in a row. Wait a minute and try again.");
+            A(M, "CHATBOT_ERR_SESION", "Tu sesión terminó. Volvé a iniciar sesión.", "Your session has ended. Please sign in again.");
+            A(M, "CHATBOT_ERR_GENERAL", "No se pudo responder. Probá de nuevo en un momento.", "Could not answer. Please try again in a moment.");
+
+            // Pantalla de administracion (Chatbot.aspx)
+            A(M, "MENU_CHATBOT", "Asistente de ayuda", "Help assistant");
+            A(M, "PATENTE_ABM_CHATBOT", "Administración del asistente de ayuda", "Help assistant management");
+            A(M, "BITACORA_MOD_CHATBOT", "Asistente", "Assistant");
+            A(M, "CHATBOTADM_TIT", "Asistente de ayuda", "Help assistant");
+            A(M, "CHATBOTADM_SUB", "Preguntas frecuentes que contesta el asistente, sus palabras clave y quién las puede ver", "Frequently asked questions the assistant answers, their keywords and who can see them");
+            A(M, "CHATBOTADM_BTN_NUEVA", "Nueva respuesta", "New answer");
+            A(M, "CHATBOTADM_COL_PREGUNTA", "Pregunta", "Question");
+            A(M, "CHATBOTADM_COL_PALABRAS", "Palabras clave", "Keywords");
+            A(M, "CHATBOTADM_COL_PATENTE", "Patente requerida", "Required permission");
+            A(M, "CHATBOTADM_LBL_TODOS", "Todos los usuarios", "All users");
+            A(M, "CHATBOTADM_TIT_NUEVA", "Nueva respuesta", "New answer");
+            A(M, "CHATBOTADM_TIT_EDITAR", "Editar respuesta #{0}", "Edit answer #{0}");
+            A(M, "CHATBOTADM_LBL_CODIGO", "Código", "Code");
+            A(M, "CHATBOTADM_AYUDA_CODIGO", "Identifica la respuesta (letras, números y guiones bajos). No se puede cambiar después.", "Identifies the answer (letters, digits and underscores). It cannot be changed later.");
+            A(M, "CHATBOTADM_AYUDA_PALABRAS", "Separadas por coma, en español y en inglés. Gana la respuesta con más palabras encontradas en la pregunta.", "Comma-separated, in Spanish and English. The answer with the most words found in the question wins.");
+            A(M, "CHATBOTADM_LBL_PREGUNTA_ES", "Pregunta (español)", "Question (Spanish)");
+            A(M, "CHATBOTADM_LBL_RESPUESTA_ES", "Respuesta (español)", "Answer (Spanish)");
+            A(M, "CHATBOTADM_LBL_PREGUNTA_EN", "Pregunta (inglés)", "Question (English)");
+            A(M, "CHATBOTADM_LBL_RESPUESTA_EN", "Respuesta (inglés)", "Answer (English)");
+            A(M, "CHATBOTADM_LBL_ACTIVA", "Activa", "Active");
+            A(M, "CHATBOTADM_VAL_REQUERIDO", "Completá este campo.", "Fill in this field.");
+            A(M, "CHATBOTADM_VAL_CODIGO", "Usá solo letras, números y guiones bajos (hasta 40).", "Use only letters, digits and underscores (up to 40).");
+            A(M, "CHATBOTADM_BTN_GUARDAR", "Guardar", "Save");
+            A(M, "CHATBOTADM_MSG_GUARDADA", "Respuesta guardada.", "Answer saved.");
+            A(M, "CHATBOTADM_VACIO", "Todavía no hay respuestas.", "There are no answers yet.");
+            A(M, "ERR_CHATBOT_CODIGO", "El código es obligatorio y puede tener hasta 40 caracteres.", "The code is required and can have up to 40 characters.");
+            A(M, "ERR_CHATBOT_CODIGO_EXISTE", "Ya hay una respuesta con el código {0}.", "There is already an answer with code {0}.");
+            A(M, "ERR_CHATBOT_NO_EXISTE", "La respuesta no existe.", "The answer does not exist.");
+            A(M, "ERR_CHATBOT_PALABRAS", "Cargá al menos una palabra clave.", "Enter at least one keyword.");
+            A(M, "ERR_CHATBOT_PALABRAS_LARGO", "Las palabras clave pueden tener hasta {0} caracteres en total.", "Keywords can have up to {0} characters in total.");
+            A(M, "ERR_CHATBOT_PATENTE", "La patente indicada no existe.", "The given permission does not exist.");
+            A(M, "ERR_CHATBOT_TEXTO_ES", "La pregunta y la respuesta en español son obligatorias.", "The question and answer in Spanish are required.");
+            A(M, "ERR_CHATBOT_TEXTO_LARGO", "La pregunta y la respuesta pueden tener hasta {0} caracteres.", "The question and answer can have up to {0} characters.");
+            A(M, "ERR_CHATBOT_TEXTO_INVALIDO", "El texto tiene caracteres no permitidos.", "The text contains characters that are not allowed.");
+
+            // Preguntas frecuentes de fabrica
+            A(M, "CHATBOT_P_SALUDO", "¿Qué podés responder?", "What can you answer?");
+            A(M, "CHATBOT_R_SALUDO", "Respondo preguntas sobre cómo usar InsurMaster: clientes, vehículos, cotizaciones, pólizas y endosos, y temas de tu cuenta como la contraseña o el idioma. Escribí tu pregunta con tus palabras.", "I answer questions about how to use InsurMaster: customers, vehicles, quotes, policies and endorsements, and account topics such as your password or language. Type your question in your own words.");
+            A(M, "CHATBOT_P_EMITIR_POLIZA", "¿Cómo emito una póliza?", "How do I issue a policy?");
+            A(M, "CHATBOT_R_EMITIR_POLIZA", "1) Entrá a Cotizaciones. 2) Buscá la cotización activa del cliente. 3) Tocá Emitir y revisá los datos. 4) Confirmá. La póliza queda vigente y aparece en Pólizas. La cotización tiene que estar vigente y el cliente, validado.", "1) Go to Quotes. 2) Find the customer's active quote. 3) Click Issue and review the data. 4) Confirm. The policy becomes active and appears under Policies. The quote must still be valid and the customer validated.");
+            A(M, "CHATBOT_P_COTIZAR", "¿Cómo hago una cotización?", "How do I create a quote?");
+            A(M, "CHATBOT_R_COTIZAR", "1) Entrá a Cotizaciones y tocá Nueva cotización. 2) Elegí el cliente y sus vehículos. 3) Elegí producto y cobertura. 4) Revisá la prima, que se calcula con los factores de riesgo y los descuentos que correspondan. 5) Guardá. Después la podés emitir desde Cotizaciones.", "1) Go to Quotes and click New quote. 2) Choose the customer and their vehicles. 3) Choose product and coverage. 4) Review the premium, calculated with the applicable risk factors and discounts. 5) Save. You can then issue it from Quotes.");
+            A(M, "CHATBOT_P_ENDOSO", "¿Cómo hago un endoso?", "How do I make an endorsement?");
+            A(M, "CHATBOT_R_ENDOSO", "En Pólizas abrí el Detalle de la póliza. Ahí están los endosos: Cambiar cobertura, Agregar vehículo, Dar de baja un vehículo, Suspender, Reactivar, Renovar y Cancelar póliza. Cada uno pide confirmación y queda en la historia de la póliza. El último endoso se puede deshacer.", "Under Policies open the policy Details. The endorsements are there: Change coverage, Add vehicle, Remove a vehicle, Suspend, Reactivate, Renew and Cancel policy. Each one asks for confirmation and is kept in the policy history. The last endorsement can be undone.");
+            A(M, "CHATBOT_P_CANCELAR_POLIZA", "¿Cómo cancelo una póliza?", "How do I cancel a policy?");
+            A(M, "CHATBOT_R_CANCELAR_POLIZA", "En Pólizas abrí el Detalle de la póliza y tocá Cancelar póliza. Indicá el motivo y confirmá. La cancelación es un endoso: queda en la historia y, si fue el último, se puede deshacer.", "Under Policies open the policy Details and click Cancel policy. Enter the reason and confirm. The cancellation is an endorsement: it stays in the history and, if it was the last one, it can be undone.");
+            A(M, "CHATBOT_P_RENOVAR", "¿Cómo renuevo una póliza?", "How do I renew a policy?");
+            A(M, "CHATBOT_R_RENOVAR", "En Pólizas abrí el Detalle de la póliza vigente y tocá Renovar. Se extiende la vigencia y se recalcula la prima. Queda como endoso en la historia de la póliza.", "Under Policies open the active policy Details and click Renew. The term is extended and the premium recalculated. It is recorded as an endorsement in the policy history.");
+            A(M, "CHATBOT_P_SUSPENDER", "¿Cómo suspendo o reactivo una póliza?", "How do I suspend or reactivate a policy?");
+            A(M, "CHATBOT_R_SUSPENDER", "En Pólizas abrí el Detalle de la póliza y tocá Suspender. Mientras está suspendida no cubre. Para volver a activarla, tocá Reactivar en el mismo lugar.", "Under Policies open the policy Details and click Suspend. While suspended it provides no coverage. To activate it again, click Reactivate in the same place.");
+            A(M, "CHATBOT_P_PDF_POLIZA", "¿Cómo descargo una póliza en PDF?", "How do I download a policy as PDF?");
+            A(M, "CHATBOT_R_PDF_POLIZA", "En Pólizas abrí el Detalle de la póliza y tocá Descargar PDF. El documento tiene los datos del cliente, los vehículos, la cobertura y la prima vigente.", "Under Policies open the policy Details and click Download PDF. The document has the customer data, vehicles, coverage and current premium.");
+            A(M, "CHATBOT_P_CLIENTE_ALTA", "¿Cómo doy de alta un cliente?", "How do I add a customer?");
+            A(M, "CHATBOT_R_CLIENTE_ALTA", "1) Entrá a Clientes y tocá Nuevo cliente. 2) Cargá el DNI y tocá Consultar RENAPER para completar nombre, apellido y fecha de nacimiento. 3) Completá contacto y dirección. 4) Tocá Crear cliente. Solo un cliente validado se puede cotizar.", "1) Go to Customers and click New customer. 2) Enter the ID number and click Check RENAPER to fill in name, last name and date of birth. 3) Fill in contact and address. 4) Click Create customer. Only a validated customer can be quoted.");
+            A(M, "CHATBOT_P_CLIENTE_VALIDADO", "¿Por qué un cliente queda sin validar?", "Why is a customer not validated?");
+            A(M, "CHATBOT_R_CLIENTE_VALIDADO", "Al guardar, el sistema consulta el padrón con el DNI. Si el documento no figura o el titular figura como fallecido, el cliente queda sin validar y no se puede cotizar. Revisá el número y volvé a consultar.", "When saving, the system checks the registry with the ID number. If the document is not found or the holder is listed as deceased, the customer is not validated and cannot be quoted. Check the number and try again.");
+            A(M, "CHATBOT_P_VEHICULO", "¿Cómo agrego un vehículo a un cliente?", "How do I add a vehicle to a customer?");
+            A(M, "CHATBOT_R_VEHICULO", "En Clientes tocá Vehículos en la fila del cliente y después Nuevo vehículo. Elegí marca, modelo y año, cargá patente, motor y chasis, y tocá Crear vehículo.", "Under Customers click Vehicles on the customer's row and then New vehicle. Choose make, model and year, enter plate, engine and chassis numbers, and click Create vehicle.");
+            A(M, "CHATBOT_P_XML", "¿Cómo importo o exporto clientes?", "How do I import or export customers?");
+            A(M, "CHATBOT_R_XML", "En Clientes, Exportar XML descarga el listado. Importar XML carga clientes desde un archivo con el mismo formato; los que el archivo trae validados se vuelven a verificar contra el padrón.", "Under Customers, Export XML downloads the list. Import XML loads customers from a file with the same format; those marked as validated in the file are checked again against the registry.");
+            A(M, "CHATBOT_P_CLAVE", "¿Cómo cambio mi contraseña?", "How do I change my password?");
+            A(M, "CHATBOT_R_CLAVE", "Abrí el menú de tu usuario, arriba a la derecha, y elegí Cambiar contraseña. Ingresá la actual y la nueva dos veces. La nueva tiene que cumplir los requisitos que se muestran en la pantalla.", "Open your user menu at the top right and choose Change password. Enter the current one and the new one twice. The new one must meet the requirements shown on the screen.");
+            A(M, "CHATBOT_P_IDIOMA", "¿Cómo cambio el idioma?", "How do I change the language?");
+            A(M, "CHATBOT_R_IDIOMA", "Usá el selector de idioma de la barra superior. El cambio se aplica enseguida a todas las pantallas.", "Use the language selector in the top bar. The change applies right away to every screen.");
+            A(M, "CHATBOT_P_BLOQUEO", "Mi cuenta quedó bloqueada, ¿qué hago?", "My account is locked, what do I do?");
+            A(M, "CHATBOT_R_BLOQUEO", "Después de varias contraseñas incorrectas la cuenta se bloquea. Pedile a un administrador o al webmaster que la desbloquee. Por seguridad, la pantalla de ingreso no indica el motivo.", "After several wrong passwords the account is locked. Ask an administrator or the webmaster to unlock it. For security reasons, the sign-in screen does not show the reason.");
+            A(M, "CHATBOT_P_BITACORA", "¿Dónde veo la bitácora?", "Where do I see the audit log?");
+            A(M, "CHATBOT_R_BITACORA", "En Bitácora podés filtrar los eventos por usuario, módulo, tipo, severidad y fechas, y descargarlos en PDF.", "Under Audit Log you can filter events by user, module, type, severity and dates, and download them as PDF.");
+            A(M, "CHATBOT_P_BACKUP", "¿Cómo hago un backup?", "How do I make a backup?");
+            A(M, "CHATBOT_R_BACKUP", "En Backup tocá Ejecutar backup. En la misma pantalla ves los backups hechos, podés restaurar uno y configurar cada cuánto se hace el backup automático.", "Under Backup click Run backup. On the same screen you can see past backups, restore one and set how often the automatic backup runs.");
+            A(M, "CHATBOT_P_USUARIO_ALTA", "¿Cómo creo un usuario?", "How do I create a user?");
+            A(M, "CHATBOT_R_USUARIO_ALTA", "En Usuarios tocá Nuevo usuario, cargá nombre de usuario, email y contraseña inicial, y asignale las familias que correspondan a su rol.", "Under Users click New user, enter user name, email and initial password, and assign the families that match their role.");
+            A(M, "CHATBOT_P_PERMISOS", "¿Cómo asigno permisos?", "How do I assign permissions?");
+            A(M, "CHATBOT_R_PERMISOS", "Los permisos son patentes agrupadas en familias. En Familias armás cada familia con sus patentes, y en Usuarios le asignás a cada usuario las familias o patentes que necesita.", "Permissions are grouped into families. Under Families you build each family with its permissions, and under Users you assign each user the families or permissions they need.");
+            A(M, "CHATBOT_P_DESCUENTO", "¿Cómo cargo un descuento?", "How do I add a discount?");
+            A(M, "CHATBOT_R_DESCUENTO", "En Descuentos tocá Nuevo descuento. Definí el código, el porcentaje, la vigencia y las condiciones. Las cotizaciones nuevas lo aplican solo si se cumplen.", "Under Discounts click New discount. Set the code, percentage, validity period and conditions. New quotes apply it only when they are met.");
+        }
+
+        // RF-01/02/03: pantalla del webmaster SeguridadUsuarios.aspx y sus mensajes.
+        private static void SeguridadUsuarios()
+        {
+            const string M = "SEGURIDAD_USUARIOS";
+            A(M, "MENU_SEGURIDAD_USUARIOS", "Seguridad de usuarios", "User security");
+            A(M, "SEGUSR_TIT", "Seguridad de usuarios", "User security");
+            A(M, "SEGUSR_SUB", "Bloqueo de cuentas, intentos de login y actividad sospechosa", "Account locks, sign-in attempts and suspicious activity");
+            A(M, "SEGUSR_TAB_USUARIOS", "Usuarios", "Users");
+            A(M, "SEGUSR_COL_ROL", "Rol", "Role");
+            A(M, "SEGUSR_COL_INTENTOS", "Intentos fallidos", "Failed attempts");
+            A(M, "SEGUSR_LBL_BLOQUEO_MANUAL", "Bloqueado (manual)", "Locked (manual)");
+            A(M, "SEGUSR_LBL_BLOQUEO_INTENTOS", "Bloqueado (intentos)", "Locked (failed attempts)");
+            A(M, "SEGUSR_BTN_BLOQUEAR", "Bloquear", "Lock");
+            A(M, "SEGUSR_BTN_DESBLOQUEAR", "Desbloquear", "Unlock");
+            A(M, "SEGUSR_TIT_BLOQUEAR", "Bloquear a {0}", "Lock {0}");
+            A(M, "SEGUSR_AYUDA_BLOQUEAR", "La cuenta queda bloqueada hasta que la desbloquee un webmaster. Si tiene una sesión abierta, se cierra en su próximo pedido.", "The account stays locked until a webmaster unlocks it. Any open session ends on its next request.");
+            A(M, "SEGUSR_LBL_MOTIVO", "Motivo", "Reason");
+            A(M, "SEGUSR_VAL_MOTIVO", "Ingresá el motivo del bloqueo", "Enter the reason for the lock");
+            A(M, "SEGUSR_VAL_MOTIVO_LARGO", "El motivo admite hasta 200 caracteres", "The reason allows up to 200 characters");
+            A(M, "SEGUSR_BTN_CONFIRMAR_BLOQUEO", "Bloquear cuenta", "Lock account");
+            A(M, "SEGUSR_CONFIRMAR_DESBLOQUEO", "¿Desbloquear la cuenta y reiniciar sus intentos fallidos?", "Unlock the account and reset its failed attempts?");
+            A(M, "SEGUSR_MSG_BLOQUEADO", "Usuario bloqueado.", "User locked.");
+            A(M, "SEGUSR_MSG_DESBLOQUEADO", "Usuario desbloqueado.", "User unlocked.");
+            A(M, "SEGUSR_LBL_PROPIO", "(vos)", "(you)");
+            A(M, "PATENTE_BLOQUEAR_USUARIO", "Bloqueo y desbloqueo de usuarios", "User lock and unlock");
+            A(M, "BITACORA_MOD_SEGURIDAD", "Seguridad", "Security");
+            A(M, "ERR_USUARIO_BLOQUEO_MANUAL", "La cuenta la bloqueó un webmaster por seguridad: solo un webmaster puede desbloquearla.", "The account was locked by a webmaster for security reasons: only a webmaster can unlock it.");
+            A(M, "ERR_SEGURIDAD_BLOQUEO_PROPIO", "No podés bloquear tu propia cuenta.", "You cannot lock your own account.");
+            A(M, "ERR_SEGURIDAD_YA_BLOQUEADO", "La cuenta ya está bloqueada por un webmaster.", "The account is already locked by a webmaster.");
+            A(M, "ERR_SEGURIDAD_NO_BLOQUEADO", "La cuenta no está bloqueada.", "The account is not locked.");
+            A(M, "ERR_SEGURIDAD_ULTIMO_WEBMASTER", "Es el último webmaster activo: si se bloquea, nadie podría restaurar ni desbloquear.", "This is the last active webmaster: if it were locked, nobody could restore or unlock.");
+            A(M, "ERR_SEGURIDAD_MOTIVO_REQUERIDO", "Ingresá el motivo del bloqueo.", "Enter the reason for the lock.");
+            A(M, "ERR_SEGURIDAD_MOTIVO_LARGO", "El motivo admite hasta {0} caracteres, sin caracteres especiales.", "The reason allows up to {0} characters, with no special characters.");
+            // RF-02: intentos de login
+            A(M, "SEGUSR_TAB_INTENTOS", "Intentos de login", "Sign-in attempts");
+            A(M, "SEGUSR_TAB_IPS", "IP bloqueadas", "Blocked IPs");
+            A(M, "SEGUSR_AYUDA_IPS", "Una IP se bloquea sola cuando falla muchas veces contra varios usuarios en pocos minutos. Se listan los bloqueos vigentes y los de los últimos 7 días.", "An IP is blocked automatically when it fails many times against several users within a few minutes. Current blocks and those from the last 7 days are listed.");
+            A(M, "SEGUSR_TOTAL_IPS", "{0} vigentes", "{0} active");
+            A(M, "SEGUSR_BTN_LEVANTAR_IP", "Levantar bloqueo", "Lift block");
+            A(M, "SEGUSR_CONFIRMAR_LEVANTAR_IP", "¿Levantar el bloqueo de esta IP?", "Lift the block on this IP?");
+            A(M, "SEGUSR_MSG_IP_LEVANTADA", "Se levantó el bloqueo de la IP.", "The IP block was lifted.");
+            A(M, "SEGUSR_LBL_IP_VIGENTE", "Bloqueada", "Blocked");
+            A(M, "SEGUSR_LBL_IP_VENCIDA", "Vencido", "Expired");
+            A(M, "SEGUSR_LBL_IP_LEVANTADA", "Levantado por {0}", "Lifted by {0}");
+            A(M, "SEGUSR_IPS_VACIO", "No hay IP bloqueadas.", "There are no blocked IPs.");
+            A(M, "SEGUSR_TIT_TOTALES", "Totales por usuario", "Totals per user");
+            A(M, "SEGUSR_LBL_FILTRO_USUARIO", "Usuario", "User");
+            A(M, "SEGUSR_LBL_FILTRO_RESULTADO", "Resultado", "Result");
+            A(M, "SEGUSR_LBL_FILTRO_MOTIVO", "Motivo", "Reason");
+            A(M, "SEGUSR_LBL_DESDE", "Desde", "From");
+            A(M, "SEGUSR_LBL_HASTA", "Hasta", "To");
+            A(M, "SEGUSR_LBL_EXITOSO", "Exitoso", "Successful");
+            A(M, "SEGUSR_LBL_FALLIDO", "Fallido", "Failed");
+            A(M, "SEGUSR_LBL_INTENTO_N", "intento {0}", "attempt {0}");
+            A(M, "SEGUSR_LBL_NO_USUARIO", "{0} (no es un usuario)", "{0} (not a user)");
+            A(M, "SEGUSR_COL_NOMBRE_INGRESADO", "Nombre ingresado", "Name entered");
+            A(M, "SEGUSR_COL_RESULTADO", "Resultado", "Result");
+            A(M, "SEGUSR_COL_MOTIVO", "Motivo", "Reason");
+            A(M, "SEGUSR_COL_TOTAL", "Total", "Total");
+            A(M, "SEGUSR_COL_EXITOSOS", "Exitosos", "Successful");
+            A(M, "SEGUSR_COL_FALLIDOS", "Fallidos", "Failed");
+            A(M, "SEGUSR_COL_ULTIMO", "Último intento", "Last attempt");
+            A(M, "SEGUSR_BTN_EXPORTAR_PDF", "Exportar PDF", "Export PDF");
+            A(M, "SEGUSR_INTENTOS_VACIO", "No hay intentos de login para el filtro elegido.", "No sign-in attempts match the selected filter.");
+            A(M, "SEGUSR_VAL_FECHA", "Fecha inválida (aaaa/mm/dd)", "Invalid date (yyyy/mm/dd)");
+            A(M, "SEGUSR_PDF_TITULO", "Intentos de login", "Sign-in attempts");
+            A(M, "SEGUSR_PDF_RANGO", "Período: {0} a {1}", "Period: {0} to {1}");
+            A(M, "ERR_SEGURIDAD_RANGO_FECHAS", "La fecha desde tiene que ser anterior a la fecha hasta.", "The start date must be before the end date.");
+            A(M, "ERR_SEGURIDAD_IP_NO_VIGENTE", "Ese bloqueo de IP ya no está vigente.", "That IP block is no longer active.");
+            A(M, "MOTIVOINTENTOLOGIN_CREDENCIALESVACIAS", "Credenciales vacías", "Empty credentials");
+            A(M, "MOTIVOINTENTOLOGIN_USUARIOINEXISTENTE", "Usuario inexistente", "Unknown user");
+            A(M, "MOTIVOINTENTOLOGIN_USUARIOINACTIVO", "Usuario inactivo", "Inactive user");
+            A(M, "MOTIVOINTENTOLOGIN_USUARIOBLOQUEADO", "Usuario bloqueado", "Locked user");
+            A(M, "MOTIVOINTENTOLOGIN_CONTRASENAINCORRECTA", "Contraseña incorrecta", "Wrong password");
+            A(M, "MOTIVOINTENTOLOGIN_FILAALTERADA", "Registro alterado (DVH)", "Tampered record (DVH)");
+            A(M, "MOTIVOINTENTOLOGIN_INTEGRIDADCOMPROMETIDA", "Integridad comprometida", "Integrity compromised");
+            A(M, "MOTIVOINTENTOLOGIN_IPBLOQUEADA", "IP bloqueada", "Blocked IP");
+            A(M, "MOTIVOINTENTOLOGIN_EXITOSO", "Exitoso", "Successful");
+            A(M, "ERR_SEGURIDAD_BLOQUEO_NO_APLICADO", "No se pudo aplicar el cambio: la cuenta cambió mientras tanto o su registro no está íntegro. Actualizá la lista.", "The change could not be applied: the account changed in the meantime or its record is not intact. Refresh the list.");
         }
 
         // Campos del Antes/Despues de un endoso (ver PaginaTraducible.TDatosEndoso).
@@ -652,6 +837,8 @@ namespace CotizadorSeguros.BO
             A(M, "DASHBOARD_KPI_POLIZAS", "Pólizas vigentes", "Active policies");
             A(M, "DASHBOARD_KPI_PRIMA", "Prima de pólizas vigentes", "Premium of active policies");
             A(M, "DASHBOARD_KPI_BACKUP", "Último backup", "Last backup");
+            A(M, "DASHBOARD_KPI_SOSPECHOSOS", "Actividad sospechosa hoy", "Suspicious activity today");
+            A(M, "DASHBOARD_KPI_IPS_BLOQUEADAS", "IP bloqueadas", "Blocked IPs");
             A(M, "DASHBOARD_LBL_ACCESOS", "Accesos rápidos", "Quick access");
             A(M, "DASHBOARD_LBL_ACTIVIDAD", "Actividad reciente", "Recent activity");
             A(M, "DASHBOARD_BTN_VER_BITACORA", "Ver bitácora completa", "View full audit log");
@@ -1214,6 +1401,7 @@ namespace CotizadorSeguros.BO
             A(M, "TIPOEVENTOBITACORA_ENDOSO", "Endoso", "Endorsement");
             A(M, "TIPOEVENTOBITACORA_CAMBIOPERMISO", "Cambio de permisos", "Permission change");
             A(M, "TIPOEVENTOBITACORA_SISTEMA", "Sistema", "System");
+            A(M, "TIPOEVENTOBITACORA_ACTIVIDADSOSPECHOSA", "Actividad sospechosa", "Suspicious activity");
 
             A(M, "SEVERIDADBITACORA_INFO", "Información", "Info");
             A(M, "SEVERIDADBITACORA_WARNING", "Advertencia", "Warning");

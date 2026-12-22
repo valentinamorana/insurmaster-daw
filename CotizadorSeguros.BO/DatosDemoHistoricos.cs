@@ -63,9 +63,10 @@ namespace CotizadorSeguros.BO
         private static readonly Regex RxFechaFin = new Regex(@"FechaFin=\d{4}-\d{2}-\d{2}");
 
         // ---------------- Datos ----------------
-        // Personas ficticias: DNI de 10 digitos que empiezan con 99 (no hay documentos
-        // reales asi) y no terminan en 00 (el padron simulado los da por fallecidos).
-        // Las mismas personas estan en PadronMock (GUI/RenaperService.asmx.cs).
+        // Personas ficticias: DNI de 8 digitos coherentes con su fecha de nacimiento
+        // segun la tabla de tramos del padron simulado (un DNI de 33 millones nacio entre
+        // 1990 y 1995), que no terminan en 00 (el padron los da por fallecidos).
+        // Las mismas personas estan en BO/Identidad/PadronSimulado.cs (Fijos).
         private sealed class PersonaDemo
         {
             public PersonaDemo(string dni, string nombre, string apellido, DateTime nacimiento, string zona,
@@ -97,28 +98,28 @@ namespace CotizadorSeguros.BO
 
         private static readonly PersonaDemo[] Personas =
         {
-            new PersonaDemo("9901472583", "Lucía", "Ferreyra", new DateTime(1994, 2, 11), "CABA", 0, false, "Av Santa Fe 2417", "11-4823-1190", "l.ferreyra@example.com"),
-            new PersonaDemo("9902583614", "Martín", "Aguirre", new DateTime(1987, 6, 23), "CABA", 1, false, "Thames 1580", "11-4771-3342", "m.aguirre@example.com"),
-            new PersonaDemo("9903694725", "Sofía", "Benítez", new DateTime(1999, 10, 4), "CABA", 0, false, "Av Rivadavia 6120", "11-4632-5578", "s.benitez@example.com"),
-            new PersonaDemo("9904715836", "Federico", "Castro", new DateTime(1979, 1, 30), "CABA", 2, false, "Juramento 2235", "11-4784-9021", "f.castro@example.com"),
-            new PersonaDemo("9905826947", "Valeria", "Domínguez", new DateTime(1968, 5, 17), "CABA", 0, false, "Av Cabildo 3050", "11-4545-6613", "v.dominguez@example.com"),
-            new PersonaDemo("9906937158", "Gonzalo", "Herrera", new DateTime(2001, 8, 9), "CABA", 1, true, "Av Corrientes 4310", "11-4862-2047", "g.herrera@example.com"),
-            new PersonaDemo("9907148269", "Carla", "Medina", new DateTime(1985, 12, 2), "CABA", 0, false, "Humboldt 1945", "11-4899-7305", "c.medina@example.com"),
-            new PersonaDemo("9908259371", "Diego", "Acosta", new DateTime(1976, 3, 14), "GBA", 0, false, "Av Maipú 1220, Vicente López", "11-4796-2281", "d.acosta@example.com"),
-            new PersonaDemo("9909361482", "Romina", "Ruiz", new DateTime(1991, 7, 28), "GBA", 3, true, "Belgrano 455, Quilmes", "11-4253-8817", "r.ruiz@example.com"),
-            new PersonaDemo("9910472593", "Pablo", "Molina", new DateTime(1983, 11, 6), "GBA", 1, false, "Av Hipólito Yrigoyen 8920, Lomas de Zamora", "11-4244-6150", "p.molina@example.com"),
-            new PersonaDemo("9911583614", "Agustina", "Ortiz", new DateTime(1997, 4, 19), "GBA", 0, false, "Av Gaona 2780, Ramos Mejía", "11-4658-3326", "a.ortiz@example.com"),
-            new PersonaDemo("9912694725", "Sergio", "Navarro", new DateTime(1964, 9, 25), "GBA", 2, false, "Mitre 1340, San Isidro", "11-4743-5592", "s.navarro@example.com"),
-            new PersonaDemo("9913715836", "Florencia", "Godoy", new DateTime(1989, 1, 8), "GBA", 0, false, "Av del Libertador 15200, Martínez", "11-4792-1048", "f.godoy@example.com"),
-            new PersonaDemo("9914826947", "Emiliano", "Rojas", new DateTime(2002, 6, 30), "GBA", 1, false, "Av San Martín 3015, Caseros", "11-4716-9934", "e.rojas@example.com"),
-            new PersonaDemo("9915937158", "Daniela", "Vera", new DateTime(1981, 2, 13), "INTERIOR", 0, false, "Bv San Juan 870, Córdoba", "351-422-7781", "d.vera@example.com"),
-            new PersonaDemo("9916148269", "Ramiro", "Paz", new DateTime(1972, 8, 21), "INTERIOR", 1, false, "Córdoba 1650, Rosario", "341-447-2093", "r.paz@example.com"),
-            new PersonaDemo("9917259371", "Julieta", "Sosa", new DateTime(1995, 11, 27), "INTERIOR", 0, false, "Av San Martín 1120, Mendoza", "261-425-3368", "j.sosa@example.com"),
-            new PersonaDemo("9918361482", "Nicolás", "Peralta", new DateTime(1986, 4, 2), "INTERIOR", 3, false, "Calle 7 nro 1035, La Plata", "221-483-5509", "n.peralta@example.com"),
-            new PersonaDemo("9919472593", "Mariela", "Quiroga", new DateTime(1958, 10, 15), "INTERIOR", 0, false, "25 de Mayo 640, Santa Fe", "342-456-1127", "m.quiroga@example.com"),
-            new PersonaDemo("9920583614", "Luis", "Ibarra", new DateTime(1975, 12, 19), "RURAL", 0, false, "Ruta 5 km 214, Bragado", "2342-43-1856", "l.ibarra@example.com"),
-            new PersonaDemo("9921694725", "Laura", "Cabrera", new DateTime(1990, 3, 7), "RURAL", 1, false, "Camino Rural 12, Tandil", "249-444-6732", "l.cabrera@example.com"),
-            new PersonaDemo("9922715836", "Carlos", "Moreno", new DateTime(1969, 7, 11), "RURAL", 2, true, "Ruta 33 km 418, Rufino", "3382-42-9915", "c.moreno@example.com"),
+            new PersonaDemo("33704440", "Lucía", "Ferreyra", new DateTime(1994, 2, 11), "CABA", 0, false, "Av Santa Fe 2417", "11-4823-1190", "l.ferreyra@example.com"),
+            new PersonaDemo("28377109", "Martín", "Aguirre", new DateTime(1987, 6, 23), "CABA", 1, false, "Thames 1580", "11-4771-3342", "m.aguirre@example.com"),
+            new PersonaDemo("38731598", "Sofía", "Benítez", new DateTime(1999, 10, 4), "CABA", 0, false, "Av Rivadavia 6120", "11-4632-5578", "s.benitez@example.com"),
+            new PersonaDemo("24313359", "Federico", "Castro", new DateTime(1979, 1, 30), "CABA", 2, false, "Juramento 2235", "11-4784-9021", "f.castro@example.com"),
+            new PersonaDemo("18872392", "Valeria", "Domínguez", new DateTime(1968, 5, 17), "CABA", 0, false, "Av Cabildo 3050", "11-4545-6613", "v.dominguez@example.com"),
+            new PersonaDemo("40855667", "Gonzalo", "Herrera", new DateTime(2001, 8, 9), "CABA", 1, true, "Av Corrientes 4310", "11-4862-2047", "g.herrera@example.com"),
+            new PersonaDemo("27535914", "Carla", "Medina", new DateTime(1985, 12, 2), "CABA", 0, false, "Humboldt 1945", "11-4899-7305", "c.medina@example.com"),
+            new PersonaDemo("23004037", "Diego", "Acosta", new DateTime(1976, 3, 14), "GBA", 0, false, "Av Maipú 1220, Vicente López", "11-4796-2281", "d.acosta@example.com"),
+            new PersonaDemo("31313072", "Romina", "Ruiz", new DateTime(1991, 7, 28), "GBA", 3, true, "Belgrano 455, Quilmes", "11-4253-8817", "r.ruiz@example.com"),
+            new PersonaDemo("26667559", "Pablo", "Molina", new DateTime(1983, 11, 6), "GBA", 1, false, "Av Hipólito Yrigoyen 8920, Lomas de Zamora", "11-4244-6150", "p.molina@example.com"),
+            new PersonaDemo("37173562", "Agustina", "Ortiz", new DateTime(1997, 4, 19), "GBA", 0, false, "Av Gaona 2780, Ramos Mejía", "11-4658-3326", "a.ortiz@example.com"),
+            new PersonaDemo("16949263", "Sergio", "Navarro", new DateTime(1964, 9, 25), "GBA", 2, false, "Mitre 1340, San Isidro", "11-4743-5592", "s.navarro@example.com"),
+            new PersonaDemo("29235570", "Florencia", "Godoy", new DateTime(1989, 1, 8), "GBA", 0, false, "Av del Libertador 15200, Martínez", "11-4792-1048", "f.godoy@example.com"),
+            new PersonaDemo("41319855", "Emiliano", "Rojas", new DateTime(2002, 6, 30), "GBA", 1, false, "Av San Martín 3015, Caseros", "11-4716-9934", "e.rojas@example.com"),
+            new PersonaDemo("25626364", "Daniela", "Vera", new DateTime(1981, 2, 13), "INTERIOR", 0, false, "Bv San Juan 870, Córdoba", "351-422-7781", "d.vera@example.com"),
+            new PersonaDemo("21094487", "Ramiro", "Paz", new DateTime(1972, 8, 21), "INTERIOR", 1, false, "Córdoba 1650, Rosario", "341-447-2093", "r.paz@example.com"),
+            new PersonaDemo("35388370", "Julieta", "Sosa", new DateTime(1995, 11, 27), "INTERIOR", 0, false, "Av San Martín 1120, Mendoza", "261-425-3368", "j.sosa@example.com"),
+            new PersonaDemo("27939827", "Nicolás", "Peralta", new DateTime(1986, 4, 2), "INTERIOR", 3, false, "Calle 7 nro 1035, La Plata", "221-483-5509", "n.peralta@example.com"),
+            new PersonaDemo("13862498", "Mariela", "Quiroga", new DateTime(1958, 10, 15), "INTERIOR", 0, false, "25 de Mayo 640, Santa Fe", "342-456-1127", "m.quiroga@example.com"),
+            new PersonaDemo("22512441", "Luis", "Ibarra", new DateTime(1975, 12, 19), "RURAL", 0, false, "Ruta 5 km 214, Bragado", "2342-43-1856", "l.ibarra@example.com"),
+            new PersonaDemo("30442686", "Laura", "Cabrera", new DateTime(1990, 3, 7), "RURAL", 1, false, "Camino Rural 12, Tandil", "249-444-6732", "l.cabrera@example.com"),
+            new PersonaDemo("19357781", "Carlos", "Moreno", new DateTime(1969, 7, 11), "RURAL", 2, true, "Ruta 33 km 418, Rufino", "3382-42-9915", "c.moreno@example.com"),
         };
 
         private static readonly VehiculoDemo[] Vehiculos =

@@ -18,7 +18,19 @@ namespace CotizadorSeguros.BO
             if (string.IsNullOrWhiteSpace(nombreUsuario) || string.IsNullOrWhiteSpace(password))
             {
                 BO_Bitacora.LogLoginFail(nombreUsuario ?? "(vacio)", "credenciales vacias");
+                BO_IntentoLogin.Registrar(nombreUsuario, null, MotivoIntentoLogin.CredencialesVacias);
                 return ResultadoAcceso.Fallido(Textos.T("ERR_LOGIN_REQUERIDOS"));
+            }
+
+            // RF-03: una IP bloqueada por actividad sospechosa no llega a buscar al
+            // usuario. Mismo mensaje generico y mismo costo (hash de relleno) que un
+            // usuario inexistente: no se delata ni el bloqueo ni si el usuario existe.
+            if (DetectorActividadSospechosa.IpBloqueada(IpCliente.Normalizar(ContextoUsuario.IpCliente)))
+            {
+                Hashing.VerificarDeRelleno(password);
+                BO_Bitacora.LogLoginFail(nombreUsuario, "ip bloqueada");
+                BO_IntentoLogin.Registrar(nombreUsuario, null, MotivoIntentoLogin.IpBloqueada);
+                return LoginFallido();
             }
 
             // Un unico mensaje para usuario inexistente, inactivo, bloqueado o
@@ -39,6 +51,8 @@ namespace CotizadorSeguros.BO
             {
                 Hashing.VerificarDeRelleno(password);
                 BO_Bitacora.LogLoginFail(nombreUsuario, u == null ? "usuario no existe" : "usuario inactivo");
+                BO_IntentoLogin.Registrar(nombreUsuario, u?.Id,
+                    u == null ? MotivoIntentoLogin.UsuarioInexistente : MotivoIntentoLogin.UsuarioInactivo);
                 return LoginFallido();
             }
 
@@ -56,6 +70,7 @@ namespace CotizadorSeguros.BO
                 BO_Bitacora.Log(TipoEventoBitacora.LoginFail, "Auth",
                     $"Login rechazado: el registro del usuario {u.NombreUsuario} fue alterado fuera del sistema (DVH)",
                     SeveridadBitacora.Critical);
+                BO_IntentoLogin.Registrar(nombreUsuario, u.Id, MotivoIntentoLogin.FilaAlterada);
                 return ResultadoAcceso.Fallido(Textos.T("ERR_LOGIN_NO_DISPONIBLE"));
             }
 
@@ -78,6 +93,7 @@ namespace CotizadorSeguros.BO
             {
                 Hashing.VerificarDeRelleno(password);
                 BO_Bitacora.LogLoginFail(nombreUsuario, "usuario bloqueado");
+                BO_IntentoLogin.Registrar(nombreUsuario, u.Id, MotivoIntentoLogin.UsuarioBloqueado);
                 return LoginFallido();
             }
 
@@ -93,6 +109,7 @@ namespace CotizadorSeguros.BO
                 // Si el bloqueo del intento que llego al limite fallo, se reintenta aca.
                 if (intento.HasValue) IntentarBloquear(u);
                 BO_Bitacora.LogLoginFail(nombreUsuario, "usuario bloqueado");
+                BO_IntentoLogin.Registrar(nombreUsuario, u.Id, MotivoIntentoLogin.UsuarioBloqueado);
                 return LoginFallido();
             }
 
@@ -102,6 +119,7 @@ namespace CotizadorSeguros.BO
                 // CambiarBloqueo sella la fila y el DVV en la misma transaccion.
                 if (intento.Value >= MaxIntentosFallidos) IntentarBloquear(u);
                 BO_Bitacora.LogLoginFail(nombreUsuario, "contrasena incorrecta (intento " + intento.Value + ")");
+                BO_IntentoLogin.Registrar(nombreUsuario, u.Id, MotivoIntentoLogin.ContrasenaIncorrecta, intento.Value);
                 return LoginFallido();
             }
 
@@ -117,6 +135,7 @@ namespace CotizadorSeguros.BO
                 BO_Bitacora.Log(TipoEventoBitacora.LoginFail, "Auth",
                     $"Login bloqueado por integridad comprometida ({diferencias.Count} dif). Usuario={u.NombreUsuario}",
                     SeveridadBitacora.Critical);
+                BO_IntentoLogin.Registrar(nombreUsuario, u.Id, MotivoIntentoLogin.IntegridadComprometida);
                 return ResultadoAcceso.Fallido(Textos.T("ERR_LOGIN_NO_DISPONIBLE"));
             }
 
@@ -129,6 +148,7 @@ namespace CotizadorSeguros.BO
             ActualizarHashSiEsLegado(u, password);
 
             BO_Bitacora.LogLoginOk(u.NombreUsuario, u.Id);
+            BO_IntentoLogin.Registrar(nombreUsuario, u.Id, MotivoIntentoLogin.Exitoso);
             return ResultadoAcceso.Exitoso(u);
         }
 
@@ -217,6 +237,10 @@ namespace CotizadorSeguros.BO
 
         private static bool BloqueoAdministrativoVencido(Usuario u)
         {
+            // Un bloqueo manual del webmaster no vence: es una decision de seguridad,
+            // no la consecuencia de errar la clave (que es lo que cualquiera puede
+            // provocar desde el login anonimo). Lo levanta solo el webmaster.
+            if (u.BloqueoManual) return false;
             // El bloqueo es la ultima escritura sobre la fila (DAL_Usuario.CambiarBloqueo
             // sella FechaModificacion): los intentos posteriores ya no la tocan.
             var desde = u.FechaModificacion ?? u.FechaCreacion;
@@ -437,6 +461,11 @@ namespace CotizadorSeguros.BO
             // Desbloquear no pide ser webmaster aunque el bloqueado lo sea: no
             // cambia su contrasena ni sus permisos, solo le devuelve el acceso que
             // un tercero le quito errando la clave tres veces.
+            // Un bloqueo MANUAL del webmaster es otra cosa: una medida de seguridad.
+            // Si quien administra usuarios pudiera levantarlo, la separacion de
+            // funciones admin / webmaster no serviria. Lo levanta el webmaster desde
+            // SeguridadUsuarios.aspx.
+            if (u.BloqueoManual) throw new ExcepcionNegocio(Textos.T("ERR_USUARIO_BLOQUEO_MANUAL"));
             u.Bloqueado = false;
             u.IntentosFallidos = 0;
             Auditoria.AsignarModificacion(u);
@@ -446,9 +475,97 @@ namespace CotizadorSeguros.BO
         }
 
         // La pagina ya lo controla; la BO lo repite (defensa en profundidad).
-        private static void ExigirAbmUsuario()
+        private static void ExigirAbmUsuario() => ExigirPatente("ABM_USUARIO");
+
+        internal static void ExigirPatente(string codigo)
         {
-            if (!ActorTienePatente("ABM_USUARIO")) throw new ExcepcionNegocio(Textos.T("ERR_SIN_PERMISO"));
+            if (!ActorTienePatente(codigo)) throw new ExcepcionNegocio(Textos.T("ERR_SIN_PERMISO"));
+        }
+
+        // ---- Bloqueo y desbloqueo manual (RF-01) ----
+        // Es una accion de seguridad, no de gestion de usuarios: la hace el webmaster
+        // con BLOQUEAR_USUARIO. ABM_USUARIO no alcanza (y el webmaster no tiene
+        // ABM_USUARIO): separacion de funciones.
+        public const string PatenteBloquearUsuario = "BLOQUEAR_USUARIO";
+        public const int MaxLargoMotivoBloqueo = 200;
+
+        public List<Usuario> ListarParaSeguridad()
+        {
+            ExigirPatente(PatenteBloquearUsuario);
+            return _dal.Listar(cargarComponentes: true);
+        }
+
+        public void BloquearManual(int usuarioId, string motivo)
+        {
+            ExigirPatente(PatenteBloquearUsuario);
+            var motivoValido = ValidarMotivoBloqueo(motivo);
+            var actorId = Auditoria.UsuarioActual();
+            if (actorId == usuarioId) throw new ExcepcionNegocio(Textos.T("ERR_SEGURIDAD_BLOQUEO_PROPIO"));
+
+            var u = _dal.ObtenerPorId(usuarioId);
+            if (u == null || !u.Activo) throw new ExcepcionNegocio(Textos.T("ERR_USUARIO_NO_EXISTE"));
+            if (u.BloqueoManual) throw new ExcepcionNegocio(Textos.T("ERR_SEGURIDAD_YA_BLOQUEADO"));
+
+            // La regla del ultimo webmaster se controla con el lock de Usuario tomado:
+            // dos webmasters que se bloquean entre si al mismo tiempo no pasan los dos.
+            var hecho = EscribirSobreFilaSana(usuarioId, () =>
+            {
+                ValidarQueNoSeaElUltimoWebmasterActivo(usuarioId);
+                return _dal.CambiarBloqueoManual(usuarioId, true, actorId);
+            });
+            if (!hecho) throw new ExcepcionNegocio(Textos.T("ERR_SEGURIDAD_BLOQUEO_NO_APLICADO"));
+
+            // Cierra las sesiones abiertas del bloqueado en su proximo pedido (ver
+            // SesionSeguridad.UsuarioVigente).
+            VersionSeguridad.Marcar();
+            BO_Bitacora.Log(TipoEventoBitacora.Modificacion, ModuloSeguridad,
+                $"Bloqueo manual de Usuario #{u.Id} {u.NombreUsuario} por {NombreActor()}. Motivo: {motivoValido}",
+                SeveridadBitacora.Warning);
+        }
+
+        public void DesbloquearManual(int usuarioId)
+        {
+            ExigirPatente(PatenteBloquearUsuario);
+            var u = _dal.ObtenerPorId(usuarioId);
+            if (u == null || !u.Activo) throw new ExcepcionNegocio(Textos.T("ERR_USUARIO_NO_EXISTE"));
+            if (!u.Bloqueado) throw new ExcepcionNegocio(Textos.T("ERR_SEGURIDAD_NO_BLOQUEADO"));
+
+            var actorId = Auditoria.UsuarioActual();
+            if (!EscribirSobreFilaSana(usuarioId, () => _dal.CambiarBloqueoManual(usuarioId, false, actorId)))
+                throw new ExcepcionNegocio(Textos.T("ERR_SEGURIDAD_BLOQUEO_NO_APLICADO"));
+
+            VersionSeguridad.Marcar();
+            BO_Bitacora.Log(TipoEventoBitacora.Modificacion, ModuloSeguridad,
+                $"Desbloqueo de Usuario #{u.Id} {u.NombreUsuario} por {NombreActor()}" +
+                (u.BloqueoManual ? " (bloqueo manual)" : " (bloqueo por intentos fallidos)") +
+                ". Intentos fallidos reiniciados.",
+                SeveridadBitacora.Warning);
+        }
+
+        internal const string ModuloSeguridad = "Seguridad";
+
+        private static string NombreActor() => ContextoUsuario.NombreUsuario ?? ("#" + Auditoria.UsuarioActual());
+
+        // Obligatorio, sin caracteres de control y hasta MaxLargoMotivoBloqueo. La GUI
+        // valida lo mismo; esto es lo que vale.
+        internal static string ValidarMotivoBloqueo(string motivo)
+        {
+            var limpio = (motivo ?? "").Trim();
+            if (limpio.Length == 0) throw new ExcepcionNegocio(Textos.T("ERR_SEGURIDAD_MOTIVO_REQUERIDO"));
+            if (limpio.Length > MaxLargoMotivoBloqueo || ValidacionTexto.TieneCaracteresInvalidos(limpio, true))
+                throw new ExcepcionNegocio(Textos.T("ERR_SEGURIDAD_MOTIVO_LARGO", MaxLargoMotivoBloqueo));
+            return limpio;
+        }
+
+        // No se puede bloquear al ultimo usuario activo y no bloqueado con WEBMASTER:
+        // nadie podria restaurar, recalcular ni desbloquearlo.
+        private void ValidarQueNoSeaElUltimoWebmasterActivo(int usuarioId)
+        {
+            var objetivo = _dal.ObtenerPorId(usuarioId);
+            if (objetivo == null || !objetivo.TienePatente(PatenteWebmaster) || objetivo.Bloqueado) return;
+            var otros = _dal.Listar(cargarComponentes: true)
+                            .Any(o => o.Id != usuarioId && o.Activo && !o.Bloqueado && o.TienePatente(PatenteWebmaster));
+            if (!otros) throw new ExcepcionNegocio(Textos.T("ERR_SEGURIDAD_ULTIMO_WEBMASTER"));
         }
 
         public void Baja(int id)

@@ -50,6 +50,11 @@ namespace CotizadorSeguros.GUI
             ArmarSelectorIdioma();
             LnkUsuario.Text = System.Web.HttpUtility.HtmlEncode(NombreUsuario ?? T("MENU_USUARIO"));
             Cuerpo.Attributes["data-txt-calendario"] = T("LBL_ABRIR_CALENDARIO");
+            // Asistente de ayuda: URL del endpoint y textos que arma el script.
+            PnlChatbot.Attributes["data-url"] = ResolveUrl("~/Chatbot.ashx");
+            PnlChatbot.Attributes["data-txt-vos"] = T("CHATBOT_LBL_VOS");
+            PnlChatbot.Attributes["data-txt-asistente"] = T("CHATBOT_LBL_ASISTENTE");
+            PnlChatbot.Attributes["data-txt-error"] = T("CHATBOT_ERR_GENERAL");
         }
 
         private void ArmarMenu()
@@ -70,10 +75,13 @@ namespace CotizadorSeguros.GUI
             PhFamilias.Visible = P("ABM_FAMILIA");
             PhPatentes.Visible = P("ABM_PATENTE");
             PhIdiomas.Visible = P("ABM_IDIOMA");
+            PhChatbotAdmin.Visible = P(BO_Chatbot.PatenteAbmChatbot);
             PhBitacora.Visible = P("VER_BITACORA");
             PhBackup.Visible = P("WEBMASTER");
+            PhSeguridadUsuarios.Visible = P(BO_Usuario.PatenteBloquearUsuario);
             PhSeguridad.Visible = PhUsuarios.Visible || PhFamilias.Visible || PhPatentes.Visible
-                                  || PhIdiomas.Visible || PhBitacora.Visible || PhBackup.Visible;
+                                  || PhIdiomas.Visible || PhChatbotAdmin.Visible || PhBitacora.Visible || PhBackup.Visible
+                                  || PhSeguridadUsuarios.Visible;
         }
 
         private void ArmarSelectorIdioma() => SelectorIdioma.Llenar(DdlIdioma, PhIdioma, Request, IdiomaActualId);

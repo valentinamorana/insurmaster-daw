@@ -128,6 +128,17 @@ BEGIN
 END
 GO
 
+-- Lo mismo para la IP de los intentos de login (IntentoLogin.IpHash, BloqueoIp.IpHash):
+-- agrupar y buscar por IP sin guardarla en claro. Un SHA-256 comun de una IPv4 se
+-- revierte probando las 2^32 posibles; firmada con el certificado, no. El prefijo la
+-- separa del hash de un DNI.
+CREATE FUNCTION dbo.fn_HashIp (@Ip NVARCHAR(64)) RETURNS VARBINARY(32) AS
+BEGIN
+    RETURN HASHBYTES('SHA2_256', SIGNBYCERT(CERT_ID('CertInsurMaster'), N'IP:' + LOWER(@Ip)));
+END
+GO
+
+
 -- =============================================================================
 -- 1. SEGURIDAD - Usuario y Composite (Patente/Familia)
 -- =============================================================================
@@ -138,6 +149,7 @@ CREATE TABLE Usuario (
     Email              VARBINARY(MAX)  NULL,      -- cifrado (ENCRYPTBYKEY)
     PasswordHash       NVARCHAR(200)   NOT NULL,
     Bloqueado          BIT             NOT NULL CONSTRAINT DF_Usuario_Bloqueado DEFAULT 0,
+    BloqueoManual      BIT             NOT NULL CONSTRAINT DF_Usuario_BloqueoManual DEFAULT 0,  -- bloqueo del webmaster (no vence solo)
     IntentosFallidos   INT             NOT NULL CONSTRAINT DF_Usuario_IntentosFallidos DEFAULT 0,
     UltimoAcceso       DATETIME        NULL,
     FechaCreacion      DATETIME        NOT NULL CONSTRAINT DF_Usuario_FechaCreacion DEFAULT GETDATE(),
@@ -566,6 +578,61 @@ CREATE INDEX IX_EventoBitacora_Fecha   ON EventoBitacora(Fecha DESC);
 CREATE INDEX IX_EventoBitacora_Usuario ON EventoBitacora(UsuarioId, Fecha DESC);
 CREATE INDEX IX_EventoBitacora_Modulo  ON EventoBitacora(Modulo, Fecha DESC);
 
+-- Intentos de inicio de sesion (RF-02), exitosos y fallidos. DVH generico.
+-- Motivo: nombre del enum MotivoIntentoLogin (Entity/IntentoLogin.cs).
+CREATE TABLE IntentoLogin (
+    Id              INT             IDENTITY(1,1) NOT NULL,
+    Fecha           DATETIME        NOT NULL CONSTRAINT DF_IntentoLogin_Fecha DEFAULT GETDATE(),
+    NombreIngresado VARBINARY(MAX)  NULL,          -- cifrado: lo que se escribio como usuario
+    UsuarioId       INT             NULL,          -- si el nombre es de un usuario
+    Exitoso         BIT             NOT NULL,
+    Motivo          NVARCHAR(30)    NOT NULL,
+    NumeroIntento   INT             NULL,          -- en ContrasenaIncorrecta: 1, 2, 3...
+    Ip              VARBINARY(MAX)  NULL,          -- cifrado
+    IpHash          VARBINARY(32)   NULL,          -- dbo.fn_HashIp(Ip), para agrupar por IP
+    DVH             NVARCHAR(64)    NULL,
+    CONSTRAINT PK_IntentoLogin PRIMARY KEY (Id),
+    CONSTRAINT FK_IntentoLogin_Usuario FOREIGN KEY (UsuarioId) REFERENCES Usuario(Id),
+    CONSTRAINT CK_IntentoLogin_Motivo CHECK (Motivo IN ('CredencialesVacias', 'UsuarioInexistente', 'UsuarioInactivo',
+        'UsuarioBloqueado', 'ContrasenaIncorrecta', 'FilaAlterada', 'IntegridadComprometida', 'IpBloqueada', 'Exitoso'))
+);
+
+CREATE INDEX IX_IntentoLogin_Fecha   ON IntentoLogin(Fecha DESC);
+CREATE INDEX IX_IntentoLogin_Usuario ON IntentoLogin(UsuarioId, Id);
+CREATE INDEX IX_IntentoLogin_IpHash  ON IntentoLogin(IpHash, Fecha);
+
+-- IP bloqueadas por actividad sospechosa (RF-03). DVH generico. Vigente mientras
+-- Hasta > ahora; levantar un bloqueo adelanta Hasta y registra quien lo levanto.
+CREATE TABLE BloqueoIp (
+    Id              INT             IDENTITY(1,1) NOT NULL,
+    IpHash          VARBINARY(32)   NOT NULL,      -- dbo.fn_HashIp(Ip)
+    Ip              VARBINARY(MAX)  NULL,          -- cifrado, para mostrarla al webmaster
+    Desde           DATETIME        NOT NULL,
+    Hasta           DATETIME        NOT NULL,
+    Motivo          NVARCHAR(200)   NOT NULL,
+    LevantadoPor    INT             NULL,
+    DVH             NVARCHAR(64)    NULL,
+    CONSTRAINT PK_BloqueoIp PRIMARY KEY (Id),
+    CONSTRAINT FK_BloqueoIp_Usuario FOREIGN KEY (LevantadoPor) REFERENCES Usuario(Id),
+    CONSTRAINT CK_BloqueoIp_Rango CHECK (Hasta >= Desde)
+);
+
+CREATE INDEX IX_BloqueoIp_IpHash ON BloqueoIp(IpHash, Hasta);
+
+-- Respuestas del asistente de ayuda (RF-04). DVH generico. Pregunta y Respuesta son
+-- claves de traduccion (CHATBOT_P_* / CHATBOT_R_*): el texto esta en cada idioma.
+CREATE TABLE ChatbotRespuesta (
+    Id                  INT             IDENTITY(1,1) NOT NULL,
+    PalabrasClave       NVARCHAR(400)   NOT NULL,      -- separadas por coma, normalizadas
+    Pregunta            NVARCHAR(100)   NOT NULL,      -- clave de traduccion
+    Respuesta           NVARCHAR(100)   NOT NULL,      -- clave de traduccion
+    PatenteRequerida    NVARCHAR(50)    NULL,          -- Componente.Codigo; NULL = cualquier usuario
+    Activo              BIT             NOT NULL CONSTRAINT DF_ChatbotRespuesta_Activo DEFAULT 1,
+    DVH                 NVARCHAR(64)    NULL,
+    CONSTRAINT PK_ChatbotRespuesta PRIMARY KEY (Id),
+    CONSTRAINT UQ_ChatbotRespuesta_Pregunta UNIQUE (Pregunta)
+);
+
 -- =============================================================================
 -- 7. INTEGRIDAD - DigitoVerificador (DVV agregado por tabla protegida)
 -- =============================================================================
@@ -733,7 +800,8 @@ BEGIN TRY
         (5, N'operador2', ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'operador2@cotizador.com')), N'pbkdf2:100000:ffcb1c7437be8bac9dba8483b55f23e4:07ce2bc12692c709b4805b5d81643c5431f78da851d922d7f448123007a05765', 0, 0, DATEADD(MILLISECOND, -62050, @Ahora), 1);
     SET IDENTITY_INSERT Usuario OFF;
 
-    -- Componente (19)
+    -- Componente (21). Las patentes agregadas despues de la semilla original van al
+    -- final, como en una base migrada (DatosSemilla.PatentesNuevas / script 009).
     SET IDENTITY_INSERT Componente ON;
     INSERT INTO Componente (Id, Nombre, TipoComponente, Codigo, EsSistema, FechaCreacion, Activo) VALUES
         (1, N'Administracion de Clientes', N'Patente', N'ABM_CLIENTE', 1, DATEADD(MILLISECOND, -63423, @Ahora), 1),
@@ -754,10 +822,12 @@ BEGIN TRY
         (16, N'Operador', N'Familia', NULL, 1, DATEADD(MILLISECOND, -63396, @Ahora), 1),
         (17, N'Supervisor', N'Familia', NULL, 1, DATEADD(MILLISECOND, -63390, @Ahora), 1),
         (18, N'Administrador', N'Familia', NULL, 1, DATEADD(MILLISECOND, -63386, @Ahora), 1),
-        (19, N'Webmaster', N'Familia', NULL, 1, DATEADD(MILLISECOND, -63386, @Ahora), 1);
+        (19, N'Webmaster', N'Familia', NULL, 1, DATEADD(MILLISECOND, -63386, @Ahora), 1),
+        (20, N'Bloqueo y desbloqueo de usuarios', N'Patente', N'BLOQUEAR_USUARIO', 1, DATEADD(MILLISECOND, -60500, @Ahora), 1),
+        (21, N'Administracion del asistente de ayuda', N'Patente', N'ABM_CHATBOT', 1, DATEADD(MILLISECOND, -60500, @Ahora), 1);
     SET IDENTITY_INSERT Componente OFF;
 
-    -- FamiliaHijo (25)
+    -- FamiliaHijo (27)
     INSERT INTO FamiliaHijo (FamiliaId, HijoId) VALUES
         (16, 1),
         (16, 2),
@@ -783,7 +853,9 @@ BEGIN TRY
         (18, 13),
         (18, 14),
         (19, 14),
-        (19, 15);
+        (19, 15),
+        (19, 20),
+        (18, 21);
 
     -- UsuarioComponente (5)
     INSERT INTO UsuarioComponente (UsuarioId, ComponenteId) VALUES
@@ -859,9 +931,9 @@ BEGIN TRY
     -- Cliente (3)
     SET IDENTITY_INSERT Cliente ON;
     INSERT INTO Cliente (Id, Dni, DniHash, Nombre, Apellido, FechaNacimiento, Email, Telefono, Direccion, CodigoPostal, AntecedentesNegativos, CantidadSiniestros, Validado, RequiereAprobacionEspecial, FechaCreacion, Activo) VALUES
-        (1, ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'304567899')), dbo.fn_HashDni(N'304567899'), ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'Juan')), ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'Perez')), '19910315', ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'juan.perez@example.com')), ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'11-4444-5555')), ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'Av Corrientes 1234')), ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'CABA')), 0, 0, 1, 0, DATEADD(MILLISECOND, -61656, @Ahora), 1),
-        (2, ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'201112222')), dbo.fn_HashDni(N'201112222'), ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'Maria')), ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'Gonzalez')), '19980720', ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'maria.g@example.com')), ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'11-5555-6666')), ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'Av Mitre 567, Avellaneda')), ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'GBA')), 0, 1, 1, 0, DATEADD(MILLISECOND, -61616, @Ahora), 1),
-        (3, ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'278883337')), dbo.fn_HashDni(N'278883337'), ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'Carlos')), ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'Rodriguez')), '19711105', ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'carlos.r@example.com')), ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'351-444-5555')), ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'9 de Julio 890, Cordoba')), ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'INTERIOR')), 0, 0, 1, 0, DATEADD(MILLISECOND, -61583, @Ahora), 1);
+        (1, ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'31163703')), dbo.fn_HashDni(N'31163703'), ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'Juan')), ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'Perez')), '19910315', ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'juan.perez@example.com')), ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'11-4444-5555')), ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'Av Corrientes 1234')), ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'CABA')), 0, 0, 1, 0, DATEADD(MILLISECOND, -61656, @Ahora), 1),
+        (2, ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'37843948')), dbo.fn_HashDni(N'37843948'), ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'Maria')), ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'Gonzalez')), '19980720', ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'maria.g@example.com')), ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'11-5555-6666')), ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'Av Mitre 567, Avellaneda')), ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'GBA')), 0, 1, 1, 0, DATEADD(MILLISECOND, -61616, @Ahora), 1),
+        (3, ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'20622679')), dbo.fn_HashDni(N'20622679'), ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'Carlos')), ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'Rodriguez')), '19711105', ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'carlos.r@example.com')), ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'351-444-5555')), ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'9 de Julio 890, Cordoba')), ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'INTERIOR')), 0, 0, 1, 0, DATEADD(MILLISECOND, -61583, @Ahora), 1);
     SET IDENTITY_INSERT Cliente OFF;
 
     -- Vehiculo (5)
@@ -935,9 +1007,9 @@ BEGIN TRY
     SET IDENTITY_INSERT EventoBitacora ON;
     INSERT INTO EventoBitacora (Id, Fecha, TipoEvento, Modulo, Descripcion, Severidad) VALUES
         (1, DATEADD(MILLISECOND, -63486, @Ahora), N'Sistema', N'Integridad', ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'DVV inicial de tablas sin filas: Usuario, Componente, FamiliaHijo, UsuarioComponente, Cliente, Vehiculo, Cotizacion, Poliza, PolizaVersion, Producto, TipoCobertura, FactorRiesgo, Descuento, CotizacionVehiculo, CotizacionDescuento, FactorRiesgoCliente, PolizaVehiculo, EndosoPoliza, EventoBitacora, Idioma, Traduccion')), N'Info'),
-        (2, DATEADD(MILLISECOND, -61630, @Ahora), N'Alta', N'Cliente', ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'Alta Cliente #1 304567899 Perez, Juan')), N'Info'),
-        (3, DATEADD(MILLISECOND, -61600, @Ahora), N'Alta', N'Cliente', ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'Alta Cliente #2 201112222 Gonzalez, Maria')), N'Info'),
-        (4, DATEADD(MILLISECOND, -61570, @Ahora), N'Alta', N'Cliente', ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'Alta Cliente #3 278883337 Rodriguez, Carlos')), N'Info'),
+        (2, DATEADD(MILLISECOND, -61630, @Ahora), N'Alta', N'Cliente', ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'Alta Cliente #1 31163703 Perez, Juan')), N'Info'),
+        (3, DATEADD(MILLISECOND, -61600, @Ahora), N'Alta', N'Cliente', ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'Alta Cliente #2 37843948 Gonzalez, Maria')), N'Info'),
+        (4, DATEADD(MILLISECOND, -61570, @Ahora), N'Alta', N'Cliente', ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'Alta Cliente #3 20622679 Rodriguez, Carlos')), N'Info'),
         (5, DATEADD(MILLISECOND, -61533, @Ahora), N'Alta', N'Vehiculo', ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'Alta Vehiculo #1 AB123CD Toyota Corolla (2018) cliente=1 valor=$ 5.000.000')), N'Info'),
         (6, DATEADD(MILLISECOND, -61513, @Ahora), N'Alta', N'Vehiculo', ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'Alta Vehiculo #2 EF456GH Ford EcoSport (2022) cliente=1 valor=$ 10.000.000')), N'Info'),
         (7, DATEADD(MILLISECOND, -61496, @Ahora), N'Alta', N'Vehiculo', ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'Alta Vehiculo #3 IJ789KL Volkswagen Gol (2015) cliente=2 valor=$ 3.000.000')), N'Info'),
@@ -2990,16 +3062,22 @@ BEGIN TRY
         (2022, 2, N'DATOENDOSO_FECHAFIN', N'End date', N'POLIZADETALLE', DATEADD(MILLISECOND, -60510, @Ahora));
     SET IDENTITY_INSERT Traduccion OFF;
 
-    -- Configuracion (2)
+    -- Configuracion (6)
     INSERT INTO Configuracion (Clave, Valor, FechaModificacion) VALUES
         (N'DvvTablasVacias', N'1', DATEADD(MILLISECOND, -63487, @Ahora)),
-        (N'FormatoDVHPoliza', N'2', DATEADD(MILLISECOND, -63426, @Ahora));
+        (N'FormatoDVHPoliza', N'2', DATEADD(MILLISECOND, -63426, @Ahora)),
+        -- Umbrales de actividad sospechosa (RF-03, DetectorActividadSospechosa)
+        (N'SEGURIDAD_IP_FALLOS', N'10', DATEADD(MILLISECOND, -60500, @Ahora)),
+        (N'SEGURIDAD_IP_USUARIOS', N'3', DATEADD(MILLISECOND, -60500, @Ahora)),
+        (N'SEGURIDAD_IP_VENTANA_MINUTOS', N'5', DATEADD(MILLISECOND, -60500, @Ahora)),
+        (N'SEGURIDAD_IP_BLOQUEO_MINUTOS', N'15', DATEADD(MILLISECOND, -60500, @Ahora));
 
     CLOSE SYMMETRIC KEY ClaveInsurMaster;
 
     -- ---- DVH de las tablas con formula propia (VerificadorIntegridad.CalcularDVH) ----
     UPDATE Usuario SET DVH = dbo.tmp_Sha(CONCAT(Id, '|', NombreUsuario, '|', dbo.tmp_Desc(Email), '|', PasswordHash, '|',
-        dbo.tmp_Bit(Bloqueado), '|', dbo.tmp_Bit(Activo), '|'));
+        dbo.tmp_Bit(Bloqueado), '|', dbo.tmp_Bit(Activo), '|',
+        CASE WHEN BloqueoManual = 1 THEN N'BloqueoManual|' ELSE N'' END));
     UPDATE Componente SET DVH = dbo.tmp_Sha(CONCAT(Id, '|', Nombre, '|', TipoComponente, '|', Codigo, '|',
         dbo.tmp_Bit(EsSistema), '|', dbo.tmp_Bit(Activo), '|'));
     UPDATE FamiliaHijo SET DVH = dbo.tmp_Sha(CONCAT(FamiliaId, '|', HijoId, '|'));
@@ -3035,7 +3113,8 @@ BEGIN TRY
         ('Producto', 1, 'Id'), ('TipoCobertura', 1, 'Id'), ('FactorRiesgo', 1, 'Id'), ('Descuento', 1, 'Id'),
         ('CotizacionVehiculo', 1, 'Id'), ('CotizacionDescuento', 1, 'Id'), ('FactorRiesgoCliente', 1, 'Id'),
         ('PolizaVehiculo', 1, 'Id'), ('EndosoPoliza', 1, 'Id'), ('EventoBitacora', 1, 'Id'),
-        ('Idioma', 1, 'Id'), ('Traduccion', 1, 'Id')) AS t(Tabla, Generica, Orden);
+        ('Idioma', 1, 'Id'), ('Traduccion', 1, 'Id'), ('IntentoLogin', 1, 'Id'), ('BloqueoIp', 1, 'Id'),
+        ('ChatbotRespuesta', 1, 'Id')) AS t(Tabla, Generica, Orden);
     OPEN tablas;
     FETCH NEXT FROM tablas INTO @Tabla, @Generica, @Orden;
     WHILE @@FETCH_STATUS = 0
@@ -3082,7 +3161,7 @@ GO
 -- =============================================================================
 -- RESULTADO
 -- =============================================================================
-IF (SELECT COUNT(*) FROM DigitoVerificador) = 21
+IF (SELECT COUNT(*) FROM DigitoVerificador) = 24
 BEGIN
     DECLARE @Resumen NVARCHAR(1000), @Maestra NVARCHAR(100) = (SELECT Valor FROM #ClaveMaestra);
     SELECT @Resumen = CONCAT('LISTO. Usuarios: ', (SELECT COUNT(*) FROM Usuario), ', clientes: ', (SELECT COUNT(*) FROM Cliente),

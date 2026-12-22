@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Runtime.InteropServices;
+using System.Runtime.CompilerServices;
 
 [assembly: AssemblyTitle("CotizadorSeguros.BO")]
 [assembly: AssemblyDescription("Business Objects")]
@@ -15,3 +16,6 @@ using System.Runtime.InteropServices;
 
 [assembly: AssemblyVersion("1.0.0.0")]
 [assembly: AssemblyFileVersion("1.0.0.0")]
+
+// Las pruebas ajustan el reloj del detector de actividad sospechosa (RF-03).
+[assembly: InternalsVisibleTo("CotizadorSeguros.Tests")]

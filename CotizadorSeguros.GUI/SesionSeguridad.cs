@@ -49,7 +49,9 @@ namespace CotizadorSeguros.GUI
         // contrasena: si lo dan de baja o le cambian la clave, sus sesiones se cierran.
         // Se consulta la base solo cuando VersionSeguridad cambio, no en cada request.
         // El bloqueo por intentos fallidos NO cierra la sesion: lo provoca cualquiera
-        // desde el login y serviria para echar al administrador.
+        // desde el login y serviria para echar al administrador. El bloqueo MANUAL del
+        // webmaster si: es justamente para dejar afuera a esa cuenta. BO_Usuario marca
+        // VersionSeguridad al bloquear, asi que se nota en el proximo pedido.
         private const string ClaveSello = "SelloUsuario";
         private const string ClaveVersionUsuario = "VersionUsuario";
 
@@ -62,7 +64,8 @@ namespace CotizadorSeguros.GUI
             Usuario u;
             try { u = new BO_Usuario().ObtenerPorId(IdUsuario.Value); }
             catch (System.Data.SqlClient.SqlException) { return true; }   // base caida: lo maneja la pagina
-            if (u == null || !u.Activo || !string.Equals(sesion[ClaveSello] as string, Sello(u), StringComparison.Ordinal))
+            if (u == null || !u.Activo || (u.Bloqueado && u.BloqueoManual)
+                || !string.Equals(sesion[ClaveSello] as string, Sello(u), StringComparison.Ordinal))
             {
                 // Solo se limpia la sesion: escribir la cookie aca podria fallar si la
                 // respuesta ya empezo a enviarse.
@@ -220,10 +223,11 @@ namespace CotizadorSeguros.GUI
             {
                 var contexto = HttpContext.Current;
                 if (contexto?.Handler == null) return null;
+                // La regla (CF-Connecting-IP solo detras de loopback) vive en BO.IpCliente.
                 var req = contexto.Request;
-                var ip = req.UserHostAddress;
-                if (string.IsNullOrEmpty(ip)) ip = req.ServerVariables["REMOTE_ADDR"];
-                return ip;
+                var remota = req.ServerVariables["REMOTE_ADDR"];
+                if (string.IsNullOrEmpty(remota)) remota = req.UserHostAddress;
+                return BO.IpCliente.Resolver(remota, req.Headers[BO.IpCliente.EncabezadoCloudflare]);
             }
         }
     }

@@ -17,6 +17,8 @@
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
     <!-- Misma version que usa la BO (packages.config): evita el conflicto MSB3277. -->
     <PackageReference Include="System.Memory" Version="4.5.5" />
+    <!-- PDFsharp (BO) la necesita en tiempo de ejecucion; la BO la trae por packages.config, que no llega a este proyecto. -->
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="8.0.3" />
   </ItemGroup>
 
   <ItemGroup>
@@ -32,7 +34,7 @@
 
   <!-- Scripts que usan los tests de integracion (base LocalDB descartable). -->
   <ItemGroup>
-    <None Include="..\database\CotizadorSeguros_DDL.sql;..\database\008_check_tipo_endoso.sql" CopyToOutputDirectory="PreserveNewest" Link="%(Filename)%(Extension)" />
+    <None Include="..\database\CotizadorSeguros_DDL.sql;..\database\008_check_tipo_endoso.sql;..\database\009_seguridad_intentos_chatbot.sql" CopyToOutputDirectory="PreserveNewest" Link="%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

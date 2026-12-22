@@ -24,7 +24,9 @@ namespace CotizadorSeguros.DAL
         {
             "Producto", "TipoCobertura", "FactorRiesgo", "Descuento",
             "CotizacionVehiculo", "CotizacionDescuento", "FactorRiesgoCliente",
-            "PolizaVehiculo", "EndosoPoliza", "EventoBitacora", "Idioma", "Traduccion"
+            "PolizaVehiculo", "EndosoPoliza", "EventoBitacora", "Idioma", "Traduccion",
+            // 009: seguridad de usuarios
+            "IntentoLogin", "BloqueoIp", "ChatbotRespuesta"
         };
 
         internal static void ValidarTabla(string tabla)

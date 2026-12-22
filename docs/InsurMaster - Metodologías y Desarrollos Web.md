@@ -1292,7 +1292,7 @@ La aplicación publica un servicio web SOAP (RenaperService.asmx) que simula la 
 | :---- | :---- |
 | **Respuesta** | Encontrada, Dni, Nombre, Apellido, FechaNacimiento, Sexo, Nacionalidad, Fallecido, Mensaje |
 | **Uso** | En el alta y la edición de clientes, el botón Consultar RENAPER completa nombre, apellido y fecha de nacimiento y define el campo Validado del cliente, que habilita cotizar. |
-| **Padrón simulado** | Los DNI de los clientes sembrados devuelven sus datos. Otro documento de 8 a 10 dígitos devuelve datos derivados del propio número; los múltiplos de 100 figuran como fallecidos y los documentos fuera de ese rango, como no encontrados. |
+| **Padrón simulado** | Los DNI de los clientes sembrados devuelven sus datos. Otro documento devuelve datos derivados del propio número, con un año de nacimiento coherente con el tramo del DNI (tabla en `BO/Identidad/PadronSimulado.cs`); los múltiplos de 100 figuran como fallecidos. Un DNI de menos de 10 millones o entre 60 y 70 millones figura como no encontrado. La URL del servicio es configurable (`INSURMASTER_RENAPER_URL`) y por defecto es el padrón simulado local. |
 
 ### 
 

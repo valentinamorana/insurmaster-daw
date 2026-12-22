@@ -87,6 +87,16 @@ BEGIN
 END
 GO
 
+-- Lo mismo para la IP de los intentos de login (IntentoLogin.IpHash, BloqueoIp.IpHash):
+-- agrupar y buscar por IP sin guardarla en claro. Un SHA-256 comun de una IPv4 se
+-- revierte probando las 2^32 posibles; firmada con el certificado, no. El prefijo la
+-- separa del hash de un DNI.
+CREATE FUNCTION dbo.fn_HashIp (@Ip NVARCHAR(64)) RETURNS VARBINARY(32) AS
+BEGIN
+    RETURN HASHBYTES('SHA2_256', SIGNBYCERT(CERT_ID('CertInsurMaster'), N'IP:' + LOWER(@Ip)));
+END
+GO
+
 -- =============================================================================
 -- 1. SEGURIDAD - Usuario y Composite (Patente/Familia)
 -- =============================================================================
@@ -97,6 +107,7 @@ CREATE TABLE Usuario (
     Email              VARBINARY(MAX)  NULL,      -- cifrado (ENCRYPTBYKEY)
     PasswordHash       NVARCHAR(200)   NOT NULL,
     Bloqueado          BIT             NOT NULL CONSTRAINT DF_Usuario_Bloqueado DEFAULT 0,
+    BloqueoManual      BIT             NOT NULL CONSTRAINT DF_Usuario_BloqueoManual DEFAULT 0,  -- bloqueo del webmaster (no vence solo)
     IntentosFallidos   INT             NOT NULL CONSTRAINT DF_Usuario_IntentosFallidos DEFAULT 0,
     UltimoAcceso       DATETIME        NULL,
     FechaCreacion      DATETIME        NOT NULL CONSTRAINT DF_Usuario_FechaCreacion DEFAULT GETDATE(),
@@ -524,6 +535,61 @@ CREATE TABLE EventoBitacora (
 CREATE INDEX IX_EventoBitacora_Fecha   ON EventoBitacora(Fecha DESC);
 CREATE INDEX IX_EventoBitacora_Usuario ON EventoBitacora(UsuarioId, Fecha DESC);
 CREATE INDEX IX_EventoBitacora_Modulo  ON EventoBitacora(Modulo, Fecha DESC);
+
+-- Intentos de inicio de sesion (RF-02), exitosos y fallidos. DVH generico.
+-- Motivo: nombre del enum MotivoIntentoLogin (Entity/IntentoLogin.cs).
+CREATE TABLE IntentoLogin (
+    Id              INT             IDENTITY(1,1) NOT NULL,
+    Fecha           DATETIME        NOT NULL CONSTRAINT DF_IntentoLogin_Fecha DEFAULT GETDATE(),
+    NombreIngresado VARBINARY(MAX)  NULL,          -- cifrado: lo que se escribio como usuario
+    UsuarioId       INT             NULL,          -- si el nombre es de un usuario
+    Exitoso         BIT             NOT NULL,
+    Motivo          NVARCHAR(30)    NOT NULL,
+    NumeroIntento   INT             NULL,          -- en ContrasenaIncorrecta: 1, 2, 3...
+    Ip              VARBINARY(MAX)  NULL,          -- cifrado
+    IpHash          VARBINARY(32)   NULL,          -- dbo.fn_HashIp(Ip), para agrupar por IP
+    DVH             NVARCHAR(64)    NULL,
+    CONSTRAINT PK_IntentoLogin PRIMARY KEY (Id),
+    CONSTRAINT FK_IntentoLogin_Usuario FOREIGN KEY (UsuarioId) REFERENCES Usuario(Id),
+    CONSTRAINT CK_IntentoLogin_Motivo CHECK (Motivo IN ('CredencialesVacias', 'UsuarioInexistente', 'UsuarioInactivo',
+        'UsuarioBloqueado', 'ContrasenaIncorrecta', 'FilaAlterada', 'IntegridadComprometida', 'IpBloqueada', 'Exitoso'))
+);
+
+CREATE INDEX IX_IntentoLogin_Fecha   ON IntentoLogin(Fecha DESC);
+CREATE INDEX IX_IntentoLogin_Usuario ON IntentoLogin(UsuarioId, Id);
+CREATE INDEX IX_IntentoLogin_IpHash  ON IntentoLogin(IpHash, Fecha);
+
+-- IP bloqueadas por actividad sospechosa (RF-03). DVH generico. Vigente mientras
+-- Hasta > ahora; levantar un bloqueo adelanta Hasta y registra quien lo levanto.
+CREATE TABLE BloqueoIp (
+    Id              INT             IDENTITY(1,1) NOT NULL,
+    IpHash          VARBINARY(32)   NOT NULL,      -- dbo.fn_HashIp(Ip)
+    Ip              VARBINARY(MAX)  NULL,          -- cifrado, para mostrarla al webmaster
+    Desde           DATETIME        NOT NULL,
+    Hasta           DATETIME        NOT NULL,
+    Motivo          NVARCHAR(200)   NOT NULL,
+    LevantadoPor    INT             NULL,
+    DVH             NVARCHAR(64)    NULL,
+    CONSTRAINT PK_BloqueoIp PRIMARY KEY (Id),
+    CONSTRAINT FK_BloqueoIp_Usuario FOREIGN KEY (LevantadoPor) REFERENCES Usuario(Id),
+    CONSTRAINT CK_BloqueoIp_Rango CHECK (Hasta >= Desde)
+);
+
+CREATE INDEX IX_BloqueoIp_IpHash ON BloqueoIp(IpHash, Hasta);
+
+-- Respuestas del asistente de ayuda (RF-04). DVH generico. Pregunta y Respuesta son
+-- claves de traduccion (CHATBOT_P_* / CHATBOT_R_*): el texto esta en cada idioma.
+CREATE TABLE ChatbotRespuesta (
+    Id                  INT             IDENTITY(1,1) NOT NULL,
+    PalabrasClave       NVARCHAR(400)   NOT NULL,      -- separadas por coma, normalizadas
+    Pregunta            NVARCHAR(100)   NOT NULL,      -- clave de traduccion
+    Respuesta           NVARCHAR(100)   NOT NULL,      -- clave de traduccion
+    PatenteRequerida    NVARCHAR(50)    NULL,          -- Componente.Codigo; NULL = cualquier usuario
+    Activo              BIT             NOT NULL CONSTRAINT DF_ChatbotRespuesta_Activo DEFAULT 1,
+    DVH                 NVARCHAR(64)    NULL,
+    CONSTRAINT PK_ChatbotRespuesta PRIMARY KEY (Id),
+    CONSTRAINT UQ_ChatbotRespuesta_Pregunta UNIQUE (Pregunta)
+);
 
 -- =============================================================================
 -- 7. INTEGRIDAD - DigitoVerificador (DVV agregado por tabla protegida)

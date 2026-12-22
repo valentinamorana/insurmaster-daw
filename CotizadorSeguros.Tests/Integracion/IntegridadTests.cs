@@ -65,14 +65,22 @@ namespace CotizadorSeguros.Tests.Integracion
 
         // ---- H5: DVV faltante ----
 
+        // Las 21 tablas originales mas las 3 del script 009 (IntentoLogin, BloqueoIp, ChatbotRespuesta).
+        private const int TablasProtegidas = 24;
+
+        [TestMethod]
+        public void TablasProtegidas_SonLasSelladasMasLasDeDvhPropio() =>
+            Assert.AreEqual(TablasProtegidas,
+                CotizadorSeguros.DAL.DigitoVerificadorFila.TablasSelladas.Count + CotizadorSeguros.DAL.DigitoVerificadorFila.TablasDvhPropio.Count);
+
         private static bool FaltaDvv(string tabla) =>
             VerificadorIntegridad.Verificar().Any(d => d.Tabla == tabla && d.Clase == ClaseDiferencia.DvvFaltante);
 
         [TestMethod]
-        public void H5_BaseNueva_TieneDvvEnLas21Tablas() => Ejecutar(() =>
+        public void H5_BaseNueva_TieneDvvEnTodasLasTablasProtegidas() => Ejecutar(() =>
         {
             Assert.AreEqual(0, Contar("CotizacionDescuento"), "El caso que se prueba es una tabla sin filas");
-            Assert.AreEqual(21, Contar("DigitoVerificador"));
+            Assert.AreEqual(TablasProtegidas, Contar("DigitoVerificador"));
         });
 
         // Vaciar la bitacora y borrar su DVV no se detectaba, y el evento siguiente
@@ -125,7 +133,7 @@ namespace CotizadorSeguros.Tests.Integracion
 
             DatosSemilla.Inicializar();
 
-            Assert.AreEqual(21, Contar("DigitoVerificador"));
+            Assert.AreEqual(TablasProtegidas, Contar("DigitoVerificador"));
             Assert.AreEqual("", string.Join("; ", VerificadorIntegridad.Verificar()));
         });
 

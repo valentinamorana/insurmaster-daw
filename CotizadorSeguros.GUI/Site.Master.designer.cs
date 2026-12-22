@@ -20,10 +20,17 @@ namespace CotizadorSeguros.GUI {
         protected global::System.Web.UI.WebControls.PlaceHolder PhIdiomas;
         protected global::System.Web.UI.WebControls.PlaceHolder PhBitacora;
         protected global::System.Web.UI.WebControls.PlaceHolder PhBackup;
+        protected global::System.Web.UI.WebControls.PlaceHolder PhSeguridadUsuarios;
         protected global::System.Web.UI.WebControls.PlaceHolder PhIdioma;
         protected global::System.Web.UI.WebControls.DropDownList DdlIdioma;
         protected global::System.Web.UI.WebControls.HyperLink LnkUsuario;
         protected global::System.Web.UI.WebControls.LinkButton LnkSalir;
         protected global::System.Web.UI.WebControls.ContentPlaceHolder MainContent;
+        protected global::System.Web.UI.WebControls.PlaceHolder PhChatbotAdmin;
+        protected global::System.Web.UI.WebControls.Panel PnlChatbot;
+        protected global::System.Web.UI.WebControls.HyperLink LnkChatbotAbrir;
+        protected global::System.Web.UI.WebControls.HyperLink LnkChatbotCerrar;
+        protected global::System.Web.UI.WebControls.TextBox TxtChatbot;
+        protected global::System.Web.UI.WebControls.HyperLink LnkChatbotEnviar;
     }
 }

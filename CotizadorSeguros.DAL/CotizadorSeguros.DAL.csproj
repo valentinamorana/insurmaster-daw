@@ -58,6 +58,9 @@
     <Compile Include="DAL_Usuario.cs" />
     <Compile Include="DAL_Patente.cs" />
     <Compile Include="DAL_Bitacora.cs" />
+    <Compile Include="DAL_IntentoLogin.cs" />
+    <Compile Include="DAL_BloqueoIp.cs" />
+    <Compile Include="DAL_ChatbotRespuesta.cs" />
     <Compile Include="DAL_DigitoVerificador.cs" />
     <Compile Include="DigitoVerificadorFila.cs" />
     <Compile Include="MigracionCifrado.cs" />

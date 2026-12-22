@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using CotizadorSeguros.BO;
 using CotizadorSeguros.DAL;
+using CotizadorSeguros.Entity;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace CotizadorSeguros.Tests.Integracion
@@ -143,12 +144,43 @@ namespace CotizadorSeguros.Tests.Integracion
         public static void OperarComo(string usuario) =>
             ContextoUsuario.Configurar(new Operador((int)Sql($"SELECT Id FROM Usuario WHERE NombreUsuario = '{usuario}'"), usuario));
 
+        // Lo mismo, pero el pedido llega desde una IP (para las reglas por IP del login).
+        public static void OperarComo(string usuario, string ip) =>
+            ContextoUsuario.Configurar(new Operador((int)Sql($"SELECT Id FROM Usuario WHERE NombreUsuario = '{usuario}'"), usuario, ip));
+
+        // Un pedido anonimo (el login) desde una IP.
+        public static void DesdeIp(string ip) => ContextoUsuario.Configurar(new Operador(null, null, ip));
+
         private class Operador : IContextoUsuario
         {
-            public Operador(int id, string nombre) { UsuarioId = id; NombreUsuario = nombre; }
+            public Operador(int? id, string nombre, string ip = null) { UsuarioId = id; NombreUsuario = nombre; IpCliente = ip; }
             public int? UsuarioId { get; }
             public string NombreUsuario { get; }
-            public string IpCliente => null;
+            public string IpCliente { get; }
+        }
+
+        // Le pone al usuario una contrasena nueva generada para la prueba (asi las
+        // pruebas no repiten las de la semilla) y la devuelve. Sella la fila y el DVV
+        // como lo haria la aplicacion.
+        public static string FijarClave(string usuario)
+        {
+            var clave = "Pr" + Guid.NewGuid().ToString("N").Substring(0, 10) + "!Z9";
+            var u = new DAL_Usuario().ObtenerPorNombre(usuario);
+            u.PasswordHash = Hashing.Calcular(clave);
+            Sql($"UPDATE Usuario SET PasswordHash = '{u.PasswordHash}', DVH = '{VerificadorIntegridad.CalcularDVH(u)}' WHERE Id = {u.Id}");
+            VerificadorIntegridad.RecalcularDVVUsuario();
+            return clave;
+        }
+
+        // Asigna una patente directa a un usuario, con DVH y DVV.
+        public static void AsignarPatente(string usuario, string codigo)
+        {
+            var usuarioId = (int)Sql($"SELECT Id FROM Usuario WHERE NombreUsuario = '{usuario}'");
+            var patenteId = (int)Sql($"SELECT Id FROM Componente WHERE Codigo = '{codigo}'");
+            var dvh = VerificadorIntegridad.CalcularDVH(new UsuarioComponente { UsuarioId = usuarioId, ComponenteId = patenteId });
+            Sql($"INSERT INTO UsuarioComponente (UsuarioId, ComponenteId, DVH) VALUES ({usuarioId}, {patenteId}, '{dvh}')");
+            VerificadorIntegridad.RecalcularDVVUsuarioComponente();
+            VersionSeguridad.Marcar();
         }
 
         private class Ejecutor : MarshalByRefObject

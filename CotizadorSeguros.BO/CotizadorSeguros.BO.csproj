@@ -79,6 +79,7 @@
     <Reference Include="System.Drawing" />
     <Reference Include="System" />
     <Reference Include="System.ComponentModel.DataAnnotations" />
+    <Reference Include="System.Configuration" />
     <Reference Include="System.Core" />
     <Reference Include="System.Data" />
     <Reference Include="System.Memory, Version=4.0.1.2, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
@@ -107,6 +108,13 @@
     <Compile Include="Concurrencia.cs" />
     <Compile Include="ValidacionTexto.cs" />
     <Compile Include="BO_Bitacora.cs" />
+    <Compile Include="BO_IntentoLogin.cs" />
+    <Compile Include="DetectorActividadSospechosa.cs" />
+    <Compile Include="BO_Chatbot.cs" />
+    <Compile Include="IpCliente.cs" />
+    <Compile Include="Identidad\IServicioIdentidad.cs" />
+    <Compile Include="Identidad\PadronSimulado.cs" />
+    <Compile Include="Identidad\ServicioIdentidad.cs" />
     <Compile Include="MapaZonas.cs" />
     <Compile Include="CatalogoVehiculos.cs" />
     <Compile Include="VerificadorIntegridad.cs" />
@@ -152,6 +160,7 @@
     <Compile Include="Endosos\BajaVehiculoFlotaCommand.cs" />
     <Compile Include="Endosos\PolizaCommandInvoker.cs" />
     <Compile Include="Documentos\GeneradorPdfBitacora.cs" />
+    <Compile Include="Documentos\GeneradorPdfIntentos.cs" />
     <Compile Include="Documentos\GeneradorPdfPoliza.cs" />
   </ItemGroup>
   <ItemGroup>

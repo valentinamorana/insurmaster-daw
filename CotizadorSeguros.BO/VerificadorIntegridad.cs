@@ -94,9 +94,15 @@ namespace CotizadorSeguros.BO
         // volatiles que cambian en cada (intento de) login. Incluirlos obligaba a
         // recalcular DVH + DVV de toda la tabla en cada login, generando carrera y
         // bloqueos. Bloqueado si entra (cambia rara vez y es relevante a seguridad).
-        public static string CalcularDVH(Usuario u) => CalcularDVH(
-            u.Id, u.NombreUsuario, u.Email, u.PasswordHash,
-            u.Bloqueado, u.Activo);
+        // BloqueoManual entra solo cuando vale 1 (como un campo mas al final): las filas
+        // sin bloqueo manual conservan el DVH de siempre, asi una base existente no
+        // necesita migrar su formato. Igual, pasarlo de 1 a 0 por SQL (para que el
+        // bloqueo del webmaster "venza solo") o de 0 a 1 cambia el DVH.
+        internal const string MarcaBloqueoManual = "BloqueoManual";
+
+        public static string CalcularDVH(Usuario u) => u.BloqueoManual
+            ? CalcularDVH(u.Id, u.NombreUsuario, u.Email, u.PasswordHash, u.Bloqueado, u.Activo, MarcaBloqueoManual)
+            : CalcularDVH(u.Id, u.NombreUsuario, u.Email, u.PasswordHash, u.Bloqueado, u.Activo);
 
         // Entran todos los datos del cliente, no solo los de identidad: la zona
         // (CodigoPostal) define la prima, Validado habilita cotizar y

@@ -3,6 +3,7 @@ using System.Linq;
 using System.ServiceModel;
 using System.Web.UI.WebControls;
 using CotizadorSeguros.BO;
+using CotizadorSeguros.BO.Identidad;
 using CotizadorSeguros.Entity;
 
 namespace CotizadorSeguros.GUI
@@ -144,10 +145,10 @@ namespace CotizadorSeguros.GUI
                 if (c.Id == 0 || !estabaValidado || !string.Equals(dniAnterior, c.Dni, StringComparison.Ordinal))
                 {
                     var identidad = ConsultarIdentidad(c.Dni);
-                    c.Validado = identidad == Identidad.Verificada;
-                    if (identidad == Identidad.NoEncontrada) motivoSinValidar = "CLIENTES_MSG_SIN_VALIDAR_NO_ENCONTRADO";
-                    else if (identidad == Identidad.Fallecido) motivoSinValidar = "CLIENTES_MSG_SIN_VALIDAR_FALLECIDO";
-                    else if (identidad == Identidad.SinServicio) motivoSinValidar = "CLIENTES_MSG_SIN_VALIDAR_SIN_SERVICIO";
+                    c.Validado = identidad == ResultadoIdentidad.Verificada;
+                    if (identidad == ResultadoIdentidad.NoEncontrada) motivoSinValidar = "CLIENTES_MSG_SIN_VALIDAR_NO_ENCONTRADO";
+                    else if (identidad == ResultadoIdentidad.Fallecido) motivoSinValidar = "CLIENTES_MSG_SIN_VALIDAR_FALLECIDO";
+                    else if (identidad == ResultadoIdentidad.SinServicio) motivoSinValidar = "CLIENTES_MSG_SIN_VALIDAR_SIN_SERVICIO";
                 }
 
                 if (c.Id == 0) _bo.Alta(c);
@@ -179,7 +180,7 @@ namespace CotizadorSeguros.GUI
             // aca ademas se completan los datos que devuelve el padron.
             var identidad = ConsultarIdentidad(dni, out var persona);
 
-            if (identidad == Identidad.Verificada || identidad == Identidad.Fallecido)
+            if (identidad == ResultadoIdentidad.Verificada || identidad == ResultadoIdentidad.Fallecido)
             {
                 TxtNombre.Text = persona.Nombre;
                 TxtApellido.Text = persona.Apellido;
@@ -188,15 +189,15 @@ namespace CotizadorSeguros.GUI
 
             switch (identidad)
             {
-                case Identidad.Verificada:
+                case ResultadoIdentidad.Verificada:
                     HfRenaper.Value = "OK";
                     EstadoRenaper("CLIENTES_MSG_RENAPER_VERIFICADO", "text-success");
                     break;
-                case Identidad.Fallecido:
+                case ResultadoIdentidad.Fallecido:
                     HfRenaper.Value = "NO";
                     EstadoRenaper("CLIENTES_MSG_RENAPER_FALLECIDO", "text-danger");
                     break;
-                case Identidad.NoEncontrada:
+                case ResultadoIdentidad.NoEncontrada:
                     HfRenaper.Value = "NO";
                     EstadoRenaper("CLIENTES_MSG_RENAPER_NO_ENCONTRADO", "text-danger");
                     break;
@@ -209,45 +210,12 @@ namespace CotizadorSeguros.GUI
             AbrirModal(Modal);
         }
 
-        private enum Identidad { Verificada, NoEncontrada, Fallecido, SinServicio }
+        // La consulta al padron la hace la BO a traves de IServicioIdentidad (RF-05):
+        // la pagina ya no conoce el proxy SOAP ni su URL.
+        private static ResultadoIdentidad ConsultarIdentidad(string dni) => ServicioIdentidad.Consultar(dni);
 
-        // Resultado de la consulta al servicio web para un DNI.
-        private Identidad ConsultarIdentidad(string dni) => ConsultarIdentidad(dni, out _);
-
-        // Igual, devolviendo ademas la persona del padron (null si el servicio fallo).
-        private Identidad ConsultarIdentidad(string dni, out ServiceReference1.PersonaRenaper persona)
-        {
-            persona = null;
-            try
-            {
-                persona = ConsultarPadron(dni);
-                if (persona == null || !persona.Encontrada) return Identidad.NoEncontrada;
-                return persona.Fallecido ? Identidad.Fallecido : Identidad.Verificada;
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Trace.TraceError("[RENAPER] " + ex.GetType().Name + ": " + ex.Message);
-                persona = null;
-                return Identidad.SinServicio;
-            }
-        }
-
-        private ServiceReference1.PersonaRenaper ConsultarPadron(string dni)
-        {
-            var cliente = new ServiceReference1.RenaperServiceSoapClient();
-
-            try
-            {
-                var persona = cliente.ConsultarPersona(dni);
-                cliente.Close();
-                return persona;
-            }
-            catch
-            {
-                cliente.Abort();
-                throw;
-            }
-        }
+        private static ResultadoIdentidad ConsultarIdentidad(string dni, out PersonaIdentidad persona) =>
+            ServicioIdentidad.Consultar(dni, out persona);
 
         // Recibe la clave del texto: la etiqueta se traduce en PreRender y el
         // Text queda como texto de respaldo.
@@ -283,7 +251,7 @@ namespace CotizadorSeguros.GUI
                 // Un cliente que el archivo trae como validado se vuelve a consultar en
                 // el padron: el import no es una forma de saltear la validacion.
                 var cantidad = _bo.ImportarXml(FileXml.PostedFile.InputStream,
-                    dni => ConsultarIdentidad(dni) == Identidad.Verificada);
+                    dni => ConsultarIdentidad(dni) == ResultadoIdentidad.Verificada);
                 Mensaje(T("CLIENTES_MSG_IMPORTADOS", cantidad), "alert-success");
                 Cargar();
             }

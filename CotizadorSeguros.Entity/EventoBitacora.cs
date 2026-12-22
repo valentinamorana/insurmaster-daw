@@ -13,7 +13,8 @@ namespace CotizadorSeguros.Entity
         Emision,
         Endoso,
         CambioPermiso,
-        Sistema
+        Sistema,
+        ActividadSospechosa   // RF-03: IP bloqueada, posible inyeccion, login tras varios fallos
     }
 
     public enum SeveridadBitacora

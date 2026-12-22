@@ -9,7 +9,7 @@ namespace CotizadorSeguros.DAL
     public class DAL_Usuario : BaseDAL
     {
         private static readonly string Columnas = @"
-            Id, NombreUsuario, " + ColumnaDescifrada("Email") + @", PasswordHash, Bloqueado, IntentosFallidos, UltimoAcceso,
+            Id, NombreUsuario, " + ColumnaDescifrada("Email") + @", PasswordHash, Bloqueado, BloqueoManual, IntentosFallidos, UltimoAcceso,
             FechaCreacion, FechaModificacion, CreadoPor, ModificadoPor, Activo, DVH";
 
         private readonly DAL_Patente _patenteDal = new DAL_Patente();
@@ -83,7 +83,7 @@ namespace CotizadorSeguros.DAL
             var sql = @"
                 UPDATE Usuario SET
                     Email = " + Cifrar("@E") + @",
-                    " + (incluirAcceso ? "Bloqueado = @B, IntentosFallidos = @IF, UltimoAcceso = @UA," : "") + @"
+                    " + (incluirAcceso ? "Bloqueado = @B, BloqueoManual = CASE WHEN @B = 0 THEN 0 ELSE BloqueoManual END, IntentosFallidos = @IF, UltimoAcceso = @UA," : "") + @"
                     " + (actualizaPwd ? "PasswordHash = @P," : "") + @"
                     DVH = @DVH,
                     FechaModificacion = @FM, ModificadoPor = @MP
@@ -146,6 +146,7 @@ namespace CotizadorSeguros.DAL
         {
             return Escribir(@"
                 UPDATE Usuario SET Bloqueado = @B,
+                       BloqueoManual = CASE WHEN @B = 1 THEN BloqueoManual ELSE 0 END,
                        IntentosFallidos = CASE WHEN @B = 1 THEN IntentosFallidos ELSE 0 END,
                        FechaModificacion = @FM
                 WHERE Id = @Id AND Bloqueado <> @B
@@ -157,6 +158,29 @@ namespace CotizadorSeguros.DAL
                     Parametro("@Min", (object)minimoIntentos ?? DBNull.Value),
                     Parametro("@Id", id)
                 }) > 0;
+        }
+
+        // Bloqueo / desbloqueo manual del webmaster. Bloquear marca la cuenta como
+        // bloqueada a mano (tambien una que ya estaba bloqueada por intentos: pasa a
+        // ser manual y deja de vencer sola). Desbloquear levanta cualquier bloqueo y
+        // reinicia el contador. Mismo contrato que CambiarBloqueo: Bloqueado y
+        // BloqueoManual integran el DVH y el llamador sella la fila en la misma
+        // transaccion. Devuelve false si no habia nada que cambiar.
+        public bool CambiarBloqueoManual(int id, bool bloquear, int? actor)
+        {
+            var sql = bloquear
+                ? @"UPDATE Usuario SET Bloqueado = 1, BloqueoManual = 1,
+                           FechaModificacion = @FM, ModificadoPor = @MP
+                    WHERE Id = @Id AND Activo = 1 AND BloqueoManual = 0"
+                : @"UPDATE Usuario SET Bloqueado = 0, BloqueoManual = 0, IntentosFallidos = 0,
+                           FechaModificacion = @FM, ModificadoPor = @MP
+                    WHERE Id = @Id AND Bloqueado = 1";
+            return Escribir(sql, new[]
+            {
+                Parametro("@FM", DateTime.Now),
+                Parametro("@MP", (object)actor ?? DBNull.Value),
+                Parametro("@Id", id)
+            }) > 0;
         }
 
         // Reemplaza el hash de la contrasena (re-hash del formato legado en el login)
@@ -300,6 +324,7 @@ namespace CotizadorSeguros.DAL
                 Email = r["Email"] == DBNull.Value ? null : r["Email"].ToString(),
                 PasswordHash = r["PasswordHash"].ToString(),
                 Bloqueado = Convert.ToBoolean(r["Bloqueado"]),
+                BloqueoManual = Convert.ToBoolean(r["BloqueoManual"]),
                 IntentosFallidos = Convert.ToInt32(r["IntentosFallidos"]),
                 UltimoAcceso = r["UltimoAcceso"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(r["UltimoAcceso"]),
                 FechaCreacion = Convert.ToDateTime(r["FechaCreacion"]),

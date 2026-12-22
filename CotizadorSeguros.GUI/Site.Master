@@ -76,11 +76,17 @@
                                 <asp:PlaceHolder ID="PhIdiomas" runat="server">
                                     <li><asp:HyperLink runat="server" NavigateUrl="~/Idiomas.aspx" CssClass="dropdown-item" Text="Idiomas" data-i18n="MENU_IDIOMAS" /></li>
                                 </asp:PlaceHolder>
+                                <asp:PlaceHolder ID="PhChatbotAdmin" runat="server">
+                                    <li><asp:HyperLink runat="server" NavigateUrl="~/ChatbotRespuestas.aspx" CssClass="dropdown-item" Text="Asistente de ayuda" data-i18n="MENU_CHATBOT" /></li>
+                                </asp:PlaceHolder>
                                 <asp:PlaceHolder ID="PhBitacora" runat="server">
                                     <li><asp:HyperLink runat="server" NavigateUrl="~/Bitacora.aspx" CssClass="dropdown-item" Text="Bitácora" data-i18n="MENU_BITACORA" /></li>
                                 </asp:PlaceHolder>
                                 <asp:PlaceHolder ID="PhBackup" runat="server">
                                     <li><asp:HyperLink runat="server" NavigateUrl="~/BackupRestore.aspx" CssClass="dropdown-item" Text="Backup" data-i18n="MENU_BACKUP" /></li>
+                                </asp:PlaceHolder>
+                                <asp:PlaceHolder ID="PhSeguridadUsuarios" runat="server">
+                                    <li><asp:HyperLink runat="server" NavigateUrl="~/SeguridadUsuarios.aspx" CssClass="dropdown-item" Text="Seguridad de usuarios" data-i18n="MENU_SEGURIDAD_USUARIOS" /></li>
                                 </asp:PlaceHolder>
                             </ul>
                         </li>
@@ -121,6 +127,32 @@
     <footer class="footer text-center text-muted py-3 border-top">
         <small><asp:Label runat="server" Text="© 2026 InsurMaster. Todos los derechos reservados." data-i18n="MENU_FOOTER" /></small>
     </footer>
+
+    <%-- Asistente de ayuda (RF-04). Solo en paginas con sesion (este master exige
+         sesion). Lo maneja Scripts/chatbot.js contra Chatbot.ashx; las respuestas se
+         muestran con textContent. chatbot.js evita que Enter en la caja haga postback. --%>
+    <asp:Panel ID="PnlChatbot" runat="server" CssClass="chatbot">
+        <asp:HyperLink ID="LnkChatbotAbrir" runat="server" NavigateUrl="#" CssClass="btn btn-primary chatbot-abrir shadow" role="button"
+            aria-expanded="false" aria-controls="chatbotPanel">
+            <asp:Label runat="server" Text="Ayuda" data-i18n="CHATBOT_BTN_ABRIR" />
+        </asp:HyperLink>
+        <div id="chatbotPanel" class="card chatbot-panel shadow" role="dialog" aria-modal="false" aria-labelledby="chatbotTitulo" hidden="hidden">
+            <div class="card-header d-flex align-items-center justify-content-between">
+                <h2 id="chatbotTitulo" class="h6 mb-0"><asp:Label runat="server" Text="Asistente de ayuda" data-i18n="CHATBOT_TIT" /></h2>
+                <asp:HyperLink ID="LnkChatbotCerrar" runat="server" NavigateUrl="#" CssClass="btn-close chatbot-cerrar" role="button"
+                    aria-label="Cerrar el asistente" data-i18n-aria="CHATBOT_BTN_CERRAR" />
+            </div>
+            <div class="card-body chatbot-mensajes" aria-live="polite"></div>
+            <div class="card-footer chatbot-entrada">
+                <div class="input-group">
+                    <asp:TextBox ID="TxtChatbot" runat="server" CssClass="form-control" MaxLength="300" autocomplete="off"
+                        placeholder="Escribí tu pregunta" data-i18n-placeholder="CHATBOT_PLACEHOLDER" aria-label="Escribí tu pregunta" data-i18n-aria="CHATBOT_PLACEHOLDER" />
+                    <asp:HyperLink ID="LnkChatbotEnviar" runat="server" NavigateUrl="#" CssClass="btn btn-primary chatbot-enviar" role="button"
+                        Text="Enviar" data-i18n="CHATBOT_BTN_ENVIAR" />
+                </div>
+            </div>
+        </div>
+    </asp:Panel>
     </form>
 
     <%: Scripts.Render("~/bundles/bootstrap") %>

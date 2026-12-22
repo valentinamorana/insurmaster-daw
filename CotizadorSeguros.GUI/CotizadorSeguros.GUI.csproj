@@ -101,6 +101,7 @@
     <Content Include="Content\iconos\usuarios.svg" />
     <Content Include="Scripts\bootstrap.bundle.min.js" />
     <Content Include="Scripts\fechas.js" />
+    <Content Include="Scripts\chatbot.js" />
     <Content Include="Web.config" />
   </ItemGroup>
   <ItemGroup>
@@ -137,6 +138,17 @@
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="SesionSeguridad.cs" />
+    <Compile Include="ServicioIdentidadSoap.cs" />
+    <Compile Include="Chatbot.ashx.cs">
+      <DependentUpon>Chatbot.ashx</DependentUpon>
+    </Compile>
+    <Compile Include="ChatbotRespuestas.aspx.cs">
+      <DependentUpon>ChatbotRespuestas.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="ChatbotRespuestas.aspx.designer.cs">
+      <DependentUpon>ChatbotRespuestas.aspx</DependentUpon>
+    </Compile>
     <Compile Include="Familias.aspx.cs">
       <DependentUpon>Familias.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
@@ -258,6 +270,13 @@
     <Compile Include="Usuarios.aspx.designer.cs">
       <DependentUpon>Usuarios.aspx</DependentUpon>
     </Compile>
+    <Compile Include="SeguridadUsuarios.aspx.cs">
+      <DependentUpon>SeguridadUsuarios.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="SeguridadUsuarios.aspx.designer.cs">
+      <DependentUpon>SeguridadUsuarios.aspx</DependentUpon>
+    </Compile>
     <Compile Include="Bitacora.aspx.cs">
       <DependentUpon>Bitacora.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
@@ -317,6 +336,9 @@
     <Content Include="Cotizaciones.aspx" />
     <Content Include="PolizaDetalle.aspx" />
     <Content Include="Usuarios.aspx" />
+    <Content Include="SeguridadUsuarios.aspx" />
+    <Content Include="Chatbot.ashx" />
+    <Content Include="ChatbotRespuestas.aspx" />
     <Content Include="Familias.aspx" />
     <Content Include="Patentes.aspx" />
     <Content Include="Bitacora.aspx" />

@@ -14,6 +14,8 @@ namespace CotizadorSeguros.GUI
             // la GUI le da la implementacion que lee SesionSeguridad / el request.
             // Va primero, antes de cualquier llamada a la BO.
             ContextoUsuario.Configurar(new ContextoUsuarioWeb());
+            // Padron (RENAPER simulado) por SOAP; la URL sale de la configuracion.
+            CotizadorSeguros.BO.Identidad.ServicioIdentidad.Configurar(new ServicioIdentidadSoap());
 
             BundleConfig.RegisterBundles(BundleTable.Bundles);
             try { DatosSemilla.Inicializar(); }

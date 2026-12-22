@@ -208,7 +208,7 @@ tendría una integración productiva y se consume como tal.
 | Endpoint | `http://localhost:54680/RenaperService.asmx` (WSDL en `?wsdl`) |
 | Operación | `ConsultarPersona(dni)` → `PersonaRenaper` |
 | Respuesta | `Encontrada`, `Dni`, `Nombre`, `Apellido`, `FechaNacimiento`, `Sexo`, `Nacionalidad`, `Fallecido`, `Mensaje` |
-| Consumo | referencia de servicio en `Connected Services/ServiceReference1` (proxy WCF `RenaperServiceSoapClient`) |
+| Consumo | la BO usa la interfaz `IServicioIdentidad` (`BO/Identidad`); la implementación `ServicioIdentidadSoap` (GUI) llama al servicio con la referencia `Connected Services/ServiceReference1` (proxy WCF `RenaperServiceSoapClient`) |
 
 **Uso en el sistema.** En el alta y edición de clientes, el botón **Consultar RENAPER** trae los
 datos de identidad del documento y completa nombre, apellido y fecha de nacimiento. Al **guardar**,
@@ -217,10 +217,17 @@ el campo `Validado` del cliente, que es el que después habilita cotizar: una id
 registro en el padrón, o con el titular fallecido, deja al cliente sin validar (y la pantalla lo
 avisa). La importación XML hace la misma consulta para los clientes que el archivo trae validados.
 
-**Padrón simulado.** Los documentos de los clientes sembrados (`304567899`, `201112222`,
-`278883337`) devuelven sus datos reales. Cualquier otro documento de 8 a 10 dígitos devuelve datos
-derivados del propio número (la misma consulta siempre responde lo mismo); los múltiplos de 100
-figuran como **fallecidos** y los documentos fuera de ese rango, como **no encontrados**.
+**Padrón simulado.** Los documentos de los clientes sembrados (`31163703`, `37843948`,
+`20622679`) devuelven sus datos. Cualquier otro documento devuelve datos derivados del propio
+número (la misma consulta siempre responde lo mismo): el año de nacimiento es coherente con el
+tramo del DNI (por ejemplo, uno de 44 millones nació entre 2000 y 2008; la tabla de tramos está
+en `BO/Identidad/PadronSimulado.cs`), el sexo sale de la paridad y los múltiplos de 100 figuran
+como **fallecidos**. Un DNI de menos de 10 millones o entre 60 y 70 millones, o de un largo
+distinto de 8 a 10 dígitos, figura como **no encontrado**.
+
+La URL del servicio sale de la variable de entorno `INSURMASTER_RENAPER_URL` o del
+`appSettings` `RenaperUrl`; si no hay ninguna, se usa el padrón simulado local
+(`RenaperService.asmx`). La aplicación nunca consulta el RENAPER real.
 
 ---
 
@@ -270,6 +277,10 @@ Para un servidor, o para armar la base por partes:
    `007_usuario_app_y_claves.sql` (usuario de la app sin `sa`, rotación de la master key, snapshot).
    En toda base, nueva o existente, correr también `008_check_tipo_endoso.sql` (CHECK de
    `TipoEndoso`; no está incluido en el DDL ni en el MASTER).
+   Sobre una base existente, correr también `009_seguridad_intentos_chatbot.sql` (bloqueo manual,
+   intentos de login, bloqueo de IP, asistente de ayuda y DNI de ejemplo; idempotente). Una base
+   nueva ya lo trae en el DDL y en el MASTER. Sin el 009, la versión nueva no arranca: la
+   verificación de integridad informa las tablas que faltan.
    Después del 006 **hay que levantar la app**: al arrancar re-cifra los clientes, crea el índice
    único del DNI y calcula los dígitos verificadores. Si la base tiene clientes con el cifrado
    viejo de C#, la app necesita la variable `INSURMASTER_AES_LEGADO` con esa clave (está en el
@@ -290,8 +301,10 @@ Para un servidor, o para armar la base por partes:
 se actualiza desde el repositorio del servidor de despliegue, en este orden:
 
 1. backup de la base de producción;
-2. publicación de la versión nueva;
-3. ejecución de `database/008_check_tipo_endoso.sql`.
+2. ejecución de `database/009_seguridad_intentos_chatbot.sql` (antes de publicar: la versión
+   anterior sigue funcionando con la base migrada);
+3. publicación de la versión nueva;
+4. ejecución de `database/008_check_tipo_endoso.sql`.
 
 - La app se conecta con el usuario `insurmaster_app` (no `sa`), creado por
   `database/007_usuario_app_y_claves.sql`: `db_owner` de la base, `dbcreator` para el restore y

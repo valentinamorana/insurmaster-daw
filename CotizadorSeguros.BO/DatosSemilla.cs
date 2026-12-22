@@ -24,6 +24,7 @@ namespace CotizadorSeguros.BO
             SembrarCatalogo();
             SembrarTransacciones();
             SembrarIdiomas();
+            SembrarChatbot();
         }
 
         // -------- Migracion de una base existente (script 006) --------
@@ -258,34 +259,101 @@ namespace CotizadorSeguros.BO
             }
 
             BO_Idioma.InvalidarCache();
-            SembrarPatenteIdioma();
+            SembrarPatentesNuevas();
         }
 
-        // La patente del ABM de idiomas en una base que ya existia. Se hace desde
-        // aca (y no por SQL) para que Componente y FamiliaHijo queden con DVH y
-        // el verificador no reporte inconsistencia.
-        private static void SembrarPatenteIdioma()
+        // Patentes que se agregaron despues de la semilla original, con la familia de
+        // fabrica que las recibe. Una base nueva y una existente terminan igual: la
+        // patente se crea al final (despues de las familias) y se cuelga de su familia.
+        // El script 009 hace lo mismo por SQL; lo que ya existe no se toca.
+        // BLOQUEAR_USUARIO va al Webmaster y NO al Administrador (separacion de
+        // funciones: bloquear es una accion de seguridad, no de gestion de usuarios).
+        internal static readonly string[,] PatentesNuevas =
+        {
+            { "ABM_IDIOMA",       "Administracion de Idiomas",         "Administrador" },
+            { "BLOQUEAR_USUARIO", "Bloqueo y desbloqueo de usuarios",  "Webmaster" },
+            { "ABM_CHATBOT",      "Administracion del asistente de ayuda", "Administrador" },
+        };
+
+
+        // -------- Asistente de ayuda (RF-04) --------
+        // Respuestas de fabrica: codigo (arma las claves CHATBOT_P_/CHATBOT_R_ de
+        // TraduccionesSemilla), palabras clave en los dos idiomas y la patente que hace
+        // falta para verla (null: cualquier usuario). Se cargan solo si la tabla esta
+        // vacia: despues las administra el ABM (Chatbot.aspx), que no borra filas.
+        internal static readonly string[,] RespuestasChatbot =
+        {
+            { "SALUDO",            "hola, ayuda, asistente, responder, preguntar, hello, help, assistant, answer", null },
+            { "EMITIR_POLIZA",     "emitir, emision, emito, poliza, issue, policy",                                 "EMITIR_POLIZA" },
+            { "COTIZAR",           "cotizar, cotizacion, presupuesto, prima, quote, premium",                       "COTIZAR" },
+            { "ENDOSO",            "endoso, endosar, cobertura, poliza, endorsement, endorse, coverage, policy",    "ENDOSAR_POLIZA" },
+            { "CANCELAR_POLIZA",   "cancelar, cancelacion, anular, poliza, cancel, cancellation, policy",          "ENDOSAR_POLIZA" },
+            { "RENOVAR",           "renovar, renovacion, renuevo, poliza, renew, renewal, policy",                  "ENDOSAR_POLIZA" },
+            { "SUSPENDER",         "suspender, suspension, reactivar, poliza, suspend, reactivate, policy",        "ENDOSAR_POLIZA" },
+            { "PDF_POLIZA",        "pdf, descargar, imprimir, poliza, download, print, policy",                     "EMITIR_POLIZA" },
+            { "CLIENTE_ALTA",      "cliente, clientes, customer, customers",                                        "ABM_CLIENTE" },
+            { "CLIENTE_VALIDADO",  "validar, validado, validacion, renaper, padron, dni, cliente, validate, registry, customer", "ABM_CLIENTE" },
+            { "VEHICULO",          "vehiculo, auto, moto, cliente, vehicle, car, customer",                         "ABM_VEHICULO" },
+            { "XML",               "xml, importar, importo, exportar, exporto, cliente, import, export, customer",  "ABM_CLIENTE" },
+            { "CLAVE",             "contrasena, clave, password",                                                   null },
+            { "IDIOMA",            "idioma, ingles, espanol, language, english, spanish",                           null },
+            { "BLOQUEO",           "bloqueada, bloqueado, bloqueo, desbloquear, cuenta, locked, unlock, account", null },
+            { "BITACORA",          "bitacora, auditoria, eventos, log, audit",                                      "VER_BITACORA" },
+            { "BACKUP",            "backup, respaldo, copia, restaurar, restore",                                   "WEBMASTER" },
+            { "USUARIO_ALTA",      "usuario, usuarios, user, users",                                                "ABM_USUARIO" },
+            { "PERMISOS",          "permiso, patente, familia, rol, roles, asignar, asigno, permission, role, family, assign", "ABM_FAMILIA" },
+            { "DESCUENTO",         "descuento, promocion, discount, promotion",                                     "ABM_DESCUENTO" },
+        };
+
+        private static void SembrarChatbot()
+        {
+            var dal = new DAL_ChatbotRespuesta();
+            if (dal.Contar() > 0) return;
+            for (var i = 0; i < RespuestasChatbot.GetLength(0); i++)
+                dal.Alta(new ChatbotRespuesta
+                {
+                    PalabrasClave = RespuestasChatbot[i, 1],
+                    Pregunta = BO_Chatbot.PrefijoClave + "P_" + RespuestasChatbot[i, 0],
+                    Respuesta = BO_Chatbot.PrefijoClave + "R_" + RespuestasChatbot[i, 0],
+                    PatenteRequerida = RespuestasChatbot[i, 2],
+                    Activo = true
+                });
+        }
+        private static void SembrarPatentesNuevas()
+        {
+            for (var i = 0; i < PatentesNuevas.GetLength(0); i++)
+                SembrarPatenteSiFalta(PatentesNuevas[i, 0], PatentesNuevas[i, 1], PatentesNuevas[i, 2]);
+        }
+
+        // Se hace desde aca (y no por SQL) para que Componente y FamiliaHijo queden con
+        // DVH y el verificador no reporte inconsistencia.
+        private static void SembrarPatenteSiFalta(string codigo, string nombre, string familia)
         {
             var dalPatente = new DAL_Patente();
-            if (dalPatente.ObtenerPorCodigo("ABM_IDIOMA") != null) return;
+            if (dalPatente.ObtenerPorCodigo(codigo) != null) return;
 
-            var patente = new Patente("ABM_IDIOMA", "Administracion de Idiomas") { EsSistema = true };
+            var patente = new Patente(codigo, nombre) { EsSistema = true };
             Auditoria.AsignarCreacion(patente);
 
             using (var uow = new UnidadDeTrabajo())
             {
+                VerificadorIntegridad.BloquearParaEscritura(VerificadorIntegridad.TablaComponente, VerificadorIntegridad.TablaFamiliaHijo);
+                // Otro proceso pudo crearla mientras se esperaba el lock.
+                if (dalPatente.ObtenerPorCodigo(codigo) != null) return;
+
                 dalPatente.AltaPatente(patente);
                 dalPatente.ActualizarDVH(patente.Id, VerificadorIntegridad.CalcularDVH(patente));
 
-                var admin = dalPatente.ListarFamilias(incluirInactivos: true)
-                                      .FirstOrDefault(f => f.Nombre == "Administrador");
-                if (admin != null)
+                var destino = dalPatente.ListarFamilias(incluirInactivos: true)
+                                        .FirstOrDefault(f => f.Nombre == familia && f.EsSistema);
+                if (destino != null)
                 {
-                    var vinculo = new FamiliaHijo { FamiliaId = admin.Id, HijoId = patente.Id };
-                    dalPatente.AgregarHijoAFamilia(admin.Id, patente.Id, VerificadorIntegridad.CalcularDVH(vinculo));
+                    var vinculo = new FamiliaHijo { FamiliaId = destino.Id, HijoId = patente.Id };
+                    dalPatente.AgregarHijoAFamilia(destino.Id, patente.Id, VerificadorIntegridad.CalcularDVH(vinculo));
                 }
 
-                VerificadorIntegridad.RecalcularDVVSeguridad();
+                VerificadorIntegridad.RecalcularDVVComponente();
+                VerificadorIntegridad.RecalcularDVVFamiliaHijo();
                 uow.Confirmar();
             }
 
@@ -308,7 +376,7 @@ namespace CotizadorSeguros.BO
             // -------- Clientes --------
             var c1 = new Cliente
             {
-                Dni = "304567899", Nombre = "Juan", Apellido = "Perez",
+                Dni = "31163703", Nombre = "Juan", Apellido = "Perez",
                 FechaNacimiento = new DateTime(1991, 3, 15),
                 Email = "juan.perez@example.com", Telefono = "11-4444-5555",
                 Direccion = "Av Corrientes 1234", CodigoPostal = "CABA",
@@ -318,7 +386,7 @@ namespace CotizadorSeguros.BO
 
             var c2 = new Cliente
             {
-                Dni = "201112222", Nombre = "Maria", Apellido = "Gonzalez",
+                Dni = "37843948", Nombre = "Maria", Apellido = "Gonzalez",
                 FechaNacimiento = new DateTime(1998, 7, 20),
                 Email = "maria.g@example.com", Telefono = "11-5555-6666",
                 Direccion = "Av Mitre 567, Avellaneda", CodigoPostal = "GBA",
@@ -328,7 +396,7 @@ namespace CotizadorSeguros.BO
 
             var c3 = new Cliente
             {
-                Dni = "278883337", Nombre = "Carlos", Apellido = "Rodriguez",
+                Dni = "20622679", Nombre = "Carlos", Apellido = "Rodriguez",
                 FechaNacimiento = new DateTime(1971, 11, 5),
                 Email = "carlos.r@example.com", Telefono = "351-444-5555",
                 Direccion = "9 de Julio 890, Cordoba", CodigoPostal = "INTERIOR",

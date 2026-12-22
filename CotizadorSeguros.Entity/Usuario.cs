@@ -11,6 +11,9 @@ namespace CotizadorSeguros.Entity
         public string Email { get; set; }
         public string PasswordHash { get; set; }
         public bool Bloqueado { get; set; }
+        // Bloqueo hecho a mano por el webmaster (SeguridadUsuarios.aspx), no por
+        // intentos fallidos: no vence solo y cierra las sesiones abiertas.
+        public bool BloqueoManual { get; set; }
         public int IntentosFallidos { get; set; }
         public DateTime? UltimoAcceso { get; set; }
 

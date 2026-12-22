@@ -172,6 +172,15 @@ namespace CotizadorSeguros.GUI
                     return ultimo.HasValue ? BO_Backup.HaceCuanto(ultimo.Value) : "-";
                 });
 
+            // RF-03: actividad sospechosa de hoy e IP bloqueadas ahora (webmaster).
+            if (UsuarioTienePatente(BO_Usuario.PatenteBloquearUsuario))
+            {
+                int sospechosos = -1, ips = -1;
+                void Leer() { if (sospechosos < 0) DetectorActividadSospechosa.Indicadores(out sospechosos, out ips); }
+                Agregar("escudo", "DASHBOARD_KPI_SOSPECHOSOS", "~/Bitacora.aspx", () => { Leer(); return sospechosos.ToString("N0"); });
+                Agregar("candado", "DASHBOARD_KPI_IPS_BLOQUEADAS", "~/SeguridadUsuarios.aspx", () => { Leer(); return ips.ToString("N0"); });
+            }
+
             LvIndicadores.Visible = indicadores.Count > 0;
             LvIndicadores.DataSource = indicadores;
             LvIndicadores.DataBind();
