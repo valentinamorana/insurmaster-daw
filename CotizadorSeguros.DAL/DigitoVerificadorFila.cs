@@ -32,7 +32,9 @@ namespace CotizadorSeguros.DAL
             // 011: parametros del sistema (umbrales de seguridad, sesion, backup)
             "Configuracion",
             // 012: sesiones activas (M-06)
-            "SesionActiva"
+            "SesionActiva",
+            // 013: doble factor (M-02)
+            "UsuarioDobleFactor", "CodigoRecuperacion"
         };
 
         internal static void ValidarTabla(string tabla)

@@ -96,6 +96,7 @@ namespace CotizadorSeguros.BO
             DatosEndoso();
             SeguridadUsuarios();
             SesionesActivas();
+            DobleFactor();
             Chatbot();
             Incidencias();
             RecuperacionClave();
@@ -553,6 +554,44 @@ namespace CotizadorSeguros.BO
             A(M, "MOTIVOCIERRESESION_CAMBIOCLAVE", "Cambio de contraseña", "Password change");
             A(M, "MOTIVOCIERRESESION_BAJA", "Usuario dado de baja", "User deactivated");
             A(M, "MOTIVOCIERRESESION_INVALIDADA", "Sesión invalidada", "Session invalidated");
+        }
+
+        // -------- Doble factor (M-02) --------
+        private static void DobleFactor()
+        {
+            const string M = "DOBLEFACTOR";
+            A(M, "DOBLEFACTOR_TIT", "Verificación en dos pasos", "Two-step verification");
+            A(M, "DOBLEFACTOR_SUB", "Escribí el código de 6 dígitos que muestra tu app de autenticación. Si no tenés el celular, usá uno de tus códigos de recuperación.", "Enter the 6-digit code shown by your authenticator app. If you do not have your phone, use one of your recovery codes.");
+            A(M, "DOBLEFACTOR_ALTA_TIT", "Activá la verificación en dos pasos", "Turn on two-step verification");
+            A(M, "DOBLEFACTOR_ALTA_SUB", "Tu cuenta administra el sistema: además de la contraseña, vas a necesitar un código de tu celular.", "Your account manages the system: besides your password, you will need a code from your phone.");
+            A(M, "DOBLEFACTOR_ALTA_PASO1", "Instalá Google Authenticator, Microsoft Authenticator u otra app compatible.", "Install Google Authenticator, Microsoft Authenticator or another compatible app.");
+            A(M, "DOBLEFACTOR_ALTA_PASO2", "Escaneá este código QR con la app.", "Scan this QR code with the app.");
+            A(M, "DOBLEFACTOR_ALTA_PASO3", "Escribí abajo el código de 6 dígitos que te muestra.", "Enter below the 6-digit code it shows.");
+            A(M, "DOBLEFACTOR_ALTA_QR_ALT", "Código QR para cargar la cuenta en la app de autenticación", "QR code to add the account to the authenticator app");
+            A(M, "DOBLEFACTOR_ALTA_CLAVE", "¿No podés escanear? Cargá esta clave a mano (tipo: basada en el tiempo):", "Can't scan it? Enter this key manually (type: time-based):");
+            A(M, "DOBLEFACTOR_LBL_CODIGO", "Código", "Code");
+            A(M, "DOBLEFACTOR_VAL_CODIGO", "Escribí el código", "Enter the code");
+            A(M, "DOBLEFACTOR_VAL_FORMATO", "El código tiene 6 dígitos (o es un código de recuperación como ABCD-2345)", "The code has 6 digits (or is a recovery code like ABCD-2345)");
+            A(M, "DOBLEFACTOR_BTN_VERIFICAR", "Verificar", "Verify");
+            A(M, "DOBLEFACTOR_LNK_VOLVER", "Volver a iniciar sesión", "Back to sign in");
+            A(M, "DOBLEFACTOR_CODIGOS_TIT", "Guardá tus códigos de recuperación", "Save your recovery codes");
+            A(M, "DOBLEFACTOR_CODIGOS_AVISO", "Se muestran una sola vez. Cada uno sirve para entrar una vez si no tenés el celular. Guardalos en un lugar seguro.", "They are shown only once. Each one lets you sign in once if you do not have your phone. Keep them somewhere safe.");
+            A(M, "DOBLEFACTOR_BTN_CONTINUAR", "Ya los guardé, continuar", "I saved them, continue");
+            A(M, "ERR_DOBLEFACTOR_NO_PENDIENTE", "La verificación venció o ya no corresponde. Volvé a iniciar sesión.", "The verification expired or no longer applies. Sign in again.");
+            A(M, "ERR_DOBLEFACTOR_CODIGO", "El código no es válido. Revisá que la hora del celular esté bien y probá con el código nuevo.", "The code is not valid. Check that your phone's time is correct and try the new code.");
+            A(M, "ERR_DOBLEFACTOR_REINICIO_PROPIO", "No podés reiniciar tu propio doble factor: lo tiene que hacer otro webmaster.", "You cannot reset your own two-step verification: another webmaster has to do it.");
+            A(M, "ERR_DOBLEFACTOR_SIN_ALTA", "Ese usuario no tiene el doble factor configurado.", "That user does not have two-step verification set up.");
+            A(M, "MOTIVOINTENTOLOGIN_CODIGODOBLEFACTORINCORRECTO", "Código de doble factor incorrecto", "Wrong two-step code");
+            A(M, "SEGUSR_COL_DOBLEFACTOR", "Doble factor", "Two-step");
+            A(M, "SEGUSR_LBL_DF_ACTIVO", "Activo", "On");
+            A(M, "SEGUSR_LBL_DF_PENDIENTE", "Pendiente de alta", "Not set up yet");
+            A(M, "SEGUSR_LBL_DF_NO_REQUIERE", "No lo necesita", "Not required");
+            A(M, "SEGUSR_BTN_REINICIAR_DF", "Reiniciar doble factor", "Reset two-step");
+            A(M, "SEGUSR_TIT_REINICIAR_DF", "Reiniciar doble factor", "Reset two-step verification");
+            A(M, "SEGUSR_TIT_REINICIAR_DF_DE", "Reiniciar el doble factor de {0}", "Reset two-step verification for {0}");
+            A(M, "SEGUSR_AYUDA_REINICIAR_DF", "Se borran su clave y sus códigos de recuperación y se cierran sus sesiones. En el próximo inicio de sesión vuelve a configurar la app.", "Their key and recovery codes are deleted and their sessions are ended. On their next sign-in they set up the app again.");
+            A(M, "SEGUSR_VAL_MOTIVO_DF", "Ingresá el motivo", "Enter the reason");
+            A(M, "SEGUSR_MSG_DF_REINICIADO", "Doble factor reiniciado.", "Two-step verification reset.");
         }
 
         // Campos del Antes/Despues de un endoso (ver PaginaTraducible.TDatosEndoso).

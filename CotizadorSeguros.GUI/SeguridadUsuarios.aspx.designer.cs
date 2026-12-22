@@ -36,5 +36,12 @@ namespace CotizadorSeguros.GUI {
         protected global::System.Web.UI.WebControls.View VistaSesiones;
         protected global::System.Web.UI.WebControls.Literal LitTotalSesiones;
         protected global::System.Web.UI.WebControls.GridView GridSesiones;
+        protected global::System.Web.UI.WebControls.HiddenField HfUsuarioDobleFactor;
+        protected global::System.Web.UI.WebControls.Label tituloReiniciarDf;
+        protected global::System.Web.UI.WebControls.Panel PanelErrorReiniciarDf;
+        protected global::System.Web.UI.WebControls.TextBox TxtMotivoDf;
+        protected global::System.Web.UI.WebControls.RequiredFieldValidator RfvMotivoDf;
+        protected global::System.Web.UI.WebControls.RegularExpressionValidator RevMotivoDf;
+        protected global::System.Web.UI.WebControls.Button BtnConfirmarReiniciarDf;
     }
 }

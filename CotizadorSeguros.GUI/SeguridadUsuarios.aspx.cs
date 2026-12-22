@@ -15,6 +15,7 @@ namespace CotizadorSeguros.GUI
         protected override string[] PatentesRequeridas => new[] { BO_Usuario.PatenteBloquearUsuario };
 
         private const string ModalBloquear = "modalBloquear";
+        private const string ModalReiniciarDf = "modalReiniciarDf";
 
         private readonly BO_Usuario _boUsuario = new BO_Usuario();
 
@@ -58,6 +59,7 @@ namespace CotizadorSeguros.GUI
             try
             {
                 var lista = Ordenar(GridUsuarios, _boUsuario.ListarParaSeguridad(), OrdenUsuarios);
+                _conDobleFactor = _boDobleFactor.UsuariosConDobleFactor();
                 GridUsuarios.DataSource = lista;
                 GridUsuarios.DataBind();
                 LitTotalUsuarios.Text = HttpUtility.HtmlEncode(T("LBL_RESULTADOS", lista.Count));
@@ -130,6 +132,16 @@ namespace CotizadorSeguros.GUI
                     AbrirModal(ModalBloquear);
                     return;
                 }
+                if (e.CommandName == "ReiniciarDobleFactor")
+                {
+                    var u = _boUsuario.ObtenerPorId(id);
+                    if (u == null) return;
+                    HfUsuarioDobleFactor.Value = u.Id.ToString();
+                    TxtMotivoDf.Text = "";
+                    Etiquetar(tituloReiniciarDf, "SEGUSR_TIT_REINICIAR_DF_DE", u.NombreUsuario);
+                    AbrirModal(ModalReiniciarDf);
+                    return;
+                }
                 if (e.CommandName == "Desbloquear")
                 {
                     _boUsuario.DesbloquearManual(id);
@@ -157,6 +169,40 @@ namespace CotizadorSeguros.GUI
                 PanelErrorBloquear.Controls.Clear();
                 PanelErrorBloquear.Controls.Add(new System.Web.UI.LiteralControl(HttpUtility.HtmlEncode(MensajeError(ex))));
                 AbrirModal(ModalBloquear);
+            }
+        }
+
+        // ---- Doble factor (M-02) ----
+
+        private readonly BO_DobleFactor _boDobleFactor = new BO_DobleFactor();
+        private HashSet<int> _conDobleFactor = new HashSet<int>();
+
+        protected bool TieneDobleFactor(object id) => id is int valor && _conDobleFactor.Contains(valor);
+
+        protected string DobleFactorTexto(object item)
+        {
+            var u = (Usuario)item;
+            if (_conDobleFactor.Contains(u.Id)) return T("SEGUSR_LBL_DF_ACTIVO");
+            return BO_DobleFactor.Requiere(u) ? T("SEGUSR_LBL_DF_PENDIENTE") : T("SEGUSR_LBL_DF_NO_REQUIERE");
+        }
+
+        protected void BtnConfirmarReiniciarDf_Click(object sender, EventArgs e)
+        {
+            if (!Page.IsValid) { AbrirModal(ModalReiniciarDf, limpiarValidacion: false); return; }
+            try
+            {
+                _boDobleFactor.Reiniciar(LeerId(HfUsuarioDobleFactor.Value), TxtMotivoDf.Text);
+                HfUsuarioDobleFactor.Value = "0";
+                TxtMotivoDf.Text = "";
+                Mensaje(T("SEGUSR_MSG_DF_REINICIADO"), "alert-success");
+                CargarUsuarios();
+            }
+            catch (Exception ex)
+            {
+                PanelErrorReiniciarDf.Visible = true;
+                PanelErrorReiniciarDf.Controls.Clear();
+                PanelErrorReiniciarDf.Controls.Add(new System.Web.UI.LiteralControl(HttpUtility.HtmlEncode(MensajeError(ex))));
+                AbrirModal(ModalReiniciarDf);
             }
         }
 

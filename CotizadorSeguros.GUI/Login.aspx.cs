@@ -46,6 +46,16 @@ namespace CotizadorSeguros.GUI
 
         private void Ingresar(ResultadoAcceso resultado)
         {
+            // M-02: contrasena correcta pero falta el codigo (o el alta del doble
+            // factor). Todavia no hay sesion: la crea DobleFactor.aspx.
+            if (resultado.RequiereSegundoPaso && resultado.Usuario != null)
+            {
+                SesionSeguridad.IniciarSegundoPaso(resultado.Usuario.Id, resultado.PasoPendiente);
+                Response.Redirect("DobleFactor.aspx", false);
+                Context.ApplicationInstance.CompleteRequest();
+                return;
+            }
+
             if (!resultado.Exito)
             {
                 PanelError.Visible = true;
@@ -53,7 +63,17 @@ namespace CotizadorSeguros.GUI
                 return;
             }
 
-            SesionSeguridad.Iniciar(resultado.Usuario);
+            CompletarIngreso(resultado.Usuario);
+
+            Response.Redirect("Default.aspx", false);
+            Context.ApplicationInstance.CompleteRequest();
+        }
+
+        // Crea la sesion y saca el backup del login. Lo usan este login y el segundo
+        // paso (DobleFactor.aspx).
+        internal static void CompletarIngreso(Usuario usuario)
+        {
+            SesionSeguridad.Iniciar(usuario);
 
             // La integridad ya la verifico BO_Usuario.Login (si esta comprometida, el
             // chokepoint de Global.asax manda al webmaster a Mantenimiento.aspx).
@@ -62,9 +82,6 @@ namespace CotizadorSeguros.GUI
             // que avisar lo decide la BO (BO_Backup.BackupAlIniciarSesion); la pagina
             // solo deja el aviso para el Dashboard.
             AvisarBackup(new BO_Backup().BackupAlIniciarSesion(SesionSeguridad.TienePatente("WEBMASTER")));
-
-            Response.Redirect("Default.aspx", false);
-            Context.ApplicationInstance.CompleteRequest();
         }
 
         // El estilo del aviso es cosa de la pantalla: la BO solo dice que paso.

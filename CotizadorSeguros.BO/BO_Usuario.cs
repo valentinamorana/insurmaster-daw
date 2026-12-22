@@ -140,6 +140,32 @@ namespace CotizadorSeguros.BO
                 return ResultadoAcceso.Fallido(Textos.T("ERR_LOGIN_NO_DISPONIBLE"));
             }
 
+            // M-02: quien tiene WEBMASTER o ABM_USUARIO necesita ademas el codigo de su
+            // app (o darlo de alta). Todavia no hay sesion: la crea el segundo paso.
+            var paso = new BO_DobleFactor().PasoPendiente(u);
+            if (paso != PasoAcceso.Ninguno)
+            {
+                // Con diferencias de integridad aca solo llega el webmaster (el resto ya
+                // quedo afuera arriba). Si lo alterado son las tablas del doble factor y le
+                // toca el alta, se le permite igual: sin el no queda nadie que restaure.
+                // Queda como Critical y en Mantenimiento ve la diferencia en
+                // UsuarioDobleFactor (restaurar, no recalcular).
+                if (paso == PasoAcceso.AltaDobleFactor && diferencias.Any(d =>
+                        d.Tabla == DAL_DobleFactor.TablaDobleFactor || d.Tabla == DAL_DobleFactor.TablaCodigos))
+                    BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Auth",
+                        $"Alta de doble factor de {u.NombreUsuario} con las tablas del doble factor alteradas: se permite solo al webmaster, para que pueda restaurar",
+                        SeveridadBitacora.Critical);
+                // La contrasena fue correcta: el intento reservado no cuenta, pero los
+                // fallos anteriores tampoco se borran. Si se reiniciaran aca, volver a
+                // poner la contrasena daria intentos de codigo sin limite.
+                _dal.ActualizarAcceso(u.Id, Math.Max(0, intento.Value - 1), u.UltimoAcceso);
+                ActualizarHashSiEsLegado(u, password);
+                BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Auth",
+                    $"Contraseña correcta de {u.NombreUsuario}: falta el segundo paso ({(paso == PasoAcceso.AltaDobleFactor ? "alta del doble factor" : "código")})",
+                    SeveridadBitacora.Info);
+                return ResultadoAcceso.Pendiente(u, paso);
+            }
+
             // IntentosFallidos y UltimoAcceso no integran el DVH: no hace falta
             // recalcular DVH/DVV en el login exitoso.
             u.IntentosFallidos = 0;
@@ -150,6 +176,87 @@ namespace CotizadorSeguros.BO
 
             BO_Bitacora.LogLoginOk(u.NombreUsuario, u.Id);
             BO_IntentoLogin.Registrar(nombreUsuario, u.Id, MotivoIntentoLogin.Exitoso);
+            return ResultadoAcceso.Exitoso(u);
+        }
+
+        // ---- Segundo paso del login (M-02) ----
+
+        // Codigo de la app o de recuperacion, despues de la contrasena correcta.
+        public ResultadoAcceso CompletarDobleFactor(int usuarioId, string codigo) =>
+            SegundoPaso(usuarioId, codigo, PasoAcceso.CodigoDobleFactor, out _);
+
+        // Alta del doble factor: el primer codigo confirma el secreto. Si es valido,
+        // devuelve los codigos de recuperacion (se muestran una sola vez).
+        public ResultadoAcceso ConfirmarAltaDobleFactor(int usuarioId, string codigo, out List<string> codigosRecuperacion) =>
+            SegundoPaso(usuarioId, codigo, PasoAcceso.AltaDobleFactor, out codigosRecuperacion);
+
+        // Mismas reglas que la contrasena: cada codigo incorrecto suma un intento
+        // fallido (motivo CodigoDobleFactorIncorrecto) y al llegar al limite la cuenta
+        // se bloquea. La sesion la crea quien llama, solo si esto devuelve Exito.
+        private ResultadoAcceso SegundoPaso(int usuarioId, string codigo, PasoAcceso esperado, out List<string> codigosRecuperacion)
+        {
+            codigosRecuperacion = null;
+            var u = _dal.ObtenerPorId(usuarioId);
+            if (u == null || !u.Activo || !DvhUsuarioCoincide(u) || u.Bloqueado)
+            {
+                BO_Bitacora.LogLoginFail(u?.NombreUsuario ?? "#" + usuarioId, "segundo paso sobre una cuenta no disponible");
+                BO_IntentoLogin.Registrar(u?.NombreUsuario, u?.Id,
+                    u != null && u.Bloqueado ? MotivoIntentoLogin.UsuarioBloqueado : MotivoIntentoLogin.UsuarioInactivo);
+                return LoginFallido();
+            }
+
+            var dobleFactor = new BO_DobleFactor();
+            if (dobleFactor.PasoPendiente(u) != esperado)
+                return ResultadoAcceso.Fallido(Textos.T("ERR_DOBLEFACTOR_NO_PENDIENTE"));
+
+            // La integridad pudo romperse entre los dos pasos: misma regla que con la contrasena.
+            var diferencias = VerificadorIntegridad.VerificarSiVencida();
+            if (diferencias.Count > 0 && !VerificadorIntegridad.TienePatenteConfiable(u.Id, PatenteWebmaster))
+            {
+                BO_IntentoLogin.Registrar(u.NombreUsuario, u.Id, MotivoIntentoLogin.IntegridadComprometida);
+                return ResultadoAcceso.Fallido(Textos.T("ERR_LOGIN_NO_DISPONIBLE"));
+            }
+
+            var maxIntentos = MaxIntentosFallidos;
+            var intento = _dal.RegistrarIntento(u.Id);
+            if (!intento.HasValue || intento.Value > maxIntentos)
+            {
+                if (intento.HasValue) IntentarBloquear(u);
+                BO_Bitacora.LogLoginFail(u.NombreUsuario, "usuario bloqueado");
+                BO_IntentoLogin.Registrar(u.NombreUsuario, u.Id, MotivoIntentoLogin.UsuarioBloqueado);
+                return LoginFallido();
+            }
+
+            bool valido;
+            var deRecuperacion = false;
+            if (esperado == PasoAcceso.AltaDobleFactor)
+            {
+                codigosRecuperacion = dobleFactor.ConfirmarAlta(u.Id, codigo);
+                valido = codigosRecuperacion != null;
+            }
+            else valido = dobleFactor.VerificarCodigo(u.Id, codigo, out deRecuperacion);
+
+            if (!valido)
+            {
+                if (intento.Value >= maxIntentos) IntentarBloquear(u);
+                BO_Bitacora.LogLoginFail(u.NombreUsuario, "código de doble factor incorrecto (intento " + intento.Value + ")");
+                BO_IntentoLogin.Registrar(u.NombreUsuario, u.Id, MotivoIntentoLogin.CodigoDobleFactorIncorrecto, intento.Value);
+                return intento.Value >= maxIntentos ? LoginFallido() : ResultadoAcceso.Fallido(Textos.T("ERR_DOBLEFACTOR_CODIGO"));
+            }
+
+            u.IntentosFallidos = 0;
+            u.UltimoAcceso = DateTime.Now;
+            _dal.ActualizarAcceso(u.Id, u.IntentosFallidos, u.UltimoAcceso);
+            if (esperado == PasoAcceso.AltaDobleFactor)
+                BO_Bitacora.Log(TipoEventoBitacora.Modificacion, ModuloSeguridad,
+                    $"{u.NombreUsuario} dio de alta el doble factor y recibió {codigosRecuperacion.Count} códigos de recuperación",
+                    SeveridadBitacora.Info);
+            if (deRecuperacion)
+                BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Auth",
+                    $"{u.NombreUsuario} entró con un código de recuperación (quedan {dobleFactor.CodigosRecuperacionRestantes(u.Id)})",
+                    SeveridadBitacora.Warning);
+            BO_Bitacora.LogLoginOk(u.NombreUsuario, u.Id);
+            BO_IntentoLogin.Registrar(u.NombreUsuario, u.Id, MotivoIntentoLogin.Exitoso);
             return ResultadoAcceso.Exitoso(u);
         }
 

@@ -77,6 +77,9 @@
     <Reference Include="Newtonsoft.Json, Version=13.0.0.0, Culture=neutral, PublicKeyToken=30ad4fe6b2a6aeed, processorArchitecture=MSIL">
       <HintPath>..\packages\Newtonsoft.Json.13.0.3\lib\net45\Newtonsoft.Json.dll</HintPath>
     </Reference>
+    <Reference Include="QRCoder, Version=1.10.0.0, Culture=neutral, processorArchitecture=MSIL">
+      <HintPath>..\packages\QRCoder.1.10.0\lib\net40\QRCoder.dll</HintPath>
+    </Reference>
   </ItemGroup>
   <ItemGroup>
     <Content Include="Content\bootstrap.min.css" />
@@ -354,6 +357,13 @@
     <Compile Include="Mantenimiento.aspx.designer.cs">
       <DependentUpon>Mantenimiento.aspx</DependentUpon>
     </Compile>
+    <Compile Include="DobleFactor.aspx.cs">
+      <DependentUpon>DobleFactor.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="DobleFactor.aspx.designer.cs">
+      <DependentUpon>DobleFactor.aspx</DependentUpon>
+    </Compile>
     <Compile Include="MisSesiones.aspx.cs">
       <DependentUpon>MisSesiones.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
@@ -418,6 +428,7 @@
     <Content Include="Idiomas.aspx" />
     <Content Include="CambiarClave.aspx" />
     <Content Include="MisSesiones.aspx" />
+    <Content Include="DobleFactor.aspx" />
   </ItemGroup>
   <ItemGroup>
     <None Include="packages.config" />

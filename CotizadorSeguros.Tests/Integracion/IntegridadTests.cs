@@ -68,7 +68,7 @@ namespace CotizadorSeguros.Tests.Integracion
         // Las 21 tablas originales, las 3 del script 009 (IntentoLogin, BloqueoIp, ChatbotRespuesta),
         // las 3 del 010 (Incidencia, IncidenciaHistorial, RecuperacionClave), Configuracion (011)
         // y SesionActiva (012).
-        private const int TablasProtegidas = 29;
+        private const int TablasProtegidas = 31;
 
         [TestMethod]
         public void TablasProtegidas_SonLasSelladasMasLasDeDvhPropio() =>

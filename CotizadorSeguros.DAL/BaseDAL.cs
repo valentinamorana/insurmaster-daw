@@ -337,6 +337,40 @@ namespace CotizadorSeguros.DAL
             RecalcularDVV(tabla, false);
         }
 
+        // La tabla esta como la dejo la app? (cada fila con su DVH y el DVV encadenado de
+        // esos DVH). Se llama con el lock exclusivo ya tomado y ANTES de escribir: Sellar
+        // recalcula el DVV completo, y si alguien borro o cambio filas por fuera eso lo
+        // taparia. Las tablas del doble factor (M-02) lo usan para no recalcular en ese caso.
+        protected bool TablaSana(string tabla)
+        {
+            DigitoVerificadorFila.ValidarTabla(tabla);
+            var dt = Leer("SELECT * FROM " + tabla + " ORDER BY Id");
+            var dvhs = new List<string>(dt.Rows.Count);
+            foreach (DataRow r in dt.Rows)
+            {
+                var guardado = r["DVH"] == DBNull.Value ? "" : (string)r["DVH"];
+                if (guardado != DigitoVerificadorFila.Calcular(r)) return false;
+                dvhs.Add(guardado);
+            }
+            var dvv = EscribirEscalar("SELECT DVV FROM DigitoVerificador WHERE Tabla = @T",
+                new[] { Parametro("@T", tabla) }) as string;
+            return dvv == DigitoVerificadorFila.DvvEncadenado(dvhs);
+        }
+
+        // Sella las filas del filtro y recalcula el DVV solo si la tabla estaba sana antes
+        // de escribir (ver TablaSana). Si no, el DVV queda como estaba y el verificador
+        // sigue informando la diferencia hasta que se restaure.
+        protected void SellarSinTapar(string tabla, bool estabaSana, string filtro, params SqlParameter[] parametros)
+        {
+            SellarFilas(tabla, filtro, parametros);
+            if (estabaSana) RecalcularDVV(tabla, false);
+        }
+
+        protected void RecalcularDVVSinTapar(string tabla, bool estabaSana)
+        {
+            if (estabaSana) RecalcularDVV(tabla, false);
+        }
+
         // Re-sella la tabla entera y fuerza el DVV aunque este marcado 'PENDIENTE'.
         // Es el baseline: lo usan la migracion 006 y el RecalcularTodo del webmaster.
         protected void SellarTablaCompleta(string tabla)

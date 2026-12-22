@@ -552,7 +552,8 @@ CREATE TABLE IntentoLogin (
     CONSTRAINT PK_IntentoLogin PRIMARY KEY (Id),
     CONSTRAINT FK_IntentoLogin_Usuario FOREIGN KEY (UsuarioId) REFERENCES Usuario(Id),
     CONSTRAINT CK_IntentoLogin_Motivo CHECK (Motivo IN ('CredencialesVacias', 'UsuarioInexistente', 'UsuarioInactivo',
-        'UsuarioBloqueado', 'ContrasenaIncorrecta', 'FilaAlterada', 'IntegridadComprometida', 'IpBloqueada', 'Exitoso'))
+        'UsuarioBloqueado', 'ContrasenaIncorrecta', 'FilaAlterada', 'IntegridadComprometida', 'IpBloqueada', 'Exitoso',
+        'CodigoDobleFactorIncorrecto'))
 );
 
 CREATE INDEX IX_IntentoLogin_Fecha   ON IntentoLogin(Fecha DESC);
@@ -691,6 +692,37 @@ CREATE TABLE SesionActiva (
 
 CREATE INDEX IX_SesionActiva_Usuario ON SesionActiva(UsuarioId, CerradaEn);
 CREATE INDEX IX_SesionActiva_Abiertas ON SesionActiva(CerradaEn, UltimoAcceso);
+
+-- Doble factor TOTP (M-02). DVH generico. El secreto va cifrado; UltimoPaso es el
+-- ultimo periodo de 30 s aceptado (un codigo no sirve dos veces).
+CREATE TABLE UsuarioDobleFactor (
+    Id                  INT             IDENTITY(1,1) NOT NULL,
+    UsuarioId           INT             NOT NULL,
+    Secreto             VARBINARY(MAX)  NOT NULL,      -- cifrado (clave Base32)
+    Confirmado          BIT             NOT NULL CONSTRAINT DF_UsuarioDobleFactor_Confirmado DEFAULT 0,
+    FechaAlta           DATETIME        NOT NULL,
+    FechaConfirmacion   DATETIME        NULL,
+    UltimoPaso          BIGINT          NULL,
+    DVH                 NVARCHAR(64)    NULL,
+    CONSTRAINT PK_UsuarioDobleFactor PRIMARY KEY (Id),
+    CONSTRAINT UQ_UsuarioDobleFactor_Usuario UNIQUE (UsuarioId),
+    CONSTRAINT FK_UsuarioDobleFactor_Usuario FOREIGN KEY (UsuarioId) REFERENCES Usuario(Id),
+    CONSTRAINT CK_UsuarioDobleFactor_Confirmacion CHECK (Confirmado = 0 OR FechaConfirmacion IS NOT NULL)
+);
+
+-- Codigos de recuperacion de un solo uso (M-02). DVH generico. Solo el hash (PBKDF2).
+CREATE TABLE CodigoRecuperacion (
+    Id                  INT             IDENTITY(1,1) NOT NULL,
+    UsuarioId           INT             NOT NULL,
+    CodigoHash          NVARCHAR(200)   NOT NULL,
+    FechaAlta           DATETIME        NOT NULL,
+    UsadoEn             DATETIME        NULL,
+    DVH                 NVARCHAR(64)    NULL,
+    CONSTRAINT PK_CodigoRecuperacion PRIMARY KEY (Id),
+    CONSTRAINT FK_CodigoRecuperacion_Usuario FOREIGN KEY (UsuarioId) REFERENCES Usuario(Id)
+);
+
+CREATE INDEX IX_CodigoRecuperacion_Usuario ON CodigoRecuperacion(UsuarioId, UsadoEn);
 
 -- =============================================================================
 -- 7. INTEGRIDAD - DigitoVerificador (DVV agregado por tabla protegida)

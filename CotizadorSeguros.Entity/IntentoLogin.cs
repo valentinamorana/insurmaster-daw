@@ -16,6 +16,7 @@ namespace CotizadorSeguros.Entity
         FilaAlterada,            // el DVH del usuario no coincide
         IntegridadComprometida,  // la base tiene diferencias y no es webmaster
         IpBloqueada,             // RF-03: la IP esta bloqueada por actividad sospechosa
+        CodigoDobleFactorIncorrecto, // M-02: contrasena correcta, codigo del segundo paso incorrecto
         Exitoso
     }
 

@@ -185,7 +185,10 @@ namespace CotizadorSeguros.Tests.Integracion
             for (var i = 0; i < 3; i++) new BO_Usuario().IniciarSesion("admin", "mal");
             Sql("UPDATE Usuario SET FechaModificacion = DATEADD(HOUR, -5, GETDATE()) WHERE NombreUsuario = 'admin'");
 
-            Assert.IsTrue(new BO_Usuario().IniciarSesion("admin", clave).Exito);
+            // M-02: la contrasena correcta lo lleva al segundo paso (ya no esta bloqueado).
+            var r = new BO_Usuario().IniciarSesion("admin", clave);
+            Assert.IsTrue(r.RequiereSegundoPaso, r.MensajeError);
+            Assert.IsFalse((bool)Sql("SELECT Bloqueado FROM Usuario WHERE NombreUsuario = 'admin'"));
         });
 
         // Un bloqueo manual que se "borra" por SQL (BloqueoManual = 0 para que venza

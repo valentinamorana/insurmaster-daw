@@ -149,6 +149,7 @@ database/                → Scripts SQL (DDL consolidado, migraciones, jobs de 
 | Mejora | Implementación |
 |--------|----------------|
 | **M-06 Sesiones activas**: cada inicio de sesión queda en la tabla `SesionActiva` (hash del token, nunca el token; IP y navegador cifrados). Cada pedido controla que siga abierta: si el webmaster la cierra, el usuario queda afuera en su próximo pedido. El último acceso se graba como mucho una vez por minuto. Se cierran solas al salir, por inactividad, al bloquear la cuenta, al cambiar o restablecer la contraseña y con la baja del usuario. El webmaster las ve y las cierra en *Seguridad de usuarios → Sesiones activas*; cada usuario ve las suyas en *Mis sesiones* | `BO/BO_SesionActiva.cs`, `DAL/DAL_SesionActiva.cs`, `GUI/SesionSeguridad.cs`, `GUI/SeguridadUsuarios.aspx`, `GUI/MisSesiones.aspx` · script `012` |
+| **M-02 Doble factor (TOTP)**: obligatorio para quien tiene `WEBMASTER` o `ABM_USUARIO` (con la semilla, `webmaster` y `admin`). Después de la contraseña correcta pide el código de 6 dígitos de una app compatible (Google Authenticator, Microsoft Authenticator, etc.); la sesión se crea recién con el código. La primera vez muestra un QR y la clave para cargar a mano, y al confirmarlo entrega 8 códigos de recuperación de un solo uso (se muestran una sola vez; se guardan con PBKDF2). El secreto va cifrado. Un código no sirve dos veces, se acepta un período de 30 s de desfase y los códigos incorrectos cuentan como intentos fallidos (bloquean igual que la contraseña). El webmaster lo reinicia desde *Seguridad de usuarios* con un motivo (no el propio); eso cierra las sesiones del usuario. Si alguien borra el doble factor por SQL, la verificación de integridad lo detecta y no se ofrece el alta de nuevo | `BO/BO_DobleFactor.cs`, `BO/Seguridad/Totp.cs` (RFC 6238), `DAL/DAL_DobleFactor.cs`, `GUI/DobleFactor.aspx`, `GUI/SeguridadUsuarios.aspx` · QR con QRCoder 1.10.0 (MIT) · script `013` |
 
 ---
 
@@ -311,6 +312,10 @@ Para un servidor, o para armar la base por partes:
    una base nueva ya la trae en el DDL, el MASTER y el COMPLETO). Sin el 012 la verificación de
    integridad informa la tabla que falta y solo el webmaster puede entrar (a Mantenimiento).
    Después de correrlo, **reiniciar la app**.
+   Después del 012, correr `013_doble_factor.sql` (tablas `UsuarioDobleFactor` y `CodigoRecuperacion`,
+   M-02; idempotente). En el próximo inicio de sesión, `webmaster` y `admin` dan de alta el doble
+   factor con el QR: tener a mano el celular con la app y guardar los códigos de recuperación.
+   Después de correrlo, **reiniciar la app** (y restaurar los paquetes NuGet si falta QRCoder).
    Después del 006 **hay que levantar la app**: al arrancar re-cifra los clientes, crea el índice
    único del DNI y calcula los dígitos verificadores. Si la base tiene clientes con el cifrado
    viejo de C#, la app necesita la variable `INSURMASTER_AES_LEGADO` con esa clave (está en el

@@ -194,6 +194,51 @@ namespace CotizadorSeguros.GUI
             Cerrar();
         }
 
+        // ---- Segundo paso del login (M-02) ----
+        // Despues de la contrasena correcta, si falta el codigo (o el alta del doble
+        // factor), la sesion de ASP.NET solo guarda a quien le falta y hasta cuando: no
+        // es una sesion iniciada (HaySesion sigue en false). La crea Iniciar cuando el
+        // segundo paso es correcto.
+        private const string ClaveSegundoPasoUsuario = "SegundoPasoUsuario";
+        private const string ClaveSegundoPasoTipo = "SegundoPasoTipo";
+        private const string ClaveSegundoPasoVence = "SegundoPasoVence";
+        public static readonly TimeSpan VigenciaSegundoPaso = TimeSpan.FromMinutes(5);
+
+        public static void IniciarSegundoPaso(int usuarioId, PasoAcceso paso)
+        {
+            var sesion = Sesion;
+            if (sesion == null) return;
+            sesion.Clear();
+            sesion[ClaveSegundoPasoUsuario] = usuarioId;
+            sesion[ClaveSegundoPasoTipo] = paso;
+            sesion[ClaveSegundoPasoVence] = DateTime.UtcNow + VigenciaSegundoPaso;
+        }
+
+        // A quien le falta el segundo paso (null si no hay ninguno o ya vencio).
+        public static int? UsuarioSegundoPaso(out PasoAcceso paso)
+        {
+            paso = PasoAcceso.Ninguno;
+            var sesion = Sesion;
+            var id = sesion?[ClaveSegundoPasoUsuario] as int?;
+            var vence = sesion?[ClaveSegundoPasoVence] as DateTime?;
+            if (!id.HasValue || !vence.HasValue || DateTime.UtcNow > vence.Value || !(sesion[ClaveSegundoPasoTipo] is PasoAcceso tipo))
+            {
+                TerminarSegundoPaso();
+                return null;
+            }
+            paso = tipo;
+            return id;
+        }
+
+        public static void TerminarSegundoPaso()
+        {
+            var sesion = Sesion;
+            if (sesion == null) return;
+            sesion.Remove(ClaveSegundoPasoUsuario);
+            sesion.Remove(ClaveSegundoPasoTipo);
+            sesion.Remove(ClaveSegundoPasoVence);
+        }
+
         // Fin de la sesion de ASP.NET por inactividad (Global.Session_End, sin pedido en
         // curso): la fila queda cerrada por vencimiento. Despues de un logout la sesion
         // ya esta vacia y no hace nada.

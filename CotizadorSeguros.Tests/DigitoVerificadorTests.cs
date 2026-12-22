@@ -137,7 +137,8 @@ namespace CotizadorSeguros.Tests
                 "PolizaVersion", "EndosoPoliza", "Producto", "TipoCobertura", "FactorRiesgo",
                 "FactorRiesgoCliente", "Descuento", "EventoBitacora", "Idioma", "Traduccion",
                 "IntentoLogin", "BloqueoIp", "ChatbotRespuesta", "Incidencia", "IncidenciaHistorial",
-                "RecuperacionClave", "Configuracion", "SesionActiva"
+                "RecuperacionClave", "Configuracion", "SesionActiva",
+                "UsuarioDobleFactor", "CodigoRecuperacion"
             };
 
             foreach (var tabla in esperadas)

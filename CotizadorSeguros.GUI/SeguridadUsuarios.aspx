@@ -2,6 +2,7 @@
 
 <asp:Content ID="Content1" ContentPlaceHolderID="MainContent" runat="server">
     <asp:HiddenField ID="HfUsuarioBloquear" runat="server" Value="0" />
+    <asp:HiddenField ID="HfUsuarioDobleFactor" runat="server" Value="0" />
 
     <div class="mb-3">
         <h2 class="mb-0"><asp:Label runat="server" Text="Seguridad de usuarios" data-i18n="SEGUSR_TIT" /></h2>
@@ -49,6 +50,9 @@
                                     <asp:Label runat="server" CssClass='<%# EstadoCss(Container.DataItem) %>' Text='<%# EstadoTexto(Container.DataItem) %>' />
                                 </ItemTemplate>
                             </asp:TemplateField>
+                            <asp:TemplateField HeaderText="Doble factor" AccessibleHeaderText="SEGUSR_COL_DOBLEFACTOR">
+                                <ItemTemplate><asp:Literal runat="server" Mode="Encode" Text='<%# DobleFactorTexto(Container.DataItem) %>' /></ItemTemplate>
+                            </asp:TemplateField>
                             <asp:BoundField DataField="IntentosFallidos" HeaderText="Intentos fallidos" AccessibleHeaderText="SEGUSR_COL_INTENTOS" SortExpression="Intentos" ItemStyle-CssClass="celda-cantidad" HeaderStyle-CssClass="celda-cantidad" />
                             <asp:BoundField DataField="UltimoAcceso" HeaderText="Último acceso" AccessibleHeaderText="USUARIOS_COL_ULTIMO_ACCESO" DataFormatString="{0:g}" SortExpression="UltimoAcceso" ItemStyle-CssClass="celda-fecha" HeaderStyle-CssClass="celda-fecha" />
                             <asp:TemplateField HeaderText="" ItemStyle-CssClass="text-end">
@@ -60,6 +64,9 @@
                                         CommandArgument='<%# Eval("Id") %>' Text="Desbloquear" data-i18n="SEGUSR_BTN_DESBLOQUEAR"
                                         OnClientClick='<%# ConfirmarDesbloqueo(Eval("NombreUsuario")) %>'
                                         Visible='<%# (bool)Eval("Bloqueado") %>' />
+                                    <asp:LinkButton runat="server" CssClass="btn btn-sm btn-outline-danger icono icono-desbloquear" CommandName="ReiniciarDobleFactor" CausesValidation="false"
+                                        CommandArgument='<%# Eval("Id") %>' Text="Reiniciar doble factor" data-i18n="SEGUSR_BTN_REINICIAR_DF"
+                                        Visible='<%# TieneDobleFactor(Eval("Id")) && !EsPropio(Eval("Id")) %>' />
                                 </ItemTemplate>
                             </asp:TemplateField>
                         </Columns>
@@ -266,6 +273,39 @@
                     <asp:HyperLink runat="server" NavigateUrl="#" CssClass="btn btn-outline-secondary" data-bs-dismiss="modal" Text="Cancelar" data-i18n="BTN_CANCELAR" />
                     <asp:Button ID="BtnConfirmarBloqueo" runat="server" Text="Bloquear cuenta" data-i18n="SEGUSR_BTN_CONFIRMAR_BLOQUEO" CssClass="btn btn-outline-danger" data-im-requiere="chkConfirmarBloqueo"
                         OnClick="BtnConfirmarBloqueo_Click" ValidationGroup="Bloquear" />
+                </div>
+            </div>
+        </div>
+    </div>
+    <%-- ---------- Reiniciar el doble factor (M-02): pide el motivo ---------- --%>
+    <div class="modal fade" id="modalReiniciarDf" tabindex="-1" aria-labelledby="tituloReiniciarDf" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="h5 modal-title"><asp:Label ID="tituloReiniciarDf" runat="server" ClientIDMode="Static" Text="Reiniciar doble factor" data-i18n="SEGUSR_TIT_REINICIAR_DF" /></h2>
+                    <asp:HyperLink runat="server" NavigateUrl="#" CssClass="btn-close" data-bs-dismiss="modal" aria-label="Cerrar" data-i18n-aria="BTN_CERRAR" />
+                </div>
+                <div class="modal-body">
+                    <asp:Panel ID="PanelErrorReiniciarDf" runat="server" Visible="false" EnableViewState="false" CssClass="alert alert-danger py-2"></asp:Panel>
+                    <p class="small text-muted"><asp:Label runat="server" Text="Se borran su clave y sus códigos de recuperación y se cierran sus sesiones. En el próximo inicio de sesión vuelve a configurar la app." data-i18n="SEGUSR_AYUDA_REINICIAR_DF" /></p>
+                    <asp:Label runat="server" AssociatedControlID="TxtMotivoDf" CssClass="form-label" Text="Motivo" data-i18n="SEGUSR_LBL_MOTIVO" />
+                    <asp:TextBox ID="TxtMotivoDf" runat="server" TextMode="MultiLine" Rows="3" MaxLength="200" CssClass="form-control" />
+                    <asp:RequiredFieldValidator ID="RfvMotivoDf" runat="server" ControlToValidate="TxtMotivoDf"
+                        ErrorMessage="Ingresá el motivo" data-i18n="SEGUSR_VAL_MOTIVO_DF" CssClass="text-danger small" Display="Dynamic"
+                        ValidationGroup="ReiniciarDf" />
+                    <asp:RegularExpressionValidator ID="RevMotivoDf" runat="server" ControlToValidate="TxtMotivoDf"
+                        ValidationExpression="^[\s\S]{1,200}$"
+                        ErrorMessage="El motivo admite hasta 200 caracteres" data-i18n="SEGUSR_VAL_MOTIVO_LARGO" CssClass="text-danger small" Display="Dynamic"
+                        ValidationGroup="ReiniciarDf" />
+                    <div class="form-check mt-3">
+                        <input type="checkbox" class="form-check-input" id="chkConfirmarReiniciarDf" />
+                        <label class="form-check-label" for="chkConfirmarReiniciarDf"><asp:Label runat="server" Text="Revisé los datos y quiero continuar" data-i18n="CONFIRMAR_CASILLA" /></label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <asp:HyperLink runat="server" NavigateUrl="#" CssClass="btn btn-outline-secondary" data-bs-dismiss="modal" Text="Cancelar" data-i18n="BTN_CANCELAR" />
+                    <asp:Button ID="BtnConfirmarReiniciarDf" runat="server" Text="Reiniciar doble factor" data-i18n="SEGUSR_BTN_REINICIAR_DF" CssClass="btn btn-outline-danger" data-im-requiere="chkConfirmarReiniciarDf"
+                        OnClick="BtnConfirmarReiniciarDf_Click" ValidationGroup="ReiniciarDf" />
                 </div>
             </div>
         </div>
