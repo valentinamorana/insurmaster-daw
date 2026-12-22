@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using System.Xml;
 using System.Xml.Serialization;
+using CotizadorSeguros.BO.Identidad;
 using CotizadorSeguros.DAL;
 using CotizadorSeguros.Entity;
 
@@ -22,6 +23,57 @@ namespace CotizadorSeguros.BO
         public Cliente ObtenerPorDni(string dni) => _dal.ObtenerPorDni(dni);
 
         public System.Collections.Generic.Dictionary<string, int> ConteoPorZona() => _dal.ConteoPorZona();
+
+        public const string PatenteAbm = "ABM_CLIENTE";
+
+        // Mismo formato que el campo de la pantalla y que el import XML.
+        public static bool DniValido(string dni) => dni != null && RxDni.IsMatch(dni);
+
+        // ---- Consulta al padron (RF-05, A-01) ----
+        // La usan el boton "Consultar RENAPER" (postback) y Renaper.ashx (AJAX). La
+        // pagina ya exige ABM_CLIENTE; la BO lo repite. Cada consulta queda en la
+        // bitacora (el DNI va cifrado, como toda descripcion de la bitacora).
+        public ResultadoIdentidad ConsultarIdentidad(string dni, out PersonaIdentidad persona)
+        {
+            BO_Usuario.ExigirPatente(PatenteAbm);
+            dni = (dni ?? "").Trim();
+            if (!DniValido(dni)) throw new ExcepcionNegocio(Textos.T("CLIENTES_VAL_DNI_FORMATO"));
+            return ConsultarYRegistrar(dni, out persona);
+        }
+
+        private static ResultadoIdentidad ConsultarYRegistrar(string dni, out PersonaIdentidad persona)
+        {
+            var r = ServicioIdentidad.Consultar(dni, out persona);
+            BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Clientes", $"Consulta RENAPER DNI {dni}: {r}",
+                r == ResultadoIdentidad.SinServicio ? SeveridadBitacora.Warning : SeveridadBitacora.Info);
+            return r;
+        }
+
+        // Alta o modificacion desde la pantalla de clientes. Validado lo decide la
+        // BO consultando el padron sobre el DNI que realmente se guarda: lo que haya
+        // consultado el navegador (AJAX) o un campo oculto del formulario no cuenta.
+        // Se consulta en el alta, si cambio el DNI o si el cliente todavia no estaba
+        // validado (asi una caida del servicio se reintenta al volver a guardar).
+        // identidad: el resultado de la consulta, o null si no hizo falta consultar.
+        public int Guardar(Cliente cliente, string versionLeida, out ResultadoIdentidad? identidad)
+        {
+            if (cliente == null) throw new ArgumentNullException(nameof(cliente));
+            BO_Usuario.ExigirPatente(PatenteAbm);
+            identidad = null;
+            var guardado = cliente.Id > 0 ? _dal.ObtenerPorId(cliente.Id) : null;
+            var dni = (cliente.Dni ?? "").Trim();
+            var consultar = guardado == null || !guardado.Validado || !string.Equals(guardado.Dni, dni, StringComparison.Ordinal);
+            if (consultar)
+            {
+                identidad = DniValido(dni) ? ConsultarYRegistrar(dni, out _) : ResultadoIdentidad.NoEncontrada;
+                cliente.Validado = identidad == ResultadoIdentidad.Verificada;
+            }
+            else cliente.Validado = true;
+
+            if (cliente.Id == 0) return Alta(cliente);
+            Modificar(cliente, versionLeida);
+            return cliente.Id;
+        }
 
         public int Alta(Cliente cliente)
         {

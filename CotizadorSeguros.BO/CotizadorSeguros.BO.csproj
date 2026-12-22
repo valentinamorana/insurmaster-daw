@@ -110,6 +110,10 @@
     <Compile Include="BO_Bitacora.cs" />
     <Compile Include="BO_IntentoLogin.cs" />
     <Compile Include="DetectorActividadSospechosa.cs" />
+    <Compile Include="Ajax\EndpointAjax.cs" />
+    <Compile Include="Ajax\EndpointChatbot.cs" />
+    <Compile Include="Ajax\EndpointRenaper.cs" />
+    <Compile Include="Ajax\EndpointVehiculosCliente.cs" />
     <Compile Include="BO_Chatbot.cs" />
     <Compile Include="BO_Incidencia.cs" />
     <Compile Include="BO_RecuperacionClave.cs" />

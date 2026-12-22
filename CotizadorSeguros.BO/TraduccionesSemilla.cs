@@ -355,6 +355,11 @@ namespace CotizadorSeguros.BO
             A(M, "CHATBOT_ERR_SESION", "Tu sesión terminó. Volvé a iniciar sesión.", "Your session has ended. Please sign in again.");
             A(M, "CHATBOT_ERR_GENERAL", "No se pudo responder. Probá de nuevo en un momento.", "Could not answer. Please try again in a moment.");
 
+            // Consultas AJAX (A-01 RENAPER, A-02 vehiculos del cliente)
+            A(M, "AJAX_ERR_GENERAL", "No se pudo completar la consulta. Probá de nuevo en un momento.", "The request could not be completed. Please try again in a moment.");
+            A(M, "AJAX_ERR_SESION", "Tu sesión terminó. Volvé a iniciar sesión.", "Your session has ended. Please sign in again.");
+            A(M, "AJAX_ERR_LIMITE", "Hiciste muchas consultas seguidas. Esperá un minuto y volvé a intentar.", "You made too many requests in a row. Wait a minute and try again.");
+
             // Pantalla de administracion (Chatbot.aspx)
             A(M, "MENU_CHATBOT", "Asistente de ayuda", "Help assistant");
             A(M, "PATENTE_ABM_CHATBOT", "Administración del asistente de ayuda", "Help assistant management");
@@ -1190,6 +1195,7 @@ namespace CotizadorSeguros.BO
             A(M, "CLIENTES_MSG_RENAPER_FALLECIDO", "El titular figura como fallecido.", "The holder is registered as deceased.");
             A(M, "CLIENTES_MSG_RENAPER_VERIFICADO", "Identidad verificada.", "Identity verified.");
             A(M, "CLIENTES_MSG_RENAPER_NO_DISPONIBLE", "El servicio de consulta no está disponible.", "The lookup service is not available.");
+            A(M, "CLIENTES_MSG_RENAPER_CONSULTANDO", "Consultando…", "Checking…");
             A(M, "CLIENTES_MSG_SIN_VALIDAR_NO_ENCONTRADO", "Queda sin validar porque el DNI no figura en el padrón: no se le va a poder cotizar.", "It is not validated because the ID is not in the registry: quoting is not allowed.");
             A(M, "CLIENTES_MSG_SIN_VALIDAR_FALLECIDO", "Queda sin validar porque el titular figura como fallecido: no se le va a poder cotizar.", "It is not validated because the holder is recorded as deceased: quoting is not allowed.");
             A(M, "CLIENTES_MSG_SIN_VALIDAR_SIN_SERVICIO", "Queda sin validar porque el servicio de identidad no respondió. Editalo y guardalo de nuevo para reintentar.", "It is not validated because the identity service did not respond. Edit and save it again to retry.");
@@ -1351,6 +1357,9 @@ namespace CotizadorSeguros.BO
             A(M, "COTIZAR_LBL_MESES", "{0} meses", "{0} months");
             A(M, "COTIZAR_LBL_VEHICULOS", "Vehículos a asegurar (flota)", "Vehicles to insure (fleet)");
             A(M, "COTIZAR_LBL_SIN_VEHICULOS", "Este cliente no tiene vehículos cargados.", "This customer has no vehicles registered.");
+            A(M, "COTIZAR_MSG_CARGANDO_VEHICULOS", "Cargando…", "Loading…");
+            A(M, "COTIZAR_BTN_VER_VEHICULOS", "Ver vehículos del cliente", "Show customer vehicles");
+            A(M, "COTIZAR_MSG_VEHICULOS_CARGADOS", "Vehículos del cliente: {0}.", "Customer vehicles: {0}.");
             A(M, "COTIZAR_BTN_CARGAR_VEHICULOS", "Cargar vehículos", "Add vehicles");
             A(M, "COTIZAR_VAL_VEHICULOS", "Seleccione al menos un vehículo", "Select at least one vehicle");
             A(M, "COTIZAR_LBL_DESCUENTOS", "Descuentos a aplicar (opcional)", "Discounts to apply (optional)");

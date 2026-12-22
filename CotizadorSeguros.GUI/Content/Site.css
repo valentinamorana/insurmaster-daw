@@ -597,8 +597,10 @@ code {
     cursor: default;
 }
 
-/* Cada opcion: checkbox y texto separados, toda la fila clickeable. */
-.lista-checks td {
+/* Cada opcion: checkbox y texto separados, toda la fila clickeable. Las
+   listas armadas a mano (vehiculos en Cotizar, A-02) usan li en vez de td. */
+.lista-checks td,
+.lista-checks li {
     display: flex;
     align-items: center;
     gap: 0.6rem;
@@ -606,7 +608,8 @@ code {
     border-radius: 0.375rem;
 }
 
-.lista-checks td:hover {
+.lista-checks td:hover,
+.lista-checks li:hover {
     background-color: var(--im-acento-claro);
 }
 
@@ -614,6 +617,16 @@ code {
     margin: 0;
     cursor: pointer;
     flex-grow: 1;
+}
+
+/* Consulta AJAX en curso (A-01, A-02): el boton queda deshabilitado con el
+   texto "Consultando..." y la lista de vehiculos, marcada como ocupada. */
+.btn.consultando {
+    cursor: progress;
+}
+
+.lista-checks[aria-busy="true"] {
+    opacity: 0.6;
 }
 
 /* Checkbox suelto (form-check): un poco mas de aire entre la caja y el texto. */

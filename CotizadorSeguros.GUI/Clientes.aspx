@@ -3,7 +3,6 @@
 <asp:Content ID="Content1" ContentPlaceHolderID="MainContent" runat="server">
     <asp:HiddenField ID="HfId" runat="server" Value="0" />
     <asp:HiddenField ID="HfVersion" runat="server" />
-    <asp:HiddenField ID="HfRenaper" runat="server" Value="" />
 
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
@@ -92,6 +91,9 @@
                         <div class="col-md-6"><asp:Label runat="server" AssociatedControlID="TxtDni" CssClass="form-label" Text="DNI" data-i18n="CLIENTES_COL_DNI" />
                             <div class="input-group">
                                 <asp:TextBox ID="TxtDni" runat="server" CssClass="form-control" />
+                                <%-- Con JavaScript lo atiende Scripts/renaper.js contra Renaper.ashx
+                                     (sin recargar); sin JavaScript, o si la consulta falla, es el
+                                     postback de siempre (BtnRenaper_Click). --%>
                                 <asp:Button ID="BtnRenaper" runat="server" Text="Consultar RENAPER" data-i18n="CLIENTES_BTN_RENAPER"
                                     CssClass="btn btn-outline-secondary" CausesValidation="false"
                                     OnClick="BtnRenaper_Click" />
@@ -103,7 +105,7 @@
                                 ValidationExpression="^[0-9]{8,10}$"
                                 ErrorMessage="DNI inválido" data-i18n="CLIENTES_VAL_DNI_FORMATO" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="CliForm" />
-                            <asp:Label ID="LblRenaper" runat="server" CssClass="small" />
+                            <asp:Label ID="LblRenaper" runat="server" CssClass="small" role="status" aria-live="polite" />
                         </div>
                         <div class="col-md-6"><asp:Label runat="server" AssociatedControlID="TxtNombre" CssClass="form-label" Text="Nombre" data-i18n="COL_NOMBRE" />
                             <asp:TextBox ID="TxtNombre" runat="server" MaxLength="100" CssClass="form-control" />

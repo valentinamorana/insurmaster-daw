@@ -20,6 +20,23 @@ namespace CotizadorSeguros.BO
 
         public List<Vehiculo> ListarPorCliente(int clienteId) => _dal.ListarPorCliente(clienteId);
 
+        // Vehiculos para elegir al cotizar (Cotizar.aspx y VehiculosCliente.ashx, A-02).
+        // La pagina ya exige COTIZAR; la BO lo repite (defensa en profundidad). Solo
+        // los activos del cliente pedido: el filtro de la DAL se repite aca para que
+        // un cambio en la consulta no devuelva vehiculos ajenos.
+        public List<Vehiculo> ListarParaCotizar(int clienteId)
+        {
+            BO_Usuario.ExigirPatente(BO_Cotizacion.PatenteCotizar);
+            if (clienteId <= 0) return new List<Vehiculo>();
+            var cliente = new DAL_Cliente().ObtenerPorId(clienteId);
+            if (cliente == null || !cliente.Activo) return new List<Vehiculo>();
+            return _dal.ListarPorCliente(clienteId).FindAll(v => v.ClienteId == clienteId && v.Activo);
+        }
+
+        // Texto de cada opcion al elegir vehiculos: el mismo en el postback y en AJAX.
+        public static string TextoParaElegir(Vehiculo v) =>
+            $"{v.Patente} - {v.Marca} {v.Modelo} ({v.AnioFabricacion}, {SujetoIdioma.Actual.TraducirCodigo("TIPOVEHICULO_", v.TipoVehiculo)})";
+
         public Vehiculo ObtenerPorId(int id) => _dal.ObtenerPorId(id);
 
         public int Alta(Vehiculo v)

@@ -76,8 +76,7 @@ namespace CotizadorSeguros.GUI
 
             Seleccionar(DdlCliente, c.ClienteId);
             DdlCliente_SelectedIndexChanged(DdlCliente, EventArgs.Empty);
-            var vehiculos = new HashSet<string>((c.Vehiculos ?? new List<CotizacionVehiculo>()).Select(v => v.VehiculoId.ToString()));
-            foreach (ListItem item in ChkVehiculos.Items) item.Selected = vehiculos.Contains(item.Value);
+            _vehiculosMarcados = new HashSet<int>((c.Vehiculos ?? new List<CotizacionVehiculo>()).Select(v => v.VehiculoId));
             Seleccionar(DdlProducto, c.ProductoId);
             Seleccionar(DdlCobertura, c.TipoCoberturaId);
             Seleccionar(DdlVigencia, c.VigenciaMeses);
@@ -125,34 +124,79 @@ namespace CotizadorSeguros.GUI
                 ChkDescuentos.Items.Add(new ListItem(HttpUtility.HtmlEncode($"{d.Nombre} ({DescribirDescuento(d)})"), d.Id.ToString()));
         }
 
+        // ---------- Vehiculos del cliente (A-02) ----------
+        // La lista no es un CheckBoxList: sus items viven en el ViewState y no
+        // aceptarian los que arma el navegador con AJAX. Son checkboxes comunes
+        // ("vehiculos", con el Id), con el mismo marcado en el servidor
+        // (ListaVehiculos) y en Scripts/vehiculos-cliente.js. Se arman en cada
+        // pedido (PreRender) para el cliente elegido; lo que llega del navegador
+        // solo dice cuales se marcaron, y BO_Cotizacion.Cotizar vuelve a controlar
+        // que cada uno sea de ese cliente.
+        private const string CampoVehiculos = "vehiculos";
+        private HashSet<int> _vehiculosMarcados;
+
+        private List<int> VehiculosElegidos()
+        {
+            var ids = new List<int>();
+            foreach (var valor in Request.Form.GetValues(CampoVehiculos) ?? new string[0])
+                if (int.TryParse(valor, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var id) && id > 0 && !ids.Contains(id))
+                    ids.Add(id);
+            return ids;
+        }
+
         protected void DdlCliente_SelectedIndexChanged(object sender, EventArgs e)
         {
-            var clienteId = int.Parse(DdlCliente.SelectedValue);
-            ChkVehiculos.Items.Clear();
-            PanelSinVehiculos.Visible = false;
-            // El resultado anterior era de otro cliente: no queda a la vista.
+            // El resultado anterior era de otro cliente: no queda a la vista. La
+            // lista de vehiculos se arma en PreRender.
             PanelResultado.Visible = false;
+        }
 
-            if (clienteId == 0) return;
+        // Sin JavaScript (noscript): mismo efecto que cambiar el cliente.
+        protected void BtnVerVehiculos_Click(object sender, EventArgs e) => DdlCliente_SelectedIndexChanged(sender, e);
 
-            var vehiculos = _boVeh.ListarPorCliente(clienteId);
-            if (!vehiculos.Any())
+        protected void Page_PreRender(object sender, EventArgs e)
+        {
+            int.TryParse(DdlCliente.SelectedValue, out var clienteId);
+            var marcados = _vehiculosMarcados ?? (IsPostBack ? new HashSet<int>(VehiculosElegidos()) : new HashSet<int>());
+            var vehiculos = clienteId > 0 ? _boVeh.ListarParaCotizar(clienteId) : new List<Vehiculo>();
+            LitVehiculos.Text = ListaVehiculos(vehiculos, marcados);
+
+            var sinVehiculos = clienteId > 0 && vehiculos.Count == 0;
+            if (sinVehiculos) PanelSinVehiculos.Attributes.Remove("hidden");
+            else PanelSinVehiculos.Attributes["hidden"] = "hidden";
+            LinkVehiculos.NavigateUrl = clienteId > 0 ? "Vehiculos.aspx?cliente=" + clienteId : "Vehiculos.aspx";
+
+            // Datos para Scripts/vehiculos-cliente.js.
+            var a = PanelVehiculosCliente.Attributes;
+            a["data-vehiculos-url"] = ResolveUrl("~/VehiculosCliente.ashx");
+            a["data-cliente"] = DdlCliente.ClientID;
+            a["data-sin-vehiculos"] = PanelSinVehiculos.ClientID;
+            a["data-link-vehiculos"] = LinkVehiculos.ClientID;
+            a["data-link-base"] = ResolveUrl("~/Vehiculos.aspx") + "?cliente=";
+            a["data-resultado"] = PanelResultado.ClientID;
+            a["data-txt-cargando"] = T("COTIZAR_MSG_CARGANDO_VEHICULOS");
+            a["data-txt-error"] = T("AJAX_ERR_GENERAL");
+        }
+
+        private static string ListaVehiculos(IEnumerable<Vehiculo> vehiculos, HashSet<int> marcados)
+        {
+            var sb = new System.Text.StringBuilder();
+            foreach (var v in vehiculos)
             {
-                PanelSinVehiculos.Visible = true;
-                LinkVehiculos.NavigateUrl = "Vehiculos.aspx?cliente=" + clienteId;
+                var id = v.Id.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                sb.Append("<li><input type=\"checkbox\" name=\"").Append(CampoVehiculos)
+                  .Append("\" id=\"veh_").Append(id).Append("\" value=\"").Append(id).Append('"')
+                  .Append(marcados.Contains(v.Id) ? " checked=\"checked\"" : "")
+                  .Append(" /><label for=\"veh_").Append(id).Append("\">")
+                  .Append(HttpUtility.HtmlEncode(BO_Vehiculo.TextoParaElegir(v)))
+                  .Append("</label></li>");
             }
-            else
-            {
-                foreach (var v in vehiculos)
-                    ChkVehiculos.Items.Add(new ListItem(
-                        HttpUtility.HtmlEncode($"{v.Patente} - {v.Marca} {v.Modelo} ({v.AnioFabricacion}, {TCodigo("TIPOVEHICULO_", v.TipoVehiculo)})"),
-                        v.Id.ToString()));
-            }
+            return sb.ToString();
         }
 
         protected void CvalVehiculos_ServerValidate(object source, ServerValidateEventArgs args)
         {
-            args.IsValid = ChkVehiculos.Items.Cast<ListItem>().Any(i => i.Selected);
+            args.IsValid = VehiculosElegidos().Count > 0;
         }
 
         protected void BtnCotizar_Click(object sender, EventArgs e)
@@ -172,8 +216,7 @@ namespace CotizadorSeguros.GUI
                 if (productoId == 0) throw new ExcepcionNegocio(T("COTIZAR_VAL_PRODUCTO"));
                 if (coberturaId == 0) throw new ExcepcionNegocio(T("COTIZAR_VAL_COBERTURA"));
 
-                var vehIds = ChkVehiculos.Items.Cast<ListItem>()
-                    .Where(li => li.Selected).Select(li => int.Parse(li.Value)).ToList();
+                var vehIds = VehiculosElegidos();
                 if (vehIds.Count == 0) throw new ExcepcionNegocio(T("COTIZAR_VAL_VEHICULOS"));
 
                 var descIds = ChkDescuentos.Items.Cast<ListItem>()

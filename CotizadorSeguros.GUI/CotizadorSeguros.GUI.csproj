@@ -104,6 +104,8 @@
     <Content Include="Scripts\fechas.js" />
     <Content Include="Scripts\chatbot.js" />
     <Content Include="Scripts\confirmacion.js" />
+    <Content Include="Scripts\renaper.js" />
+    <Content Include="Scripts\vehiculos-cliente.js" />
     <Content Include="Web.config" />
   </ItemGroup>
   <ItemGroup>
@@ -142,6 +144,13 @@
     </Compile>
     <Compile Include="SesionSeguridad.cs" />
     <Compile Include="ServicioIdentidadSoap.cs" />
+    <Compile Include="ManejadorAjax.cs" />
+    <Compile Include="Renaper.ashx.cs">
+      <DependentUpon>Renaper.ashx</DependentUpon>
+    </Compile>
+    <Compile Include="VehiculosCliente.ashx.cs">
+      <DependentUpon>VehiculosCliente.ashx</DependentUpon>
+    </Compile>
     <Compile Include="Chatbot.ashx.cs">
       <DependentUpon>Chatbot.ashx</DependentUpon>
     </Compile>
@@ -385,6 +394,8 @@
     <Content Include="Usuarios.aspx" />
     <Content Include="SeguridadUsuarios.aspx" />
     <Content Include="Chatbot.ashx" />
+    <Content Include="Renaper.ashx" />
+    <Content Include="VehiculosCliente.ashx" />
     <Content Include="ChatbotRespuestas.aspx" />
     <Content Include="Incidencias.aspx" />
     <Content Include="Reportes.aspx" />

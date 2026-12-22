@@ -13,7 +13,9 @@ namespace CotizadorSeguros.GUI.App_Start
                       "~/Scripts/bootstrap.bundle.min.js",
                       "~/Scripts/fechas.js",
                       "~/Scripts/chatbot.js",
-                      "~/Scripts/confirmacion.js"));
+                      "~/Scripts/confirmacion.js",
+                      "~/Scripts/renaper.js",
+                      "~/Scripts/vehiculos-cliente.js"));
         }
     }
 }

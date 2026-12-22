@@ -34,14 +34,25 @@
                             <asp:ListItem Value="24" data-i18n="COTIZAR_LBL_MESES" data-i18n-arg="24">24 meses</asp:ListItem>
                         </asp:DropDownList>
                     </div>
-                    <div class="mb-3">
+                    <%-- Vehiculos del cliente (A-02). Con JavaScript, al cambiar el cliente los
+                         trae Scripts/vehiculos-cliente.js desde VehiculosCliente.ashx sin recargar;
+                         sin JavaScript (boton de noscript), o si la consulta falla, es el postback
+                         de siempre. La lista la arma el servidor (ListaVehiculos) y el script con el
+                         mismo marcado: checkboxes "vehiculos" con el Id. Al calcular, la BO vuelve a
+                         controlar que cada vehiculo sea del cliente. --%>
+                    <asp:Panel ID="PanelVehiculosCliente" runat="server" CssClass="mb-3">
                         <span class="form-label d-block" id="lblVehiculos"><asp:Label runat="server" Text="Vehiculos a asegurar (flota)" data-i18n="COTIZAR_LBL_VEHICULOS" /></span>
-                        <asp:Panel ID="PanelSinVehiculos" runat="server" CssClass="alert alert-warning" Visible="false">
+                        <noscript>
+                            <asp:Button ID="BtnVerVehiculos" runat="server" Text="Ver vehículos del cliente" data-i18n="COTIZAR_BTN_VER_VEHICULOS"
+                                CssClass="btn btn-sm btn-outline-secondary mb-2" CausesValidation="false" OnClick="BtnVerVehiculos_Click" />
+                        </noscript>
+                        <asp:Panel ID="PanelSinVehiculos" runat="server" CssClass="alert alert-warning">
                             <asp:Label runat="server" Text="Este cliente no tiene vehiculos cargados." data-i18n="COTIZAR_LBL_SIN_VEHICULOS" /> <asp:HyperLink ID="LinkVehiculos" runat="server" Text="Cargar vehiculos" data-i18n="COTIZAR_BTN_CARGAR_VEHICULOS" />.
                         </asp:Panel>
-                        <asp:CheckBoxList ID="ChkVehiculos" runat="server" CssClass="lista-checks list-unstyled" role="group" aria-labelledby="lblVehiculos" />
+                        <ul id="listaVehiculos" class="lista-checks list-unstyled mb-0" role="group" aria-labelledby="lblVehiculos"><asp:Literal ID="LitVehiculos" runat="server" Mode="PassThrough" EnableViewState="false" /></ul>
+                        <div id="estadoVehiculos" class="small text-muted" role="status" aria-live="polite"></div>
                         <asp:CustomValidator ID="CvalVehiculos" runat="server" OnServerValidate="CvalVehiculos_ServerValidate" ErrorMessage="Seleccione al menos un vehículo" data-i18n="COTIZAR_VAL_VEHICULOS" CssClass="text-danger" Display="Dynamic" ValidationGroup="Cotizar" />
-                    </div>
+                    </asp:Panel>
                     <div class="mb-3">
                         <span class="form-label d-block" id="lblDescuentos"><asp:Label runat="server" Text="Descuentos a aplicar (opcional)" data-i18n="COTIZAR_LBL_DESCUENTOS" /></span>
                         <asp:CheckBoxList ID="ChkDescuentos" runat="server" CssClass="lista-checks list-unstyled" role="group" aria-labelledby="lblDescuentos" />

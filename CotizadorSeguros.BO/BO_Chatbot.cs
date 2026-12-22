@@ -124,10 +124,7 @@ namespace CotizadorSeguros.BO
         public static bool PermitirMensaje(List<DateTime> enviados, DateTime ahora)
         {
             if (enviados == null) throw new ArgumentNullException(nameof(enviados));
-            enviados.RemoveAll(t => t <= ahora.AddMinutes(-1) || t > ahora);
-            if (enviados.Count >= MaxMensajesPorMinuto) return false;
-            enviados.Add(ahora);
-            return true;
+            return Ajax.LimiteFrecuencia.Permitir(enviados, ahora, MaxMensajesPorMinuto);
         }
 
         // Mensaje valido: no vacio, no mas largo que el maximo y sin caracteres de control.

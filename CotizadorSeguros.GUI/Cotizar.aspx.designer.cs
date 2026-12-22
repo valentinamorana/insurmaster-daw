@@ -7,7 +7,9 @@ namespace CotizadorSeguros.GUI {
         protected global::System.Web.UI.WebControls.DropDownList DdlVigencia;
         protected global::System.Web.UI.WebControls.Panel PanelSinVehiculos;
         protected global::System.Web.UI.WebControls.HyperLink LinkVehiculos;
-        protected global::System.Web.UI.WebControls.CheckBoxList ChkVehiculos;
+        protected global::System.Web.UI.WebControls.Panel PanelVehiculosCliente;
+        protected global::System.Web.UI.WebControls.Button BtnVerVehiculos;
+        protected global::System.Web.UI.WebControls.Literal LitVehiculos;
         protected global::System.Web.UI.WebControls.CheckBoxList ChkDescuentos;
         protected global::System.Web.UI.WebControls.Button BtnCotizar;
         protected global::System.Web.UI.WebControls.Panel PanelResultado;

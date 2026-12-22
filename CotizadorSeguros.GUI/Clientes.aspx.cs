@@ -20,6 +20,7 @@ namespace CotizadorSeguros.GUI
 
         protected void Page_Load(object sender, EventArgs e)
         {
+            ConfigurarRenaperAjax();
             // Sin filtro el export trae a todos los clientes: se pide confirmacion.
             BtnExportar.OnClientClick =
                 "if (document.getElementById('" + TxtBuscar.ClientID + "').value.trim() === '' && " +
@@ -119,9 +120,6 @@ namespace CotizadorSeguros.GUI
                 var c = idCliente > 0
                     ? _bo.ObtenerPorId(idCliente) ?? throw new ExcepcionNegocio(T("ERR_DATOS_PANTALLA"))
                     : new Cliente();
-                var dniAnterior = c.Id > 0 ? c.Dni : null;
-                var estabaValidado = c.Id > 0 && c.Validado;
-
                 c.Dni = TxtDni.Text.Trim();
                 c.Nombre = TxtNombre.Text.Trim();
                 c.Apellido = TxtApellido.Text.Trim();
@@ -135,24 +133,14 @@ namespace CotizadorSeguros.GUI
                 c.AntecedentesNegativos = ChkAntecedentes.Checked;
                 c.RequiereAprobacionEspecial = ChkAprobacionEspecial.Checked;
 
-                // Validado lo define la consulta al padron, y se hace aca, en el
-                // servidor y sobre el DNI que realmente se guarda. Antes dependia de
-                // un campo oculto del formulario: sin consultar el cliente quedaba
-                // validado, y alcanzaba con consultar un DNI y cambiarlo antes de
-                // guardar. Se consulta en el alta, si cambio el DNI o si el cliente
-                // todavia no estaba validado (asi una caida del servicio se reintenta).
+                // Validado lo decide la BO (BO_Cliente.Guardar): vuelve a consultar el
+                // padron sobre el DNI que realmente se guarda. Ni la consulta AJAX del
+                // navegador ni un campo del formulario alcanzan para validar al cliente.
+                _bo.Guardar(c, HfVersion.Value, out var identidad);
                 var motivoSinValidar = (string)null;
-                if (c.Id == 0 || !estabaValidado || !string.Equals(dniAnterior, c.Dni, StringComparison.Ordinal))
-                {
-                    var identidad = ConsultarIdentidad(c.Dni);
-                    c.Validado = identidad == ResultadoIdentidad.Verificada;
-                    if (identidad == ResultadoIdentidad.NoEncontrada) motivoSinValidar = "CLIENTES_MSG_SIN_VALIDAR_NO_ENCONTRADO";
-                    else if (identidad == ResultadoIdentidad.Fallecido) motivoSinValidar = "CLIENTES_MSG_SIN_VALIDAR_FALLECIDO";
-                    else if (identidad == ResultadoIdentidad.SinServicio) motivoSinValidar = "CLIENTES_MSG_SIN_VALIDAR_SIN_SERVICIO";
-                }
-
-                if (c.Id == 0) _bo.Alta(c);
-                else _bo.Modificar(c, HfVersion.Value);
+                if (identidad == ResultadoIdentidad.NoEncontrada) motivoSinValidar = "CLIENTES_MSG_SIN_VALIDAR_NO_ENCONTRADO";
+                else if (identidad == ResultadoIdentidad.Fallecido) motivoSinValidar = "CLIENTES_MSG_SIN_VALIDAR_FALLECIDO";
+                else if (identidad == ResultadoIdentidad.SinServicio) motivoSinValidar = "CLIENTES_MSG_SIN_VALIDAR_SIN_SERVICIO";
 
                 if (motivoSinValidar == null) Mensaje(T("CLIENTES_MSG_GUARDADO"), "alert-success");
                 else Mensaje(T("CLIENTES_MSG_GUARDADO") + " " + T(motivoSinValidar), "alert-warning");
@@ -176,9 +164,20 @@ namespace CotizadorSeguros.GUI
                 return;
             }
 
-            // Misma clasificacion que al guardar y al importar (ConsultarIdentidad);
-            // aca ademas se completan los datos que devuelve el padron.
-            var identidad = ConsultarIdentidad(dni, out var persona);
+            // Misma consulta que Renaper.ashx (BO_Cliente.ConsultarIdentidad: patente,
+            // formato del DNI y bitacora); aca ademas se completan los datos del padron.
+            ResultadoIdentidad identidad;
+            PersonaIdentidad persona;
+            try
+            {
+                identidad = _bo.ConsultarIdentidad(dni, out persona);
+            }
+            catch (ExcepcionNegocio ex)
+            {
+                EstadoRenaper(null, "text-danger", ex.Message);
+                AbrirModal(Modal);
+                return;
+            }
 
             if (identidad == ResultadoIdentidad.Verificada || identidad == ResultadoIdentidad.Fallecido)
             {
@@ -190,19 +189,15 @@ namespace CotizadorSeguros.GUI
             switch (identidad)
             {
                 case ResultadoIdentidad.Verificada:
-                    HfRenaper.Value = "OK";
                     EstadoRenaper("CLIENTES_MSG_RENAPER_VERIFICADO", "text-success");
                     break;
                 case ResultadoIdentidad.Fallecido:
-                    HfRenaper.Value = "NO";
                     EstadoRenaper("CLIENTES_MSG_RENAPER_FALLECIDO", "text-danger");
                     break;
                 case ResultadoIdentidad.NoEncontrada:
-                    HfRenaper.Value = "NO";
                     EstadoRenaper("CLIENTES_MSG_RENAPER_NO_ENCONTRADO", "text-danger");
                     break;
                 default:
-                    HfRenaper.Value = "";
                     EstadoRenaper("CLIENTES_MSG_RENAPER_NO_DISPONIBLE", "text-warning");
                     break;
             }
@@ -211,18 +206,33 @@ namespace CotizadorSeguros.GUI
         }
 
         // La consulta al padron la hace la BO a traves de IServicioIdentidad (RF-05):
-        // la pagina ya no conoce el proxy SOAP ni su URL.
+        // la pagina ya no conoce el proxy SOAP ni su URL. La usa el import XML.
         private static ResultadoIdentidad ConsultarIdentidad(string dni) => ServicioIdentidad.Consultar(dni);
 
-        private static ResultadoIdentidad ConsultarIdentidad(string dni, out PersonaIdentidad persona) =>
-            ServicioIdentidad.Consultar(dni, out persona);
+        // A-01: datos para Scripts/renaper.js (consulta sin recargar). Los textos van
+        // traducidos; los ids son los de los campos que completa.
+        private void ConfigurarRenaperAjax()
+        {
+            var a = BtnRenaper.Attributes;
+            a["data-renaper-url"] = ResolveUrl("~/Renaper.ashx");
+            a["data-renaper-dni"] = TxtDni.ClientID;
+            a["data-renaper-nombre"] = TxtNombre.ClientID;
+            a["data-renaper-apellido"] = TxtApellido.ClientID;
+            a["data-renaper-fecha"] = TxtFechaNac.ClientID;
+            a["data-renaper-estado"] = LblRenaper.ClientID;
+            a["data-txt-consultando"] = T("CLIENTES_MSG_RENAPER_CONSULTANDO");
+            a["data-txt-sin-dni"] = T("CLIENTES_MSG_RENAPER_SIN_DNI");
+            a["data-txt-error"] = T("AJAX_ERR_GENERAL");
+        }
 
         // Recibe la clave del texto: la etiqueta se traduce en PreRender y el
-        // Text queda como texto de respaldo.
-        private void EstadoRenaper(string clave, string css)
+        // Text queda como texto de respaldo. Sin clave, muestra el texto tal cual
+        // (un error de la BO ya traducido).
+        private void EstadoRenaper(string clave, string css, string texto = null)
         {
-            Etiquetar(LblRenaper, clave);
-            LblRenaper.Text = System.Web.HttpUtility.HtmlEncode(T(clave));
+            if (clave != null) Etiquetar(LblRenaper, clave);
+            else LblRenaper.Attributes.Remove(AtributoClave);
+            LblRenaper.Text = System.Web.HttpUtility.HtmlEncode(texto ?? T(clave));
             LblRenaper.CssClass = "small " + css;
         }
 
@@ -328,7 +338,6 @@ namespace CotizadorSeguros.GUI
 
         private void LimpiarEstadoRenaper()
         {
-            HfRenaper.Value = "";
             LblRenaper.Attributes.Remove(AtributoClave);
             LblRenaper.Text = "";
             LblRenaper.CssClass = "small";
