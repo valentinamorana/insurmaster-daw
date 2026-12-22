@@ -259,7 +259,9 @@ namespace CotizadorSeguros.BO
         // Cada usuario cambia su propia contrasena (antes solo podia hacerlo un
         // administrador desde el ABM). Pide la actual para que una sesion
         // abierta y desatendida no alcance para quedarse con la cuenta.
-        public void CambiarPasswordPropia(int usuarioId, string passwordActual, string passwordNueva)
+        // sesionActualId: la sesion desde la que se cambia (M-06), que sigue abierta;
+        // las demas sesiones del usuario se cierran.
+        public void CambiarPasswordPropia(int usuarioId, string passwordActual, string passwordNueva, int? sesionActualId = null)
         {
             var u = _dal.ObtenerPorId(usuarioId);
             if (u == null || !u.Activo) throw new ExcepcionNegocio(Textos.T("ERR_USUARIO_NO_EXISTE"));
@@ -280,6 +282,7 @@ namespace CotizadorSeguros.BO
             GuardarProtegido(u);
             // Las demas sesiones abiertas de este usuario se cierran (ver SesionSeguridad).
             VersionSeguridad.Marcar();
+            BO_SesionActiva.CerrarTodas(u.Id, MotivoCierreSesion.CambioClave, sesionActualId);
             BO_Bitacora.LogModificacion("Usuario", $"Usuario #{u.Id} {u.NombreUsuario} cambió su contraseña");
         }
 
@@ -475,6 +478,7 @@ namespace CotizadorSeguros.BO
 
             // Siempre: un cambio de contrasena tambien cierra las sesiones abiertas.
             VersionSeguridad.Marcar();
+            if (cambiaPassword) BO_SesionActiva.CerrarTodas(usuarioId, MotivoCierreSesion.CambioClave);
 
             BO_Bitacora.LogModificacion("Usuario",
                 $"Modificación Usuario #{usuarioId} {u.NombreUsuario} ({email})"
@@ -545,10 +549,11 @@ namespace CotizadorSeguros.BO
             if (!hecho) throw new ExcepcionNegocio(Textos.T("ERR_SEGURIDAD_BLOQUEO_NO_APLICADO"));
 
             // Cierra las sesiones abiertas del bloqueado en su proximo pedido (ver
-            // SesionSeguridad.UsuarioVigente).
+            // SesionSeguridad.UsuarioVigente) y las marca cerradas en SesionActiva (M-06).
             VersionSeguridad.Marcar();
+            var cerradas = BO_SesionActiva.CerrarTodas(usuarioId, MotivoCierreSesion.Bloqueo);
             BO_Bitacora.Log(TipoEventoBitacora.Modificacion, ModuloSeguridad,
-                $"Bloqueo manual de Usuario #{u.Id} {u.NombreUsuario} por {NombreActor()}. Motivo: {motivoValido}",
+                $"Bloqueo manual de Usuario #{u.Id} {u.NombreUsuario} por {NombreActor()}. Motivo: {motivoValido}. Sesiones cerradas: {cerradas}",
                 SeveridadBitacora.Warning);
         }
 
@@ -622,6 +627,7 @@ namespace CotizadorSeguros.BO
             }
 
             VersionSeguridad.Marcar();
+            BO_SesionActiva.CerrarTodas(id, MotivoCierreSesion.Baja);
             BO_Bitacora.LogBaja("Usuario", $"Baja Usuario #{id} {u.NombreUsuario}");
         }
 

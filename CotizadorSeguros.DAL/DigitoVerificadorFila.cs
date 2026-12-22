@@ -30,7 +30,9 @@ namespace CotizadorSeguros.DAL
             // 010: incidencias y recuperacion de contrasena
             "Incidencia", "IncidenciaHistorial", "RecuperacionClave",
             // 011: parametros del sistema (umbrales de seguridad, sesion, backup)
-            "Configuracion"
+            "Configuracion",
+            // 012: sesiones activas (M-06)
+            "SesionActiva"
         };
 
         internal static void ValidarTabla(string tabla)

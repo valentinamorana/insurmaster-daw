@@ -705,6 +705,35 @@ CREATE TABLE RecuperacionClave (
 
 CREATE INDEX IX_RecuperacionClave_Usuario ON RecuperacionClave(UsuarioId, FechaCreacion);
 
+-- Sesiones de los usuarios (M-06). DVH generico. Del token de la cookie IM_Auth solo
+-- se guarda el SHA-256; la IP y el navegador van cifrados (IpHash para agrupar).
+CREATE TABLE SesionActiva (
+    Id                  INT             IDENTITY(1,1) NOT NULL,
+    UsuarioId           INT             NOT NULL,
+    TokenHash           NVARCHAR(64)    NOT NULL,      -- SHA-256 (hex) del token de la sesion
+    IpHash              VARBINARY(32)   NULL,          -- dbo.fn_HashIp(Ip)
+    Ip                  VARBINARY(MAX)  NULL,          -- cifrado
+    Navegador           VARBINARY(MAX)  NULL,          -- cifrado (User-Agent)
+    Inicio              DATETIME        NOT NULL,
+    UltimoAcceso        DATETIME        NOT NULL,      -- se graba como mucho una vez por minuto
+    CerradaEn           DATETIME        NULL,
+    CerradaPor          INT             NULL,          -- NULL: la cerro el sistema (vencimiento)
+    MotivoCierre        NVARCHAR(20)    NULL,
+    DVH                 NVARCHAR(64)    NULL,
+    CONSTRAINT PK_SesionActiva PRIMARY KEY (Id),
+    CONSTRAINT UQ_SesionActiva_Token UNIQUE (TokenHash),
+    CONSTRAINT FK_SesionActiva_Usuario FOREIGN KEY (UsuarioId) REFERENCES Usuario(Id),
+    CONSTRAINT FK_SesionActiva_CerradaPor FOREIGN KEY (CerradaPor) REFERENCES Usuario(Id),
+    CONSTRAINT CK_SesionActiva_Motivo CHECK (MotivoCierre IN (N'Logout', N'Vencimiento', N'Forzado', N'Bloqueo',
+        N'CambioClave', N'Baja', N'Invalidada')),
+    CONSTRAINT CK_SesionActiva_Cierre CHECK ((CerradaEn IS NULL AND MotivoCierre IS NULL)
+        OR (CerradaEn IS NOT NULL AND MotivoCierre IS NOT NULL)),
+    CONSTRAINT CK_SesionActiva_Fechas CHECK (UltimoAcceso >= Inicio)
+);
+
+CREATE INDEX IX_SesionActiva_Usuario ON SesionActiva(UsuarioId, CerradaEn);
+CREATE INDEX IX_SesionActiva_Abiertas ON SesionActiva(CerradaEn, UltimoAcceso);
+
 -- =============================================================================
 -- 7. INTEGRIDAD - DigitoVerificador (DVV agregado por tabla protegida)
 -- =============================================================================
@@ -3200,7 +3229,7 @@ BEGIN TRY
         ('PolizaVehiculo', 1, 'Id'), ('EndosoPoliza', 1, 'Id'), ('EventoBitacora', 1, 'Id'),
         ('Idioma', 1, 'Id'), ('Traduccion', 1, 'Id'), ('IntentoLogin', 1, 'Id'), ('BloqueoIp', 1, 'Id'),
         ('ChatbotRespuesta', 1, 'Id'), ('Incidencia', 1, 'Id'), ('IncidenciaHistorial', 1, 'Id'),
-        ('RecuperacionClave', 1, 'Id'), ('Configuracion', 1, 'Id')) AS t(Tabla, Generica, Orden);
+        ('RecuperacionClave', 1, 'Id'), ('Configuracion', 1, 'Id'), ('SesionActiva', 1, 'Id')) AS t(Tabla, Generica, Orden);
     OPEN tablas;
     FETCH NEXT FROM tablas INTO @Tabla, @Generica, @Orden;
     WHILE @@FETCH_STATUS = 0
@@ -3247,7 +3276,7 @@ GO
 -- =============================================================================
 -- RESULTADO
 -- =============================================================================
-IF (SELECT COUNT(*) FROM DigitoVerificador) = 28
+IF (SELECT COUNT(*) FROM DigitoVerificador) = 29
 BEGIN
     DECLARE @Resumen NVARCHAR(1000), @Maestra NVARCHAR(100) = (SELECT Valor FROM #ClaveMaestra);
     SELECT @Resumen = CONCAT('LISTO. Usuarios: ', (SELECT COUNT(*) FROM Usuario), ', clientes: ', (SELECT COUNT(*) FROM Cliente),

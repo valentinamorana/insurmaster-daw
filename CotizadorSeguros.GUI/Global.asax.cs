@@ -207,8 +207,12 @@ namespace CotizadorSeguros.GUI
             Server.Transfer("~/ErrorPage.aspx");
         }
 
+        // Sesion de ASP.NET vencida por inactividad (InProc): su fila de SesionActiva
+        // queda cerrada por vencimiento (M-06).
         protected void Session_End()
         {
+            try { SesionSeguridad.AlVencer(Session); }
+            catch (Exception ex) { System.Diagnostics.Trace.TraceError("[Session_End] " + ex.Message); }
         }
 
     }

@@ -33,6 +33,13 @@ namespace CotizadorSeguros.GUI
 
         public static int? IdUsuario => Sesion?[ClaveId] as int?;
 
+        // Fila de SesionActiva de esta sesion (M-06): la abre Iniciar y la controla
+        // cada pedido (SesionRegistrada). Si el webmaster la cierra, el usuario queda
+        // afuera en su proximo pedido.
+        private const string ClaveSesionActiva = "SesionActivaId";
+        private const int SinRegistro = 0;
+        public static int? IdSesionActiva => Sesion?[ClaveSesionActiva] as int?;
+
         // Idioma elegido por el usuario. La clave es la que lee SujetoIdioma (BO);
         // se expone aca para que la GUI siga teniendo un unico punto de acceso.
         public static int? IdiomaId
@@ -43,7 +50,31 @@ namespace CotizadorSeguros.GUI
 
         public static string NombreUsuario => Sesion?[ClaveNombre] as string;
 
-        public static bool HaySesion => IdUsuario.HasValue && TokenValido() && UsuarioVigente();
+        public static bool HaySesion => IdUsuario.HasValue && TokenValido() && SesionRegistrada() && UsuarioVigente();
+
+        // La fila de SesionActiva sigue abierta? Se consulta una vez por pedido (el
+        // resultado queda en HttpContext.Items). Con la base caida no se echa a nadie:
+        // lo maneja la pagina, como en UsuarioVigente.
+        private const string ClaveValidadaEnPedido = "IM_SesionActivaValidada";
+
+        private static bool SesionRegistrada()
+        {
+            var contexto = HttpContext.Current;
+            if (contexto?.Items[ClaveValidadaEnPedido] is bool yaValidada) return yaValidada;
+            var sesion = Sesion;
+            var id = IdSesionActiva;
+            bool valida;
+            if (sesion == null || !id.HasValue) valida = false;
+            else if (id.Value == SinRegistro) valida = true;
+            else
+            {
+                try { valida = new BO_SesionActiva().Validar(id.Value, sesion[ClaveToken] as string); }
+                catch (System.Data.SqlClient.SqlException) { valida = true; }
+            }
+            if (!valida) sesion?.Clear();
+            if (contexto != null) contexto.Items[ClaveValidadaEnPedido] = valida;
+            return valida;
+        }
 
         // Una sesion abierta vale mientras el usuario siga activo y con la misma
         // contrasena: si lo dan de baja o le cambian la clave, sus sesiones se cierran.
@@ -67,6 +98,10 @@ namespace CotizadorSeguros.GUI
             if (u == null || !u.Activo || (u.Bloqueado && u.BloqueoManual)
                 || !string.Equals(sesion[ClaveSello] as string, Sello(u), StringComparison.Ordinal))
             {
+                // Normalmente la BO ya la cerro (bloqueo, baja, cambio de contrasena); si
+                // no, queda registrada como invalidada.
+                var sesionId = IdSesionActiva;
+                if (sesionId.HasValue) new BO_SesionActiva().CerrarPropia(sesionId.Value, MotivoCierreSesion.Invalidada);
                 // Solo se limpia la sesion: escribir la cookie aca podria fallar si la
                 // respuesta ya empezo a enviarse.
                 sesion.Clear();
@@ -111,8 +146,24 @@ namespace CotizadorSeguros.GUI
             using (var rng = RandomNumberGenerator.Create()) rng.GetBytes(bytes);
             var token = Convert.ToBase64String(bytes);
 
+            // Si este navegador ya tenia una sesion abierta, queda cerrada.
+            var anterior = IdSesionActiva;
+            if (anterior.HasValue) new BO_SesionActiva().CerrarPropia(anterior.Value, MotivoCierreSesion.Logout);
+            // Si no se puede registrar (base sin el script 012, por ejemplo despues de
+            // restaurar un backup viejo) la sesion sigue solo en memoria, como antes, para
+            // que el webmaster pueda entrar a Mantenimiento: la verificacion de integridad
+            // ya informa la tabla que falta.
+            int sesionId;
+            try { sesionId = new BO_SesionActiva().Abrir(usuario.Id, token, HttpContext.Current?.Request.UserAgent); }
+            catch (System.Data.SqlClient.SqlException ex)
+            {
+                System.Diagnostics.Trace.TraceError("[SesionActiva] no se registro la sesion: " + ex.Message);
+                sesionId = SinRegistro;
+            }
+
             sesion.Clear();
             sesion[ClaveToken] = token;
+            sesion[ClaveSesionActiva] = sesionId;
             sesion[ClaveId] = usuario.Id;
             sesion[ClaveNombre] = usuario.NombreUsuario;
             sesion[ClaveSello] = Sello(usuario);
@@ -124,8 +175,10 @@ namespace CotizadorSeguros.GUI
             EscribirCookieToken(token, null);
         }
 
-        public static void Cerrar()
+        public static void Cerrar(MotivoCierreSesion motivo = MotivoCierreSesion.Logout)
         {
+            var sesionId = IdSesionActiva;
+            if (sesionId.HasValue) new BO_SesionActiva().CerrarPropia(sesionId.Value, motivo);
             Sesion?.Clear();
             Sesion?.Abandon();
             EscribirCookieToken("", DateTime.UtcNow.AddDays(-1));
@@ -139,6 +192,15 @@ namespace CotizadorSeguros.GUI
         {
             new BO_Usuario().CerrarSesion();
             Cerrar();
+        }
+
+        // Fin de la sesion de ASP.NET por inactividad (Global.Session_End, sin pedido en
+        // curso): la fila queda cerrada por vencimiento. Despues de un logout la sesion
+        // ya esta vacia y no hace nada.
+        public static void AlVencer(HttpSessionState sesion)
+        {
+            var sesionId = sesion?[ClaveSesionActiva] as int?;
+            if (sesionId.HasValue) new BO_SesionActiva().CerrarPropia(sesionId.Value, MotivoCierreSesion.Vencimiento);
         }
 
         private static void EscribirCookieToken(string valor, DateTime? vence)

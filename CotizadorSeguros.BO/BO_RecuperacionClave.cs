@@ -144,8 +144,10 @@ namespace CotizadorSeguros.BO
                 desbloqueo = new BO_Usuario().GuardarPorRecuperacion(u, passwordNueva);
                 uow.Confirmar();
             }
-            // Las sesiones abiertas del usuario se cierran (cambio el sello: SesionSeguridad).
+            // Las sesiones abiertas del usuario se cierran (cambio el sello: SesionSeguridad)
+            // y quedan cerradas en SesionActiva (M-06).
             VersionSeguridad.Marcar();
+            BO_SesionActiva.CerrarTodas(u.Id, MotivoCierreSesion.CambioClave);
             BO_Bitacora.Log(TipoEventoBitacora.Modificacion, Modulo,
                 $"Contraseña de {u.NombreUsuario} restablecida por recuperación" + (desbloqueo ? "; se levantó su bloqueo automático" : "")
                 + (u.BloqueoManual ? "; sigue con bloqueo manual" : ""), SeveridadBitacora.Warning);

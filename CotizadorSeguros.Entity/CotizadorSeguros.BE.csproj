@@ -73,6 +73,7 @@
     <Compile Include="Reportes.cs" />
     <Compile Include="Idioma.cs" />
     <Compile Include="Traduccion.cs" />
+    <Compile Include="SesionActiva.cs" />
   </ItemGroup>
   <ItemGroup />
   <ItemGroup>

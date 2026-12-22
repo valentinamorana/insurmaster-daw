@@ -25,7 +25,7 @@ namespace CotizadorSeguros.GUI
                 // despues de 3 errores se cierra la sesion.
                 var errores = Session[ClaveErrores] as int? ?? 0;
                 if (TxtNueva.Text != TxtRepetir.Text) throw new CotizadorSeguros.Entity.ExcepcionNegocio(T("CAMBIARCLAVE_VAL_COINCIDEN"));
-                try { _bo.CambiarPasswordPropia(id.Value, TxtActual.Text, TxtNueva.Text); }
+                try { _bo.CambiarPasswordPropia(id.Value, TxtActual.Text, TxtNueva.Text, SesionSeguridad.IdSesionActiva); }
                 catch (CotizadorSeguros.Entity.ExcepcionNegocio ex) when (ex.Message == T("ERR_USUARIO_CONTRASENA_ACTUAL"))
                 {
                     Session[ClaveErrores] = ++errores;

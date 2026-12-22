@@ -589,6 +589,29 @@ namespace CotizadorSeguros.GUI
             }.Con(T("CONFIRMAR_LBL_USUARIO"), usuario));
         }
 
+        // M-06: cierre de sesiones (Seguridad de usuarios y Mis sesiones).
+        protected string ConfirmarCerrarSesion(object usuario)
+        {
+            return ConfirmarAccion(new Confirmacion
+            {
+                Titulo = T("SESIONES_BTN_CERRAR"),
+                Mensaje = T("SESIONES_CONFIRMAR_CERRAR"),
+                Boton = T("SESIONES_BTN_CERRAR"),
+                PideCasilla = true
+            }.Con(T("CONFIRMAR_LBL_USUARIO"), usuario));
+        }
+
+        protected string ConfirmarCerrarTodas(object usuario)
+        {
+            return ConfirmarAccion(new Confirmacion
+            {
+                Titulo = T("SESIONES_BTN_CERRAR_TODAS"),
+                Mensaje = T("SESIONES_CONFIRMAR_CERRAR_TODAS"),
+                Boton = T("SESIONES_BTN_CERRAR_TODAS"),
+                PideCasilla = true
+            }.Con(T("CONFIRMAR_LBL_USUARIO"), usuario));
+        }
+
         protected string ConfirmarLevantarIp(object ip)
         {
             return ConfirmarAccion(new Confirmacion

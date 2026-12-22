@@ -144,6 +144,12 @@ database/                → Scripts SQL (DDL consolidado, migraciones, jobs de 
 | **RF-09 Accesibilidad y configuración**: grillas con scroll horizontal en pantallas chicas, etiquetas en todos los campos, errores asociados a su campo, foco visible, "saltar al contenido", contraste ≥ 4,5:1, **modo oscuro** (menú de usuario, cookie) y pantalla de **configuración** del webmaster (sesión, intentos de bloqueo, umbrales de IP, vigencia del link) | `GUI/Content/Site.css`, `GUI/Apariencia.cs`, `GUI/PaginaTraducible.AsociarValidadores`, `BO/BO_Configuracion.cs`, `GUI/Configuracion.aspx` |
 | **RF-10 Traducciones**: todo texto visible sale de una clave en español e inglés (lo controla una prueba), y fechas, números y moneda con el formato de cada idioma (es: 21/12/2026 y $ 1.234,56; en: 12/21/2026 y $1,234.56). La carga de fechas sigue en AAAA/MM/DD | `BO/TraduccionesSemilla.cs`, `BO/Formato.cs`, `Tests/TraduccionesTests.cs` |
 
+### 🔹 Tercera tanda de mejoras (M-01 a M-07)
+
+| Mejora | Implementación |
+|--------|----------------|
+| **M-06 Sesiones activas**: cada inicio de sesión queda en la tabla `SesionActiva` (hash del token, nunca el token; IP y navegador cifrados). Cada pedido controla que siga abierta: si el webmaster la cierra, el usuario queda afuera en su próximo pedido. El último acceso se graba como mucho una vez por minuto. Se cierran solas al salir, por inactividad, al bloquear la cuenta, al cambiar o restablecer la contraseña y con la baja del usuario. El webmaster las ve y las cierra en *Seguridad de usuarios → Sesiones activas*; cada usuario ve las suyas en *Mis sesiones* | `BO/BO_SesionActiva.cs`, `DAL/DAL_SesionActiva.cs`, `GUI/SesionSeguridad.cs`, `GUI/SeguridadUsuarios.aspx`, `GUI/MisSesiones.aspx` · script `012` |
+
 ---
 
 ## 5. Seguridad — resumen
@@ -301,6 +307,10 @@ Para un servidor, o para armar la base por partes:
    tablas protegidas (idempotente; una base nueva ya lo trae en el DDL y en el MASTER). Si no se
    corre, la app hace lo mismo al arrancar. También sella la tabla después de restaurar un backup
    anterior a este cambio.
+   Después del 011, correr `012_sesiones_activas.sql` (tabla `SesionActiva`, M-06; idempotente;
+   una base nueva ya la trae en el DDL, el MASTER y el COMPLETO). Sin el 012 la verificación de
+   integridad informa la tabla que falta y solo el webmaster puede entrar (a Mantenimiento).
+   Después de correrlo, **reiniciar la app**.
    Después del 006 **hay que levantar la app**: al arrancar re-cifra los clientes, crea el índice
    único del DNI y calcula los dígitos verificadores. Si la base tiene clientes con el cifrado
    viejo de C#, la app necesita la variable `INSURMASTER_AES_LEGADO` con esa clave (está en el

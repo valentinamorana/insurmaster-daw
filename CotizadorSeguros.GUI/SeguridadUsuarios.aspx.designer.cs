@@ -32,5 +32,9 @@ namespace CotizadorSeguros.GUI {
         protected global::System.Web.UI.WebControls.Label LblAyudaIps;
         protected global::System.Web.UI.WebControls.Literal LitTotalIps;
         protected global::System.Web.UI.WebControls.GridView GridIps;
+        protected global::System.Web.UI.WebControls.LinkButton TabSesiones;
+        protected global::System.Web.UI.WebControls.View VistaSesiones;
+        protected global::System.Web.UI.WebControls.Literal LitTotalSesiones;
+        protected global::System.Web.UI.WebControls.GridView GridSesiones;
     }
 }

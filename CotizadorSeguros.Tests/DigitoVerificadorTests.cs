@@ -135,7 +135,9 @@ namespace CotizadorSeguros.Tests
                 "Usuario", "Componente", "FamiliaHijo", "UsuarioComponente", "Cliente", "Vehiculo",
                 "Cotizacion", "CotizacionVehiculo", "CotizacionDescuento", "Poliza", "PolizaVehiculo",
                 "PolizaVersion", "EndosoPoliza", "Producto", "TipoCobertura", "FactorRiesgo",
-                "FactorRiesgoCliente", "Descuento", "EventoBitacora", "Idioma", "Traduccion"
+                "FactorRiesgoCliente", "Descuento", "EventoBitacora", "Idioma", "Traduccion",
+                "IntentoLogin", "BloqueoIp", "ChatbotRespuesta", "Incidencia", "IncidenciaHistorial",
+                "RecuperacionClave", "Configuracion", "SesionActiva"
             };
 
             foreach (var tabla in esperadas)

@@ -18,6 +18,8 @@
             CommandArgument="1" OnClick="Tab_Click" Text="Intentos de login" data-i18n="SEGUSR_TAB_INTENTOS" /></li>
         <li class="nav-item"><asp:LinkButton ID="TabIps" runat="server" CssClass="nav-link" CausesValidation="false"
             CommandArgument="2" OnClick="Tab_Click" Text="IP bloqueadas" data-i18n="SEGUSR_TAB_IPS" /></li>
+        <li class="nav-item"><asp:LinkButton ID="TabSesiones" runat="server" CssClass="nav-link" CausesValidation="false"
+            CommandArgument="3" OnClick="Tab_Click" Text="Sesiones activas" data-i18n="SEGUSR_TAB_SESIONES" /></li>
     </ul>
 
     <asp:MultiView ID="Vistas" runat="server" ActiveViewIndex="0">
@@ -185,6 +187,49 @@
                             </asp:TemplateField>
                         </Columns>
                         <EmptyDataTemplate><div class="p-4 text-center text-muted"><asp:Label runat="server" Text="No hay IP bloqueadas." data-i18n="SEGUSR_IPS_VACIO" /></div></EmptyDataTemplate>
+                    </asp:GridView>
+                </div>
+            </div>
+        </asp:View>
+
+        <%-- ================= Sesiones activas (M-06) ================= --%>
+        <asp:View ID="VistaSesiones" runat="server">
+            <p class="text-muted small"><asp:Label runat="server" Text="Sesiones abiertas en este momento. Al cerrar una, ese usuario queda afuera en su próximo pedido." data-i18n="SESIONES_AYUDA_WEBMASTER" /></p>
+            <div class="card">
+                <div class="card-header text-end py-1"><small class="text-muted"><asp:Literal ID="LitTotalSesiones" runat="server" /></small></div>
+                <div class="card-body p-0 table-responsive">
+                    <asp:GridView ID="GridSesiones" runat="server" AutoGenerateColumns="false" CssClass="table table-hover align-middle mb-0"
+                        DataKeyNames="Id" OnRowCommand="GridSesiones_RowCommand"
+                        AllowPaging="true" PageSize="20" OnPageIndexChanging="GridSesiones_PageIndexChanging"
+                        PagerStyle-CssClass="p-2" PagerSettings-Mode="NumericFirstLast">
+                        <Columns>
+                            <asp:TemplateField HeaderText="Usuario" AccessibleHeaderText="USUARIOS_COL_USUARIO">
+                                <ItemTemplate>
+                                    <span class="fw-semibold"><asp:Literal runat="server" Mode="Encode" Text='<%# Eval("NombreUsuario") %>' /></span>
+                                    <asp:Label runat="server" CssClass="text-muted small" Text="(esta sesión)" data-i18n="SESIONES_LBL_ACTUAL"
+                                        Visible='<%# EsSesionActual(Eval("Id")) %>' />
+                                </ItemTemplate>
+                            </asp:TemplateField>
+                            <asp:BoundField DataField="Ip" HeaderText="IP" AccessibleHeaderText="BITACORA_COL_IP" HtmlEncode="true" ItemStyle-CssClass="celda-ip" HeaderStyle-CssClass="celda-ip" />
+                            <asp:TemplateField HeaderText="Navegador" AccessibleHeaderText="SESIONES_COL_NAVEGADOR">
+                                <ItemTemplate><asp:Literal runat="server" Mode="Encode" Text='<%# Navegador(Eval("Navegador")) %>' /></ItemTemplate>
+                            </asp:TemplateField>
+                            <asp:BoundField DataField="Inicio" HeaderText="Inicio" AccessibleHeaderText="SESIONES_COL_INICIO" DataFormatString="{0:g}" ItemStyle-CssClass="celda-fecha" HeaderStyle-CssClass="celda-fecha" />
+                            <asp:BoundField DataField="UltimoAcceso" HeaderText="Último acceso" AccessibleHeaderText="USUARIOS_COL_ULTIMO_ACCESO" DataFormatString="{0:g}" ItemStyle-CssClass="celda-fecha" HeaderStyle-CssClass="celda-fecha" />
+                            <asp:TemplateField HeaderText="" ItemStyle-CssClass="text-end">
+                                <ItemTemplate>
+                                    <asp:LinkButton runat="server" CssClass="btn btn-sm btn-outline-danger icono icono-bloquear" CommandName="CerrarSesion" CausesValidation="false"
+                                        CommandArgument='<%# Eval("Id") %>' Text="Cerrar sesión" data-i18n="SESIONES_BTN_CERRAR"
+                                        OnClientClick='<%# ConfirmarCerrarSesion(Eval("NombreUsuario")) %>'
+                                        Visible='<%# !EsSesionActual(Eval("Id")) %>' />
+                                    <asp:LinkButton runat="server" CssClass="btn btn-sm btn-outline-danger icono icono-bloquear" CommandName="CerrarTodas" CausesValidation="false"
+                                        CommandArgument='<%# Eval("UsuarioId") %>' Text="Cerrar todas las sesiones de este usuario" data-i18n="SESIONES_BTN_CERRAR_TODAS"
+                                        OnClientClick='<%# ConfirmarCerrarTodas(Eval("NombreUsuario")) %>'
+                                        Visible='<%# !EsPropio(Eval("UsuarioId")) %>' />
+                                </ItemTemplate>
+                            </asp:TemplateField>
+                        </Columns>
+                        <EmptyDataTemplate><div class="p-4 text-center text-muted"><asp:Label runat="server" Text="No hay sesiones abiertas." data-i18n="SESIONES_VACIO" /></div></EmptyDataTemplate>
                     </asp:GridView>
                 </div>
             </div>

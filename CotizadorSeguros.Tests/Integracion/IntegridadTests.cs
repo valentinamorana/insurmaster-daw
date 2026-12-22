@@ -65,8 +65,10 @@ namespace CotizadorSeguros.Tests.Integracion
 
         // ---- H5: DVV faltante ----
 
-        // Las 21 tablas originales mas las 3 del script 009 (IntentoLogin, BloqueoIp, ChatbotRespuesta).
-        private const int TablasProtegidas = 28;
+        // Las 21 tablas originales, las 3 del script 009 (IntentoLogin, BloqueoIp, ChatbotRespuesta),
+        // las 3 del 010 (Incidencia, IncidenciaHistorial, RecuperacionClave), Configuracion (011)
+        // y SesionActiva (012).
+        private const int TablasProtegidas = 29;
 
         [TestMethod]
         public void TablasProtegidas_SonLasSelladasMasLasDeDvhPropio() =>

@@ -117,6 +117,7 @@
     <Compile Include="BO_Chatbot.cs" />
     <Compile Include="BO_Incidencia.cs" />
     <Compile Include="BO_RecuperacionClave.cs" />
+    <Compile Include="BO_SesionActiva.cs" />
     <Compile Include="BO_Reportes.cs" />
     <Compile Include="BO_Configuracion.cs" />
     <Compile Include="Formato.cs" />

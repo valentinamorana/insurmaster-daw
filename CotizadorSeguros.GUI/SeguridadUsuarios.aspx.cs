@@ -42,11 +42,12 @@ namespace CotizadorSeguros.GUI
             if (Vistas.ActiveViewIndex == 0) CargarUsuarios();
             else if (Vistas.ActiveViewIndex == 1) { PrepararFiltrosIntentos(); CargarIntentos(); }
             else if (Vistas.ActiveViewIndex == 2) CargarIps();
+            else if (Vistas.ActiveViewIndex == 3) CargarSesiones();
         }
 
         private void MarcarPestanaActiva()
         {
-            foreach (var tab in new[] { TabUsuarios, TabIntentos, TabIps })
+            foreach (var tab in new[] { TabUsuarios, TabIntentos, TabIps, TabSesiones })
                 tab.CssClass = "nav-link" + (tab.CommandArgument == Vistas.ActiveViewIndex.ToString() ? " active" : "");
         }
 
@@ -312,6 +313,50 @@ namespace CotizadorSeguros.GUI
             if (Vigente(b)) return T("SEGUSR_LBL_IP_VIGENTE");
             return b.LevantadoPor.HasValue ? T("SEGUSR_LBL_IP_LEVANTADA", b.NombreLevantadoPor) : T("SEGUSR_LBL_IP_VENCIDA");
         }
+
+        // ---- Sesiones activas (M-06) ----
+
+        private readonly BO_SesionActiva _boSesiones = new BO_SesionActiva();
+
+        private void CargarSesiones()
+        {
+            try
+            {
+                var lista = _boSesiones.ListarAbiertas();
+                GridSesiones.DataSource = lista;
+                GridSesiones.DataBind();
+                LitTotalSesiones.Text = HttpUtility.HtmlEncode(T("LBL_RESULTADOS", lista.Count));
+            }
+            catch (Exception ex) { Mensaje(MensajeError(ex), "alert-danger"); }
+        }
+
+        protected void GridSesiones_PageIndexChanging(object sender, GridViewPageEventArgs e)
+        {
+            GridSesiones.PageIndex = e.NewPageIndex;
+            CargarSesiones();
+        }
+
+        protected void GridSesiones_RowCommand(object sender, GridViewCommandEventArgs e)
+        {
+            if (e.CommandName == "Page") return;
+            try
+            {
+                var id = LeerId(e.CommandArgument?.ToString());
+                if (e.CommandName == "CerrarSesion")
+                {
+                    _boSesiones.CerrarForzado(id);
+                    Mensaje(T("SESIONES_MSG_CERRADA"), "alert-success");
+                }
+                else if (e.CommandName == "CerrarTodas")
+                    Mensaje(T("SESIONES_MSG_CERRADAS", _boSesiones.CerrarTodasDeUsuario(id)), "alert-success");
+            }
+            catch (Exception ex) { Mensaje(MensajeError(ex), "alert-danger"); }
+            CargarSesiones();
+        }
+
+        protected static bool EsSesionActual(object id) => id is int valor && valor == SesionSeguridad.IdSesionActiva;
+
+        protected static string Navegador(object agente) => BO_SesionActiva.DescribirNavegador(agente as string);
 
         // ---- Mensajes ----
 

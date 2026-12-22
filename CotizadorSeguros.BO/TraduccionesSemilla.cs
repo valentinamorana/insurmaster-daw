@@ -95,6 +95,7 @@ namespace CotizadorSeguros.BO
             ModulosBitacora();
             DatosEndoso();
             SeguridadUsuarios();
+            SesionesActivas();
             Chatbot();
             Incidencias();
             RecuperacionClave();
@@ -518,6 +519,40 @@ namespace CotizadorSeguros.BO
             A(M, "MOTIVOINTENTOLOGIN_IPBLOQUEADA", "IP bloqueada", "Blocked IP");
             A(M, "MOTIVOINTENTOLOGIN_EXITOSO", "Exitoso", "Successful");
             A(M, "ERR_SEGURIDAD_BLOQUEO_NO_APLICADO", "No se pudo aplicar el cambio: la cuenta cambió mientras tanto o su registro no está íntegro. Actualizá la lista.", "The change could not be applied: the account changed in the meantime or its record is not intact. Refresh the list.");
+        }
+
+        // -------- Sesiones activas (M-06) --------
+        private static void SesionesActivas()
+        {
+            const string M = "SESIONES";
+            A(M, "SEGUSR_TAB_SESIONES", "Sesiones activas", "Active sessions");
+            A(M, "MENU_MIS_SESIONES", "Mis sesiones", "My sessions");
+            A(M, "SESIONES_TIT_PROPIAS", "Mis sesiones", "My sessions");
+            A(M, "SESIONES_SUB_PROPIAS", "Dónde tenés la sesión abierta. Si no reconocés alguna, cerrala y cambiá tu contraseña.", "Where you are signed in. If you do not recognize a session, end it and change your password.");
+            A(M, "SESIONES_AYUDA_WEBMASTER", "Sesiones abiertas en este momento. Al cerrar una, ese usuario queda afuera en su próximo pedido.", "Sessions open right now. When you end one, that user is signed out on their next request.");
+            A(M, "SESIONES_LBL_ACTUAL", "(esta sesión)", "(this session)");
+            A(M, "SESIONES_COL_NAVEGADOR", "Navegador", "Browser");
+            A(M, "SESIONES_COL_INICIO", "Inicio", "Started");
+            A(M, "SESIONES_LBL_NAVEGADOR", "{0} en {1}", "{0} on {1}");
+            A(M, "SESIONES_LBL_OTRO_NAVEGADOR", "Otro navegador", "Other browser");
+            A(M, "SESIONES_BTN_CERRAR", "Cerrar sesión", "End session");
+            A(M, "SESIONES_BTN_CERRAR_TODAS", "Cerrar todas las sesiones de este usuario", "End all of this user's sessions");
+            A(M, "SESIONES_BTN_CERRAR_OTRAS", "Cerrar las demás sesiones", "End my other sessions");
+            A(M, "SESIONES_CONFIRMAR_CERRAR", "¿Cerrar esta sesión? Quien la esté usando va a tener que volver a iniciar sesión.", "End this session? Whoever is using it will have to sign in again.");
+            A(M, "SESIONES_CONFIRMAR_CERRAR_TODAS", "¿Cerrar todas las sesiones abiertas de este usuario?", "End all open sessions of this user?");
+            A(M, "SESIONES_CONFIRMAR_CERRAR_OTRAS", "¿Cerrar todas tus sesiones salvo esta?", "End all your sessions except this one?");
+            A(M, "SESIONES_MSG_CERRADA", "Sesión cerrada.", "Session ended.");
+            A(M, "SESIONES_MSG_CERRADAS", "Sesiones cerradas: {0}.", "Sessions ended: {0}.");
+            A(M, "SESIONES_VACIO", "No hay sesiones abiertas.", "There are no open sessions.");
+            A(M, "ERR_SESION_YA_CERRADA", "Esa sesión ya no está abierta. Actualizá la lista.", "That session is no longer open. Refresh the list.");
+            A(M, "ERR_SESION_ACTUAL", "Es la sesión que estás usando: para cerrarla, usá Salir.", "This is the session you are using: to end it, use Sign out.");
+            A(M, "MOTIVOCIERRESESION_LOGOUT", "Salió", "Signed out");
+            A(M, "MOTIVOCIERRESESION_VENCIMIENTO", "Venció por inactividad", "Expired after inactivity");
+            A(M, "MOTIVOCIERRESESION_FORZADO", "Cerrada a mano", "Ended manually");
+            A(M, "MOTIVOCIERRESESION_BLOQUEO", "Cuenta bloqueada", "Account locked");
+            A(M, "MOTIVOCIERRESESION_CAMBIOCLAVE", "Cambio de contraseña", "Password change");
+            A(M, "MOTIVOCIERRESESION_BAJA", "Usuario dado de baja", "User deactivated");
+            A(M, "MOTIVOCIERRESESION_INVALIDADA", "Sesión invalidada", "Session invalidated");
         }
 
         // Campos del Antes/Despues de un endoso (ver PaginaTraducible.TDatosEndoso).

@@ -118,6 +118,7 @@
                             data-bs-toggle="dropdown" aria-expanded="false" />
                         <ul class="dropdown-menu dropdown-menu-end">
                             <li><asp:HyperLink runat="server" NavigateUrl="~/CambiarClave.aspx" CssClass="dropdown-item" Text="Cambiar contraseña" data-i18n="MENU_CAMBIAR_CLAVE" /></li>
+                            <li><asp:HyperLink runat="server" NavigateUrl="~/MisSesiones.aspx" CssClass="dropdown-item" Text="Mis sesiones" data-i18n="MENU_MIS_SESIONES" /></li>
                             <li><asp:HyperLink ID="LnkReportar" runat="server" NavigateUrl="~/ReportarProblema.aspx" CssClass="dropdown-item" Text="Reportar un problema" data-i18n="MENU_REPORTAR" /></li>
                             <%-- Modo claro / oscuro (RF-09): postback que guarda la cookie y vuelve a la misma pagina. --%>
                             <li><asp:LinkButton ID="LnkTema" runat="server" CssClass="dropdown-item" Text="Modo oscuro" data-i18n="MENU_TEMA_OSCURO"

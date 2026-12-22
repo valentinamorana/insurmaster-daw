@@ -4,7 +4,7 @@
 ================================================================================
   Que hace, en orden:
     [1/3] Crea la base CotizadorSeguros desde cero (CotizadorSeguros_DDL.sql):
-          29 tablas con PK, FK, CHECK e indices; DVH en todas las tablas; tabla
+          30 tablas con PK, FK, CHECK e indices; DVH en todas las tablas; tabla
           DigitoVerificador; Idioma y Traduccion; cifrado de columnas (master key
           + certificado CertInsurMaster + clave AES-256 ClaveInsurMaster);
           funcion dbo.fn_HashDni; vistas VW_ClienteCompleto y VW_PolizaActiva.
@@ -698,6 +698,35 @@ CREATE TABLE RecuperacionClave (
 
 CREATE INDEX IX_RecuperacionClave_Usuario ON RecuperacionClave(UsuarioId, FechaCreacion);
 
+-- Sesiones de los usuarios (M-06). DVH generico. Del token de la cookie IM_Auth solo
+-- se guarda el SHA-256; la IP y el navegador van cifrados (IpHash para agrupar).
+CREATE TABLE SesionActiva (
+    Id                  INT             IDENTITY(1,1) NOT NULL,
+    UsuarioId           INT             NOT NULL,
+    TokenHash           NVARCHAR(64)    NOT NULL,      -- SHA-256 (hex) del token de la sesion
+    IpHash              VARBINARY(32)   NULL,          -- dbo.fn_HashIp(Ip)
+    Ip                  VARBINARY(MAX)  NULL,          -- cifrado
+    Navegador           VARBINARY(MAX)  NULL,          -- cifrado (User-Agent)
+    Inicio              DATETIME        NOT NULL,
+    UltimoAcceso        DATETIME        NOT NULL,      -- se graba como mucho una vez por minuto
+    CerradaEn           DATETIME        NULL,
+    CerradaPor          INT             NULL,          -- NULL: la cerro el sistema (vencimiento)
+    MotivoCierre        NVARCHAR(20)    NULL,
+    DVH                 NVARCHAR(64)    NULL,
+    CONSTRAINT PK_SesionActiva PRIMARY KEY (Id),
+    CONSTRAINT UQ_SesionActiva_Token UNIQUE (TokenHash),
+    CONSTRAINT FK_SesionActiva_Usuario FOREIGN KEY (UsuarioId) REFERENCES Usuario(Id),
+    CONSTRAINT FK_SesionActiva_CerradaPor FOREIGN KEY (CerradaPor) REFERENCES Usuario(Id),
+    CONSTRAINT CK_SesionActiva_Motivo CHECK (MotivoCierre IN (N'Logout', N'Vencimiento', N'Forzado', N'Bloqueo',
+        N'CambioClave', N'Baja', N'Invalidada')),
+    CONSTRAINT CK_SesionActiva_Cierre CHECK ((CerradaEn IS NULL AND MotivoCierre IS NULL)
+        OR (CerradaEn IS NOT NULL AND MotivoCierre IS NOT NULL)),
+    CONSTRAINT CK_SesionActiva_Fechas CHECK (UltimoAcceso >= Inicio)
+);
+
+CREATE INDEX IX_SesionActiva_Usuario ON SesionActiva(UsuarioId, CerradaEn);
+CREATE INDEX IX_SesionActiva_Abiertas ON SesionActiva(CerradaEn, UltimoAcceso);
+
 -- =============================================================================
 -- 7. INTEGRIDAD - DigitoVerificador (DVV agregado por tabla protegida)
 -- =============================================================================
@@ -802,7 +831,7 @@ FROM Poliza p
 WHERE p.Activo = 1 AND p.Estado IN (1, 6);
 GO
 
-PRINT '[1/3] Esquema creado: 29 tablas, claves de cifrado, funciones fn_HashDni y fn_HashIp y vistas.';
+PRINT '[1/3] Esquema creado: 30 tablas, claves de cifrado, funciones fn_HashDni y fn_HashIp y vistas.';
 GO
 
 
@@ -1052,12 +1081,12 @@ DECLARE @descifrado NVARCHAR(50) =
 -- El hash del DNI tiene que ser determinista (es lo que hace cumplir el UNIQUE).
 DECLARE @hashOk BIT = CASE WHEN dbo.fn_HashDni(N'30456789') = dbo.fn_HashDni(N'30456789') THEN 1 ELSE 0 END;
 
-PRINT CONCAT('  Tablas: ', @tablas, ' (esperadas 29) | Vistas: ', @vistas, ' (esperadas 2)');
+PRINT CONCAT('  Tablas: ', @tablas, ' (esperadas 30) | Vistas: ', @vistas, ' (esperadas 2)');
 PRINT CONCAT('  Snapshot isolation: ', IIF(@snapshot = 1, 'ON', 'OFF'),
              ' | Cifrado AES-256: ', IIF(@descifrado = N'prueba', 'OK', 'FALLA'),
              ' | fn_HashDni: ', IIF(@hashOk = 1, 'OK', 'FALLA'));
 
-IF @tablas <> 29 OR @vistas <> 2 OR @snapshot <> 1 OR ISNULL(@descifrado, N'') <> N'prueba' OR @hashOk <> 1
+IF @tablas <> 30 OR @vistas <> 2 OR @snapshot <> 1 OR ISNULL(@descifrado, N'') <> N'prueba' OR @hashOk <> 1
     RAISERROR('La verificacion final fallo: revisar los mensajes de arriba.', 16, 1);
 ELSE
     PRINT '  Verificacion final OK.';
