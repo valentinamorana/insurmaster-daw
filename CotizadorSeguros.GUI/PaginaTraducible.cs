@@ -136,8 +136,17 @@ namespace CotizadorSeguros.GUI
             AplicarTraducciones();
             EstilarCheckBoxes(this);
             MarcarOrden(this);
-            AgregarAyudaFecha();
             AsociarValidadores();
+        }
+
+        // La ayuda de los campos de fecha es un control nuevo en el medio del arbol, y el
+        // ViewState se guarda por POSICION: si se agrega antes de guardarlo, en el postback
+        // el estado de los controles que siguen se aplica corrido un lugar (en Clientes la
+        // lista de zonas volvia vacia y no se podia guardar). Por eso va despues.
+        protected override void OnSaveStateComplete(EventArgs e)
+        {
+            base.OnSaveStateComplete(e);
+            AgregarAyudaFecha();
         }
 
         // ---- Orden por columna (grillas con AllowSorting) ----

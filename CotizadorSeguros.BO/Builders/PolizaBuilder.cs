@@ -8,7 +8,6 @@ namespace CotizadorSeguros.BO.Builders
     public class PolizaBuilder
     {
         private Poliza _p = new Poliza();
-        private static readonly Random _rand = new Random();
 
         public PolizaBuilder DesdeCotizacion(Cotizacion c)
         {
@@ -79,8 +78,7 @@ namespace CotizadorSeguros.BO.Builders
 
         public Poliza Build()
         {
-            if (string.IsNullOrEmpty(_p.NumeroPoliza))
-                _p.NumeroPoliza = "POL-" + DateTime.Now.ToString("yyyyMMddHHmmss", System.Globalization.CultureInfo.InvariantCulture) + "-" + _rand.Next(100, 999);
+            // El numero lo asigna DAL_Poliza.Alta, con la tabla bloqueada.
             _p.Estado = EstadoPoliza.Vigente;
             _p.FechaActivacion = DateTime.Now;
             Auditoria.AsignarCreacion(_p);

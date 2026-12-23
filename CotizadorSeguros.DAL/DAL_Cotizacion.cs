@@ -56,6 +56,7 @@ namespace CotizadorSeguros.DAL
             IniciarTransaccion();
             try
             {
+                cot.NumeroCotizacion = SiguienteNumero("Cotizacion", "NumeroCotizacion", "COT");
                 var sql = @"
                     INSERT INTO Cotizacion
                         (NumeroCotizacion, Fecha, ClienteId, ProductoId, TipoCoberturaId,

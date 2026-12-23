@@ -1242,7 +1242,7 @@ BEGIN TRY
         (13, DATEADD(MILLISECOND, -61163, @Ahora), N'Alta', N'Cotizacion', ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'Cotizacion #4 cliente=2 prod=1 cob=4 vehiculos=1 primaFinal=$ 148.716,56')), N'Info'),
         (14, DATEADD(MILLISECOND, -60953, @Ahora), N'Emision', N'Poliza', ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'Emision Poliza #1 POL-' + @Sello + N'-472 - prima $ 353.074,15')), N'Info'),
         (15, DATEADD(MILLISECOND, -60866, @Ahora), N'Emision', N'Poliza', ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'Emision Poliza #2 POL-' + @Sello + N'-859 - prima $ 148.716,56')), N'Info'),
-        (16, DATEADD(MILLISECOND, 0, @Ahora), N'Sistema', N'Backup', ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'Backup programado (cada 24 h) en C:\Users\valen\AppData\Local\Temp\claude\s\160824468838\scratchpad\bak\auto_jueves.bak')), N'Info');
+        (16, DATEADD(MILLISECOND, 0, @Ahora), N'Sistema', N'Backup', ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'Backup programado (cada 24 h) en C:\Backups\CotizadorSeguros\auto_jueves.bak')), N'Info');
     SET IDENTITY_INSERT EventoBitacora OFF;
 
     -- Idioma (2)

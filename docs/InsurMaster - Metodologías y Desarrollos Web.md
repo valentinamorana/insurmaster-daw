@@ -147,7 +147,7 @@ Facultad de Tecnología Informática
 
 [1.12.4 Caso de Uso: Cotizar Seguro (CU-03)](#heading=)
 
-[1.12.5 Caso de Uso: Reporte de Siniestro (CU-08) — No implementado](#heading=)
+[1.12.5 Caso de Uso: Reporte de Siniestro (CU-08)](#heading=)
 
 [1.13 Dígitos Verificadores](#heading=)
 
@@ -873,39 +873,49 @@ Para operaciones críticas que afectan múltiples tablas (emisión de póliza: i
 
 ### 
 
-### **1.12.5 Caso de Uso: Reporte de Siniestro (CU-08) — No implementado**
-
-**⚠** *Este caso de uso no está implementado: no existen Siniestros.aspx, BO\_Siniestro, DAL\_Siniestro, la tabla Siniestro ni la patente DENUNCIAR\_SINIESTRO. Lo que sigue es el diseño propuesto, que queda como trabajo futuro.*
+### **1.12.5 Caso de Uso: Reporte de Siniestro (CU-08)**
 
 | Nombre | CU-08: Reporte / Denuncia de Siniestro |
 | :---- | :---- |
-| **Actores** | Supervisor, Administrador (requiere permiso DENUNCIAR\_SINIESTRO) |
-| **Módulo asociado** | Siniestros.aspx (a implementar) |
-| **Descripción** | Permite registrar la denuncia de un siniestro sobre un vehículo cubierto por una póliza vigente. El siniestro queda en estado 'Denunciado' para su posterior evaluación y liquidación. |
-| **Precondiciones** | Usuario tiene permiso DENUNCIAR\_SINIESTRO. Póliza existe con Activo=true y Estado ∈ {Vigente, Renovada}. Vehículo cubierto (PolizaVehiculo con FechaBaja IS NULL). Fecha del siniestro dentro del período de vigencia. |
-| **Postcondiciones** | Siniestro creado con NumeroSiniestro único y Estado=Denunciado. Cliente.CantidadSiniestros incrementado en 1\. Evento Alta registrado en EventoBitacora. |
+| **Actores** | Operador, Supervisor, Administrador (requiere permiso DENUNCIAR\_SINIESTRO). La resolución (evaluar, aprobar, rechazar, pagar) es de Supervisor y Administrador (permiso RESOLVER\_SINIESTRO). |
+| **Módulo asociado** | Siniestros.aspx, BO\_Siniestro y DAL\_Siniestro |
+| **Descripción** | Permite registrar la denuncia de un siniestro sobre un vehículo cubierto por una póliza vigente. El siniestro queda en estado 'Denunciado' para su posterior evaluación y pago. |
+| **Precondiciones** | Usuario tiene permiso DENUNCIAR\_SINIESTRO. Póliza existe con Activo=true. En la fecha de ocurrencia la póliza estaba vigente (según sus versiones) y el vehículo estaba cubierto. La fecha de ocurrencia no es futura. |
+| **Postcondiciones** | Siniestro creado con Numero único y Estado=Denunciado, primera fila en SiniestroHistorial y evento Alta en EventoBitacora, todo sellado con DVH y DVV. Cliente.CantidadSiniestros no se guarda: se calcula como los siniestros Aprobados o Pagados de los últimos años (parámetro SINIESTROS\_ANIOS, 5 por defecto), así que la denuncia no la cambia hasta que se aprueba. |
+| **Flujo Principal** | 1→ Abre el detalle de la póliza y elige Denunciar siniestro  2→ Completa vehículo, fecha, tipo, descripción y monto estimado  3→ BO\_Siniestro.Denunciar() valida permiso, póliza, vehículo y fecha  4→ DAL\_Siniestro.Alta() asigna el número y persiste el siniestro y su historial  5→ Siniestros.aspx muestra el detalle |
+| **Flujo Alternativo** | Resolución: Denunciado → En evaluación → Aprobado o Rechazado; Aprobado → Pagado. Cada cambio queda en SiniestroHistorial con usuario, fecha y comentario. |
 
-Diseño de la Entidad Siniestro — Campos de la tabla:
+Entidad Siniestro — Campos de la tabla (script database/014\_siniestros.sql):
 
-| Campo | Tipo SQL | Descripción |  |
-| ----- | ----- | ----- | ----- |
-| Id | INT IDENTITY PK | Identificador único |  |
-| NumeroSiniestro | NVARCHAR(50) UNIQUE NOT NULL | Número único. Formato: SIN-yyyyMMddHHmmss-xxx |  |
-| PolizaId | INT NOT NULL FK→Poliza | Póliza sobre la que se denuncia |  |
-| VehiculoId | INT NOT NULL FK→Vehiculo | Vehículo involucrado en el siniestro |  |
-| FechaSiniestro | DATETIME NOT NULL | Fecha y hora del siniestro |  |
-| TipoSiniestro | NVARCHAR(30) NOT NULL | CHECK: CHOQUE / ROBO\_TOTAL / ROBO\_PARCIAL / INCENDIO / GRANIZO / INUNDACION / OTRO |  |
-| MontoEstimado | DECIMAL(18,2) NULL | Estimación inicial de daños (puede ser null) |  |
-| Estado | NVARCHAR(30) NOT NULL | CHECK: Denunciado / EnInvestigacion / Aprobado / Rechazado / Liquidado / Cerrado |  |
+| Campo | Tipo SQL | Descripción |
+| ----- | ----- | ----- |
+| Id | INT IDENTITY PK | Identificador único |
+| Numero | NVARCHAR(20) UNIQUE NOT NULL | Número único. Formato: SIN-yyyyMMdd-nnn |
+| ClienteId | INT NOT NULL FK→Cliente | Titular de la póliza |
+| PolizaId | INT NULL FK→Poliza | Póliza sobre la que se denuncia (NULL solo si es histórico) |
+| VehiculoId | INT NULL FK→Vehiculo | Vehículo involucrado (NULL solo si es histórico) |
+| FechaOcurrencia | DATE NOT NULL | Fecha en que ocurrió |
+| FechaDenuncia | DATETIME NOT NULL | Fecha y hora de la denuncia |
+| Tipo | NVARCHAR(20) NOT NULL | CHECK: Choque / Robo / Incendio / Granizo / Cristales / Otro |
+| Descripcion | VARBINARY(MAX) NOT NULL | Relato del hecho, cifrado |
+| MontoEstimado | DECIMAL(18,2) NULL | Estimación inicial de daños (NULL solo si es histórico) |
+| MontoAprobado | DECIMAL(18,2) NULL | Monto aprobado al resolver |
+| Estado | NVARCHAR(20) NOT NULL | CHECK: Denunciado / EnEvaluacion / Aprobado / Rechazado / Pagado |
+| EsHistorico | BIT NOT NULL | 1 si viene del valor que antes se cargaba a mano |
+| DVH | NVARCHAR(64) NULL | Dígito verificador horizontal |
+
+Entidad SiniestroHistorial: SiniestroId, Fecha, UsuarioId, EstadoAnterior, EstadoNuevo, Comentario (cifrado) y DVH.
 
 Excepciones del Caso de Uso CU-08:
 
 | Excepción | Origen | Manejo |
 | ----- | ----- | ----- |
+| Usuario sin permiso | BO\_Siniestro.Denunciar() | ExcepcionNegocio → mensaje al usuario |
 | Póliza no existe o inactiva | BO\_Siniestro.Denunciar() | ExcepcionNegocio → mensaje al usuario |
-| Póliza en estado no vigente | BO\_Siniestro.Denunciar() | ExcepcionEstadoPoliza → mensaje con estado actual |
-| Vehículo no cubierto | BO\_Siniestro.Denunciar() | ExcepcionNegocio → listar vehículos cubiertos |
-| Fecha fuera de período de vigencia | BO\_Siniestro.Denunciar() | ExcepcionNegocio → indicar período válido |
+| Póliza no vigente en la fecha de ocurrencia | BO\_Siniestro.Denunciar() | ExcepcionNegocio → mensaje con la fecha |
+| Vehículo ajeno a la póliza o sin cobertura ese día | BO\_Siniestro.Denunciar() | ExcepcionNegocio → mensaje con la patente y la fecha |
+| Fecha de ocurrencia futura | BO\_Siniestro.Denunciar() | ExcepcionNegocio → mensaje al usuario |
+| Siniestro ya denunciado (misma póliza, vehículo, fecha y tipo) | DAL\_Siniestro.Alta() | ExcepcionNegocio → mensaje al usuario |
 | Fallo en base de datos | DAL\_Siniestro.Alta() | SqlException → rollback → ErrorPage.aspx |
 
 ## 

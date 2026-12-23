@@ -264,6 +264,22 @@ namespace CotizadorSeguros.DAL
             }
         }
 
+        // Numero de cotizacion o de poliza: PREFIJO-yyyyMMddHHmmss-nnn, con nnn correlativo
+        // dentro del segundo. Se lee y se usa con la tabla bloqueada, en la misma transaccion
+        // que el alta: dos altas simultaneas no pueden tomar el mismo. (Antes nnn era al azar
+        // y dos altas en el mismo segundo podian chocar con la restriccion UNIQUE.)
+        // tabla y columna son constantes del codigo, nunca datos de la pantalla.
+        protected string SiguienteNumero(string tabla, string columna, string prefijo)
+        {
+            if (!EnTransaccion) throw new InvalidOperationException("SiguienteNumero necesita una transaccion abierta.");
+            BloquearTabla(tabla, "Exclusive");
+            var inicio = prefijo + "-" + DateTime.Now.ToString("yyyyMMddHHmmss", System.Globalization.CultureInfo.InvariantCulture) + "-";
+            var ultimo = Convert.ToInt32(EscribirEscalar(
+                "SELECT ISNULL(MAX(TRY_CONVERT(INT, SUBSTRING(" + columna + ", LEN(@P) + 1, 10))), 0) FROM " + tabla + " WHERE " + columna + " LIKE @P + '%'",
+                new[] { Parametro("@P", inicio, SqlDbType.NVarChar, 50) }));
+            return inicio + (ultimo + 1).ToString("000", System.Globalization.CultureInfo.InvariantCulture);
+        }
+
         // Applock de SQL Server atado a la transaccion actual (se libera en el commit o
         // rollback). Requiere una transaccion activa.
         protected void BloquearTabla(string tabla, string modo)
