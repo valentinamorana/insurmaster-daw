@@ -3370,7 +3370,9 @@ BEGIN TRY
         -- Anios de siniestros que cuentan en el factor de antecedentes (M-01, BO_Siniestro)
         (N'SINIESTROS_ANIOS', N'5', DATEADD(MILLISECOND, -60500, @Ahora)),
         -- Dias de mora antes de suspender la poliza (M-04, BO_Cuota)
-        (N'MORA_DIAS', N'30', DATEADD(MILLISECOND, -60500, @Ahora));
+        (N'MORA_DIAS', N'30', DATEADD(MILLISECOND, -60500, @Ahora)),
+        -- Alertas por correo ante incidencias criticas (M-03, AlertaIncidencia): 1 si, 0 no
+        (N'ALERTAS_CORREO', N'1', DATEADD(MILLISECOND, -60500, @Ahora));
 
     CLOSE SYMMETRIC KEY ClaveInsurMaster;
 

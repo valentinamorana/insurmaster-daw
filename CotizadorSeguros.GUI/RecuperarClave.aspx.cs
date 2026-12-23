@@ -1,5 +1,4 @@
 using System;
-using System.Configuration;
 using CotizadorSeguros.BO;
 
 namespace CotizadorSeguros.GUI
@@ -36,9 +35,8 @@ namespace CotizadorSeguros.GUI
         // del Host): sin UrlPublica solo se acepta cuando el pedido es local (desarrollo).
         private string UrlRestablecer()
         {
-            var publica = ConfigurationManager.AppSettings["UrlPublica"];
-            if (!string.IsNullOrWhiteSpace(publica))
-                return publica.Trim().TrimEnd('/') + "/RestablecerClave.aspx";
+            var publica = BO.Correo.ServicioCorreo.UrlPublica;
+            if (publica != null) return publica + "/RestablecerClave.aspx";
             if (Request.IsLocal)
                 return Request.Url.GetLeftPart(UriPartial.Authority) + ResolveUrl("~/RestablecerClave.aspx");
             System.Diagnostics.Trace.TraceError("[RecuperarClave] Falta la clave UrlPublica en el Web.config: no se envio el correo.");

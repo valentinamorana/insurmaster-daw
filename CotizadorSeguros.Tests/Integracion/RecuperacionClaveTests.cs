@@ -205,7 +205,10 @@ namespace CotizadorSeguros.Tests.Integracion
             }
             DesdeIp("203.0.113.50");
             new BO_RecuperacionClave().Solicitar("operador", Url);
-            Assert.AreEqual(0, Correos(carpeta).Length);
+            // El unico correo es la alerta de M-03 por el bloqueo de la IP, a los webmasters.
+            var eml = File.ReadAllText(Correos(carpeta).Single());
+            StringAssert.Contains(eml, "webmaster@cotizador.com");
+            Assert.IsFalse(LeerCuerpo(eml).Contains("RestablecerClave"));
             Assert.AreEqual(0, Contar("RecuperacionClave"));
         });
 

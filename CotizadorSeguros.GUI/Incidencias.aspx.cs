@@ -21,6 +21,10 @@ namespace CotizadorSeguros.GUI
             if (IsPostBack) return;
             LlenarFiltros();
             Cargar();
+            // Link del correo de alerta (M-03).
+            if (string.IsNullOrEmpty(Request.QueryString["id"])) return;
+            HfId.Value = LeerId(Request.QueryString["id"]).ToString();
+            MostrarDetalle();
         }
 
         private void LlenarFiltros()

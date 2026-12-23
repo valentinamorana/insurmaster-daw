@@ -106,6 +106,7 @@ namespace CotizadorSeguros.BO
             Siniestros();
             Cuotas();
             Cambios();
+            AlertasCorreo();
             TextosAnterioresDeFabrica();
         }
 
@@ -156,6 +157,20 @@ namespace CotizadorSeguros.BO
             A(M, "ERR_CONFIG_RANGO", "{0}: ingresá un número entero entre {1} y {2}.", "{0}: enter a whole number between {1} and {2}.");
             A(M, "ERR_CONFIG_CLAVE", "Hay un valor de configuración desconocido.", "There is an unknown setting.");
             A(M, "ERR_CONFIG_GUARDAR", "No se pudo guardar la configuración. Probá de nuevo.", "The settings could not be saved. Try again.");
+        }
+
+        // -------- Alertas por correo (M-03) --------
+        private static void AlertasCorreo()
+        {
+            const string M = "ALERTAS";
+            A(M, "ALERTA_CORREO_ASUNTO", "InsurMaster: incidencia crítica {0}", "InsurMaster: critical incident {0}");
+            A(M, "ALERTA_CORREO_CUERPO",
+                "Se abrió una incidencia crítica en InsurMaster.\r\n\r\nNúmero: {0}\r\nTipo: {1}\r\nFecha: {2}\r\n\r\nIniciá sesión y mirá el detalle en:\r\n{3}\r\n\r\nSi se repite, los eventos nuevos se suman a esta incidencia sin mandar otro correo.",
+                "A critical incident was opened in InsurMaster.\r\n\r\nNumber: {0}\r\nType: {1}\r\nDate: {2}\r\n\r\nSign in and see the details at:\r\n{3}\r\n\r\nIf it happens again, new events are added to this incident without sending another email.");
+            A(M, "ALERTA_CORREO_SIN_LINK", "Menú Seguridad, Incidencias", "Security menu, Incidents");
+            A(M, "CONFIG_ALERTAS_CORREO", "Alertas por correo", "Email alerts");
+            A(M, "CONFIG_ALERTAS_CORREO_AYUDA", "Avisa a los webmasters por correo cuando se abre una incidencia crítica: 1 activadas, 0 desactivadas.", "Emails the webmasters when a critical incident is opened: 1 on, 0 off.");
+            A(M, "CONFIG_UNIDAD_SI_NO", "1 = sí, 0 = no", "1 = yes, 0 = no");
         }
 
         // -------- Historial de cambios (M-05) --------

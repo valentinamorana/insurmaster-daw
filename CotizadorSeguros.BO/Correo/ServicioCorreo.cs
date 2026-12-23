@@ -66,6 +66,27 @@ namespace CotizadorSeguros.BO.Correo
                 : carpeta;
         }
 
+        // Direccion del sitio para los links de los correos (clave UrlPublica del Web.config),
+        // sin la barra final; null si no esta configurada. Nunca sale del Host del pedido.
+        public static string UrlPublica
+        {
+            get
+            {
+                var url = UrlPublicaReemplazo ?? ConfigurationManager.AppSettings["UrlPublica"];
+                return string.IsNullOrWhiteSpace(url) ? null : url.Trim().TrimEnd('/');
+            }
+        }
+        internal static string UrlPublicaReemplazo;   // para las pruebas
+
+        // La direccion sin espacios, o null si no es una (sola) direccion de correo.
+        internal static string DireccionValida(string email)
+        {
+            email = email?.Trim();
+            if (string.IsNullOrEmpty(email) || email.IndexOfAny(new[] { ',', ';', '\r', '\n' }) >= 0) return null;
+            try { return new MailAddress(email).Address == email ? email : null; }
+            catch (FormatException) { return null; }
+        }
+
         internal static string Remitente() => Valor(VarRemitente, null) ?? RemitentePorDefecto;
 
         internal static string Valor(string variable, string clave)

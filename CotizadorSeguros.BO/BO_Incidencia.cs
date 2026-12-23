@@ -71,6 +71,8 @@ namespace CotizadorSeguros.BO
                 var id = _dal.Alta(inc, "Incidencia abierta automáticamente");
                 BO_Bitacora.Log(TipoEventoBitacora.Sistema, Modulo,
                     $"Incidencia {inc.Numero} abierta automáticamente ({tipo}, {fuente})", severidad);
+                inc.Id = id;
+                AlertaIncidencia.Avisar(inc);
                 return id;
             }
             catch (Exception ex)

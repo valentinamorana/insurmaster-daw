@@ -208,11 +208,19 @@ namespace CotizadorSeguros.Tests.Integracion
                   DELETE FROM DigitoVerificador WHERE Tabla = 'Configuracion';");
         }
 
+        private class SinCorreo : BO.Correo.IServicioCorreo
+        {
+            public void Enviar(MensajeCorreo mensaje) { }
+        }
+
         private class Ejecutor : MarshalByRefObject
         {
             // Las excepciones de negocio no son serializables: cruzan como texto.
             public string Correr(Action accion)
             {
+                // Las alertas (M-03) salen en el momento y a ningun lado, salvo que la prueba lo cambie.
+                BO.AlertaIncidencia.EnSegundoPlano = envio => envio();
+                BO.Correo.ServicioCorreo.Reemplazo = new SinCorreo();
                 try { accion(); return null; }
                 catch (Exception ex) { return ex.ToString(); }
                 finally { SqlConnection.ClearAllPools(); }
