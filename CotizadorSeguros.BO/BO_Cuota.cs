@@ -126,12 +126,59 @@ namespace CotizadorSeguros.BO
                 if (!_dal.Pagar(id, medio, new DateTime(a.Year, a.Month, a.Day, a.Hour, a.Minute, a.Second)))
                     throw new ExcepcionNegocio(Textos.T("ERR_CUOTA_PAGADA"));
                 if (_dal.ContarVencidas(c.PolizaId, Hoy()) == 0) reactivada = boPoliza.ReactivarPorPago(c.PolizaId);
+                boPoliza.ActualizarEstadoPago(c.PolizaId, EstadoPagoSegunCuotas(c.PolizaId));
                 uow.Confirmar();
             }
             BO_Bitacora.LogModificacion(Modulo, $"Pago de la cuota {c.Numero}/{c.TotalCuotas} de la póliza {c.NumeroPoliza}: {Formato.Moneda(c.Importe)} ({medio})");
             if (reactivada != null)
                 BO_Bitacora.LogEndoso("ActivarPolizaCommand", c.PolizaId, $"póliza={c.NumeroPoliza} reactivada: no quedan cuotas vencidas");
             return reactivada != null;
+        }
+
+        // ---- Estado de pago de la poliza (A-19) ----
+
+        // Lo que corresponde a Poliza.EstadoPago segun sus cuotas. Null si la poliza no
+        // tiene cuotas (es anterior a M-04): de esas no se sabe que se pago.
+        internal string EstadoPagoSegunCuotas(int polizaId)
+        {
+            var cuotas = _dal.ListarPorPoliza(polizaId);
+            if (cuotas.Count == 0) return null;
+            if (cuotas.All(c => c.Estado == EstadoCuota.Pagada)) return EstadoPagoPoliza.Pagada;
+            if (EstaEnMora(polizaId)) return EstadoPagoPoliza.EnMora;
+            return cuotas.Any(c => c.Estado == EstadoCuota.Pagada) ? EstadoPagoPoliza.AlDia : EstadoPagoPoliza.Pendiente;
+        }
+
+        // Una sola vez por base (marca en Configuracion): antes de A-19 EstadoPago quedaba
+        // siempre en PENDIENTE aunque se pagaran las cuotas. Se corrige con el lock de
+        // Poliza tomado y solo en las polizas cuya fila coincide con su DVH: re-sellar una
+        // alterada seria tapar la alteracion (esa la sigue informando la verificacion).
+        // Devuelve cuantas polizas cambio; -1 si la base ya estaba sincronizada.
+        public const string ClaveEstadoPagoSincronizado = "EstadoPagoSincronizado";
+
+        internal int SincronizarEstadoPago(out List<int> alteradas)
+        {
+            alteradas = new List<int>();
+            var dalConfig = new DAL_Configuracion();
+            if (dalConfig.Obtener(ClaveEstadoPagoSincronizado) == "1") return -1;
+
+            var cambiadas = 0;
+            var saltadas = alteradas;
+            using (ContextoUsuario.ComoSistema())
+                VerificadorIntegridad.EscribirProtegido(() =>
+                {
+                    var dalPoliza = new DAL_Poliza();
+                    var boPoliza = new BO_Poliza();
+                    foreach (var p in dalPoliza.Listar(incluirRelaciones: false, incluirInactivas: true))
+                    {
+                        var estado = EstadoPagoSegunCuotas(p.Id);
+                        if (estado == null || estado == p.EstadoPago) continue;
+                        if (p.DVH != VerificadorIntegridad.CalcularDVH(p)) { saltadas.Add(p.Id); continue; }
+                        boPoliza.ActualizarEstadoPago(p.Id, estado);
+                        cambiadas++;
+                    }
+                    dalConfig.Guardar(ClaveEstadoPagoSincronizado, "1", null);
+                }, VerificadorIntegridad.TablaPoliza, VerificadorIntegridad.TablaPolizaVersion);
+            return cambiadas;
         }
 
         // ---- Mora ----

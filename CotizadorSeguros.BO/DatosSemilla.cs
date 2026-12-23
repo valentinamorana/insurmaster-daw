@@ -17,6 +17,8 @@ namespace CotizadorSeguros.BO
             // formato actual y la semilla ya sella con el. Global.asax verifica
             // recien despues de Inicializar, asi que no ve el formato viejo.
             MigrarFormatoDvhPoliza("Migracion");
+            AsegurarChecksPoliza("Migracion");
+            SincronizarEstadoPago("Migracion");
             SembrarAutenticacion();
             SembrarCatalogo();
             SembrarTransacciones();
@@ -137,6 +139,50 @@ namespace CotizadorSeguros.BO
             catch (Exception ex)
             {
                 System.Diagnostics.Trace.TraceWarning("[DatosSemilla.MigrarFormatoDvhPoliza] " + ex.Message);
+            }
+        }
+
+        // -------- Migracion: CHECKs de Poliza y Cotizacion (A-08, script 017) --------
+        // Como el indice unico de Poliza: los crea si faltan, tambien despues de un restore.
+        internal static void AsegurarChecksPoliza(string origen)
+        {
+            try
+            {
+                var creados = new DAL_Poliza().AsegurarChecks(out var rechazados);
+                if (creados.Count > 0)
+                    BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Integridad",
+                        $"{origen}: restricciones creadas en Poliza y Cotizacion: {string.Join(", ", creados)}", SeveridadBitacora.Info);
+                if (rechazados.Count > 0)
+                    BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Integridad",
+                        $"{origen}: no se crearon {string.Join(", ", rechazados)} porque hay filas que no las cumplen. " +
+                        "Revisarlas con el script 017, que las lista, y reiniciar.", SeveridadBitacora.Warning);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceWarning("[DatosSemilla.AsegurarChecksPoliza] " + ex.Message);
+            }
+        }
+
+        // -------- Migracion: Poliza.EstadoPago segun las cuotas (A-19) --------
+        // Ver BO_Cuota.SincronizarEstadoPago. Tambien despues de un restore (un .bak
+        // anterior trae EstadoPago sin sincronizar). Como la migracion del DVH, un error
+        // no corta el arranque: la marca no se guarda y se reintenta en el proximo.
+        internal static void SincronizarEstadoPago(string origen)
+        {
+            try
+            {
+                var cambiadas = new BO_Cuota().SincronizarEstadoPago(out var alteradas);
+                if (cambiadas > 0)
+                    BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Cuotas",
+                        $"{origen}: estado de pago actualizado segun las cuotas en {cambiadas} pólizas", SeveridadBitacora.Info);
+                if (alteradas.Count > 0)
+                    BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Integridad",
+                        $"{origen}: no se actualizo el estado de pago de las pólizas #{string.Join(", #", alteradas)} porque no coinciden con su DVH",
+                        SeveridadBitacora.Warning);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceWarning("[DatosSemilla.SincronizarEstadoPago] " + ex.Message);
             }
         }
 

@@ -302,6 +302,40 @@ namespace CotizadorSeguros.DAL
             return r == null || r == DBNull.Value ? 0 : Convert.ToInt32(r);
         }
 
+        // CHECKs de Poliza y Cotizacion (A-08, A-19): los mismos del DDL y del script 017.
+        // Se crean al arrancar y despues de un restore si faltan (una base a la que no se
+        // le corrio el 017, o un backup anterior). Si hay filas que no cumplen uno, ese no
+        // se crea y se devuelve su nombre: el arranque sigue y se avisa.
+        public static readonly IReadOnlyList<string[]> Checks = new[]
+        {
+            new[] { "Cotizacion", "CK_Cotizacion_Estado", "Estado BETWEEN 1 AND 4" },
+            new[] { "Cotizacion", "CK_Cotizacion_VigenciaMeses", "VigenciaMeses > 0" },
+            new[] { "Cotizacion", "CK_Cotizacion_Montos", "PrimaBase >= 0 AND MontoDescuentos >= 0 AND PrimaFinal >= 0 AND FactorClienteTotal > 0" },
+            new[] { "Poliza", "CK_Poliza_Estado", "Estado BETWEEN 1 AND 6" },
+            new[] { "Poliza", "CK_Poliza_FormaPago", "FormaPago IN (N'CONTADO', N'MENSUAL', N'TRIMESTRAL', N'SEMESTRAL', N'ANUAL')" },
+            new[] { "Poliza", "CK_Poliza_EstadoPago", "EstadoPago IN (N'PENDIENTE', N'AL_DIA', N'EN_MORA', N'PAGADA')" },
+            new[] { "Poliza", "CK_Poliza_Prima", "Prima >= 0" },
+            new[] { "Poliza", "CK_Poliza_Fechas", "FechaFin >= FechaInicio" }
+        };
+
+        // Devuelve los CHECKs creados y, aparte, los que no se pudieron crear.
+        public List<string> AsegurarChecks(out List<string> rechazados)
+        {
+            var creados = new List<string>();
+            rechazados = new List<string>();
+            foreach (var c in Checks)
+            {
+                // NOT (condicion) no elige filas con NULL, igual que el CHECK las acepta.
+                var r = Convert.ToInt32(EscribirEscalar(
+                    "IF OBJECT_ID(N'dbo." + c[1] + "', 'C') IS NOT NULL BEGIN SELECT 0; RETURN; END; " +
+                    "IF EXISTS (SELECT 1 FROM dbo." + c[0] + " WHERE NOT (" + c[2] + ")) BEGIN SELECT -1; RETURN; END; " +
+                    "ALTER TABLE dbo." + c[0] + " ADD CONSTRAINT " + c[1] + " CHECK (" + c[2] + "); SELECT 1;"));
+                if (r == 1) creados.Add(c[1]);
+                else if (r < 0) rechazados.Add(c[1]);
+            }
+            return creados;
+        }
+
         // Historial del cliente para las reglas de descuento (PROMO_BIENVENIDA, FIDELIDAD):
         //  - emitidas: todas sus polizas menos las anuladas (una anulada nunca tuvo efecto);
         //  - cumplidas: las que cumplieron o estan cumpliendo su vigencia (vigente,

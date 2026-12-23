@@ -356,7 +356,11 @@ CREATE TABLE Cotizacion (
     CONSTRAINT FK_Cotizacion_Producto       FOREIGN KEY (ProductoId)      REFERENCES Producto(Id),
     CONSTRAINT FK_Cotizacion_TipoCobertura  FOREIGN KEY (TipoCoberturaId) REFERENCES TipoCobertura(Id),
     CONSTRAINT FK_Cotizacion_CreadoPor      FOREIGN KEY (CreadoPor)       REFERENCES Usuario(Id),
-    CONSTRAINT FK_Cotizacion_ModificadoPor  FOREIGN KEY (ModificadoPor)   REFERENCES Usuario(Id)
+    CONSTRAINT FK_Cotizacion_ModificadoPor  FOREIGN KEY (ModificadoPor)   REFERENCES Usuario(Id),
+    -- A-08 (script 017 para las bases existentes).
+    CONSTRAINT CK_Cotizacion_Estado CHECK (Estado BETWEEN 1 AND 4),
+    CONSTRAINT CK_Cotizacion_VigenciaMeses CHECK (VigenciaMeses > 0),
+    CONSTRAINT CK_Cotizacion_Montos CHECK (PrimaBase >= 0 AND MontoDescuentos >= 0 AND PrimaFinal >= 0 AND FactorClienteTotal > 0)
 );
 
 CREATE INDEX IX_Cotizacion_Cliente ON Cotizacion(ClienteId);
@@ -437,7 +441,13 @@ CREATE TABLE Poliza (
     CONSTRAINT FK_Poliza_Producto       FOREIGN KEY (ProductoId)      REFERENCES Producto(Id),
     CONSTRAINT FK_Poliza_TipoCobertura  FOREIGN KEY (TipoCoberturaId) REFERENCES TipoCobertura(Id),
     CONSTRAINT FK_Poliza_CreadoPor      FOREIGN KEY (CreadoPor)       REFERENCES Usuario(Id),
-    CONSTRAINT FK_Poliza_ModificadoPor  FOREIGN KEY (ModificadoPor)   REFERENCES Usuario(Id)
+    CONSTRAINT FK_Poliza_ModificadoPor  FOREIGN KEY (ModificadoPor)   REFERENCES Usuario(Id),
+    -- A-08 y A-19 (script 017 para las bases existentes).
+    CONSTRAINT CK_Poliza_Estado CHECK (Estado BETWEEN 1 AND 6),
+    CONSTRAINT CK_Poliza_FormaPago CHECK (FormaPago IN (N'CONTADO', N'MENSUAL', N'TRIMESTRAL', N'SEMESTRAL', N'ANUAL')),
+    CONSTRAINT CK_Poliza_EstadoPago CHECK (EstadoPago IN (N'PENDIENTE', N'AL_DIA', N'EN_MORA', N'PAGADA')),
+    CONSTRAINT CK_Poliza_Prima CHECK (Prima >= 0),
+    CONSTRAINT CK_Poliza_Fechas CHECK (FechaFin >= FechaInicio)
 );
 
 CREATE INDEX IX_Poliza_Estado   ON Poliza(Estado) WHERE Activo = 1;

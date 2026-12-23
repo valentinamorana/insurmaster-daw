@@ -52,6 +52,7 @@ sqlcmd -S $s -I -b -i database\013_doble_factor.sql
 sqlcmd -S $s -I -b -i database\014_siniestros.sql
 sqlcmd -S $s -I -b -i database\015_cuotas.sql
 sqlcmd -S $s -I -b -i database\016_auditoria_cambios.sql
+sqlcmd -S $s -I -b -i database\017_checks_poliza.sql
 ```
 
 - Cada script controla que esté aplicado el anterior y, si falla, se detiene sin cambiar nada.

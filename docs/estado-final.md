@@ -15,7 +15,7 @@ Relevado el 23/12/2026 sobre el commit `f541933` de `master`. Los números salen
 | Patentes | **22** | 15 de la semilla original + 7 agregadas después (`DatosSemilla.PatentesNuevas`), contadas en una base recién creada |
 | Familias | **4** | Operador, Supervisor, Administrador y Webmaster |
 | Preguntas del asistente | **68 programadas** | `docs/asistente-preguntas.md`, que la prueba `ChatbotPreguntasTests` compara con la semilla |
-| Scripts de la base | **16** + 1 en `legacy/` | 13 migraciones (003, 005 a 016) y 3 de creación (`CotizadorSeguros_DDL.sql`, `CotizadorSeguros_MASTER.sql`, `InsurMaster_COMPLETO.sql`); `legacy/004` ya está incluido en el DDL |
+| Scripts de la base | **17** + 1 en `legacy/` | 14 migraciones (003, 005 a 017) y 3 de creación (`CotizadorSeguros_DDL.sql`, `CotizadorSeguros_MASTER.sql`, `InsurMaster_COMPLETO.sql`); `legacy/004` ya está incluido en el DDL |
 
 **Preguntas del asistente por rol** (una pregunta sin patente la ven todos):
 
@@ -181,7 +181,6 @@ Valores por defecto del código. Los de `Configuracion` los puede cambiar el web
 - **Secretos viejos en el historial de git** (A-02): la contraseña de `sa`, una clave AES anterior y una contraseña anterior de la master key. Desde el repositorio no se puede saber si siguen vigentes.
 - **El usuario de la app es `db_owner` y `dbcreator`** (A-07), porque la app hace el restore. No son permisos mínimos.
 - **PBKDF2 con 100.000 iteraciones**, contra las 600.000 que recomienda OWASP (A-12): subirlas lleva el login a unos 2 s y el alta del doble factor a unos 15 s.
-- **Faltan `CHECK` en `Poliza` y `Cotizacion`** (A-08), y `Poliza.EstadoPago` queda siempre en `PENDIENTE` aunque se paguen las cuotas (A-19).
 - **El RENAPER es simulado**: el servicio `RenaperService.asmx` responde sin sesión porque devuelve datos de prueba (A-16).
 - **Rendimiento**: los listados de clientes se descifran completos y se paginan en memoria (A-09). No se midió con muchos datos.
 - **Pruebas de la GUI**: las páginas se revisan leyendo su texto, no ejecutándolas. Según la medición de la auditoría (sección 7, hecha antes de las correcciones), las pruebas cubren el 2,3 % de las líneas de la GUI. `BO_Backup` no tenía ninguna línea cubierta; `BO_Patente` y `BO_Descuento` tampoco, y ahora las pruebas de permisos (A-04) pasan por sus altas, modificaciones y bajas, pero no se volvió a medir.

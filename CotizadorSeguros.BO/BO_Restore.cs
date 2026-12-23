@@ -91,6 +91,8 @@ namespace CotizadorSeguros.BO
             // verificacion que hace RestaurarFull, si no el sistema quedaba en
             // mantenimiento con todas las polizas "adulteradas".
             DatosSemilla.MigrarFormatoDvhPoliza("Restore");
+            DatosSemilla.AsegurarChecksPoliza("Restore");
+            DatosSemilla.SincronizarEstadoPago("Restore");
 
             // Indice unico Poliza(CotizacionId): misma migracion que hace
             // DatosSemilla.AsegurarCotizacionUnicaPorPoliza al arrancar.

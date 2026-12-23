@@ -261,6 +261,7 @@ namespace CotizadorSeguros.BO
                     || (p.Estado != EstadoPoliza.Vigente && p.Estado != EstadoPoliza.Renovada)
                     || !new BO_Cuota().EstaEnMora(polizaId)) return null;
                 AplicarEndoso(p, new SuspenderPolizaCommand(BO_Cuota.MotivoMora), null);
+                ActualizarEstadoPago(polizaId, EstadoPagoPoliza.EnMora);
                 uow.Confirmar();
                 return p;
             }
@@ -274,6 +275,20 @@ namespace CotizadorSeguros.BO
             if (p == null || p.Estado != EstadoPoliza.Suspendida || EstaVencida(p) || !SuspendidaPorMora(polizaId)) return null;
             AplicarEndoso(p, new ActivarPolizaCommand(), null);
             return p;
+        }
+
+        // A-19: EstadoPago acompana a las cuotas. Dentro de una transaccion con el lock de
+        // Poliza tomado (pago, mora, renovacion): relee la fila, la guarda y la sella.
+        // Null (poliza sin cuotas) o el mismo valor no escriben nada.
+        internal void ActualizarEstadoPago(int polizaId, string estadoPago)
+        {
+            if (estadoPago == null) return;
+            var p = _dal.ObtenerPorId(polizaId, incluirRelaciones: false);
+            if (p == null || p.EstadoPago == estadoPago) return;
+            p.EstadoPago = estadoPago;
+            Auditoria.AsignarModificacion(p);
+            _dal.Actualizar(p);
+            VerificadorIntegridad.SellarPoliza(polizaId);
         }
 
         // El ultimo Suspender que sigue en pie fue por mora?

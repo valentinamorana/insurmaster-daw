@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using CotizadorSeguros.BO;
 using CotizadorSeguros.DAL;
 using CotizadorSeguros.Entity;
@@ -24,13 +25,21 @@ namespace CotizadorSeguros.Tests.Integracion
         }
 
         // Si un script nuevo agrega una tabla y no se cambia EsquemaActual, el restore
-        // aceptaria backups que no la tienen.
+        // aceptaria backups que no la tienen. Los scripts que no crean tablas no cambian
+        // el esquema que el restore exige: el 017 (CHECKs de Poliza y Cotizacion) lo
+        // repite la app despues de cada restore (DAL_Poliza.AsegurarChecks).
+        private static readonly string[] ScriptsSinTablas = { "017_checks_poliza.sql" };
+
         [TestMethod]
         public void Restore_ElEsquemaActualEsElUltimoScript()
         {
             var scripts = Directory.GetFiles(AppDomain.CurrentDomain.BaseDirectory, "0??_*.sql");
             Array.Sort(scripts, StringComparer.Ordinal);
-            StringAssert.StartsWith(Path.GetFileName(scripts[scripts.Length - 1]), DAL_Backup.EsquemaActual);
+            foreach (var sinTablas in ScriptsSinTablas)
+                Assert.IsFalse(File.ReadAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, sinTablas))
+                    .IndexOf("CREATE TABLE", StringComparison.OrdinalIgnoreCase) >= 0, sinTablas);
+            var conTablas = scripts.Where(s => !ScriptsSinTablas.Contains(Path.GetFileName(s))).ToArray();
+            StringAssert.StartsWith(Path.GetFileName(conTablas[conTablas.Length - 1]), DAL_Backup.EsquemaActual);
         }
 
         [TestMethod]

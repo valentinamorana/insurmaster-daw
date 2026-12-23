@@ -24,7 +24,7 @@ namespace CotizadorSeguros.Entity
         public decimal Prima { get; set; }
         public EstadoPoliza Estado { get; set; } = EstadoPoliza.Vigente;
         public string FormaPago { get; set; } = "CONTADO";
-        public string EstadoPago { get; set; } = "PENDIENTE";
+        public string EstadoPago { get; set; } = EstadoPagoPoliza.Pendiente;
 
         public DateTime? FechaActivacion { get; set; }
         public DateTime? FechaSuspension { get; set; }

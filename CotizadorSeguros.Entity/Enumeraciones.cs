@@ -25,6 +25,18 @@ namespace CotizadorSeguros.Entity
         Cancelada = 4
     }
 
+    // Poliza.EstadoPago (A-19). Acompana a las cuotas (M-04): PENDIENTE al emitir;
+    // AL_DIA despues de un pago si no hay cuotas en mora; EN_MORA al suspenderse por
+    // mora o si despues de un pago sigue en mora; PAGADA con todas las cuotas pagas.
+    // Los valores son los del CHECK CK_Poliza_EstadoPago (script 017).
+    public static class EstadoPagoPoliza
+    {
+        public const string Pendiente = "PENDIENTE";
+        public const string AlDia = "AL_DIA";
+        public const string EnMora = "EN_MORA";
+        public const string Pagada = "PAGADA";
+    }
+
     public enum EstadoPoliza
     {
         Vigente = 1,

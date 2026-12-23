@@ -12,6 +12,7 @@ namespace CotizadorSeguros.BO.Endosos
         private DateTime _fechaFinAnterior;
         private EstadoPoliza _estadoAnterior;
         private int _ultimaCuotaAnterior;
+        private string _estadoPagoAnterior;
 
         public TipoEndoso TipoEndoso => TipoEndoso.Renovar;
         public string Descripcion => Textos.T("ENDOSO_DESC_RENOVAR", _meses);
@@ -68,6 +69,15 @@ namespace CotizadorSeguros.BO.Endosos
             // Cuotas del periodo que se agrega (M-04), despues de las que ya tenia.
             _ultimaCuotaAnterior = new DAL_Cuota().UltimoNumero(p.Id);
             new BO_Cuota().Generar(p, desde, _meses);
+
+            // Con cuotas nuevas sin pagar, una poliza PAGADA deja de estarlo (A-19).
+            _estadoPagoAnterior = p.EstadoPago;
+            var estadoPago = new BO_Cuota().EstadoPagoSegunCuotas(p.Id);
+            if (estadoPago != null && estadoPago != p.EstadoPago)
+            {
+                p.EstadoPago = estadoPago;
+                _dalPoliza.Actualizar(p);
+            }
         }
 
         public void Deshacer(Poliza p)
@@ -76,6 +86,7 @@ namespace CotizadorSeguros.BO.Endosos
                 throw new ExcepcionEndoso(Textos.T("ERR_ENDOSO_DESHACER_CUOTA_PAGADA"));
             p.FechaFin = _fechaFinAnterior;
             p.Estado = _estadoAnterior;
+            if (_estadoPagoAnterior != null) p.EstadoPago = _estadoPagoAnterior;
             Auditoria.AsignarModificacion(p);
             _dalPoliza.Actualizar(p);
             if (EndosoId.HasValue) _dalEndoso.MarcarRevertido(EndosoId.Value);

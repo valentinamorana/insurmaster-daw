@@ -371,6 +371,12 @@ Para un servidor, o para armar la base por partes:
    Después del 015, con la app parada, correr `016_auditoria_cambios.sql` (tabla `AuditoriaCambio`, M-05; idempotente). Levantar la
    versión nueva, **hacer un backup nuevo** (la pantalla de restore rechaza los anteriores al 016) y,
    si se usan, volver a crear los jobs de `003_backup_jobs.sql`.
+   Después del 016, correr `017_checks_poliza.sql`: los `CHECK` de `Poliza` y `Cotizacion` (estados,
+   forma y estado de pago, montos y fechas; idempotente). Se puede correr con la app andando. Si alguna
+   fila no los cumple, las lista y se detiene sin cambiar nada. La app crea los mismos `CHECK` al
+   arrancar y después de un restore si faltan, y en el primer arranque corrige el estado de pago de
+   las pólizas que ya tenían cuotas pagas. No hace falta un backup nuevo: los del 016 se siguen
+   pudiendo restaurar.
    Después del 006 **hay que levantar la app**: al arrancar re-cifra los clientes, crea el índice
    único del DNI y calcula los dígitos verificadores. Si la base tiene clientes con el cifrado
    viejo de C#, la app necesita la variable `INSURMASTER_AES_LEGADO` con esa clave (está en el
@@ -443,8 +449,9 @@ detiene sin seguir con los demás.
    el 014 borra;
 4. con la app parada, en este orden: `database/011_configuracion_dvh.sql`,
    `database/012_sesiones_activas.sql`, `database/013_doble_factor.sql`,
-   `database/014_siniestros.sql`, `database/015_cuotas.sql` y
-   `database/016_auditoria_cambios.sql`. Cada uno controla que esté el anterior;
+   `database/014_siniestros.sql`, `database/015_cuotas.sql`,
+   `database/016_auditoria_cambios.sql` y `database/017_checks_poliza.sql`. Cada uno controla que
+   esté el anterior (el 017 también se puede correr con la app andando);
 5. publicación de la versión nueva y arranque de la app (siembra los textos y las patentes
    nuevas);
 6. **backup nuevo**: la pantalla de restore rechaza los backups anteriores al 014, 015 y 016
@@ -526,7 +533,7 @@ insurmaster-daw/
 ├─ CotizadorSeguros.DAL/      # acceso a datos (ADO.NET), cifrado, transacciones
 ├─ CotizadorSeguros.Entity/   # entidades de dominio
 ├─ CotizadorSeguros.Tests/    # pruebas (MSTest): unitarias y de integración sobre LocalDB
-├─ database/                  # DDL, MASTER y COMPLETO; migraciones 005–016; jobs de backup (003)
+├─ database/                  # DDL, MASTER y COMPLETO; migraciones 005–017; jobs de backup (003)
 │  └─ legacy/                 # migraciones viejas ya incluidas en el DDL (004)
 ├─ docs/                     # entregas: trabajo final, Clase 13-8 y proyecto de negocio
 └─ CotizadorSeguros.sln
