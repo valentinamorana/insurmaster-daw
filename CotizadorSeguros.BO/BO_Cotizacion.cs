@@ -47,7 +47,17 @@ namespace CotizadorSeguros.BO
         public List<Cotizacion> ListarPorCliente(int clienteId) => _dal.ListarPorCliente(clienteId);
         public Cotizacion ObtenerPorId(int id) => _dal.ObtenerPorId(id);
 
+        // Auditoria A-04: la pagina ya controla la patente (PatenteCotizar); la BO la repite.
         public Cotizacion Cotizar(int clienteId, List<int> vehiculoIds, int productoId,
+                                  int tipoCoberturaId, int vigenciaMeses,
+                                  List<int> descuentoIds = null)
+        {
+            BO_Usuario.ExigirPatente(PatenteCotizar);
+            return CotizarSinControlDePermiso(clienteId, vehiculoIds, productoId, tipoCoberturaId, vigenciaMeses, descuentoIds);
+        }
+
+        // Solo para la semilla y los datos de demo, que cotizan sin sesion.
+        internal Cotizacion CotizarSinControlDePermiso(int clienteId, List<int> vehiculoIds, int productoId,
                                   int tipoCoberturaId, int vigenciaMeses,
                                   List<int> descuentoIds = null)
         {
@@ -248,6 +258,7 @@ namespace CotizadorSeguros.BO
 
         public void CambiarEstado(int cotizacionId, EstadoCotizacion nuevoEstado)
         {
+            BO_Usuario.ExigirPatente(PatenteCotizar);
             VerificadorIntegridad.EscribirProtegido(() =>
             {
                 _dal.ActualizarEstado(cotizacionId, nuevoEstado, Auditoria.UsuarioActual());

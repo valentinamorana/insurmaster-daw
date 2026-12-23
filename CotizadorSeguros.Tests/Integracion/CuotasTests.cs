@@ -228,7 +228,7 @@ namespace CotizadorSeguros.Tests.Integracion
             bo.RegistrarPago(id, MedioPago.Transferencia);
             Rechaza<ExcepcionNegocio>("ERR_CUOTA_PAGADA", () => bo.RegistrarPago(id, MedioPago.Transferencia));
             OperarComo("admin");
-            Assert.AreEqual(1, BO_Bitacora.Listar(new FiltroBitacora { Modulo = "Cuotas" }).Eventos.Count(e => e.Descripcion.Contains("cuota 2/12")));
+            Assert.AreEqual(1, BO_Bitacora.ListarSinControlDePermiso(new FiltroBitacora { Modulo = "Cuotas" }).Eventos.Count(e => e.Descripcion.Contains("cuota 2/12")));
         });
 
         [TestMethod]

@@ -148,7 +148,7 @@ namespace CotizadorSeguros.BO
         {
             BO_Usuario.ExigirPatente(BO_Usuario.PatenteBloquearUsuario);
             var ahora = Ahora();
-            sospechososHoy = BO_Bitacora.Listar(new FiltroBitacora
+            sospechososHoy = BO_Bitacora.ListarSinControlDePermiso(new FiltroBitacora
             {
                 TipoEvento = TipoEventoBitacora.ActividadSospechosa,
                 Desde = ahora.Date,

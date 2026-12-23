@@ -13,6 +13,9 @@ namespace CotizadorSeguros.BO
     // SujetoIdioma; aca solo hay reglas de negocio y persistencia.
     public class BO_Idioma
     {
+        // Auditoria A-04: la pagina ya controla la patente; la BO la repite.
+        public const string PatenteAbm = "ABM_IDIOMA";
+
         private static readonly Regex FormatoCodigo = new Regex("^[a-z]{2}(-[a-z]{2})?$");
         private static readonly Regex FormatoClave = new Regex("^[A-Za-z0-9_-]{2,100}$");
 
@@ -63,6 +66,7 @@ namespace CotizadorSeguros.BO
         // "*" al final: es la marca de que el texto todavia hay que traducirlo.
         public int Alta(Idioma idioma, out int copiadas)
         {
+            BO_Usuario.ExigirPatente(PatenteAbm);
             Normalizar(idioma);
             Validar(idioma);
             if (_dal.ObtenerPorCodigo(idioma.Codigo) != null)
@@ -102,6 +106,7 @@ namespace CotizadorSeguros.BO
 
         public void Modificar(Idioma idioma)
         {
+            BO_Usuario.ExigirPatente(PatenteAbm);
             Normalizar(idioma);
             Validar(idioma);
             var guardado = _dal.ObtenerPorId(idioma.Id);
@@ -136,6 +141,7 @@ namespace CotizadorSeguros.BO
 
         public void EstablecerDefecto(int id)
         {
+            BO_Usuario.ExigirPatente(PatenteAbm);
             var idioma = _dal.ObtenerPorId(id);
             if (idioma == null) throw new ExcepcionNegocio(Textos.T("ERR_IDIOMA_NO_EXISTE"));
             if (!idioma.Activo) throw new ExcepcionNegocio(Textos.T("ERR_IDIOMA_INACTIVO_DEFECTO"));
@@ -148,6 +154,7 @@ namespace CotizadorSeguros.BO
 
         public void Baja(int id)
         {
+            BO_Usuario.ExigirPatente(PatenteAbm);
             var idioma = _dal.ObtenerPorId(id);
             if (idioma == null) throw new ExcepcionNegocio(Textos.T("ERR_IDIOMA_NO_EXISTE"));
             if (idioma.EsDefecto) throw new ExcepcionNegocio(Textos.T("ERR_IDIOMA_DEFECTO_BAJA"));
@@ -179,6 +186,7 @@ namespace CotizadorSeguros.BO
 
         public int AltaTraduccion(Traduccion t)
         {
+            BO_Usuario.ExigirPatente(PatenteAbm);
             Normalizar(t);
             Validar(t);
             if (_dal.ObtenerPorId(t.IdiomaId) == null) throw new ExcepcionNegocio(Textos.T("ERR_IDIOMA_NO_EXISTE"));
@@ -196,6 +204,7 @@ namespace CotizadorSeguros.BO
 
         public void ModificarTraduccion(Traduccion t)
         {
+            BO_Usuario.ExigirPatente(PatenteAbm);
             Normalizar(t);
             Validar(t);
             var guardada = _dalTraduccion.ObtenerPorId(t.Id);
@@ -216,6 +225,7 @@ namespace CotizadorSeguros.BO
 
         public void EliminarTraduccion(int id)
         {
+            BO_Usuario.ExigirPatente(PatenteAbm);
             var t = _dalTraduccion.ObtenerPorId(id);
             if (t == null) throw new ExcepcionNegocio(Textos.T("ERR_TRADUCCION_NO_EXISTE"));
 

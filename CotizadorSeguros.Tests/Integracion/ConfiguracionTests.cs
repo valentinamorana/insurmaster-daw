@@ -70,7 +70,7 @@ namespace CotizadorSeguros.Tests.Integracion
             CollectionAssert.AreEquivalent(new[] { "SESION_MINUTOS", "LOGIN_INTENTOS_BLOQUEO", "SEGURIDAD_IP_FALLOS", "RECUPERACION_MINUTOS" }, cambios);
             Assert.AreEqual(eventos + 4, Eventos());
             // La descripcion va cifrada en la tabla: se lee con la BO.
-            var textos = BO_Bitacora.Listar(new FiltroBitacora { Modulo = "Configuracion", TamanioPagina = 100 }).Eventos.Select(ev => ev.Descripcion).ToList();
+            var textos = BO_Bitacora.ListarSinControlDePermiso(new FiltroBitacora { Modulo = "Configuracion", TamanioPagina = 100 }).Eventos.Select(ev => ev.Descripcion).ToList();
             Assert.AreEqual(1, textos.Count(t => t.StartsWith("SEGURIDAD_IP_FALLOS: 10 -> 10 (guardado antes: sin valor)")));
             Assert.AreEqual(1, textos.Count(t => t.StartsWith("LOGIN_INTENTOS_BLOQUEO: 3 -> 5")));
 

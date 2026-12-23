@@ -206,7 +206,7 @@ namespace CotizadorSeguros.Tests.Integracion
 
         // Eventos con ese comienzo (la descripcion va cifrada: se lee con la BO).
         private static int EnBitacora(string modulo, SeveridadBitacora severidad, string comienzo) =>
-            BO_Bitacora.Listar(new FiltroBitacora { Modulo = modulo }).Eventos
+            BO_Bitacora.ListarSinControlDePermiso(new FiltroBitacora { Modulo = modulo }).Eventos
                 .Count(e => e.Severidad == severidad && e.Descripcion.StartsWith(comienzo, StringComparison.Ordinal));
 
         private static void Responde(BO_Chatbot bo, string codigo, string mensaje, List<string> fallas)

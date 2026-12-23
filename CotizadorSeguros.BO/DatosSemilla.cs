@@ -546,7 +546,7 @@ namespace CotizadorSeguros.BO
                 Direccion = "Av Corrientes 1234", CodigoPostal = "CABA",
                 AntecedentesNegativos = false
             };
-            boCliente.Alta(c1);
+            boCliente.AltaSinControlDePermiso(c1);
 
             var c2 = new Cliente
             {
@@ -556,7 +556,7 @@ namespace CotizadorSeguros.BO
                 Direccion = "Av Mitre 567, Avellaneda", CodigoPostal = "GBA",
                 AntecedentesNegativos = false
             };
-            boCliente.Alta(c2);
+            boCliente.AltaSinControlDePermiso(c2);
             // Uno anterior al sistema, aprobado: cuenta en su factor de antecedentes.
             var boSiniestro = new BO_Siniestro();
             boSiniestro.RegistrarHistoricos(c2.Id, 1);
@@ -569,7 +569,7 @@ namespace CotizadorSeguros.BO
                 Direccion = "9 de Julio 890, Cordoba", CodigoPostal = "INTERIOR",
                 AntecedentesNegativos = false
             };
-            boCliente.Alta(c3);
+            boCliente.AltaSinControlDePermiso(c3);
 
             // -------- Vehiculos --------
             var v1 = new Vehiculo
@@ -578,7 +578,7 @@ namespace CotizadorSeguros.BO
                 AnioFabricacion = 2018, TipoVehiculo = "SEDAN", ValorMercado = 5000000m,
                 NumeroMotor = "MTR-AB123", NumeroChasis = "9BRBLWHE0J0012345"
             };
-            boVehiculo.Alta(v1);
+            boVehiculo.AltaSinControlDePermiso(v1);
 
             var v2 = new Vehiculo
             {
@@ -586,7 +586,7 @@ namespace CotizadorSeguros.BO
                 AnioFabricacion = 2022, TipoVehiculo = "SUV", ValorMercado = 10000000m,
                 NumeroMotor = "MTR-EF456", NumeroChasis = "9BFZB55H0M8012345"
             };
-            boVehiculo.Alta(v2);
+            boVehiculo.AltaSinControlDePermiso(v2);
 
             var v3 = new Vehiculo
             {
@@ -594,7 +594,7 @@ namespace CotizadorSeguros.BO
                 AnioFabricacion = 2015, TipoVehiculo = "SEDAN", ValorMercado = 3000000m,
                 NumeroMotor = "MTR-IJ789", NumeroChasis = "9BWAB45U0FT012345"
             };
-            boVehiculo.Alta(v3);
+            boVehiculo.AltaSinControlDePermiso(v3);
 
             var v4 = new Vehiculo
             {
@@ -602,7 +602,7 @@ namespace CotizadorSeguros.BO
                 AnioFabricacion = 2020, TipoVehiculo = "CAMIONETA", ValorMercado = 8000000m,
                 NumeroMotor = "MTR-MN012", NumeroChasis = "9BG148FK0LC012345"
             };
-            boVehiculo.Alta(v4);
+            boVehiculo.AltaSinControlDePermiso(v4);
 
             var v5 = new Vehiculo
             {
@@ -610,7 +610,7 @@ namespace CotizadorSeguros.BO
                 AnioFabricacion = 2019, TipoVehiculo = "MOTO", ValorMercado = 1000000m,
                 NumeroMotor = "MTR-QR345", NumeroChasis = "9C2JC4110KR012345"
             };
-            boVehiculo.Alta(v5);
+            boVehiculo.AltaSinControlDePermiso(v5);
 
             // -------- Cotizaciones (buscan catalogo por nombre) --------
             var prodAuto = new DAL_Producto().Listar().First(p => p.Nombre == "Auto Particular Standard");
@@ -621,13 +621,13 @@ namespace CotizadorSeguros.BO
 
             // Cotizaciones que quedan activas (no se emiten): Juan/Corolla RC 12m y
             // Carlos/Moto RC 6m. No guardamos la referencia porque no se convierten.
-            boCotizacion.Cotizar(c1.Id, new List<int> { v1.Id }, prodAuto.Id, cobRc.Id, 12);
-            boCotizacion.Cotizar(c3.Id, new List<int> { v5.Id }, prodMoto.Id, cobRc.Id, 6);
+            boCotizacion.CotizarSinControlDePermiso(c1.Id, new List<int> { v1.Id }, prodAuto.Id, cobRc.Id, 12);
+            boCotizacion.CotizarSinControlDePermiso(c3.Id, new List<int> { v5.Id }, prodMoto.Id, cobRc.Id, 6);
 
             // Cotizaciones que se emiten como polizas, para tener historial:
-            var cotFlota = boCotizacion.Cotizar(c1.Id, new List<int> { v1.Id, v2.Id },
+            var cotFlota = boCotizacion.CotizarSinControlDePermiso(c1.Id, new List<int> { v1.Id, v2.Id },
                 prodAuto.Id, cobTercerosPlata.Id, 12);          // Juan, flota (Corolla + EcoSport)
-            var cot4 = boCotizacion.Cotizar(c2.Id, new List<int> { v3.Id },
+            var cot4 = boCotizacion.CotizarSinControlDePermiso(c2.Id, new List<int> { v3.Id },
                 prodAuto.Id, cobTodoRiesgoPlata.Id, 12);        // Maria, Gol, Todo Riesgo Plata
 
             var polizaFlota = boPoliza.EmitirSinControlDePermiso(cotFlota.Id, "CONTADO");

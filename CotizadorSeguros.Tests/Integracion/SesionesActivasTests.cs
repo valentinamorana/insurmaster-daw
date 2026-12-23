@@ -70,7 +70,7 @@ namespace CotizadorSeguros.Tests.Integracion
             Assert.AreEqual("Forzado", Motivo(id));
             Assert.AreEqual(IdDe("webmaster"), (int)Sql($"SELECT CerradaPor FROM SesionActiva WHERE Id = {id}"));
             Assert.IsFalse(new BO_SesionActiva().ListarAbiertas().Any(x => x.Id == id));
-            var evento = BO_Bitacora.Listar(new FiltroBitacora { Modulo = "Seguridad", TamanioPagina = 1 }).Eventos.First();
+            var evento = BO_Bitacora.ListarSinControlDePermiso(new FiltroBitacora { Modulo = "Seguridad", TamanioPagina = 1 }).Eventos.First();
             StringAssert.Contains(evento.Descripcion, "operador");
             StringAssert.Contains(evento.Descripcion, "webmaster");
             // Una sesion ya cerrada no se vuelve a cerrar.

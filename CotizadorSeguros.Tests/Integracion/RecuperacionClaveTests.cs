@@ -85,7 +85,7 @@ namespace CotizadorSeguros.Tests.Integracion
             // En la base solo el hash, nunca el token; y la bitacora tampoco lo tiene.
             Assert.AreEqual(0, Contar($"RecuperacionClave WHERE TokenHash = '{token}'"));
             Assert.AreEqual(1, Contar($"RecuperacionClave WHERE TokenHash = '{BO_RecuperacionClave.Hash(token)}'"));
-            Assert.IsFalse(BO_Bitacora.Listar(new FiltroBitacora { TamanioPagina = 500 }).Eventos.Any(e => (e.Descripcion ?? "").Contains(token)));
+            Assert.IsFalse(BO_Bitacora.ListarSinControlDePermiso(new FiltroBitacora { TamanioPagina = 500 }).Eventos.Any(e => (e.Descripcion ?? "").Contains(token)));
 
             var bo = new BO_RecuperacionClave();
             Assert.IsTrue(bo.TokenVigente(token));
@@ -277,7 +277,7 @@ namespace CotizadorSeguros.Tests.Integracion
             var bo = new BO_RecuperacionClave();
             bo.Solicitar("operador", Url);
             bo.Restablecer(Token(carpeta), "Nueva.Clave1");
-            var textos = BO_Bitacora.Listar(new FiltroBitacora { TamanioPagina = 500 }).Eventos.Select(e => e.Descripcion).ToList();
+            var textos = BO_Bitacora.ListarSinControlDePermiso(new FiltroBitacora { TamanioPagina = 500 }).Eventos.Select(e => e.Descripcion).ToList();
             Assert.IsTrue(textos.Any(t => t.StartsWith("Recuperación de contraseña pedida para operador")));
             Assert.IsTrue(textos.Any(t => t.StartsWith("Correo de recuperación de contraseña enviado a operador")));
             Assert.IsTrue(textos.Any(t => t.StartsWith("Contraseña de operador restablecida por recuperación")));

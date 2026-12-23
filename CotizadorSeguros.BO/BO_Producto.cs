@@ -8,6 +8,9 @@ namespace CotizadorSeguros.BO
 {
     public class BO_Producto
     {
+        // Auditoria A-04: la pagina ya controla la patente; la BO la repite.
+        public const string PatenteAbm = "ABM_PRODUCTO";
+
         private readonly DAL_Producto _dal = new DAL_Producto();
 
         public List<Producto> Listar()
@@ -22,6 +25,7 @@ namespace CotizadorSeguros.BO
 
         public int Alta(Producto p)
         {
+            BO_Usuario.ExigirPatente(PatenteAbm);
             Validar(p);
             var anterior = _dal.Listar(incluirInactivos: true).FirstOrDefault(x => Duplicados.MismaClave(x.Nombre, p.Nombre));
             if (anterior != null && anterior.Activo) throw Duplicados.Error(p.Nombre);
@@ -44,6 +48,7 @@ namespace CotizadorSeguros.BO
 
         public void Modificar(Producto p, string versionLeida = null)
         {
+            BO_Usuario.ExigirPatente(PatenteAbm);
             Validar(p);
             Concurrencia.Exigir(_dal.ObtenerPorId(p.Id), versionLeida);
             Auditoria.AsignarModificacion(p);
@@ -53,6 +58,7 @@ namespace CotizadorSeguros.BO
 
         public void Baja(int id)
         {
+            BO_Usuario.ExigirPatente(PatenteAbm);
             // Antes se podia dar de baja con polizas en curso y despues se seguia
             // emitiendo con el producto borrado.
             var poliza = new DAL_Poliza().PolizaEnCursoConProducto(id);

@@ -104,7 +104,18 @@ namespace CotizadorSeguros.BO
             Log(TipoEventoBitacora.Emision, "Poliza",
                 $"Emisión Póliza #{polizaId} {numero} - prima {prima:C2}");
 
-        public static ResultadoBitacora Listar(FiltroBitacora filtro) => _dal.Listar(filtro);
+        // Auditoria A-04: leer la bitacora exige VER_BITACORA, como la pagina.
+        public const string PatenteVer = "VER_BITACORA";
+
+        public static ResultadoBitacora Listar(FiltroBitacora filtro)
+        {
+            BO_Usuario.ExigirPatente(PatenteVer);
+            return _dal.Listar(filtro);
+        }
+
+        // Para los indicadores de seguridad del tablero, que exigen su propia patente
+        // (DetectorActividadSospechosa.Indicadores) y solo cuentan eventos.
+        internal static ResultadoBitacora ListarSinControlDePermiso(FiltroBitacora filtro) => _dal.Listar(filtro);
 
         public const int MaxDiasExportacion = 365;
         public const int MaxEventosExportacion = 5000;
@@ -114,6 +125,7 @@ namespace CotizadorSeguros.BO
         // La exportacion queda registrada: sacar la bitacora del sistema es un hecho auditable.
         public static byte[] ExportarPdfUltimosDias(int dias)
         {
+            BO_Usuario.ExigirPatente(PatenteVer);
             if (dias < 1 || dias > MaxDiasExportacion)
                 throw new ExcepcionNegocio(Textos.T("ERR_BITACORA_DIAS", MaxDiasExportacion));
 

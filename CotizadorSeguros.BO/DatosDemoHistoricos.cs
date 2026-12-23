@@ -242,7 +242,7 @@ namespace CotizadorSeguros.BO
                     Email = p.Email, Telefono = p.Telefono, Direccion = p.Direccion, CodigoPostal = p.Zona,
                     AntecedentesNegativos = p.Antecedentes
                 };
-                boCliente.Alta(c);
+                boCliente.AltaSinControlDePermiso(c);
                 boSiniestro.RegistrarHistoricos(c.Id, p.Siniestros);
                 clientes.Add(new ClienteDemo { Cliente = c });
             }
@@ -254,7 +254,7 @@ namespace CotizadorSeguros.BO
                     AnioFabricacion = d.Anio, TipoVehiculo = d.Tipo, ValorMercado = d.Valor,
                     NumeroMotor = d.Motor, NumeroChasis = d.Chasis
                 };
-                boVehiculo.Alta(v);
+                boVehiculo.AltaSinControlDePermiso(v);
                 clientes[d.Cliente].Vehiculos.Add(v);
             }
 
@@ -272,7 +272,7 @@ namespace CotizadorSeguros.BO
                 if (vehiculos.Count > 1 && catalogo.DescuentoFlota.HasValue) descuentos.Add(catalogo.DescuentoFlota.Value);
                 if (rnd.NextDouble() < 0.25 && catalogo.DescuentoBienvenida.HasValue) descuentos.Add(catalogo.DescuentoBienvenida.Value);
 
-                var cotizacion = ConReintentoPorNumero(() => boCotizacion.Cotizar(cliente.Cliente.Id,
+                var cotizacion = ConReintentoPorNumero(() => boCotizacion.CotizarSinControlDePermiso(cliente.Cliente.Id,
                     vehiculos.Select(v => v.Id).ToList(), producto.Id, cobertura.Id, m.Meses, descuentos), "UQ_Cotizacion_Numero");
 
                 Poliza poliza = null;
@@ -339,16 +339,16 @@ namespace CotizadorSeguros.BO
                 Dni = DniEnMora, Nombre = "Nicolás", Apellido = "Paredes", FechaNacimiento = new DateTime(1990, 9, 12),
                 Email = "n.paredes@example.com", Telefono = "11-4581-7720", Direccion = "Av San Martín 3320", CodigoPostal = "CABA"
             };
-            new BO_Cliente().Alta(cliente);
+            new BO_Cliente().AltaSinControlDePermiso(cliente);
             var vehiculo = new Vehiculo
             {
                 ClienteId = cliente.Id, Patente = "AF417KD", Marca = "Volkswagen", Modelo = "Polo", AnioFabricacion = 2021,
                 TipoVehiculo = "FAMILIAR", ValorMercado = 18200000m, NumeroMotor = "CFZ-731905", NumeroChasis = "9BWD4P6A0MA519937"
             };
-            new BO_Vehiculo().Alta(vehiculo);
+            new BO_Vehiculo().AltaSinControlDePermiso(vehiculo);
 
             var boPoliza = new BO_Poliza();
-            var cotizacion = new BO_Cotizacion().Cotizar(cliente.Id, new List<int> { vehiculo.Id }, catalogo.Item1, catalogo.Item2, 12);
+            var cotizacion = new BO_Cotizacion().CotizarSinControlDePermiso(cliente.Id, new List<int> { vehiculo.Id }, catalogo.Item1, catalogo.Item2, 12);
             var poliza = boPoliza.EmitirSinControlDePermiso(cotizacion.Id, "MENSUAL");
             var emision = DateTime.Today.AddDays(-75).AddHours(10);
             Reubicar(new Movimiento { FechaCotizacion = emision.AddHours(-1), FechaEmision = emision, Meses = 12, Emitir = true },

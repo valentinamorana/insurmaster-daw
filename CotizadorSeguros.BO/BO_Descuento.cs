@@ -8,6 +8,9 @@ namespace CotizadorSeguros.BO
 {
     public class BO_Descuento
     {
+        // Auditoria A-04: la pagina ya controla la patente; la BO la repite.
+        public const string PatenteAbm = "ABM_DESCUENTO";
+
         private readonly DAL_Descuento _dal = new DAL_Descuento();
 
         public List<Descuento> Listar()
@@ -27,6 +30,7 @@ namespace CotizadorSeguros.BO
 
         public int Alta(Descuento d)
         {
+            BO_Usuario.ExigirPatente(PatenteAbm);
             Normalizar(d);
             Validar(d);
             var anterior = _dal.Listar(incluirInactivos: true).FirstOrDefault(x => Duplicados.MismaClave(x.Codigo, d.Codigo));
@@ -50,6 +54,7 @@ namespace CotizadorSeguros.BO
 
         public void Modificar(Descuento d, string versionLeida = null)
         {
+            BO_Usuario.ExigirPatente(PatenteAbm);
             Normalizar(d);
             Validar(d);
             Concurrencia.Exigir(_dal.ObtenerPorId(d.Id), versionLeida);
@@ -60,6 +65,7 @@ namespace CotizadorSeguros.BO
 
         public void Baja(int id)
         {
+            BO_Usuario.ExigirPatente(PatenteAbm);
             _dal.Baja(id, Auditoria.UsuarioActual());
             BO_Bitacora.LogBaja("Descuento", $"Baja Descuento #{id}");
         }

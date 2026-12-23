@@ -24,7 +24,7 @@ namespace CotizadorSeguros.Tests.Integracion
 
         // Descripciones de la bitacora (van cifradas: se leen por la BO).
         private static List<string> Bitacora(string modulo) =>
-            BO_Bitacora.Listar(new FiltroBitacora { Modulo = modulo, TamanioPagina = 200 }).Eventos.Select(e => e.Descripcion).ToList();
+            BO_Bitacora.ListarSinControlDePermiso(new FiltroBitacora { Modulo = modulo, TamanioPagina = 200 }).Eventos.Select(e => e.Descripcion).ToList();
 
         private static void Reloj(DateTime utc) => BO_DobleFactor.AhoraUtc = () => utc;
 
@@ -268,7 +268,7 @@ namespace CotizadorSeguros.Tests.Integracion
             Assert.AreEqual(0, Contar($"UsuarioDobleFactor WHERE UsuarioId = {id}"));
             Assert.AreEqual(0, Contar($"CodigoRecuperacion WHERE UsuarioId = {id}"));
             Assert.AreEqual("Forzado", (string)Sql($"SELECT MotivoCierre FROM SesionActiva WHERE Id = {sesion}"));
-            var evento = BO_Bitacora.Listar(new FiltroBitacora { Modulo = "Seguridad", TamanioPagina = 1 }).Eventos.First();
+            var evento = BO_Bitacora.ListarSinControlDePermiso(new FiltroBitacora { Modulo = "Seguridad", TamanioPagina = 1 }).Eventos.First();
             StringAssert.Contains(evento.Descripcion, "admin reiniciado por webmaster. Motivo: Perdió el celular. Sesiones cerradas: 1");
             Assert.AreEqual(SeveridadBitacora.Warning, evento.Severidad);
             SinDiferencias();
@@ -321,7 +321,7 @@ namespace CotizadorSeguros.Tests.Integracion
             DarDeAlta("webmaster", claveWebmaster, out _);
             Assert.IsTrue(VerificadorIntegridad.Verificar().Any(d => d.Tabla == "UsuarioDobleFactor"));
             OperarComo("webmaster");
-            var critico = BO_Bitacora.Listar(new FiltroBitacora { Modulo = "Seguridad", Severidad = SeveridadBitacora.Critical, TamanioPagina = 50 }).Eventos;
+            var critico = BO_Bitacora.ListarSinControlDePermiso(new FiltroBitacora { Modulo = "Seguridad", Severidad = SeveridadBitacora.Critical, TamanioPagina = 50 }).Eventos;
             Assert.IsTrue(critico.Any(e => e.Descripcion.StartsWith("Alta de doble factor del webmaster webmaster desde el servidor (localhost)")
                                          && e.Descripcion.Contains("estaban alteradas")));
         });
@@ -352,7 +352,7 @@ namespace CotizadorSeguros.Tests.Integracion
             Assert.AreEqual(0, Contar("UsuarioDobleFactor"));
             Assert.AreEqual(2, (int)Sql($"SELECT IntentosFallidos FROM Usuario WHERE Id = {id}"));
             OperarComo("webmaster");
-            Assert.AreEqual(2, BO_Bitacora.Listar(new FiltroBitacora { Modulo = "Auth", Severidad = SeveridadBitacora.Critical, TamanioPagina = 50 })
+            Assert.AreEqual(2, BO_Bitacora.ListarSinControlDePermiso(new FiltroBitacora { Modulo = "Auth", Severidad = SeveridadBitacora.Critical, TamanioPagina = 50 })
                 .Eventos.Count(e => e.Descripcion.StartsWith("Alta de doble factor del webmaster webmaster rechazada")));
         });
 
@@ -381,7 +381,7 @@ namespace CotizadorSeguros.Tests.Integracion
             Assert.AreEqual(8, codigos.Count);
 
             OperarComo("webmaster");
-            Assert.IsTrue(BO_Bitacora.Listar(new FiltroBitacora { Modulo = "Seguridad", Severidad = SeveridadBitacora.Critical, TamanioPagina = 50 })
+            Assert.IsTrue(BO_Bitacora.ListarSinControlDePermiso(new FiltroBitacora { Modulo = "Seguridad", Severidad = SeveridadBitacora.Critical, TamanioPagina = 50 })
                 .Eventos.Any(e => e.Descripcion == "Alta de doble factor del webmaster webmaster con la clave de emergencia"));
         });
 
@@ -405,7 +405,7 @@ namespace CotizadorSeguros.Tests.Integracion
             DarDeAlta("webmaster", clave, out var codigos);
             Assert.AreEqual(8, codigos.Count);
             OperarComo("webmaster");
-            Assert.IsTrue(BO_Bitacora.Listar(new FiltroBitacora { Modulo = "Seguridad", Severidad = SeveridadBitacora.Critical, TamanioPagina = 50 })
+            Assert.IsTrue(BO_Bitacora.ListarSinControlDePermiso(new FiltroBitacora { Modulo = "Seguridad", Severidad = SeveridadBitacora.Critical, TamanioPagina = 50 })
                 .Eventos.Any(e => e.Descripcion == "Alta de doble factor del webmaster webmaster desde el servidor (localhost)"));
         });
 

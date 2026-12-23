@@ -82,12 +82,21 @@ namespace CotizadorSeguros.BO
             }
             else cliente.Validado = true;
 
-            if (cliente.Id == 0) return Alta(cliente);
+            if (cliente.Id == 0) return AltaSinControlDePermiso(cliente);
             Modificar(cliente, versionLeida);
             return cliente.Id;
         }
 
+        // Auditoria A-04: Alta, Modificar, Baja e ImportarXml repiten el control de la pagina.
         public int Alta(Cliente cliente)
+        {
+            BO_Usuario.ExigirPatente(PatenteAbm);
+            return AltaSinControlDePermiso(cliente);
+        }
+
+        // Para Guardar, que ya controlo la patente, y para la semilla y los datos de demo,
+        // que dan de alta sin sesion.
+        internal int AltaSinControlDePermiso(Cliente cliente)
         {
             ValidarCliente(cliente);
             var anterior = _dal.ObtenerPorDni(cliente.Dni);
@@ -117,6 +126,7 @@ namespace CotizadorSeguros.BO
 
         public void Modificar(Cliente cliente, string versionLeida = null)
         {
+            BO_Usuario.ExigirPatente(PatenteAbm);
             ValidarCliente(cliente);
             // El DNI esta cifrado (no determinista), asi que la base no puede tener un
             // UNIQUE sobre el: la unicidad se controla aca, en el alta y en la modificacion.
@@ -181,6 +191,7 @@ namespace CotizadorSeguros.BO
 
         public void Baja(int id)
         {
+            BO_Usuario.ExigirPatente(PatenteAbm);
             var c = _dal.ObtenerPorId(id);
             if (c == null) return;
             // Una poliza en curso no puede quedarse sin titular.
@@ -263,6 +274,13 @@ namespace CotizadorSeguros.BO
         // avisos: lo que el archivo traia y no se importo. CantidadSiniestros se exporta con
         // el valor calculado, pero no se importa: solo cuentan los siniestros registrados.
         public int ImportarXml(Stream origen, Func<string, bool> identidadVerificada, out List<string> avisos)
+        {
+            BO_Usuario.ExigirPatente(PatenteAbm);
+            return ImportarXmlSinControlDePermiso(origen, identidadVerificada, out avisos);
+        }
+
+        // Las pruebas de los rechazos del archivo, que corren sin base (y sin usuario).
+        internal int ImportarXmlSinControlDePermiso(Stream origen, Func<string, bool> identidadVerificada, out List<string> avisos)
         {
             avisos = new List<string>();
             ClientesXml doc;

@@ -8,6 +8,9 @@ namespace CotizadorSeguros.BO
 {
     public class BO_FactorRiesgo
     {
+        // Auditoria A-04: la pagina ya controla la patente; la BO la repite.
+        public const string PatenteAbm = "ABM_FACTOR";
+
         private readonly DAL_FactorRiesgo _dal = new DAL_FactorRiesgo();
 
         public List<FactorRiesgo> Listar()
@@ -32,6 +35,7 @@ namespace CotizadorSeguros.BO
 
         public int Alta(FactorRiesgo f)
         {
+            BO_Usuario.ExigirPatente(PatenteAbm);
             Normalizar(f);
             Validar(f);
             var anterior = _dal.Listar(incluirInactivos: true).FirstOrDefault(x => x.Tipo == f.Tipo && Duplicados.MismaClave(x.Clave, f.Clave));
@@ -55,6 +59,7 @@ namespace CotizadorSeguros.BO
 
         public void Modificar(FactorRiesgo f, string versionLeida = null)
         {
+            BO_Usuario.ExigirPatente(PatenteAbm);
             Normalizar(f);
             Validar(f);
             Concurrencia.Exigir(_dal.ObtenerPorId(f.Id), versionLeida);
@@ -65,6 +70,7 @@ namespace CotizadorSeguros.BO
 
         public void Baja(int id)
         {
+            BO_Usuario.ExigirPatente(PatenteAbm);
             _dal.Baja(id, Auditoria.UsuarioActual());
             BO_Bitacora.LogBaja("FactorRiesgo", $"Baja FactorRiesgo #{id}");
         }

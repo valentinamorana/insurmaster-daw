@@ -7,6 +7,9 @@ namespace CotizadorSeguros.BO
 {
     public class BO_TipoCobertura
     {
+        // Auditoria A-04: la pagina ya controla la patente; la BO la repite.
+        public const string PatenteAbm = "ABM_COBERTURA";
+
         private readonly DAL_TipoCobertura _dal = new DAL_TipoCobertura();
 
         public List<TipoCobertura> Listar()
@@ -21,6 +24,7 @@ namespace CotizadorSeguros.BO
 
         public int Alta(TipoCobertura t)
         {
+            BO_Usuario.ExigirPatente(PatenteAbm);
             Validar(t);
             var anterior = _dal.Listar(incluirInactivos: true).FirstOrDefault(x => Duplicados.MismaClave(x.Nombre, t.Nombre));
             if (anterior != null && anterior.Activo) throw Duplicados.Error(t.Nombre);
@@ -43,6 +47,7 @@ namespace CotizadorSeguros.BO
 
         public void Modificar(TipoCobertura t, string versionLeida = null)
         {
+            BO_Usuario.ExigirPatente(PatenteAbm);
             Validar(t);
             Concurrencia.Exigir(_dal.ObtenerPorId(t.Id), versionLeida);
             Auditoria.AsignarModificacion(t);
@@ -52,6 +57,7 @@ namespace CotizadorSeguros.BO
 
         public void Baja(int id)
         {
+            BO_Usuario.ExigirPatente(PatenteAbm);
             var poliza = new DAL_Poliza().PolizaEnCursoConCobertura(id);
             if (poliza != null) throw new ExcepcionNegocio(Textos.T("ERR_COBERTURA_BAJA_CON_POLIZA", poliza));
             _dal.Baja(id, Auditoria.UsuarioActual());

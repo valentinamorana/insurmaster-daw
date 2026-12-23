@@ -9,6 +9,11 @@ namespace CotizadorSeguros.BO
     // Reglas del arbol de seguridad Usuario - Familia - Patente.
     public class BO_Patente
     {
+        // Auditoria A-04: la pagina ya controla la patente; la BO la repite.
+        // Patentes.aspx (nombre de una patente) y Familias.aspx (familias).
+        public const string PatenteAbmPatente = "ABM_PATENTE";
+        public const string PatenteAbmFamilia = "ABM_FAMILIA";
+
         private readonly DAL_Patente _dal = new DAL_Patente();
 
         // ---- Consultas ----
@@ -28,6 +33,7 @@ namespace CotizadorSeguros.BO
         // su nombre descriptivo; el codigo queda fijo porque lo usan las paginas.
         public void ActualizarNombrePatente(int id, string nombre)
         {
+            BO_Usuario.ExigirPatente(PatenteAbmPatente);
             nombre = (nombre ?? "").Trim();
             ValidarNombre(nombre);
             var patente = _dal.ObtenerComponente(id) as Patente;
@@ -54,6 +60,7 @@ namespace CotizadorSeguros.BO
 
         public int CrearFamilia(string nombre)
         {
+            BO_Usuario.ExigirPatente(PatenteAbmFamilia);
             nombre = (nombre ?? "").Trim();
             ValidarNombre(nombre);
             // Solo entre las activas: una familia dada de baja no se ve en la pantalla ni
@@ -86,6 +93,7 @@ namespace CotizadorSeguros.BO
         // ciclo, por ejemplo) dejaba el nombre ya cambiado y el arbol viejo.
         public void GuardarFamilia(int id, string nombre, IEnumerable<int> hijosIds)
         {
+            BO_Usuario.ExigirPatente(PatenteAbmFamilia);
             nombre = (nombre ?? "").Trim();
             ValidarNombre(nombre);
 
@@ -163,6 +171,8 @@ namespace CotizadorSeguros.BO
         {
             var componente = _dal.ObtenerComponente(id);
             if (componente == null) throw new ExcepcionNegocio(Textos.T("ERR_COMPONENTE_NO_EXISTE"));
+            // Una familia se da de baja desde Familias.aspx y una patente desde Patentes.aspx.
+            BO_Usuario.ExigirPatente(componente.EsFamilia ? PatenteAbmFamilia : PatenteAbmPatente);
             if (componente.EsSistema)
                 throw new ExcepcionNegocio(Textos.T("ERR_COMPONENTE_SISTEMA_BAJA"));
 

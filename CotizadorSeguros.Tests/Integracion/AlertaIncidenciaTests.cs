@@ -38,7 +38,7 @@ namespace CotizadorSeguros.Tests.Integracion
                 $"IP {Ip} bloqueada: 12 intentos contra operador@cotizador.com");
 
         private static List<string> Bitacora() =>
-            BO_Bitacora.Listar(new FiltroBitacora { Modulo = "Incidencias", TamanioPagina = 200 }).Eventos.Select(e => e.Descripcion).ToList();
+            BO_Bitacora.ListarSinControlDePermiso(new FiltroBitacora { Modulo = "Incidencias", TamanioPagina = 200 }).Eventos.Select(e => e.Descripcion).ToList();
 
         [TestMethod]
         public void M03_UnaCriticaMandaUnSoloCorreo_YLosEventosQueSeSumanNoMandanOtro() => Ejecutar(() =>

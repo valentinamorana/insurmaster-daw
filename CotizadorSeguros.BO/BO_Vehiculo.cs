@@ -39,7 +39,17 @@ namespace CotizadorSeguros.BO
 
         public Vehiculo ObtenerPorId(int id) => _dal.ObtenerPorId(id);
 
+        // Auditoria A-04: la pagina ya controla la patente; la BO la repite.
+        public const string PatenteAbm = "ABM_VEHICULO";
+
         public int Alta(Vehiculo v)
+        {
+            BO_Usuario.ExigirPatente(PatenteAbm);
+            return AltaSinControlDePermiso(v);
+        }
+
+        // Solo para la semilla y los datos de demo, que dan de alta sin sesion.
+        internal int AltaSinControlDePermiso(Vehiculo v)
         {
             Validar(v);
             // La pantalla se puede abrir con el id de un cliente dado de baja en la URL.
@@ -69,6 +79,7 @@ namespace CotizadorSeguros.BO
 
         public void Modificar(Vehiculo v, string versionLeida = null)
         {
+            BO_Usuario.ExigirPatente(PatenteAbm);
             Validar(v);
             var mismaPatente = _dal.ObtenerPorPatente(v.Patente);
             if (mismaPatente != null && mismaPatente.Id != v.Id)
@@ -136,6 +147,7 @@ namespace CotizadorSeguros.BO
 
         public void Baja(int id)
         {
+            BO_Usuario.ExigirPatente(PatenteAbm);
             var v = _dal.ObtenerPorId(id);
             if (v == null) return;
             // Un vehiculo con cobertura en curso no se da de baja: primero se lo saca

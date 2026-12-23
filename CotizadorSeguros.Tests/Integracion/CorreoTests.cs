@@ -119,7 +119,7 @@ namespace CotizadorSeguros.Tests.Integracion
         }
 
         private static List<string> Bitacora(string modulo) =>
-            BO_Bitacora.Listar(new FiltroBitacora { Modulo = modulo, TamanioPagina = 200 }).Eventos.Select(e => e.Descripcion).ToList();
+            BO_Bitacora.ListarSinControlDePermiso(new FiltroBitacora { Modulo = modulo, TamanioPagina = 200 }).Eventos.Select(e => e.Descripcion).ToList();
 
         [TestMethod]
         public void M07_ElCorreoDePruebaSalePorSmtpConLasVariablesDeEntorno() => Ejecutar(() =>

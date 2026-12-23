@@ -89,7 +89,9 @@ namespace CotizadorSeguros.Tests
 
         private static void AssertRechaza(string xml, string claveError)
         {
-            var ex = Assert.ThrowsException<ExcepcionNegocio>(() => new BO_Cliente().ImportarXml(Texto(xml)));
+            // Sin base no hay usuario con ABM_CLIENTE: se prueba la lectura del archivo, que
+            // ImportarXml hace despues de controlar la patente (auditoria A-04).
+            var ex = Assert.ThrowsException<ExcepcionNegocio>(() => new BO_Cliente().ImportarXmlSinControlDePermiso(Texto(xml), null, out _));
             Assert.AreEqual(TraduccionesSemilla.TextoDeFabrica(claveError, null), ex.Message);
         }
 

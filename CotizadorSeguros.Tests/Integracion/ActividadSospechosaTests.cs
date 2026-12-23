@@ -30,7 +30,7 @@ namespace CotizadorSeguros.Tests.Integracion
         }
 
         private static EventoBitacora[] Eventos(SeveridadBitacora severidad) =>
-            BO_Bitacora.Listar(new FiltroBitacora { TipoEvento = TipoEventoBitacora.ActividadSospechosa, Severidad = severidad, TamanioPagina = 100 })
+            BO_Bitacora.ListarSinControlDePermiso(new FiltroBitacora { TipoEvento = TipoEventoBitacora.ActividadSospechosa, Severidad = severidad, TamanioPagina = 100 })
                        .Eventos.ToArray();
 
         private static string MensajeGenerico() => Login("192.0.2.1", "no-existe-nadie", "x").MensajeError;
@@ -181,7 +181,7 @@ namespace CotizadorSeguros.Tests.Integracion
             DetectorActividadSospechosa.LevantarBloqueo(bloqueo.Id);
             Assert.AreEqual("webmaster", DetectorActividadSospechosa.ListarBloqueos().Single().NombreLevantadoPor);
             Assert.ThrowsException<ExcepcionNegocio>(() => DetectorActividadSospechosa.LevantarBloqueo(bloqueo.Id));
-            StringAssert.Contains(BO_Bitacora.Listar(new FiltroBitacora { Modulo = "Seguridad", TamanioPagina = 100 })
+            StringAssert.Contains(BO_Bitacora.ListarSinControlDePermiso(new FiltroBitacora { Modulo = "Seguridad", TamanioPagina = 100 })
                 .Eventos.First().Descripcion, "Bloqueo de IP #" + bloqueo.Id + " levantado por webmaster");
 
             Assert.IsTrue(Login(IpAtacante, "supervisor", clave).Exito);

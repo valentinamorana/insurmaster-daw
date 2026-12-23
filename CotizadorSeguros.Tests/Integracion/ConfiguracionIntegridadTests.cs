@@ -112,7 +112,7 @@ namespace CotizadorSeguros.Tests.Integracion
             Assert.AreEqual(DAL_Configuracion.ResultadoAsegurar.Sellada, resultado);
             Assert.AreEqual("", Diferencias());
             OperarComo("webmaster");
-            Assert.IsTrue(BO_Bitacora.Listar(new FiltroBitacora { Modulo = "Integridad" }).Eventos
+            Assert.IsTrue(BO_Bitacora.ListarSinControlDePermiso(new FiltroBitacora { Modulo = "Integridad" }).Eventos
                 .Any(e => e.Descripcion.Contains("Configuracion sin DVH")));
             Assert.AreEqual(DAL_Configuracion.ResultadoAsegurar.SinCambios, new DAL_Configuracion().AsegurarTabla());
         });

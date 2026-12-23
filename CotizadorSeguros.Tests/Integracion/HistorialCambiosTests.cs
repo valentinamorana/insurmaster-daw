@@ -134,10 +134,13 @@ namespace CotizadorSeguros.Tests.Integracion
             Assert.AreEqual("Activo", Campos("Descuento", descuento.Id));
             Assert.AreEqual("False", Cambios("Descuento", descuento.Id)[0].ValorNuevo);
 
+            OperarComo("supervisor");   // el webmaster no tiene ABM_VEHICULO (auditoria A-04)
             var vehiculo = new BO_Vehiculo().ListarPorCliente(new BO_Cliente().ObtenerPorDni(DniMaria).Id).First();
             vehiculo.NumeroMotor = "MOTORNUEVO1";
             new BO_Vehiculo().Modificar(vehiculo);
             Assert.AreEqual("NumeroMotor", Campos("Vehiculo", vehiculo.Id));
+
+            OperarComo("webmaster");
 
             BO_Configuracion.Guardar(new Dictionary<string, string> { ["MORA_DIAS"] = "45" });
             var conf = BO_HistorialCambios.Listar(new FiltroCambios { Tabla = "Configuracion" });
@@ -172,7 +175,7 @@ namespace CotizadorSeguros.Tests.Integracion
 
             var pdf = BO_HistorialCambios.ExportarPdf(new FiltroCambios());
             Assert.AreEqual("%PDF", System.Text.Encoding.ASCII.GetString(pdf, 0, 4));
-            Assert.AreEqual(1, BO_Bitacora.Listar(new FiltroBitacora { Modulo = "Historial" }).Eventos.Count);
+            Assert.AreEqual(1, BO_Bitacora.ListarSinControlDePermiso(new FiltroBitacora { Modulo = "Historial" }).Eventos.Count);
         });
 
         [TestMethod]

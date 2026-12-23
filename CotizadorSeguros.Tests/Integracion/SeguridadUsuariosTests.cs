@@ -19,7 +19,7 @@ namespace CotizadorSeguros.Tests.Integracion
         private static EventoBitacora UltimoEventoSeguridad()
         {
             OperarComo("webmaster");
-            return BO_Bitacora.Listar(new FiltroBitacora { Modulo = "Seguridad", TamanioPagina = 1 }).Eventos.FirstOrDefault();
+            return BO_Bitacora.ListarSinControlDePermiso(new FiltroBitacora { Modulo = "Seguridad", TamanioPagina = 1 }).Eventos.FirstOrDefault();
         }
 
         [TestMethod]
