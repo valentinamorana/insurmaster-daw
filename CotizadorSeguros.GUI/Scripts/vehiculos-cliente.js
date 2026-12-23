@@ -99,7 +99,7 @@
             body: cuerpo
         }).then(function (resp) {
             if (numero !== pedidoActual) return;   // ya se eligio otro cliente
-            if (resp.status === 401) { hacerPostback(); return; }
+            if (resp.status === 401 || resp.status === 503) { hacerPostback(); return; }
             return resp.json().then(function (r) {
                 if (numero !== pedidoActual) return;
                 lista.removeAttribute('aria-busy');

@@ -82,8 +82,9 @@
             headers: { 'X-Requested-With': 'XMLHttpRequest' },
             body: cuerpo
         }).then(function (resp) {
-            // Sesion vencida: el postback lleva al login.
-            if (resp.status === 401) { hacerPostback(); return; }
+            // Sesion vencida o sistema en mantenimiento: el postback lleva al login
+            // o a Mantenimiento.aspx.
+            if (resp.status === 401 || resp.status === 503) { hacerPostback(); return; }
             return resp.json().then(function (r) {
                 ocupado(false);
                 if (!resp.ok || r.error) { mostrar(r.mensaje || txtError, 'text-danger'); return; }

@@ -66,6 +66,24 @@ namespace CotizadorSeguros.Tests.Integracion
             }
         });
 
+        // Auditoria A-05: con la integridad comprometida los endpoints no atienden, igual
+        // que las paginas (Global.asax las manda a Mantenimiento). Aunque el usuario tenga
+        // la patente: lo alterado pueden ser las patentes.
+        [TestMethod]
+        public void Ajax_IntegridadComprometida_SeRechazaCon503() => Ejecutar(() =>
+        {
+            Sql("UPDATE Usuario SET DVH = 'adulterado' WHERE Id = (SELECT MIN(Id) FROM Usuario)");
+            Assert.IsTrue(VerificadorIntegridad.Verificar().Count > 0);
+            foreach (var e in Endpoints())
+            {
+                var p = Pedido("operador", "dni", "44123457", "clienteId", "1", "mensaje", "hola");
+                var r = e.Procesar(p);
+                Assert.AreEqual(503, r.Estado, e.GetType().Name);
+                var texto = r.Cuerpo.TryGetValue("mensaje", out var m) ? m : r.Cuerpo["texto"];
+                Assert.AreEqual(Fabrica("AJAX_ERR_MANTENIMIENTO"), texto, e.GetType().Name);
+            }
+        });
+
         [TestMethod]
         public void Ajax_Get_SeRechaza() => Ejecutar(() =>
         {

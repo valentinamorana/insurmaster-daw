@@ -594,6 +594,7 @@ namespace CotizadorSeguros.BO
             A(M, "AJAX_ERR_GENERAL", "No se pudo completar la consulta. Probá de nuevo en un momento.", "The request could not be completed. Please try again in a moment.");
             A(M, "AJAX_ERR_SESION", "Tu sesión terminó. Volvé a iniciar sesión.", "Your session has ended. Please sign in again.");
             A(M, "AJAX_ERR_LIMITE", "Hiciste muchas consultas seguidas. Esperá un minuto y volvé a intentar.", "You made too many requests in a row. Wait a minute and try again.");
+            A(M, "AJAX_ERR_MANTENIMIENTO", "El sistema está en mantenimiento. Volvé a intentar más tarde.", "The system is under maintenance. Please try again later.");
 
             // Pantalla de administracion (Chatbot.aspx)
             A(M, "MENU_CHATBOT", "Asistente de ayuda", "Help assistant");

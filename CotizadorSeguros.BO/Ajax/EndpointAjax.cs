@@ -72,8 +72,11 @@ namespace CotizadorSeguros.BO.Ajax
     // VehiculosCliente.ashx), en este orden:
     //  1. solo POST del propio sitio (X-Requested-With y, si viene, Sec-Fetch-Site);
     //  2. sesion vigente;
-    //  3. patente de la "pagina" (la BO la vuelve a controlar con el usuario actual);
-    //  4. lo propio de cada endpoint (validar datos, limite por minuto, consultar).
+    //  3. integridad: con la base comprometida no se atiende nada (503), igual que las
+    //     paginas, que Global.asax manda a Mantenimiento. Va antes de la patente
+    //     porque lo alterado pueden ser justamente las patentes;
+    //  4. patente de la "pagina" (la BO la vuelve a controlar con el usuario actual);
+    //  5. lo propio de cada endpoint (validar datos, limite por minuto, consultar).
     // Los errores de negocio salen con su texto traducido; cualquier otro, con un
     // texto generico (el detalle va al trace, no al navegador).
     public abstract class EndpointAjax
@@ -89,12 +92,14 @@ namespace CotizadorSeguros.BO.Ajax
         protected virtual string TextoErrorGeneral() => Textos.T("AJAX_ERR_GENERAL");
         protected virtual string TextoErrorSesion() => Textos.T("AJAX_ERR_SESION");
         protected virtual string TextoErrorLimite() => Textos.T("AJAX_ERR_LIMITE");
+        protected virtual string TextoErrorMantenimiento() => Textos.T("AJAX_ERR_MANTENIMIENTO");
 
         public RespuestaAjax Procesar(PedidoAjax pedido)
         {
             if (pedido == null) throw new ArgumentNullException(nameof(pedido));
             if (!DelPropioSitio(pedido)) return Error(400, TextoErrorGeneral());
             if (!pedido.HaySesion) return Error(401, TextoErrorSesion());
+            if (VerificadorIntegridad.Comprometido) return Error(503, TextoErrorMantenimiento());
             if (Patente != null && (pedido.TienePatente == null || !pedido.TienePatente(Patente)))
                 return Error(403, Textos.T("ERR_SIN_PERMISO"));
             try
