@@ -20,6 +20,12 @@ namespace CotizadorSeguros.DAL
         internal static readonly string CadenaConexion =
             Environment.GetEnvironmentVariable(VariableConexion) ?? CadenaDesarrollo;
 
+        // Tiempo de espera de cada comando, en segundos. 30 es el valor por defecto de
+        // SqlCommand. Las pruebas de integracion lo suben (ver BaseDePrueba): con la
+        // maquina sin memoria, la lectura de una tabla grande en la verificacion de
+        // integridad pasaba los 30 s y la tabla quedaba como NoVerificada.
+        internal static int TiempoEsperaSegundos = 30;
+
         // Unidad de trabajo ambiental (por hilo): si esta seteada, TODOS los DAL del
         // hilo comparten su conexion + transaccion, haciendo atomica una operacion de
         // negocio multi-tabla (ej. BO_Poliza.Emitir). Ver UnidadDeTrabajo.
@@ -160,7 +166,7 @@ namespace CotizadorSeguros.DAL
             if (sql.IndexOf("ENCRYPTBYKEY(", StringComparison.OrdinalIgnoreCase) >= 0)
                 sql = AbrirClave + sql;
 
-            var cmd = new SqlCommand(sql, conexion) { CommandType = CommandType.Text };
+            var cmd = new SqlCommand(sql, conexion) { CommandType = CommandType.Text, CommandTimeout = TiempoEsperaSegundos };
             if (transaccion != null) cmd.Transaction = transaccion;
             if (parametros != null)
             {

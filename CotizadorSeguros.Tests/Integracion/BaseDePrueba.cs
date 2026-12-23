@@ -24,6 +24,11 @@ namespace CotizadorSeguros.Tests.Integracion
         private const string Servidor = @"(localdb)\MSSQLLocalDB";
         private static readonly string Nombre = "InsurMasterTests_" + Guid.NewGuid().ToString("N");
         private static readonly string Carpeta = Path.Combine(Path.GetTempPath(), Nombre);
+        // Tiempo de espera de SQL en los escenarios, para la app (BaseDAL) y para el SQL
+        // directo de las pruebas. Con poca memoria, la verificacion de integridad pasaba
+        // los 30 s por defecto al leer Traduccion y la prueba fallaba sin que hubiera
+        // ninguna diferencia.
+        internal const int TiempoEsperaSegundos = 120;
         private static string Conexion => Armar(Nombre);
         private static bool _intentada;
         private static string _motivoSinBase;
@@ -111,7 +116,7 @@ namespace CotizadorSeguros.Tests.Integracion
 
         private static void Comando(SqlConnection cn, string sql)
         {
-            using (var cmd = new SqlCommand(sql, cn) { CommandTimeout = 120 }) cmd.ExecuteNonQuery();
+            using (var cmd = new SqlCommand(sql, cn) { CommandTimeout = TiempoEsperaSegundos }) cmd.ExecuteNonQuery();
         }
 
         [AssemblyCleanup]
@@ -131,7 +136,7 @@ namespace CotizadorSeguros.Tests.Integracion
         public static object Sql(string sql)
         {
             using (var cn = new SqlConnection(Environment.GetEnvironmentVariable(BaseDAL.VariableConexion)))
-            using (var cmd = new SqlCommand(sql, cn))
+            using (var cmd = new SqlCommand(sql, cn) { CommandTimeout = TiempoEsperaSegundos })
             {
                 cn.Open();
                 return cmd.ExecuteScalar();
@@ -221,6 +226,7 @@ namespace CotizadorSeguros.Tests.Integracion
                 // Las alertas (M-03) salen en el momento y a ningun lado, salvo que la prueba lo cambie.
                 BO.AlertaIncidencia.EnSegundoPlano = envio => envio();
                 BO.Correo.ServicioCorreo.Reemplazo = new SinCorreo();
+                BaseDAL.TiempoEsperaSegundos = TiempoEsperaSegundos;
                 try { accion(); return null; }
                 catch (Exception ex) { return ex.ToString(); }
                 finally { SqlConnection.ClearAllPools(); }
