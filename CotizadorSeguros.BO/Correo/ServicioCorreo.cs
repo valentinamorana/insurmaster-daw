@@ -18,6 +18,12 @@ namespace CotizadorSeguros.BO.Correo
         void Enviar(MensajeCorreo mensaje);
     }
 
+    // Falta o esta mal una variable de entorno del correo.
+    public sealed class ConfiguracionCorreoException : InvalidOperationException
+    {
+        public ConfiguracionCorreoException(string mensaje) : base(mensaje) { }
+    }
+
     public static class ServicioCorreo
     {
         public const string VarModo = "INSURMASTER_CORREO_MODO";            // Smtp | Carpeta
@@ -110,11 +116,13 @@ namespace CotizadorSeguros.BO.Correo
         public void Enviar(MensajeCorreo mensaje)
         {
             var host = ServicioCorreo.Valor(ServicioCorreo.VarHost, null)
-                       ?? throw new InvalidOperationException("Falta la variable de entorno " + ServicioCorreo.VarHost + ".");
+                       ?? throw new ConfiguracionCorreoException("Falta la variable de entorno " + ServicioCorreo.VarHost + ".");
             var puerto = int.TryParse(ServicioCorreo.Valor(ServicioCorreo.VarPuerto, null), out var p) && p > 0 && p < 65536 ? p : 587;
             var ssl = !string.Equals(ServicioCorreo.Valor(ServicioCorreo.VarSsl, null), "false", StringComparison.OrdinalIgnoreCase);
             var usuario = ServicioCorreo.Valor(ServicioCorreo.VarUsuario, null);
             var clave = Environment.GetEnvironmentVariable(ServicioCorreo.VarClave);
+            if (usuario != null && string.IsNullOrEmpty(clave))
+                throw new ConfiguracionCorreoException("Falta la variable de entorno " + ServicioCorreo.VarClave + ".");
 
             using (var cliente = new SmtpClient(host, puerto) { EnableSsl = ssl, DeliveryMethod = SmtpDeliveryMethod.Network, Timeout = 15000 })
             using (var correo = ServicioCorreo.Armar(mensaje))

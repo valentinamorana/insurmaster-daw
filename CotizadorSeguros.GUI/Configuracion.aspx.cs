@@ -76,6 +76,12 @@ namespace CotizadorSeguros.GUI
             catch (Exception ex) { Mensaje(MensajeError(ex), "alert-danger"); }
         }
 
+        protected void BtnCorreoPrueba_Click(object sender, EventArgs e)
+        {
+            try { Mensaje(BO_CorreoPrueba.Enviar(), "alert-success"); }
+            catch (Exception ex) { Mensaje(MensajeError(ex), "alert-danger"); }
+        }
+
         protected void BtnRestaurar_Click(object sender, EventArgs e) => Cargar();
 
         private void Mensaje(string texto, string css)

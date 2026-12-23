@@ -171,6 +171,20 @@ namespace CotizadorSeguros.BO
             A(M, "CONFIG_ALERTAS_CORREO", "Alertas por correo", "Email alerts");
             A(M, "CONFIG_ALERTAS_CORREO_AYUDA", "Avisa a los webmasters por correo cuando se abre una incidencia crítica: 1 activadas, 0 desactivadas.", "Emails the webmasters when a critical incident is opened: 1 on, 0 off.");
             A(M, "CONFIG_UNIDAD_SI_NO", "1 = sí, 0 = no", "1 = yes, 0 = no");
+            // Correo de prueba (M-07)
+            A(M, "CORREOPRUEBA_TIT", "Correo", "Email");
+            A(M, "CORREOPRUEBA_SUB", "Manda un correo a tu propio email para comprobar que el servidor de correo funciona.", "Sends an email to your own address to check that the mail server works.");
+            A(M, "CORREOPRUEBA_BTN", "Enviar correo de prueba", "Send test email");
+            A(M, "CORREOPRUEBA_ASUNTO", "InsurMaster: correo de prueba", "InsurMaster: test email");
+            A(M, "CORREOPRUEBA_CUERPO", "Este es un correo de prueba de InsurMaster, enviado el {0}. Si lo recibiste, el servidor de correo está bien configurado.", "This is an InsurMaster test email, sent on {0}. If you received it, the mail server is configured correctly.");
+            A(M, "CORREOPRUEBA_MSG_ENVIADO", "El servidor de correo aceptó el mensaje para {0}. Si no llega en unos minutos, revisá la carpeta de correo no deseado.", "The mail server accepted the message for {0}. If it does not arrive in a few minutes, check the spam folder.");
+            A(M, "CORREOPRUEBA_MSG_CARPETA", "El sistema está en modo Carpeta: el correo se guardó como archivo .eml y no se envió.", "The system is in Folder mode: the email was saved as an .eml file and was not sent.");
+            A(M, "CORREOPRUEBA_ERR_SIN_EMAIL", "Tu usuario no tiene un email válido cargado.", "Your user has no valid email address.");
+            A(M, "CORREOPRUEBA_ERR_CONFIGURACION", "Falta configurar el servidor de correo: revisá las variables de entorno INSURMASTER_SMTP_HOST, INSURMASTER_SMTP_USUARIO, INSURMASTER_SMTP_CLAVE e INSURMASTER_CORREO_REMITENTE.", "The mail server is not configured: check the environment variables INSURMASTER_SMTP_HOST, INSURMASTER_SMTP_USUARIO, INSURMASTER_SMTP_CLAVE and INSURMASTER_CORREO_REMITENTE.");
+            A(M, "CORREOPRUEBA_ERR_CREDENCIALES", "El servidor de correo rechazó el usuario o la contraseña.", "The mail server rejected the username or password.");
+            A(M, "CORREOPRUEBA_ERR_CONEXION", "No se pudo conectar con el servidor de correo. Revisá el servidor, el puerto y si usa SSL.", "Could not connect to the mail server. Check the server, the port and whether it uses SSL.");
+            A(M, "CORREOPRUEBA_ERR_DESTINATARIO", "El servidor de correo rechazó la dirección de destino.", "The mail server rejected the recipient address.");
+            A(M, "CORREOPRUEBA_ERR_ENVIO", "El servidor de correo no aceptó el mensaje. Revisá el remitente, el usuario y la contraseña configurados.", "The mail server did not accept the message. Check the configured sender, username and password.");
         }
 
         // -------- Historial de cambios (M-05) --------
@@ -804,6 +818,10 @@ namespace CotizadorSeguros.BO
             A(M, "CHATBOT_P_CUOTA_MORA", "¿Qué pasa si no se paga una cuota?", "What happens if an installment is not paid?");
             A(M, "CHATBOT_R_CUOTA_MORA", "Al otro día de su vencimiento queda como Vencida y aparece en el menú Cuotas. Si pasan más de 30 días sin pagarse (el plazo se cambia en Configuración), la póliza se suspende sola por mora y deja de cubrir. Se reactiva sola al registrar el pago de todas las cuotas vencidas.",
                 "The day after its due date it becomes Overdue and is listed in the Installments menu. If more than 30 days go by without payment (the period is set in Settings), the policy is suspended automatically and stops providing coverage. It is reactivated automatically once all overdue installments are paid.");
+            // Correo de prueba (M-07)
+            A(M, "CHATBOT_P_CORREO_PRUEBA", "¿Cómo envío un correo de prueba?", "How do I send a test email?");
+            A(M, "CHATBOT_R_CORREO_PRUEBA", "1) En el menú Seguridad entrá a Configuración. 2) En Correo tocá Enviar correo de prueba. 3) Llega a tu propio email (tenés que tenerlo cargado en tu usuario) y la pantalla dice si se pudo enviar. Si falla, revisá las variables de entorno del servidor de correo. El intento queda en la bitácora.",
+                "1) In the Security menu go to Settings. 2) Under Email click Send test email. 3) It goes to your own email address (it must be set on your user) and the screen tells you whether it was sent. If it fails, check the mail server environment variables. The attempt is recorded in the audit log.");
         }
 
         // RF-01/02/03: pantalla del webmaster SeguridadUsuarios.aspx y sus mensajes.

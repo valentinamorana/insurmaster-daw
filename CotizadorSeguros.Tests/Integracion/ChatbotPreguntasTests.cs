@@ -171,6 +171,9 @@ namespace CotizadorSeguros.Tests.Integracion
             { "CUOTA_MORA", "la poliza esta en mora" },
             { "CUOTA_MORA", "el cliente está atrasado con los pagos" },
             { "CUOTA_MORA", "what happens if the customer is late" },
+            { "CORREO_PRUEBA", "probar el envio de mails" },
+            { "CORREO_PRUEBA", "anda el servidor de correo" },
+            { "CORREO_PRUEBA", "test the mail server" },
             // fin de FormasDePreguntar
         };
 

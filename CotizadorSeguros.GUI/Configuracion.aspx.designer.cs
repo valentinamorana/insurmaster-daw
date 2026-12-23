@@ -8,5 +8,6 @@ namespace CotizadorSeguros.GUI
         protected global::System.Web.UI.WebControls.Repeater RptParametros;
         protected global::System.Web.UI.WebControls.Button BtnRestaurar;
         protected global::System.Web.UI.WebControls.Button BtnGuardar;
+        protected global::System.Web.UI.WebControls.Button BtnCorreoPrueba;
     }
 }

@@ -121,6 +121,7 @@
     <Compile Include="BO_Siniestro.cs" />
     <Compile Include="BO_Cuota.cs" />
     <Compile Include="AlertaIncidencia.cs" />
+    <Compile Include="BO_CorreoPrueba.cs" />
     <Compile Include="BO_HistorialCambios.cs" />
     <Compile Include="MoraProgramada.cs" />
     <Compile Include="BO_DobleFactor.cs" />

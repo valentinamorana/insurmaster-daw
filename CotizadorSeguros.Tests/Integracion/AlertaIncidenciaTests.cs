@@ -53,7 +53,7 @@ namespace CotizadorSeguros.Tests.Integracion
             var numero = (string)Sql("SELECT Numero FROM Incidencia");
             Assert.AreEqual("webmaster@cotizador.com", m.Para);
             StringAssert.Contains(m.Asunto, numero);
-            foreach (var parte in new[] { numero, "Seguridad", Url + "/Incidencias.aspx?id=" + id }) StringAssert.Contains(m.Cuerpo, parte);
+            foreach (var parte in new[] { numero, "Seguridad", DateTime.Now.ToString("yyyy/MM/dd ", System.Globalization.CultureInfo.InvariantCulture), Url + "/Incidencias.aspx?id=" + id }) StringAssert.Contains(m.Cuerpo, parte);
             // Ni IP, ni datos personales, ni el detalle.
             foreach (var parte in new[] { Ip, "operador", "@", "intentos" })
                 Assert.IsFalse((m.Asunto + m.Cuerpo).Contains(parte), parte);

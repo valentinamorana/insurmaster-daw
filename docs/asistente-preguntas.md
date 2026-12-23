@@ -22,8 +22,8 @@ La columna **Roles** es la de las familias de fábrica. Una prueba (`ChatbotPreg
 | Operador | 43 |
 | Supervisor | 50 |
 | Administrador | 59 |
-| Webmaster | 38 |
-| **Total programadas** | **67** |
+| Webmaster | 39 |
+| **Total programadas** | **68** |
 
 ## Clientes y vehículos
 
@@ -114,6 +114,7 @@ La columna **Roles** es la de las familias de fábrica. Una prueba (`ChatbotPreg
 | `BACKUP_RESTAURAR` | ¿Cómo restauro un backup y qué se pierde? | How do I restore a backup and what is lost? | restaurar, restauro, restauracion, recuperar, backup, copia, pierde, perder, restore, lose, lost, recover | `WEBMASTER` | Webmaster |
 | `INTEGRIDAD` | ¿Qué hago si el sistema detecta un cambio en la integridad? | What do I do if the system detects an integrity change? | integridad, detecta, detecto, cambio, diferencia, diferencias, adulterado, digito, verificador, recalcular, integrity, detects, change, difference, tampered, check, digits, recalculate | `WEBMASTER` | Webmaster |
 | `CONFIGURACION` | ¿Cómo cambio la configuración de seguridad? | How do I change the security settings? | configuracion, configurar, parametros, valores, minutos, umbral, seguridad, settings, configure, parameters, values, minutes, security | `WEBMASTER` | Webmaster |
+| `CORREO_PRUEBA` | ¿Cómo envío un correo de prueba? | How do I send a test email? | enviar, envio, correo, correos, mail, mails, email, prueba, probar, smtp, send, test, server, servidor | `WEBMASTER` | Webmaster |
 
 ## Conceptos del seguro
 

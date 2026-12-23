@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.Linq;
 using System.Net.Mail;
 using System.Threading.Tasks;
@@ -36,14 +37,15 @@ namespace CotizadorSeguros.BO
                         $"Alerta de {inc.Numero} sin enviar: ningún webmaster activo tiene un email válido", SeveridadBitacora.Warning);
                     return;
                 }
-                // El texto se arma aca: el hilo del envio no tiene el idioma del pedido.
+                // El texto se arma aca: el hilo del envio no tiene el idioma del pedido. La fecha,
+                // en formato fijo: el regional seria el de quien disparo el evento.
                 var tipo = SujetoIdioma.Actual.TraducirCodigo("TIPOINCIDENCIA_", inc.Tipo.ToString());
                 var url = ServicioCorreo.UrlPublica;
                 var mensaje = new MensajeCorreo
                 {
                     Para = string.Join(",", para),
                     Asunto = Textos.T("ALERTA_CORREO_ASUNTO", inc.Numero),
-                    Cuerpo = Textos.T("ALERTA_CORREO_CUERPO", inc.Numero, tipo, Textos.FechaHora(inc.FechaDeteccion),
+                    Cuerpo = Textos.T("ALERTA_CORREO_CUERPO", inc.Numero, tipo, inc.FechaDeteccion.ToString("yyyy/MM/dd HH:mm", CultureInfo.InvariantCulture),
                         url == null ? Textos.T("ALERTA_CORREO_SIN_LINK") : url + "/Incidencias.aspx?id=" + inc.Id)
                 };
                 var servicio = ServicioCorreo.Actual;

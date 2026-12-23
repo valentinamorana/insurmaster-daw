@@ -450,6 +450,9 @@ namespace CotizadorSeguros.BO
               "REGISTRAR_PAGO" },
             { "CUOTA_MORA", "pasa, paga, pagan, pagar, pagos, cuota, cuotas, cliente, poliza, mora, deuda, debe, adeuda, atraso, atrasado, atrasada, impaga, impagas, suspendio, sola, happens, paid, unpaid, late, debt, arrears, automatically",
               null },
+            // Correo de prueba (M-07)
+            { "CORREO_PRUEBA", "enviar, envio, correo, correos, mail, mails, email, prueba, probar, smtp, send, test, server, servidor",
+              "WEBMASTER" },
         };
 
         // Agrega las que falten por codigo, en una base nueva o en una que ya existia. Las

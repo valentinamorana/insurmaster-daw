@@ -37,4 +37,15 @@
                 ValidationGroup="Config" OnClick="BtnGuardar_Click" />
         </div>
     </asp:Panel>
+
+    <div class="card mt-3">
+        <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <h3 class="h6 mb-1"><asp:Label runat="server" Text="Correo" data-i18n="CORREOPRUEBA_TIT" /></h3>
+                <small class="text-muted"><asp:Label runat="server" Text="Manda un correo a tu propio email para comprobar que el servidor de correo funciona." data-i18n="CORREOPRUEBA_SUB" /></small>
+            </div>
+            <asp:Button ID="BtnCorreoPrueba" runat="server" CssClass="btn btn-outline-secondary" Text="Enviar correo de prueba" data-i18n="CORREOPRUEBA_BTN"
+                CausesValidation="false" OnClick="BtnCorreoPrueba_Click" />
+        </div>
+    </div>
 </asp:Content>

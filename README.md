@@ -154,6 +154,7 @@ database/                → Scripts SQL (DDL consolidado, migraciones, jobs de 
 | **M-04 Cuotas y mora**: al emitir se generan las cuotas según la forma de pago (Contado, 1; Mensual, Trimestral, Semestral y Anual, por la vigencia); se pagan por adelantado y el redondeo va en la última, así la suma da exacta la prima del período. Al renovar se agregan las del período nuevo. Un endoso que cambia la prima (cobertura, vehículos) **no** recalcula las cuotas ya generadas. Con más de `MORA_DIAS` días de atraso (30 por defecto, en Configuración) la póliza se suspende con el endoso Suspender, motivo "Mora"; al pagar todas las vencidas se reactiva con el endoso Activar. El control corre una vez por día y al abrir el detalle de la póliza. Las pólizas emitidas antes de esta mejora no tienen cuotas ni entran en el control. Patente `REGISTRAR_PAGO` (Operador, Supervisor, Administrador). Reporte de mora en *Reportes* | `BO/BO_Cuota.cs`, `BO/MoraProgramada.cs`, `DAL/DAL_Cuota.cs`, `GUI/CuotasVencidas.aspx`, `GUI/PolizaDetalle.aspx` · script `015` |
 | **M-05 Historial de cambios**: cada modificación de un cliente, vehículo, usuario, producto, cobertura, factor de riesgo, descuento o parámetro deja una fila por campo que cambió, con el valor anterior y el nuevo **cifrados**, quién, cuándo y el hash de la IP, en la misma transacción. La contraseña no se registra nunca. Se ve en la pestaña "Historial de cambios" del diálogo de cada cliente, vehículo y usuario, y el webmaster tiene la pantalla general con filtros y PDF. Las altas no se registran (no hay valor anterior) y las bajas quedan como cambio de "Activo" | `DAL/HistorialDeCambios.cs`, `BaseDAL.EscribirFila`, `BO/BO_HistorialCambios.cs`, `GUI/HistorialCambios.aspx`, `GUI/CambiosRegistro.ascx`, `database/016_auditoria_cambios.sql` |
 | **M-03 Alertas por correo**: al abrirse una incidencia automática crítica se avisa a los webmasters activos con email. Un correo por incidencia (los eventos que se suman no mandan otro), con número, tipo, fecha y link, sin datos personales, IP ni detalles. Sale en segundo plano; si falla, la incidencia se crea igual y el fallo queda en la bitácora. Se apaga con el parámetro `ALERTAS_CORREO` | `BO/AlertaIncidencia.cs`, `BO/BO_Incidencia.cs` |
+| **M-07 Correo con servidor real**: servidor, puerto, usuario, clave, SSL y remitente solo por variables de entorno; botón "Enviar correo de prueba" en Configuración (webmaster, a su propio email), con el motivo de la falla sin datos internos y registro en la bitácora | `BO/Correo/ServicioCorreo.cs`, `BO/BO_CorreoPrueba.cs`, `GUI/Configuracion.aspx` |
 
 ---
 
@@ -283,7 +284,7 @@ Convención: `PANTALLA_TIPO_NOMBRE` (`CLIENTES_BTN_NUEVO`); las claves `COMUN` (
 
 ### Asistente de ayuda
 
-La ventana *Ayuda* contesta 67 preguntas frecuentes en español e inglés: cómo se usa cada pantalla, conceptos del
+La ventana *Ayuda* contesta 68 preguntas frecuentes en español e inglés: cómo se usa cada pantalla, conceptos del
 seguro, cuenta y seguridad, siniestros, administración y tareas del webmaster. Busca por palabras clave (sin tildes, por raíz de
 5 letras), no usa servicios externos y no muestra datos. Cada pregunta puede exigir una patente: quien no la tiene
 recibe "no disponible para tu rol". Si no entiende, sugiere 3 preguntas.
@@ -370,7 +371,7 @@ Para un servidor, o para armar la base por partes:
 3. **Compilar y ejecutar** `CotizadorSeguros.sln` con Visual Studio (IIS Express). Al primer
    arranque, `Global.asax` siembra los datos iniciales con `DatosSemilla.Inicializar()` (solo si la
    base está vacía).
-4. **Correo (recuperación de contraseña).** En Debug los correos no salen: se guardan como `.eml`
+4. **Correo (recuperación de contraseña y alertas).** En Debug los correos no salen: se guardan como `.eml`
    en `CotizadorSeguros.GUI/App_Data/Correos` (ignorada por git). En Release se envían por SMTP
    con estas variables de entorno del servidor, sin credenciales en el código ni en `Web.config`:
    `INSURMASTER_SMTP_HOST`, `INSURMASTER_SMTP_PUERTO` (587 si falta), `INSURMASTER_SMTP_USUARIO`,
@@ -381,6 +382,33 @@ Para un servidor, o para armar la base por partes:
    `https://insurmaster.example.com`); no se toma del pedido, así nadie puede hacer que el link
    apunte a otro sitio. Si está vacío, solo funciona desde el propio equipo (desarrollo); en un
    servidor, sin `UrlPublica` no se envía el correo y queda un error en la bitácora.
+   Las alertas de incidencias críticas (M-03) usan la misma dirección; sin ella salen sin link.
+
+   **Con Gmail.** Gmail no acepta la contraseña de la cuenta: hay que activar la verificación en dos
+   pasos y crear una [contraseña de aplicación](https://myaccount.google.com/apppasswords) (16 letras,
+   sin espacios). Después, en el servidor:
+
+   ```
+   setx INSURMASTER_CORREO_MODO "Smtp"
+   setx INSURMASTER_SMTP_HOST "smtp.gmail.com"
+   setx INSURMASTER_SMTP_PUERTO "587"
+   setx INSURMASTER_SMTP_SSL "true"
+   setx INSURMASTER_SMTP_USUARIO "<tu cuenta de Gmail>"
+   setx INSURMASTER_SMTP_CLAVE "<la contraseña de aplicación>"
+   setx INSURMASTER_CORREO_REMITENTE "<la misma cuenta de Gmail>"
+   ```
+
+   `setx` las guarda para el usuario de Windows que lo corre: en IIS tienen que ser variables del
+   sistema (`setx /M`, como administrador) y hay que reiniciar IIS; en desarrollo, reabrir Visual
+   Studio. El puerto es 587 (STARTTLS): el 465 (SSL implícito) no lo soporta `SmtpClient`.
+
+   **Sin mandar correos de verdad.** Un servicio de bandeja de prueba gratuito, como
+   [Mailtrap](https://mailtrap.io) (Email Sandbox), recibe los correos y los muestra en su web sin
+   entregarlos. Se usan las mismas variables con el servidor, puerto, usuario y contraseña que
+   muestra el servicio.
+
+   **Comprobarlo.** Con el webmaster, menú Seguridad → Configuración → Correo → **Enviar correo de
+   prueba**: va a su propio email y la pantalla dice si salió o por qué falló.
 
 **Producción.** Este repositorio no despliega: un push a `master` no publica nada. El sitio publicado
 se actualiza desde el repositorio del servidor de despliegue, en este orden:
