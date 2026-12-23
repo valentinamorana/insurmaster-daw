@@ -105,6 +105,7 @@ namespace CotizadorSeguros.BO
             ConfiguracionYApariencia();
             Siniestros();
             Cuotas();
+            Cambios();
             TextosAnterioresDeFabrica();
         }
 
@@ -155,6 +156,82 @@ namespace CotizadorSeguros.BO
             A(M, "ERR_CONFIG_RANGO", "{0}: ingresá un número entero entre {1} y {2}.", "{0}: enter a whole number between {1} and {2}.");
             A(M, "ERR_CONFIG_CLAVE", "Hay un valor de configuración desconocido.", "There is an unknown setting.");
             A(M, "ERR_CONFIG_GUARDAR", "No se pudo guardar la configuración. Probá de nuevo.", "The settings could not be saved. Try again.");
+        }
+
+        // -------- Historial de cambios (M-05) --------
+        private static void Cambios()
+        {
+            const string M = "CAMBIOS";
+            A(M, "CAMBIOS_TIT", "Historial de cambios", "Change history");
+            A(M, "BITACORA_MOD_HISTORIAL", "Historial de cambios", "Change history");
+            A(M, "CAMBIOS_SUB", "Qué valor tenía y cuál tiene cada campo modificado de clientes, vehículos, usuarios, catálogos y configuración. Las contraseñas no se registran.", "The previous and new value of every modified field of customers, vehicles, users, catalogs and settings. Passwords are never recorded.");
+            A(M, "CAMBIOS_PESTANA_DATOS", "Datos", "Details");
+            A(M, "CAMBIOS_VACIO", "Sin cambios registrados.", "No recorded changes.");
+            A(M, "CAMBIOS_LBL_TODAS", "(Todas)", "(All)");
+            A(M, "CAMBIOS_LBL_SISTEMA", "Sistema", "System");
+            A(M, "CAMBIOS_COL_USUARIO", "Usuario", "User");
+            A(M, "CAMBIOS_COL_TABLA", "Tabla", "Table");
+            A(M, "CAMBIOS_COL_REGISTRO", "Registro", "Record");
+            A(M, "CAMBIOS_COL_CAMPO", "Campo", "Field");
+            A(M, "CAMBIOS_COL_ANTERIOR", "Antes", "Before");
+            A(M, "CAMBIOS_COL_NUEVO", "Después", "After");
+            A(M, "CAMBIOS_PDF_TOTAL", "{0} cambio(s)", "{0} change(s)");
+            A(M, "CAMBIOS_PDF_PARCIAL", "Los {0} cambios más recientes de {1}", "The {0} most recent changes out of {1}");
+            A(M, "CAMBIOS_TABLA_CLIENTE", "Cliente", "Customer");
+            A(M, "CAMBIOS_TABLA_VEHICULO", "Vehículo", "Vehicle");
+            A(M, "CAMBIOS_TABLA_USUARIO", "Usuario", "User");
+            A(M, "CAMBIOS_TABLA_PRODUCTO", "Producto", "Product");
+            A(M, "CAMBIOS_TABLA_TIPOCOBERTURA", "Cobertura", "Coverage");
+            A(M, "CAMBIOS_TABLA_FACTORRIESGO", "Factor de riesgo", "Risk factor");
+            A(M, "CAMBIOS_TABLA_DESCUENTO", "Descuento", "Discount");
+            A(M, "CAMBIOS_TABLA_CONFIGURACION", "Configuración", "Settings");
+            A(M, "CAMBIOS_CAMPO_DNI", "DNI", "National ID");
+            A(M, "CAMBIOS_CAMPO_NOMBRE", "Nombre", "Name");
+            A(M, "CAMBIOS_CAMPO_APELLIDO", "Apellido", "Last name");
+            A(M, "CAMBIOS_CAMPO_FECHANACIMIENTO", "Fecha de nacimiento", "Date of birth");
+            A(M, "CAMBIOS_CAMPO_EMAIL", "Email", "Email");
+            A(M, "CAMBIOS_CAMPO_TELEFONO", "Teléfono", "Phone");
+            A(M, "CAMBIOS_CAMPO_DIRECCION", "Dirección", "Address");
+            A(M, "CAMBIOS_CAMPO_CODIGOPOSTAL", "Zona", "Zone");
+            A(M, "CAMBIOS_CAMPO_ANTECEDENTESNEGATIVOS", "Antecedentes negativos", "Negative record");
+            A(M, "CAMBIOS_CAMPO_VALIDADO", "Validado", "Validated");
+            A(M, "CAMBIOS_CAMPO_REQUIEREAPROBACIONESPECIAL", "Requiere aprobación especial", "Requires special approval");
+            A(M, "CAMBIOS_CAMPO_ACTIVO", "Activo", "Active");
+            A(M, "CAMBIOS_CAMPO_CLIENTEID", "N.º de cliente", "Customer no.");
+            A(M, "CAMBIOS_CAMPO_PATENTE", "Patente", "License plate");
+            A(M, "CAMBIOS_CAMPO_MARCA", "Marca", "Make");
+            A(M, "CAMBIOS_CAMPO_MODELO", "Modelo", "Model");
+            A(M, "CAMBIOS_CAMPO_ANIOFABRICACION", "Año de fabricación", "Year of manufacture");
+            A(M, "CAMBIOS_CAMPO_NUMEROMOTOR", "Número de motor", "Engine number");
+            A(M, "CAMBIOS_CAMPO_NUMEROCHASIS", "Número de chasis", "Chassis number");
+            A(M, "CAMBIOS_CAMPO_TIPOVEHICULO", "Tipo de vehículo", "Vehicle type");
+            A(M, "CAMBIOS_CAMPO_VALORMERCADO", "Valor de mercado", "Market value");
+            A(M, "CAMBIOS_CAMPO_VALORASEGURADO", "Valor asegurado", "Insured value");
+            A(M, "CAMBIOS_CAMPO_NOMBREUSUARIO", "Nombre de usuario", "Username");
+            A(M, "CAMBIOS_CAMPO_BLOQUEADO", "Bloqueado", "Locked");
+            A(M, "CAMBIOS_CAMPO_BLOQUEOMANUAL", "Bloqueo manual", "Manual lock");
+            A(M, "CAMBIOS_CAMPO_TIPOSEGURO", "Tipo de seguro", "Insurance type");
+            A(M, "CAMBIOS_CAMPO_PRIMABASE", "Prima base", "Base premium");
+            A(M, "CAMBIOS_CAMPO_EDADMINIMA", "Edad mínima", "Minimum age");
+            A(M, "CAMBIOS_CAMPO_EDADMAXIMA", "Edad máxima", "Maximum age");
+            A(M, "CAMBIOS_CAMPO_ANIOMINIMOVEHICULO", "Año mínimo del vehículo", "Minimum vehicle year");
+            A(M, "CAMBIOS_CAMPO_DESCRIPCION", "Descripción", "Description");
+            A(M, "CAMBIOS_CAMPO_TIPO", "Tipo", "Type");
+            A(M, "CAMBIOS_CAMPO_PORCENTAJEPRIMA", "Porcentaje de la prima", "Premium percentage");
+            A(M, "CAMBIOS_CAMPO_MONTOFIJO", "Monto fijo", "Fixed amount");
+            A(M, "CAMBIOS_CAMPO_FRANQUICIA", "Franquicia", "Deductible");
+            A(M, "CAMBIOS_CAMPO_LIMITECOBERTURA", "Límite de cobertura", "Coverage limit");
+            A(M, "CAMBIOS_CAMPO_SUMAASEGURADA", "Suma asegurada", "Insured sum");
+            A(M, "CAMBIOS_CAMPO_CLAVE", "Clave", "Key");
+            A(M, "CAMBIOS_CAMPO_MULTIPLICADOR", "Multiplicador", "Multiplier");
+            A(M, "CAMBIOS_CAMPO_CODIGO", "Código", "Code");
+            A(M, "CAMBIOS_CAMPO_VALOR", "Valor", "Value");
+            A(M, "CAMBIOS_CAMPO_VALOREXTRA", "Valor extra", "Extra value");
+            A(M, "CAMBIOS_CAMPO_MONTOMINIMO", "Monto mínimo", "Minimum amount");
+            A(M, "CAMBIOS_CAMPO_FECHAINICIOVIGENCIA", "Vigente desde", "Valid from");
+            A(M, "CAMBIOS_CAMPO_FECHAFINVIGENCIA", "Vigente hasta", "Valid until");
+            A(M, "CAMBIOS_CAMPO_REQUIEREAPROBACION", "Requiere aprobación", "Requires approval");
+            A(M, "CAMBIOS_CAMPO_CANTIDADSINIESTROS", "Cantidad de siniestros", "Number of claims");
         }
 
         // -------- Cuotas y mora (M-04) --------

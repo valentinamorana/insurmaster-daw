@@ -19,7 +19,7 @@
         Producto, TipoCobertura, FactorRiesgo, Descuento, Configuracion, Idioma, Traduccion, Cliente, Vehiculo,
         Cotizacion, CotizacionVehiculo, CotizacionDescuento, FactorRiesgoCliente,
         Poliza, PolizaVehiculo, EndosoPoliza, PolizaVersion, Siniestro, SiniestroHistorial,
-        Cuota.
+        Cuota, AuditoriaCambio.
       - Tabla EventoBitacora (auditoria de eventos del sistema).
       - Tabla DigitoVerificador (DVV agregado por tabla protegida).
       - Columna DVH (Digito Verificador Horizontal SHA-256 por fila) en TODAS las
@@ -798,6 +798,27 @@ CREATE TABLE Cuota (
 );
 
 CREATE INDEX IX_Cuota_EstadoVencimiento ON Cuota(Estado, FechaVencimiento) INCLUDE (PolizaId);
+
+-- Historial de cambios campo por campo (M-05). DVH generico. Una fila por cada campo que cambio
+-- en una modificacion, escrita en la misma transaccion. Los valores van cifrados y la
+-- contrasena no se registra nunca. En Configuracion, Campo es la clave del parametro.
+CREATE TABLE AuditoriaCambio (
+    Id                  INT             IDENTITY(1,1) NOT NULL,
+    Tabla               NVARCHAR(50)    NOT NULL,
+    RegistroId          INT             NOT NULL,
+    Campo               NVARCHAR(50)    NOT NULL,
+    ValorAnterior       VARBINARY(MAX)  NULL,
+    ValorNuevo          VARBINARY(MAX)  NULL,
+    UsuarioId           INT             NULL,
+    Fecha               DATETIME        NOT NULL,
+    IpHash              VARBINARY(32)   NULL,
+    DVH                 NVARCHAR(64)    NULL,
+    CONSTRAINT PK_AuditoriaCambio PRIMARY KEY (Id),
+    CONSTRAINT FK_AuditoriaCambio_Usuario FOREIGN KEY (UsuarioId) REFERENCES Usuario(Id)
+);
+
+CREATE INDEX IX_AuditoriaCambio_Registro ON AuditoriaCambio(Tabla, RegistroId, Id);
+CREATE INDEX IX_AuditoriaCambio_Fecha ON AuditoriaCambio(Fecha);
 
 -- =============================================================================
 -- 7. INTEGRIDAD - DigitoVerificador (DVV agregado por tabla protegida)

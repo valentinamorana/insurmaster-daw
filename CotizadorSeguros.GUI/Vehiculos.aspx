@@ -1,4 +1,5 @@
 <%@ Page Title="Vehículos" Language="C#" MasterPageFile="~/Site.Master" CodeBehind="Vehiculos.aspx.cs" Inherits="CotizadorSeguros.GUI.Vehiculos" ClaveTitulo="VEHICULOS_TIT" %>
+<%@ Register Src="~/CambiosRegistro.ascx" TagPrefix="im" TagName="CambiosRegistro" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="MainContent" runat="server">
     <asp:HiddenField ID="HfVehId" runat="server" Value="0" />
@@ -76,7 +77,16 @@
                 </div>
                 <div class="modal-body">
                     <asp:Panel ID="PanelErrorModal" runat="server" Visible="false" EnableViewState="false" CssClass="alert alert-danger py-2"></asp:Panel>
-                    <div class="row g-3">
+
+                    <%-- Pestanas solo al editar: un alta todavia no tiene historial (M-05) --%>
+                    <asp:PlaceHolder ID="PhPestanas" runat="server" Visible="false">
+                        <ul class="nav nav-tabs mb-3" role="tablist">
+                            <li class="nav-item" role="presentation"><asp:HyperLink runat="server" NavigateUrl="#panelDatos" CssClass="nav-link active" data-bs-toggle="tab" role="tab" aria-controls="panelDatos" aria-selected="true" Text="Datos" data-i18n="CAMBIOS_PESTANA_DATOS" /></li>
+                            <li class="nav-item" role="presentation"><asp:HyperLink runat="server" NavigateUrl="#panelCambios" CssClass="nav-link" data-bs-toggle="tab" role="tab" aria-controls="panelCambios" aria-selected="false" Text="Historial de cambios" data-i18n="CAMBIOS_TIT" /></li>
+                        </ul>
+                    </asp:PlaceHolder>
+                    <div class="tab-content">
+                    <div class="tab-pane show active" id="panelDatos">                    <div class="row g-3">
                         <div class="col-md-6"><asp:Label runat="server" AssociatedControlID="TxtPatente" CssClass="form-label" Text="Patente" data-i18n="VEHICULOS_COL_PATENTE" />
                             <asp:TextBox ID="TxtPatente" runat="server" CssClass="form-control" />
                             <asp:RequiredFieldValidator ID="RfvPatente" runat="server" ControlToValidate="TxtPatente"
@@ -158,6 +168,9 @@
                                 ErrorMessage="Debe ser mayor a 0" data-i18n="VEHICULOS_VAL_VALOR_MAYOR" CssClass="text-danger small" Display="Dynamic"
                                 ValidationGroup="VehForm" />
                         </div>
+                    </div>
+                    </div>
+                    <div class="tab-pane" id="panelCambios"><im:CambiosRegistro ID="Cambios" runat="server" /></div>
                     </div>
                 </div>
                 <div class="modal-footer">

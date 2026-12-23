@@ -100,7 +100,7 @@ namespace CotizadorSeguros.DAL
                 Parametro("@Id", u.Id)
             };
             if (actualizaPwd) ps.Add(Parametro("@P", u.PasswordHash));
-            Escribir(sql, ps);
+            EscribirFila("Usuario", u.Id, sql, ps);
         }
 
         // Solo las marcas de acceso del login, que NO integran el DVH. No toca el DVH ni
@@ -144,7 +144,7 @@ namespace CotizadorSeguros.DAL
         // vuelve a 0, y entonces el otro pedido no debe bloquear la cuenta.
         public bool CambiarBloqueo(int id, bool bloqueado, int? minimoIntentos = null)
         {
-            return Escribir(@"
+            return EscribirFila("Usuario", id, @"
                 UPDATE Usuario SET Bloqueado = @B,
                        BloqueoManual = CASE WHEN @B = 1 THEN BloqueoManual ELSE 0 END,
                        IntentosFallidos = CASE WHEN @B = 1 THEN IntentosFallidos ELSE 0 END,
@@ -175,7 +175,7 @@ namespace CotizadorSeguros.DAL
                 : @"UPDATE Usuario SET Bloqueado = 0, BloqueoManual = 0, IntentosFallidos = 0,
                            FechaModificacion = @FM, ModificadoPor = @MP
                     WHERE Id = @Id AND Bloqueado = 1";
-            return Escribir(sql, new[]
+            return EscribirFila("Usuario", id, sql, new[]
             {
                 Parametro("@FM", DateTime.Now),
                 Parametro("@MP", (object)actor ?? DBNull.Value),
@@ -201,7 +201,7 @@ namespace CotizadorSeguros.DAL
         // DVH) lo escribe Actualizar en la misma unidad de trabajo.
         public void Reactivar(int id)
         {
-            Escribir("UPDATE Usuario SET Activo = 1 WHERE Id = @Id", new[] { Parametro("@Id", id) });
+            EscribirFila("Usuario", id, "UPDATE Usuario SET Activo = 1 WHERE Id = @Id", new[] { Parametro("@Id", id) });
         }
 
         public void ActualizarDVH(int id, string dvh)
@@ -229,7 +229,7 @@ namespace CotizadorSeguros.DAL
 
         public void Baja(int id, int? usuario, string dvh)
         {
-            Escribir(@"UPDATE Usuario SET Activo = 0, DVH = @DVH,
+            EscribirFila("Usuario", id, @"UPDATE Usuario SET Activo = 0, DVH = @DVH,
                               FechaModificacion = @F, ModificadoPor = @U
                        WHERE Id = @Id",
                 new[]

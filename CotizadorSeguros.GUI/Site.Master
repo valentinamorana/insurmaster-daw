@@ -103,6 +103,7 @@
                                 </asp:PlaceHolder>
                                 <asp:PlaceHolder ID="PhConfiguracion" runat="server">
                                     <li><asp:HyperLink runat="server" NavigateUrl="~/Configuracion.aspx" CssClass="dropdown-item" Text="Configuración" data-i18n="MENU_CONFIGURACION" /></li>
+                                    <li><asp:HyperLink runat="server" NavigateUrl="~/HistorialCambios.aspx" CssClass="dropdown-item" Text="Historial de cambios" data-i18n="CAMBIOS_TIT" /></li>
                                 </asp:PlaceHolder>
                             </ul>
                         </li>

@@ -69,7 +69,7 @@ namespace CotizadorSeguros.Tests.Integracion
         // las 3 del 010 (Incidencia, IncidenciaHistorial, RecuperacionClave), Configuracion (011)
         // SesionActiva (012), UsuarioDobleFactor y CodigoRecuperacion (013), Siniestro y
         // SiniestroHistorial (014) y Cuota (015).
-        private const int TablasProtegidas = 34;
+        private const int TablasProtegidas = 35;
 
         [TestMethod]
         public void TablasProtegidas_SonLasSelladasMasLasDeDvhPropio() =>

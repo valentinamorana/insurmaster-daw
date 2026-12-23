@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
+using System.Linq;
 
 namespace CotizadorSeguros.DAL
 {
@@ -262,6 +263,60 @@ namespace CotizadorSeguros.DAL
                 uow.Confirmar();
                 return resultado;
             }
+        }
+
+        // ---- Historial de cambios (M-05) ----
+        // Modificacion de una fila de las tablas de HistorialDeCambios: la lee antes y despues
+        // de escribir y deja una fila en AuditoriaCambio por cada campo que cambio, en la
+        // misma transaccion. Un campo que no cambio no deja nada. AuditoriaCambio se
+        // bloquea siempre despues que la tabla modificada.
+        protected int EscribirFila(string tabla, int id, string sql, IEnumerable<SqlParameter> parametros)
+        {
+            if (EnTransaccion) return EscribirConHistorial(tabla, id, sql, parametros);
+            using (var uow = new UnidadDeTrabajo())
+            {
+                var filas = EscribirConHistorial(tabla, id, sql, parametros);
+                uow.Confirmar();
+                return filas;
+            }
+        }
+
+        private int EscribirConHistorial(string tabla, int id, string sql, IEnumerable<SqlParameter> parametros)
+        {
+            var antes = Foto(tabla, id);
+            var filas = Escribir(sql, parametros);
+            if (antes == null) return filas;
+            var despues = Foto(tabla, id);
+            foreach (var campo in antes.Keys)
+                RegistrarCambio(tabla, id, campo, antes[campo], despues[campo]);
+            return filas;
+        }
+
+        private Dictionary<string, string> Foto(string tabla, int id)
+        {
+            // Nombres de la lista cerrada de HistorialDeCambios, nunca de la pantalla.
+            var columnas = string.Join(", ", HistorialDeCambios.Campos[tabla]
+                .Select(c => c.EndsWith("*", StringComparison.Ordinal) ? ColumnaDescifrada(c.TrimEnd('*')) : c));
+            var t = Leer("SELECT " + columnas + " FROM " + tabla + " WHERE Id = @IdFoto", new[] { Parametro("@IdFoto", id) });
+            return t.Rows.Count == 0 ? null
+                : t.Columns.Cast<DataColumn>().ToDictionary(c => c.ColumnName, c => HistorialDeCambios.Texto(t.Rows[0][c]));
+        }
+
+        protected void RegistrarCambio(string tabla, int id, string campo, string anterior, string nuevo)
+        {
+            if (string.Equals(anterior, nuevo, StringComparison.Ordinal)) return;
+            const string historial = "AuditoriaCambio";
+            EscribirSellado(historial, () => SellarAlta(historial, (int)EscribirEscalar(@"
+                INSERT INTO AuditoriaCambio (Tabla, RegistroId, Campo, ValorAnterior, ValorNuevo, UsuarioId, Fecha, IpHash)
+                OUTPUT INSERTED.Id
+                VALUES (@T, @R, @C, " + Cifrar("@A") + ", " + Cifrar("@N") + ", @U, @F, CASE WHEN @Ip IS NULL THEN NULL ELSE dbo.fn_HashIp(@Ip) END)",
+                new[]
+                {
+                    Parametro("@T", tabla), Parametro("@R", id), Parametro("@C", campo),
+                    Parametro("@A", anterior, SqlDbType.NVarChar, -1), Parametro("@N", nuevo, SqlDbType.NVarChar, -1),
+                    Parametro("@U", HistorialDeCambios.Usuario(), SqlDbType.Int), Parametro("@F", DateTime.Now),
+                    Parametro("@Ip", HistorialDeCambios.Ip(), SqlDbType.NVarChar, 45)
+                })));
         }
 
         // Numero de cotizacion o de poliza: PREFIJO-yyyyMMddHHmmss-nnn, con nnn correlativo

@@ -309,6 +309,8 @@ namespace CotizadorSeguros.GUI
                 ChkAntecedentes.Checked = c.AntecedentesNegativos;
                 ChkAprobacionEspecial.Checked = c.RequiereAprobacionEspecial;
                 Etiquetar(tituloModal, "CLIENTES_TIT_EDITAR", c.Id);
+                PhPestanas.Visible = true;
+                Cambios.Mostrar("Cliente", c.Id);
                 Etiquetar(BtnGuardar, "BTN_GUARDAR_CAMBIOS");
                 PanelErrorModal.Visible = false;
                 LimpiarEstadoRenaper();
@@ -331,6 +333,7 @@ namespace CotizadorSeguros.GUI
             TxtSiniestros.Text = "0";
             ChkAntecedentes.Checked = ChkAprobacionEspecial.Checked = false;
             Etiquetar(tituloModal, "CLIENTES_TIT_NUEVO");
+            PhPestanas.Visible = false;
             Etiquetar(BtnGuardar, "CLIENTES_BTN_CREAR");
             PanelErrorModal.Visible = false;
             LimpiarEstadoRenaper();

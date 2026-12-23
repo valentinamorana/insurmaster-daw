@@ -30,6 +30,13 @@ namespace CotizadorSeguros.BO
     {
         private static volatile IContextoUsuario _proveedor;
 
+        // El historial de cambios lo escribe la DAL, que no conoce la sesion (M-05).
+        static ContextoUsuario()
+        {
+            DAL.HistorialDeCambios.Usuario = () => UsuarioId;
+            DAL.HistorialDeCambios.Ip = () => IpCliente;
+        }
+
         public static void Configurar(IContextoUsuario proveedor) => _proveedor = proveedor;
 
         // El proveedor configurado, para quien lo reemplaza por un rato y despues lo

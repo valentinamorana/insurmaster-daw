@@ -166,6 +166,20 @@
     <Compile Include="ChatbotRespuestas.aspx.designer.cs">
       <DependentUpon>ChatbotRespuestas.aspx</DependentUpon>
     </Compile>
+    <Compile Include="HistorialCambios.aspx.cs">
+      <DependentUpon>HistorialCambios.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="HistorialCambios.aspx.designer.cs">
+      <DependentUpon>HistorialCambios.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="CambiosRegistro.ascx.cs">
+      <DependentUpon>CambiosRegistro.ascx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="CambiosRegistro.ascx.designer.cs">
+      <DependentUpon>CambiosRegistro.ascx</DependentUpon>
+    </Compile>
     <Compile Include="CuotasVencidas.aspx.cs">
       <DependentUpon>CuotasVencidas.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
@@ -433,6 +447,8 @@
     <Content Include="Incidencias.aspx" />
     <Content Include="Siniestros.aspx" />
     <Content Include="CuotasVencidas.aspx" />
+    <Content Include="HistorialCambios.aspx" />
+    <Content Include="CambiosRegistro.ascx" />
     <Content Include="Reportes.aspx" />
     <Content Include="Configuracion.aspx" />
     <Content Include="ReportarProblema.aspx" />

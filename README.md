@@ -111,7 +111,7 @@ database/                → Scripts SQL (DDL consolidado, migraciones, jobs de 
 |--------|----------------|
 | **Encriptación de todas las tablas** | Clave AES-256 del motor (master key → certificado `CertInsurMaster` → clave `ClaveInsurMaster`); 20 columnas sensibles en 12 tablas · `DAL/BaseDAL.cs` (`Cifrar`/`Descifrar`) |
 | **Decrypt con SQL** | `DECRYPTBYKEYAUTOCERT` desde SSMS y la vista `VW_ClienteCompleto` · `database/CotizadorSeguros_DDL.sql` |
-| **DVH/DVV en todas las tablas** | 34 tablas; cada escritura (fila + DVH + DVV) es atómica y serializada por tabla · `DAL/DigitoVerificadorFila.cs`, `BaseDAL.EscribirSellado` |
+| **DVH/DVV en todas las tablas** | 35 tablas; cada escritura (fila + DVH + DVV) es atómica y serializada por tabla · `DAL/DigitoVerificadorFila.cs`, `BaseDAL.EscribirSellado` |
 | **Filtros y paginación en todas las páginas** | Barra de filtros + `GridView` paginado en todos los listados · `GUI/*.aspx` |
 | **Probar familia-patente** | Herencia anidada, ciclos y revocación sin re-login, probados |
 | **XML (import/export de una tabla)** | Clientes; el import es todo o nada (`UnidadDeTrabajo`) · `BO/BO_Cliente.cs` |
@@ -152,6 +152,7 @@ database/                → Scripts SQL (DDL consolidado, migraciones, jobs de 
 | **M-02 Doble factor (TOTP)**: obligatorio para quien tiene `WEBMASTER` o `ABM_USUARIO` (con la semilla, `webmaster` y `admin`). Después de la contraseña correcta pide el código de 6 dígitos de una app compatible (Google Authenticator, Microsoft Authenticator, etc.); la sesión se crea recién con el código. La primera vez muestra un QR y la clave para cargar a mano, y al confirmarlo entrega 8 códigos de recuperación de un solo uso (se muestran una sola vez; se guardan con PBKDF2). El secreto va cifrado. Un código no sirve dos veces, se acepta un período de 30 s de desfase y los códigos incorrectos cuentan como intentos fallidos (bloquean igual que la contraseña). El webmaster lo reinicia desde *Seguridad de usuarios* con un motivo (no el propio); eso cierra las sesiones del usuario. Si el doble factor del **webmaster** falta (nunca se dio de alta o lo borraron por SQL), solo se puede dar de alta desde el propio servidor (localhost, sin proxy) o con la clave de emergencia de la variable `INSURMASTER_2FA_CLAVE_EMERGENCIA`; cada alta, reinicio o intento rechazado queda en la bitácora como Crítico | `BO/BO_DobleFactor.cs`, `BO/Seguridad/Totp.cs` (RFC 6238), `DAL/DAL_DobleFactor.cs`, `GUI/DobleFactor.aspx`, `GUI/SeguridadUsuarios.aspx` · QR con QRCoder 1.10.0 (MIT) · script `013` |
 | **M-01 Siniestros**: se denuncian desde el detalle de la póliza, solo si estaba vigente el día en que ocurrió y para un vehículo que cubría ese día (sale del historial de versiones). Estados: Denunciado → En evaluación → Aprobado o Rechazado → Pagado; cada cambio lleva comentario y queda en el historial y en la bitácora. La **cantidad de siniestros del cliente ya no se carga a mano**: son los aprobados o pagados de los últimos `SINIESTROS_ANIOS` años (5 por defecto, en Configuración) y entra en el factor de antecedentes de la próxima cotización. Patentes `DENUNCIAR_SINIESTRO` (Operador, Supervisor, Administrador) y `RESOLVER_SINIESTRO` (Supervisor, Administrador) | `GUI/Siniestros.aspx`, `BO/BO_Siniestro.cs`, `DAL/DAL_Siniestro.cs`, `database/014_siniestros.sql` |
 | **M-04 Cuotas y mora**: al emitir se generan las cuotas según la forma de pago (Contado, 1; Mensual, Trimestral, Semestral y Anual, por la vigencia); se pagan por adelantado y el redondeo va en la última, así la suma da exacta la prima del período. Al renovar se agregan las del período nuevo. Un endoso que cambia la prima (cobertura, vehículos) **no** recalcula las cuotas ya generadas. Con más de `MORA_DIAS` días de atraso (30 por defecto, en Configuración) la póliza se suspende con el endoso Suspender, motivo "Mora"; al pagar todas las vencidas se reactiva con el endoso Activar. El control corre una vez por día y al abrir el detalle de la póliza. Las pólizas emitidas antes de esta mejora no tienen cuotas ni entran en el control. Patente `REGISTRAR_PAGO` (Operador, Supervisor, Administrador). Reporte de mora en *Reportes* | `BO/BO_Cuota.cs`, `BO/MoraProgramada.cs`, `DAL/DAL_Cuota.cs`, `GUI/CuotasVencidas.aspx`, `GUI/PolizaDetalle.aspx` · script `015` |
+| **M-05 Historial de cambios**: cada modificación de un cliente, vehículo, usuario, producto, cobertura, factor de riesgo, descuento o parámetro deja una fila por campo que cambió, con el valor anterior y el nuevo **cifrados**, quién, cuándo y el hash de la IP, en la misma transacción. La contraseña no se registra nunca. Se ve en la pestaña "Historial de cambios" del diálogo de cada cliente, vehículo y usuario, y el webmaster tiene la pantalla general con filtros y PDF. Las altas no se registran (no hay valor anterior) y las bajas quedan como cambio de "Activo" | `DAL/HistorialDeCambios.cs`, `BaseDAL.EscribirFila`, `BO/BO_HistorialCambios.cs`, `GUI/HistorialCambios.aspx`, `GUI/CambiosRegistro.ascx`, `database/016_auditoria_cambios.sql` |
 
 ---
 
@@ -166,7 +167,7 @@ database/                → Scripts SQL (DDL consolidado, migraciones, jobs de 
 - **Datos sensibles:** cifrados **en el motor** con AES-256 (`ENCRYPTBYKEY`); se pueden descifrar
   desde SQL con permiso sobre el certificado. El DNI se busca y se mantiene único por `DniHash`
   (SHA-256 de su firma con el certificado, índice `UNIQUE`), sin agregar claves al código.
-- **Integridad:** **DVH** (SHA-256 por fila) y **DVV** (SHA-256 por tabla) en las 34 tablas
+- **Integridad:** **DVH** (SHA-256 por fila) y **DVV** (SHA-256 por tabla) en las 35 tablas
   detectan manipulación directa de la BD; el sistema entra en modo mantenimiento. Una tabla que no
   se puede verificar (error al leerla) tampoco se da por sana. El DVH del cliente incluye todos sus
   datos (zona, contacto, `Validado`, aprobación especial). El formato del DVH de las pólizas **se migra
@@ -349,8 +350,9 @@ Para un servidor, o para armar la base por partes:
    versión nueva y **hacer un backup nuevo**: la pantalla de restore rechaza los backups anteriores al
    014. Si se usan los jobs de `003_backup_jobs.sql`, volver a crearlos (ahora guardan la versión del esquema).
    Después del 014, **parar la app** y correr `015_cuotas.sql` (tabla `Cuota` y patente
-   `REGISTRAR_PAGO`, M-04; idempotente). No genera cuotas para las pólizas que ya existen. Levantar la
-   versión nueva, **hacer un backup nuevo** (la pantalla de restore rechaza los anteriores al 015) y,
+   `REGISTRAR_PAGO`, M-04; idempotente). No genera cuotas para las pólizas que ya existen.
+   Después del 015, con la app parada, correr `016_auditoria_cambios.sql` (tabla `AuditoriaCambio`, M-05; idempotente). Levantar la
+   versión nueva, **hacer un backup nuevo** (la pantalla de restore rechaza los anteriores al 016) y,
    si se usan, volver a crear los jobs de `003_backup_jobs.sql`.
    Después del 006 **hay que levantar la app**: al arrancar re-cifra los clientes, crea el índice
    único del DNI y calcula los dígitos verificadores. Si la base tiene clientes con el cifrado

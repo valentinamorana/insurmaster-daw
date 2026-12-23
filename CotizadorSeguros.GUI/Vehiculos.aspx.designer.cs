@@ -10,6 +10,8 @@ namespace CotizadorSeguros.GUI {
         protected global::System.Web.UI.WebControls.Panel PanelMensaje;
         protected global::System.Web.UI.WebControls.Button BtnNuevo;
         protected global::System.Web.UI.WebControls.Panel PanelErrorModal;
+        protected global::System.Web.UI.WebControls.PlaceHolder PhPestanas;
+        protected global::CotizadorSeguros.GUI.CambiosRegistro Cambios;
         protected global::System.Web.UI.WebControls.HiddenField HfClienteId;
         protected global::System.Web.UI.WebControls.HiddenField HfVehId;
         protected global::System.Web.UI.WebControls.HiddenField HfVersion;

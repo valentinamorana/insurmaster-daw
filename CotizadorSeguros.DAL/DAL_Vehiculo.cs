@@ -73,12 +73,12 @@ namespace CotizadorSeguros.DAL
                     Validado = @Validado, DVH = @DVH,
                     FechaModificacion = @FechaModificacion, ModificadoPor = @ModificadoPor
                 WHERE Id = @Id";
-            Escribir(sql, Parametros(v, true, false));
+            EscribirFila("Vehiculo", v.Id, sql, Parametros(v, true, false));
         }
 
         public void Reactivar(int id)
         {
-            Escribir("UPDATE Vehiculo SET Activo = 1 WHERE Id = @Id", new[] { Parametro("@Id", id) });
+            EscribirFila("Vehiculo", id, "UPDATE Vehiculo SET Activo = 1 WHERE Id = @Id", new[] { Parametro("@Id", id) });
         }
 
         public void Baja(int id, int? usuarioBaja, string dvh)
@@ -86,7 +86,7 @@ namespace CotizadorSeguros.DAL
             var sql = @"UPDATE Vehiculo SET Activo = 0, DVH = @DVH,
                                             FechaModificacion = @F, ModificadoPor = @U
                         WHERE Id = @Id";
-            Escribir(sql, new[]
+            EscribirFila("Vehiculo", id, sql, new[]
             {
                 Parametro("@Id", id),
                 Parametro("@DVH", (object)dvh ?? DBNull.Value),

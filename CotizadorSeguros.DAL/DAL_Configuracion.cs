@@ -78,8 +78,10 @@ namespace CotizadorSeguros.DAL
         }
 
         // Alta o modificacion, sellada en la misma transaccion: el DVH de la fila y el
-        // DVV de la tabla quedan al dia con el valor guardado.
-        public void Guardar(string clave, string valor, int? usuario) => EscribirSellado(Tabla, () =>
+        // DVV de la tabla quedan al dia con el valor guardado. "enUso": el valor que regia hasta
+        // ahora (el guardado o el de fabrica), para el historial de cambios; las marcas internas
+        // (versiones de formato, demo) no lo pasan y no van al historial.
+        public void Guardar(string clave, string valor, int? usuario, string enUso = null) => EscribirSellado(Tabla, () =>
         {
             var dt = Leer(@"
                 MERGE dbo.Configuracion AS t
@@ -100,6 +102,7 @@ namespace CotizadorSeguros.DAL
             var id = Convert.ToInt32(fila["Id"]);
             if ((string)fila["Accion"] == "INSERT") SellarAlta(Tabla, id);
             else SellarFila(Tabla, id);
+            if (enUso != null) RegistrarCambio(Tabla, id, clave, enUso, valor);
         });
     }
 }

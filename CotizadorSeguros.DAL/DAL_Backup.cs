@@ -28,6 +28,7 @@ namespace CotizadorSeguros.DAL
             var sql = @"
                 DECLARE @Esquema NVARCHAR(50) = N'" + PrefijoEsquema + @"' +
                     CASE WHEN OBJECT_ID(N'dbo." + TablaEsquemaActual + @"') IS NOT NULL THEN N'" + EsquemaActual + @"'
+                         WHEN OBJECT_ID(N'dbo.Cuota') IS NOT NULL THEN N'015'
                          WHEN OBJECT_ID(N'dbo.Siniestro') IS NOT NULL THEN N'014' ELSE N'013' END;
                 DECLARE @opciones NVARCHAR(100) = N'COPY_ONLY, INIT, CHECKSUM';
                 IF CAST(SERVERPROPERTY('EngineEdition') AS INT) <> 4 SET @opciones = @opciones + N', COMPRESSION';
@@ -99,11 +100,11 @@ namespace CotizadorSeguros.DAL
         internal const string NombreBackupManual = "Manual webmaster";
         internal const string NombreBackupJob = "CotizadorSeguros - Full";
 
-        // Descripcion del backup: "Esquema 015". Es el ultimo script que agrego o cambio
+        // Descripcion del backup: "Esquema 016". Es el ultimo script que agrego o cambio
         // tablas que la aplicacion necesita, y la tabla que lo identifica.
         public const string PrefijoEsquema = "Esquema ";
-        public const string EsquemaActual = "015";
-        public const string TablaEsquemaActual = "Cuota";
+        public const string EsquemaActual = "016";
+        public const string TablaEsquemaActual = "AuditoriaCambio";
 
         public List<BackupInfo> Listar(string baseDatos = "CotizadorSeguros")
         {

@@ -38,7 +38,9 @@ namespace CotizadorSeguros.DAL
             // 014: siniestros (M-01)
             "Siniestro", "SiniestroHistorial",
             // 015: cuotas (M-04)
-            "Cuota"
+            "Cuota",
+            // 016: historial de cambios (M-05)
+            "AuditoriaCambio"
         };
 
         // Tablas de registro: aceptan altas aunque su DVV no corresponda (las
@@ -49,7 +51,7 @@ namespace CotizadorSeguros.DAL
         private static readonly string[] TablasDeRegistro =
         {
             "EventoBitacora", "IntentoLogin", "BloqueoIp", "Incidencia", "IncidenciaHistorial",
-            "SesionActiva", "UsuarioDobleFactor", "CodigoRecuperacion"
+            "SesionActiva", "UsuarioDobleFactor", "CodigoRecuperacion", "AuditoriaCambio"
         };
 
         internal static bool AceptaAltasAlterada(string tabla) => TablasDeRegistro.Contains(tabla);

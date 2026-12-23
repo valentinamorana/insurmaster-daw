@@ -34,7 +34,7 @@
 
   <!-- Scripts que usan los tests de integracion (base LocalDB descartable). -->
   <ItemGroup>
-    <None Include="..\database\CotizadorSeguros_DDL.sql;..\database\008_check_tipo_endoso.sql;..\database\009_seguridad_intentos_chatbot.sql;..\database\010_incidencias_recuperacion.sql;..\database\011_configuracion_dvh.sql;..\database\012_sesiones_activas.sql;..\database\013_doble_factor.sql;..\database\014_siniestros.sql;..\database\015_cuotas.sql" CopyToOutputDirectory="PreserveNewest" Link="%(Filename)%(Extension)" />
+    <None Include="..\database\CotizadorSeguros_DDL.sql;..\database\008_check_tipo_endoso.sql;..\database\009_seguridad_intentos_chatbot.sql;..\database\010_incidencias_recuperacion.sql;..\database\011_configuracion_dvh.sql;..\database\012_sesiones_activas.sql;..\database\013_doble_factor.sql;..\database\014_siniestros.sql;..\database\015_cuotas.sql;..\database\016_auditoria_cambios.sql" CopyToOutputDirectory="PreserveNewest" Link="%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

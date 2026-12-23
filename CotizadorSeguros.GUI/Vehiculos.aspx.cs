@@ -219,6 +219,8 @@ namespace CotizadorSeguros.GUI
                 TxtChasis.Text = v.NumeroChasis;
                 TxtValorMercado.Text = TextoDecimalNumber(v.ValorMercado, "0.##");
                 Etiquetar(tituloModal, "VEHICULOS_TIT_EDITAR", v.Id);
+                PhPestanas.Visible = true;
+                Cambios.Mostrar("Vehiculo", v.Id);
                 Etiquetar(BtnGuardar, "BTN_GUARDAR_CAMBIOS");
                 PanelErrorModal.Visible = false;
                 AbrirModal(Modal);
@@ -239,6 +241,7 @@ namespace CotizadorSeguros.GUI
             TxtMotor.Text = TxtChasis.Text = TxtValorMercado.Text = "";
             DdlTipo.SelectedValue = "SEDAN";
             Etiquetar(tituloModal, "VEHICULOS_TIT_NUEVO");
+            PhPestanas.Visible = false;
             Etiquetar(BtnGuardar, "VEHICULOS_BTN_CREAR");
             PanelErrorModal.Visible = false;
         }

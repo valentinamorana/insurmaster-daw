@@ -76,6 +76,7 @@
     <Compile Include="SesionActiva.cs" />
     <Compile Include="Siniestro.cs" />
     <Compile Include="Cuota.cs" />
+    <Compile Include="AuditoriaCambio.cs" />
     <Compile Include="DobleFactor.cs" />
   </ItemGroup>
   <ItemGroup />

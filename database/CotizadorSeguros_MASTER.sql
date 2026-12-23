@@ -4,7 +4,7 @@
 ================================================================================
   Que hace, en orden:
     [1/3] Crea la base CotizadorSeguros desde cero (CotizadorSeguros_DDL.sql):
-          35 tablas con PK, FK, CHECK e indices; DVH en todas las tablas; tabla
+          36 tablas con PK, FK, CHECK e indices; DVH en todas las tablas; tabla
           DigitoVerificador; Idioma y Traduccion; cifrado de columnas (master key
           + certificado CertInsurMaster + clave AES-256 ClaveInsurMaster);
           funcion dbo.fn_HashDni; vistas VW_ClienteCompleto y VW_PolizaActiva.
@@ -833,6 +833,27 @@ CREATE TABLE Cuota (
 
 CREATE INDEX IX_Cuota_EstadoVencimiento ON Cuota(Estado, FechaVencimiento) INCLUDE (PolizaId);
 
+-- Historial de cambios campo por campo (M-05). DVH generico. Una fila por cada campo que cambio
+-- en una modificacion, escrita en la misma transaccion. Los valores van cifrados y la
+-- contrasena no se registra nunca. En Configuracion, Campo es la clave del parametro.
+CREATE TABLE AuditoriaCambio (
+    Id                  INT             IDENTITY(1,1) NOT NULL,
+    Tabla               NVARCHAR(50)    NOT NULL,
+    RegistroId          INT             NOT NULL,
+    Campo               NVARCHAR(50)    NOT NULL,
+    ValorAnterior       VARBINARY(MAX)  NULL,
+    ValorNuevo          VARBINARY(MAX)  NULL,
+    UsuarioId           INT             NULL,
+    Fecha               DATETIME        NOT NULL,
+    IpHash              VARBINARY(32)   NULL,
+    DVH                 NVARCHAR(64)    NULL,
+    CONSTRAINT PK_AuditoriaCambio PRIMARY KEY (Id),
+    CONSTRAINT FK_AuditoriaCambio_Usuario FOREIGN KEY (UsuarioId) REFERENCES Usuario(Id)
+);
+
+CREATE INDEX IX_AuditoriaCambio_Registro ON AuditoriaCambio(Tabla, RegistroId, Id);
+CREATE INDEX IX_AuditoriaCambio_Fecha ON AuditoriaCambio(Fecha);
+
 -- =============================================================================
 -- 7. INTEGRIDAD - DigitoVerificador (DVV agregado por tabla protegida)
 -- =============================================================================
@@ -945,7 +966,7 @@ FROM Poliza p
 WHERE p.Activo = 1 AND p.Estado IN (1, 6);
 GO
 
-PRINT '[1/3] Esquema creado: 35 tablas, claves de cifrado, funciones fn_HashDni y fn_HashIp y vistas.';
+PRINT '[1/3] Esquema creado: 36 tablas, claves de cifrado, funciones fn_HashDni y fn_HashIp y vistas.';
 GO
 
 
@@ -1034,9 +1055,10 @@ BEGIN
         REPLACE(CONVERT(NVARCHAR(8), GETDATE(), 108), N'':'', N'''') +
         N''.bak'';
 
-    -- La aplicacion la lee antes de restaurar (rechaza los anteriores al script 015).
+    -- La aplicacion la lee antes de restaurar (rechaza los anteriores al script 016).
     DECLARE @Esquema NVARCHAR(50) =
-        CASE WHEN OBJECT_ID(N''CotizadorSeguros.dbo.Cuota'') IS NOT NULL THEN N''Esquema 015''
+        CASE WHEN OBJECT_ID(N''CotizadorSeguros.dbo.AuditoriaCambio'') IS NOT NULL THEN N''Esquema 016''
+             WHEN OBJECT_ID(N''CotizadorSeguros.dbo.Cuota'') IS NOT NULL THEN N''Esquema 015''
              WHEN OBJECT_ID(N''CotizadorSeguros.dbo.Siniestro'') IS NOT NULL THEN N''Esquema 014'' ELSE N''Esquema 013'' END;
 
     BACKUP DATABASE [CotizadorSeguros]
@@ -1200,12 +1222,12 @@ DECLARE @descifrado NVARCHAR(50) =
 -- El hash del DNI tiene que ser determinista (es lo que hace cumplir el UNIQUE).
 DECLARE @hashOk BIT = CASE WHEN dbo.fn_HashDni(N'30456789') = dbo.fn_HashDni(N'30456789') THEN 1 ELSE 0 END;
 
-PRINT CONCAT('  Tablas: ', @tablas, ' (esperadas 35) | Vistas: ', @vistas, ' (esperadas 2)');
+PRINT CONCAT('  Tablas: ', @tablas, ' (esperadas 36) | Vistas: ', @vistas, ' (esperadas 2)');
 PRINT CONCAT('  Snapshot isolation: ', IIF(@snapshot = 1, 'ON', 'OFF'),
              ' | Cifrado AES-256: ', IIF(@descifrado = N'prueba', 'OK', 'FALLA'),
              ' | fn_HashDni: ', IIF(@hashOk = 1, 'OK', 'FALLA'));
 
-IF @tablas <> 35 OR @vistas <> 2 OR @snapshot <> 1 OR ISNULL(@descifrado, N'') <> N'prueba' OR @hashOk <> 1
+IF @tablas <> 36 OR @vistas <> 2 OR @snapshot <> 1 OR ISNULL(@descifrado, N'') <> N'prueba' OR @hashOk <> 1
     RAISERROR('La verificacion final fallo: revisar los mensajes de arriba.', 16, 1);
 ELSE
     PRINT '  Verificacion final OK.';

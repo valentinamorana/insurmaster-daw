@@ -1,4 +1,5 @@
 <%@ Page Title="Usuarios" Language="C#" MasterPageFile="~/Site.Master" CodeBehind="Usuarios.aspx.cs" Inherits="CotizadorSeguros.GUI.Usuarios" ClaveTitulo="USUARIOS_TIT" %>
+<%@ Register Src="~/CambiosRegistro.ascx" TagPrefix="im" TagName="CambiosRegistro" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="MainContent" runat="server">
     <asp:HiddenField ID="HfId" runat="server" Value="0" />
@@ -107,6 +108,15 @@
                 <div class="modal-body">
                     <asp:Panel ID="PanelErrorModal" runat="server" Visible="false" EnableViewState="false" CssClass="alert alert-danger py-2"></asp:Panel>
 
+                    <%-- Pestanas solo al editar: un alta todavia no tiene historial (M-05) --%>
+                    <asp:PlaceHolder ID="PhPestanas" runat="server" Visible="false">
+                        <ul class="nav nav-tabs mb-3" role="tablist">
+                            <li class="nav-item" role="presentation"><asp:HyperLink runat="server" NavigateUrl="#panelDatos" CssClass="nav-link active" data-bs-toggle="tab" role="tab" aria-controls="panelDatos" aria-selected="true" Text="Datos" data-i18n="CAMBIOS_PESTANA_DATOS" /></li>
+                            <li class="nav-item" role="presentation"><asp:HyperLink runat="server" NavigateUrl="#panelCambios" CssClass="nav-link" data-bs-toggle="tab" role="tab" aria-controls="panelCambios" aria-selected="false" Text="Historial de cambios" data-i18n="CAMBIOS_TIT" /></li>
+                        </ul>
+                    </asp:PlaceHolder>
+                    <div class="tab-content">
+                    <div class="tab-pane show active" id="panelDatos">
                     <div class="row g-3">
                         <div class="col-md-6">
                             <asp:Label runat="server" AssociatedControlID="TxtUsuario" CssClass="form-label" Text="Nombre de usuario" data-i18n="USUARIOS_LBL_USUARIO" />
@@ -154,6 +164,9 @@
                                 <asp:CheckBoxList ID="ChkFamilias" runat="server" CssClass="lista-checks mb-0" />
                             </div>
                         </div>
+                    </div>
+                    </div>
+                    <div class="tab-pane" id="panelCambios"><im:CambiosRegistro ID="Cambios" runat="server" /></div>
                     </div>
                 </div>
                 <div class="modal-footer">

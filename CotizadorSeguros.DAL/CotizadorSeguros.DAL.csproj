@@ -67,6 +67,8 @@
     <Compile Include="DAL_SesionActiva.cs" />
     <Compile Include="DAL_Siniestro.cs" />
     <Compile Include="DAL_Cuota.cs" />
+    <Compile Include="DAL_AuditoriaCambio.cs" />
+    <Compile Include="HistorialDeCambios.cs" />
     <Compile Include="DAL_DobleFactor.cs" />
     <Compile Include="DAL_Reportes.cs" />
     <Compile Include="DAL_DigitoVerificador.cs" />

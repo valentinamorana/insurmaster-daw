@@ -434,6 +434,7 @@ namespace CotizadorSeguros.GUI
             Si("ABM_IDIOMA", "idiomas", "MENU_IDIOMAS", "~/Idiomas.aspx");
             Si("VER_BITACORA", "bitacora", "MENU_BITACORA", "~/Bitacora.aspx");
             Si("WEBMASTER", "backup", "MENU_BACKUP", "~/BackupRestore.aspx");
+            Si(BO_HistorialCambios.Patente, "bitacora", "CAMBIOS_TIT", "~/HistorialCambios.aspx");
             if (UsuarioTienePatente(BO_Reportes.PatenteVerReportes) || UsuarioTienePatente(BO_Incidencia.PatenteGestionar))
                 lista.Add(new Acceso { Icono = "reportes", Titulo = T("MENU_REPORTES"), Url = "~/Reportes.aspx" });
             if (UsuarioTienePatente(BO_Siniestro.PatenteDenunciar) || UsuarioTienePatente(BO_Siniestro.PatenteResolver))

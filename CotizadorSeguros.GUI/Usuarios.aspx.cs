@@ -133,6 +133,7 @@ namespace CotizadorSeguros.GUI
             TxtUsuario.Enabled = true;
             Etiquetar(ayudaContrasena, "USUARIOS_LBL_AYUDA_CONTRASENA");
             Etiquetar(tituloModal, "USUARIOS_TIT_NUEVO");
+            PhPestanas.Visible = false;
             Etiquetar(BtnGuardar, "USUARIOS_BTN_CREAR");
             PanelErrorModal.Visible = false;
             CargarComponentes();
@@ -194,6 +195,8 @@ namespace CotizadorSeguros.GUI
                     TxtContrasena.Text = "";
                     Etiquetar(ayudaContrasena, "USUARIOS_LBL_AYUDA_CONTRASENA_EDITAR");
                     Etiquetar(tituloModal, "USUARIOS_TIT_EDITAR", u.NombreUsuario);
+                    PhPestanas.Visible = true;
+                    Cambios.Mostrar("Usuario", u.Id);
                     Etiquetar(BtnGuardar, "BTN_GUARDAR_CAMBIOS");
                     PanelErrorModal.Visible = false;
                     CargarComponentes(u.Componentes.Select(c => c.Id).ToList());

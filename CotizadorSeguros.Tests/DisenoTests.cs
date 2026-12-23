@@ -134,6 +134,7 @@ namespace CotizadorSeguros.Tests
                 { "Incidencias.aspx", new[] { "celda-codigo", "celda-fecha", "celda-descripcion" } },
                 { "Siniestros.aspx", new[] { "celda-codigo", "celda-monto", "celda-fecha", "celda-descripcion" } },
                 { "CuotasVencidas.aspx", new[] { "celda-codigo", "celda-monto", "celda-fecha" } },
+                { "HistorialCambios.aspx", new[] { "celda-codigo", "celda-fecha" } },
                 { "Reportes.aspx", new[] { "celda-codigo", "celda-monto" } },
             };
             foreach (var e in esperadas)

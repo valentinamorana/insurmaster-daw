@@ -66,9 +66,10 @@ DECLARE @File NVARCHAR(260) =
     REPLACE(CONVERT(NVARCHAR(8), GETDATE(), 108), N'':'', N'''') +
     N''.bak'';
 
--- La aplicacion la lee antes de restaurar (rechaza los anteriores al script 015).
+-- La aplicacion la lee antes de restaurar (rechaza los anteriores al script 016).
 DECLARE @Esquema NVARCHAR(50) =
-    CASE WHEN OBJECT_ID(N''CotizadorSeguros.dbo.Cuota'') IS NOT NULL THEN N''Esquema 015''
+    CASE WHEN OBJECT_ID(N''CotizadorSeguros.dbo.AuditoriaCambio'') IS NOT NULL THEN N''Esquema 016''
+         WHEN OBJECT_ID(N''CotizadorSeguros.dbo.Cuota'') IS NOT NULL THEN N''Esquema 015''
          WHEN OBJECT_ID(N''CotizadorSeguros.dbo.Siniestro'') IS NOT NULL THEN N''Esquema 014'' ELSE N''Esquema 013'' END;
 
 BACKUP DATABASE [CotizadorSeguros]

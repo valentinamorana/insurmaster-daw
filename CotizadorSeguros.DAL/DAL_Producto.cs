@@ -54,7 +54,7 @@ namespace CotizadorSeguros.DAL
                     EdadMinima = @EdMin, EdadMaxima = @EdMax, AnioMinimoVehiculo = @AnioMin,
                     Descripcion = " + Cifrar("@Desc") + @", FechaModificacion = @FM, ModificadoPor = @MP
                 WHERE Id = @Id";
-            Escribir(sql, ParametrosBase(p, true, false));
+            EscribirFila(Tabla, p.Id, sql, ParametrosBase(p, true, false));
             SellarFila(Tabla, p.Id);
         });
 
@@ -62,13 +62,13 @@ namespace CotizadorSeguros.DAL
         // la reutiliza: la base no admite dos filas iguales aunque una este inactiva).
         public void Reactivar(int id) => EscribirSellado(Tabla, () =>
         {
-            Escribir("UPDATE Producto SET Activo = 1 WHERE Id = @Id", new[] { Parametro("@Id", id) });
+            EscribirFila(Tabla, id, "UPDATE Producto SET Activo = 1 WHERE Id = @Id", new[] { Parametro("@Id", id) });
             SellarFila(Tabla, id);
         });
 
         public void Baja(int id, int? usuario) => EscribirSellado(Tabla, () =>
         {
-            Escribir("UPDATE Producto SET Activo = 0, FechaModificacion = @F, ModificadoPor = @U WHERE Id = @Id",
+            EscribirFila(Tabla, id, "UPDATE Producto SET Activo = 0, FechaModificacion = @F, ModificadoPor = @U WHERE Id = @Id",
                 new[] {
                     Parametro("@Id", id),
                     Parametro("@F", DateTime.Now),

@@ -117,7 +117,7 @@ namespace CotizadorSeguros.BO
                 var anterior = Entero(kv.Key.Clave);
                 var guardado = LeerCrudo(kv.Key.Clave);
                 if (anterior == kv.Value && guardado == kv.Value.ToString()) continue;
-                GuardarValor(kv.Key.Clave, kv.Value.ToString());
+                GuardarValor(kv.Key.Clave, kv.Value.ToString(), anterior.ToString());
                 cambiadas.Add(kv.Key.Clave);
                 // Si lo guardado no era el valor en uso (faltaba o era invalido) se aclara.
                 var nota = guardado == anterior.ToString() ? "" : " (guardado antes: " + (guardado ?? "sin valor") + ")";
@@ -135,15 +135,15 @@ namespace CotizadorSeguros.BO
 
         // Si la tabla falta (base restaurada de antes de que existiera), se crea y se
         // reintenta una vez (mismo criterio que BO_Backup).
-        private static void GuardarValor(string clave, string valor)
+        private static void GuardarValor(string clave, string valor, string enUso)
         {
-            try { _dal.Guardar(clave, valor, Auditoria.UsuarioActual()); }
+            try { _dal.Guardar(clave, valor, Auditoria.UsuarioActual(), enUso); }
             catch (SqlException)
             {
                 try
                 {
                     _dal.AsegurarTabla();
-                    _dal.Guardar(clave, valor, Auditoria.UsuarioActual());
+                    _dal.Guardar(clave, valor, Auditoria.UsuarioActual(), enUso);
                 }
                 catch (SqlException ex)
                 {

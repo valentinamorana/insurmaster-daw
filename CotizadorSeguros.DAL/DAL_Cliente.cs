@@ -79,14 +79,14 @@ namespace CotizadorSeguros.DAL
                     DVH = @DVH,
                     FechaModificacion = @FechaModificacion, ModificadoPor = @ModificadoPor
                 WHERE Id = @Id";
-            Escribir(sql, ParametrosCliente(cliente, incluirId: true, esAlta: false));
+            EscribirFila("Cliente", cliente.Id, sql, ParametrosCliente(cliente, incluirId: true, esAlta: false));
         }
 
         // Vuelve a habilitar un cliente dado de baja. El resto de la fila (y su DVH)
         // lo escribe Modificar a continuacion.
         public void Reactivar(int id)
         {
-            Escribir("UPDATE Cliente SET Activo = 1 WHERE Id = @Id", new[] { Parametro("@Id", id) });
+            EscribirFila("Cliente", id, "UPDATE Cliente SET Activo = 1 WHERE Id = @Id", new[] { Parametro("@Id", id) });
         }
 
         public void Baja(int id, int? usuarioBaja, string dvh)
@@ -95,7 +95,7 @@ namespace CotizadorSeguros.DAL
                                             FechaModificacion = @Fecha,
                                             ModificadoPor = @Usuario
                         WHERE Id = @Id";
-            Escribir(sql, new[]
+            EscribirFila("Cliente", id, sql, new[]
             {
                 Parametro("@Id", id),
                 Parametro("@DVH", (object)dvh ?? DBNull.Value),

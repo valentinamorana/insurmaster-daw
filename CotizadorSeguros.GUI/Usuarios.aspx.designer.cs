@@ -14,6 +14,8 @@ namespace CotizadorSeguros.GUI {
         protected global::System.Web.UI.WebControls.GridView Grid;
         protected global::System.Web.UI.WebControls.Label tituloModal;
         protected global::System.Web.UI.WebControls.Panel PanelErrorModal;
+        protected global::System.Web.UI.WebControls.PlaceHolder PhPestanas;
+        protected global::CotizadorSeguros.GUI.CambiosRegistro Cambios;
         protected global::System.Web.UI.WebControls.TextBox TxtUsuario;
         protected global::System.Web.UI.WebControls.TextBox TxtEmail;
         protected global::System.Web.UI.WebControls.TextBox TxtContrasena;
