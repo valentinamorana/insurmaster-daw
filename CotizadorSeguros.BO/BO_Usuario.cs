@@ -145,16 +145,6 @@ namespace CotizadorSeguros.BO
             var paso = new BO_DobleFactor().PasoPendiente(u);
             if (paso != PasoAcceso.Ninguno)
             {
-                // Con diferencias de integridad aca solo llega el webmaster (el resto ya
-                // quedo afuera arriba). Si lo alterado son las tablas del doble factor y le
-                // toca el alta, se le permite igual: sin el no queda nadie que restaure.
-                // Queda como Critical y en Mantenimiento ve la diferencia en
-                // UsuarioDobleFactor (restaurar, no recalcular).
-                if (paso == PasoAcceso.AltaDobleFactor && diferencias.Any(d =>
-                        d.Tabla == DAL_DobleFactor.TablaDobleFactor || d.Tabla == DAL_DobleFactor.TablaCodigos))
-                    BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Auth",
-                        $"Alta de doble factor de {u.NombreUsuario} con las tablas del doble factor alteradas: se permite solo al webmaster, para que pueda restaurar",
-                        SeveridadBitacora.Critical);
                 // La contrasena fue correcta: el intento reservado no cuenta, pero los
                 // fallos anteriores tampoco se borran. Si se reiniciaran aca, volver a
                 // poner la contrasena daria intentos de codigo sin limite.
@@ -183,17 +173,27 @@ namespace CotizadorSeguros.BO
 
         // Codigo de la app o de recuperacion, despues de la contrasena correcta.
         public ResultadoAcceso CompletarDobleFactor(int usuarioId, string codigo) =>
-            SegundoPaso(usuarioId, codigo, PasoAcceso.CodigoDobleFactor, out _);
+            SegundoPaso(usuarioId, codigo, PasoAcceso.CodigoDobleFactor, null, false, out _, null);
 
         // Alta del doble factor: el primer codigo confirma el secreto. Si es valido,
         // devuelve los codigos de recuperacion (se muestran una sola vez).
-        public ResultadoAcceso ConfirmarAltaDobleFactor(int usuarioId, string codigo, out List<string> codigosRecuperacion) =>
-            SegundoPaso(usuarioId, codigo, PasoAcceso.AltaDobleFactor, out codigosRecuperacion);
+        // claveEmergencia: la del webmaster fuera del servidor (ver BO_DobleFactor.Canal).
+        // secreto: el de BO_DobleFactor.PrepararAlta (lo guarda la sesion del servidor).
+        public ResultadoAcceso ConfirmarAltaDobleFactor(int usuarioId, string secreto, string codigo, out List<string> codigosRecuperacion,
+                                                        string claveEmergencia = null) =>
+            SegundoPaso(usuarioId, codigo, PasoAcceso.AltaDobleFactor, claveEmergencia, false, out codigosRecuperacion, secreto);
+
+        // Webmaster fuera del servidor: antes de ver el QR tiene que dar la clave de
+        // emergencia. Una clave incorrecta cuenta como intento fallido, igual que un
+        // codigo. Exito = puede seguir con el alta (todavia no hay sesion).
+        public ResultadoAcceso AutorizarAltaDobleFactor(int usuarioId, string claveEmergencia) =>
+            SegundoPaso(usuarioId, null, PasoAcceso.AltaDobleFactor, claveEmergencia, true, out _, null);
 
         // Mismas reglas que la contrasena: cada codigo incorrecto suma un intento
         // fallido (motivo CodigoDobleFactorIncorrecto) y al llegar al limite la cuenta
         // se bloquea. La sesion la crea quien llama, solo si esto devuelve Exito.
-        private ResultadoAcceso SegundoPaso(int usuarioId, string codigo, PasoAcceso esperado, out List<string> codigosRecuperacion)
+        private ResultadoAcceso SegundoPaso(int usuarioId, string codigo, PasoAcceso esperado, string claveEmergencia,
+                                            bool soloAutorizar, out List<string> codigosRecuperacion, string secretoAlta)
         {
             codigosRecuperacion = null;
             var u = _dal.ObtenerPorId(usuarioId);
@@ -227,11 +227,30 @@ namespace CotizadorSeguros.BO
                 return LoginFallido();
             }
 
+            // Alta del webmaster: desde el servidor o con la clave de emergencia.
+            var canal = esperado == PasoAcceso.AltaDobleFactor ? BO_DobleFactor.Canal(u, claveEmergencia) : BO_DobleFactor.CanalAlta.NoRestringida;
+            if (canal == BO_DobleFactor.CanalAlta.Denegada)
+            {
+                if (intento.Value >= maxIntentos) IntentarBloquear(u);
+                BO_Bitacora.Log(TipoEventoBitacora.LoginFail, "Auth",
+                    $"Alta de doble factor del webmaster {u.NombreUsuario} rechazada: no es un pedido del servidor y la clave de emergencia " +
+                    (BO_DobleFactor.ClaveEmergenciaConfigurada ? "no coincide" : "no está configurada") + " (intento " + intento.Value + ")",
+                    SeveridadBitacora.Critical);
+                BO_IntentoLogin.Registrar(u.NombreUsuario, u.Id, MotivoIntentoLogin.CodigoDobleFactorIncorrecto, intento.Value);
+                return intento.Value >= maxIntentos ? LoginFallido() : ResultadoAcceso.Fallido(Textos.T("ERR_DOBLEFACTOR_ALTA_WEBMASTER"));
+            }
+            if (soloAutorizar)
+            {
+                // La clave fue correcta: el intento reservado no cuenta (los anteriores si).
+                _dal.ActualizarAcceso(u.Id, Math.Max(0, intento.Value - 1), u.UltimoAcceso);
+                return ResultadoAcceso.Pendiente(u, PasoAcceso.AltaDobleFactor);
+            }
+
             bool valido;
             var deRecuperacion = false;
             if (esperado == PasoAcceso.AltaDobleFactor)
             {
-                codigosRecuperacion = dobleFactor.ConfirmarAlta(u.Id, codigo);
+                codigosRecuperacion = dobleFactor.ConfirmarAlta(u.Id, secretoAlta, codigo);
                 valido = codigosRecuperacion != null;
             }
             else valido = dobleFactor.VerificarCodigo(u.Id, codigo, out deRecuperacion);
@@ -251,6 +270,15 @@ namespace CotizadorSeguros.BO
                 BO_Bitacora.Log(TipoEventoBitacora.Modificacion, ModuloSeguridad,
                     $"{u.NombreUsuario} dio de alta el doble factor y recibió {codigosRecuperacion.Count} códigos de recuperación",
                     SeveridadBitacora.Info);
+            if (canal == BO_DobleFactor.CanalAlta.Localhost || canal == BO_DobleFactor.CanalAlta.ClaveEmergencia)
+            {
+                var alteradas = diferencias.Any(d => d.Tabla == DAL_DobleFactor.TablaDobleFactor || d.Tabla == DAL_DobleFactor.TablaCodigos);
+                BO_Bitacora.Log(TipoEventoBitacora.Sistema, ModuloSeguridad,
+                    $"Alta de doble factor del webmaster {u.NombreUsuario} " +
+                    (canal == BO_DobleFactor.CanalAlta.Localhost ? "desde el servidor (localhost)" : "con la clave de emergencia") +
+                    (alteradas ? ". Las tablas del doble factor estaban alteradas: revisar en Mantenimiento" : ""),
+                    SeveridadBitacora.Critical);
+            }
             if (deRecuperacion)
                 BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Auth",
                     $"{u.NombreUsuario} entró con un código de recuperación (quedan {dobleFactor.CodigosRecuperacionRestantes(u.Id)})",
@@ -291,7 +319,7 @@ namespace CotizadorSeguros.BO
             // Solo si el contador sigue en el limite: un login correcto simultaneo lo
             // reseteo y no corresponde bloquear (doble envio del formulario).
             try { EscribirSobreFilaSana(u.Id, () => _dal.CambiarBloqueo(u.Id, true, MaxIntentosFallidos)); }
-            catch (SqlException ex) { Trace.TraceError("[Login] no se pudo bloquear a " + u.NombreUsuario + ": " + ex.Message); }
+            catch (Exception ex) when (ex is SqlException || ex is IntegridadComprometidaException) { Trace.TraceError("[Login] no se pudo bloquear a " + u.NombreUsuario + ": " + ex.Message); }
         }
 
         // Cambia Bloqueado (integra el DVH) y sella la fila + DVV en una transaccion
@@ -330,7 +358,7 @@ namespace CotizadorSeguros.BO
                     $"Contraseña de {u.NombreUsuario} re-hasheada a PBKDF2 (formato legado)",
                     SeveridadBitacora.Info);
             }
-            catch (SqlException ex)
+            catch (Exception ex) when (ex is SqlException || ex is IntegridadComprometidaException)
             {
                 Trace.TraceWarning("[Login] no se pudo re-hashear la contrasena de " + u.NombreUsuario + ": " + ex.Message);
             }

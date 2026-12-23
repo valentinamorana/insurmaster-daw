@@ -202,6 +202,8 @@ namespace CotizadorSeguros.GUI
         private const string ClaveSegundoPasoUsuario = "SegundoPasoUsuario";
         private const string ClaveSegundoPasoTipo = "SegundoPasoTipo";
         private const string ClaveSegundoPasoVence = "SegundoPasoVence";
+        private const string ClaveSegundoPasoEmergencia = "SegundoPasoEmergencia";
+        private const string ClaveSegundoPasoSecreto = "SegundoPasoSecreto";
         public static readonly TimeSpan VigenciaSegundoPaso = TimeSpan.FromMinutes(5);
 
         public static void IniciarSegundoPaso(int usuarioId, PasoAcceso paso)
@@ -237,7 +239,30 @@ namespace CotizadorSeguros.GUI
             sesion.Remove(ClaveSegundoPasoUsuario);
             sesion.Remove(ClaveSegundoPasoTipo);
             sesion.Remove(ClaveSegundoPasoVence);
+            sesion.Remove(ClaveSegundoPasoEmergencia);
+            sesion.Remove(ClaveSegundoPasoSecreto);
         }
+
+        // El secreto del alta, hasta que el primer codigo lo confirme (la base lo guarda
+        // recien ahi). Queda en la sesion InProc, del lado del servidor.
+        public static void GuardarSecretoAltaSegundoPaso(string secreto)
+        {
+            var sesion = Sesion;
+            if (sesion != null && sesion[ClaveSegundoPasoUsuario] != null) sesion[ClaveSegundoPasoSecreto] = secreto;
+        }
+
+        public static string SecretoAltaSegundoPaso => Sesion?[ClaveSegundoPasoSecreto] as string;
+
+        // La clave de emergencia del alta del webmaster (M-02), ya aceptada por la BO,
+        // mientras dura el paso pendiente: la BO la vuelve a pedir al preparar y al
+        // confirmar el alta. Se borra con el resto del paso (y Iniciar limpia la sesion).
+        public static void GuardarClaveEmergenciaSegundoPaso(string clave)
+        {
+            var sesion = Sesion;
+            if (sesion != null && sesion[ClaveSegundoPasoUsuario] != null) sesion[ClaveSegundoPasoEmergencia] = clave;
+        }
+
+        public static string ClaveEmergenciaSegundoPaso => Sesion?[ClaveSegundoPasoEmergencia] as string;
 
         // Fin de la sesion de ASP.NET por inactividad (Global.Session_End, sin pedido en
         // curso): la fila queda cerrada por vencimiento. Despues de un logout la sesion
@@ -321,8 +346,30 @@ namespace CotizadorSeguros.GUI
     // esto responde leyendo la sesion y el request, con el mismo guard de Handler
     // que SesionSeguridad. Se registra en Global.asax (Application_Start). Fuera de
     // un request (hilos de fondo, Application_Start) devuelve null, como antes.
-    public sealed class ContextoUsuarioWeb : IContextoUsuario
+    public sealed class ContextoUsuarioWeb : IContextoUsuario, IContextoPedido
     {
+        // Local = la conexion viene de loopback y no la reenvio un proxy. Con el tunel
+        // de Cloudflare la conexion tambien llega desde loopback, pero con
+        // CF-Connecting-IP: eso no es un pedido local. Cualquier encabezado de reenvio
+        // (aunque traiga basura) lo descarta.
+        private static readonly string[] EncabezadosDeProxy =
+            { BO.IpCliente.EncabezadoCloudflare, "X-Forwarded-For", "Forwarded", "X-Real-IP", "X-Forwarded-Host" };
+
+        public bool EsPedidoLocal
+        {
+            get
+            {
+                var contexto = HttpContext.Current;
+                if (contexto?.Handler == null) return false;
+                var req = contexto.Request;
+                var remota = req.ServerVariables["REMOTE_ADDR"];
+                if (string.IsNullOrEmpty(remota) || !BO.IpCliente.EsLoopback(BO.IpCliente.Normalizar(remota))) return false;
+                foreach (var encabezado in EncabezadosDeProxy)
+                    if (req.Headers[encabezado] != null) return false;
+                return true;
+            }
+        }
+
         public int? UsuarioId => SesionSeguridad.IdUsuario;
 
         public string NombreUsuario => SesionSeguridad.NombreUsuario;

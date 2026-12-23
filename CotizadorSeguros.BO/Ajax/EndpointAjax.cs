@@ -110,6 +110,7 @@ namespace CotizadorSeguros.BO.Ajax
             catch (Exception ex)
             {
                 Trace.TraceError("[" + GetType().Name + "] " + ex);
+                VerificadorIntegridad.FueRechazoPorIntegridad(ex);
                 return Error(500, TextoErrorGeneral());
             }
         }

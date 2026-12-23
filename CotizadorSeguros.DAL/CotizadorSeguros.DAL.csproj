@@ -42,6 +42,7 @@
   <ItemGroup>
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="BaseDAL.cs" />
+    <Compile Include="IntegridadComprometidaException.cs" />
     <Compile Include="CifradoAes.cs" />
     <Compile Include="UnidadDeTrabajo.cs" />
     <Compile Include="DAL_DatosDemo.cs" />

@@ -248,8 +248,55 @@ namespace CotizadorSeguros.BO
         // la primera escritura).
         public static void BloquearParaEscritura(params string[] tablas)
         {
-            foreach (var tabla in tablas.Distinct().OrderBy(t => Array.IndexOf(OrdenBloqueo, t)))
+            var ordenadas = tablas.Distinct().OrderBy(t => Array.IndexOf(OrdenBloqueo, t)).ToList();
+            foreach (var tabla in ordenadas)
                 _dalDV.BloquearParaEscritura(tabla);
+            // Con los locks tomados y antes de escribir: si el DVV guardado ya no
+            // corresponde a los DVH guardados, la escritura recalcularia el DVV y taparia
+            // la diferencia. Se rechaza (ver BaseDAL.ExigirDvvAlDia). El recalculo del
+            // webmaster (baseline) es justamente aprobar el estado actual: no se controla.
+            if (_creandoBaseline) return;
+            foreach (var tabla in ordenadas)
+                ExigirDvvAlDia(tabla);
+        }
+
+        private static readonly Dictionary<string, Func<List<string>>> ListarDvhPorTabla = new Dictionary<string, Func<List<string>>>
+        {
+            [TablaUsuario] = () => _dalUsuario.ListarDVH(),
+            [TablaCliente] = () => _dalCliente.ListarDVH(),
+            [TablaPoliza] = () => _dalPoliza.ListarDVH(),
+            [TablaPolizaVersion] = () => _dalPolizaVersion.ListarDVH(),
+            [TablaCotizacion] = () => _dalCotizacion.ListarDVH(),
+            [TablaVehiculo] = () => _dalVehiculo.ListarDVH(),
+            [TablaComponente] = () => _dalPatente.ListarDVH(),
+            [TablaFamiliaHijo] = () => _dalPatente.ListarVinculosFamilia().Select(v => v.DVH ?? "").ToList(),
+            [TablaUsuarioComponente] = () => _dalUsuario.ListarVinculosComponente().Select(v => v.DVH ?? "").ToList()
+        };
+
+        // Para quien muestra los errores (paginas y endpoints): la escritura se rechazo por
+        // integridad? Si es asi, queda en la bitacora como Critical y se descarta el
+        // resultado de la ultima verificacion (que todavia no veia la diferencia): el
+        // proximo pedido verifica de nuevo y el sistema pasa a mantenimiento.
+        public static bool FueRechazoPorIntegridad(Exception ex)
+        {
+            for (; ex != null; ex = ex.InnerException)
+                if (ex is IntegridadComprometidaException rechazo)
+                {
+                    _ultimaVerificacion = DateTime.MinValue;
+                    BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Integridad", rechazo.Message, SeveridadBitacora.Critical);
+                    return true;
+                }
+            return false;
+        }
+
+        private static void ExigirDvvAlDia(string tabla)
+        {
+            if (!ListarDvhPorTabla.TryGetValue(tabla, out var listar)) return;
+            var dvv = _dalDV.ObtenerDVV(tabla);
+            if (dvv == null || dvv == DigitoVerificadorFila.DvvPendiente) return;
+            var dvhs = listar();
+            var esperado = DigitoVerificadorFila.EsEncadenado(dvv) ? DigitoVerificadorFila.DvvEncadenado(dvhs) : CalcularDVV(dvhs);
+            if (dvv != esperado) throw new IntegridadComprometidaException(tabla);
         }
 
         // ---- Sellado "sobre lo guardado" ----
@@ -573,11 +620,6 @@ namespace CotizadorSeguros.BO
                     RecalcularDVVPolizaVersion();
                 }, TablaPolizaVersion);
 
-                // Poliza y PolizaVersion quedaron con el formato actual del DVH: si la
-                // migracion de formato se habia rechazado, el webmaster acaba de
-                // aceptar los datos como estan y no hay nada mas que migrar.
-                new DAL_Configuracion().Guardar(ClaveFormatoDvhPoliza, FormatoDvhPolizaActual, Auditoria.UsuarioActual());
-
                 EscribirProtegido(() =>
                 {
                     foreach (var c in _dalCotizacion.Listar(incluirRelaciones: false))
@@ -616,6 +658,12 @@ namespace CotizadorSeguros.BO
                 // Tablas con DVH generico (catalogos, detalle, bitacora, idiomas).
                 foreach (var tabla in DigitoVerificadorFila.TablasSelladas)
                     _dalDV.SellarTabla(tabla);
+
+                // Poliza y PolizaVersion quedaron con el formato actual del DVH: si la
+                // migracion de formato se habia rechazado, el webmaster acaba de
+                // aceptar los datos como estan y no hay nada mas que migrar.
+                // Al final: Configuracion tiene que estar ya sellada para aceptar la escritura.
+                new DAL_Configuracion().Guardar(ClaveFormatoDvhPoliza, FormatoDvhPolizaActual, Auditoria.UsuarioActual());
 
                 Verificar();  // refresca UltimasDiferencias (deberia quedar vacia)
                 return ResultadoRecalculo.Realizado;

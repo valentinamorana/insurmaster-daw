@@ -48,20 +48,70 @@ namespace CotizadorSeguros.BO
             return df != null && df.Confirmado ? PasoAcceso.CodigoDobleFactor : PasoAcceso.AltaDobleFactor;
         }
 
+        // ---- Alta del webmaster: solo desde el servidor o con la clave de emergencia ----
+        // Al webmaster le falta el doble factor la primera vez, despues de que otro
+        // webmaster se lo reinicia o si alguien lo borro por SQL. En cualquiera de esos
+        // casos, quien tenga solo su contrasena no tiene que poder cargar su propio
+        // celular desde cualquier lado. El alta se acepta si el pedido viene del propio
+        // servidor (localhost, sin proxy) o con la clave de emergencia de la variable de
+        // entorno; queda en la bitacora como Critical.
+        public const string VariableClaveEmergencia = "INSURMASTER_2FA_CLAVE_EMERGENCIA";
+        public const int MinLargoClaveEmergencia = 20;
+
+        internal static Func<string> LeerClaveEmergencia = () => Environment.GetEnvironmentVariable(VariableClaveEmergencia);
+
+        internal enum CanalAlta { NoRestringida, Localhost, ClaveEmergencia, Denegada }
+
+        public static bool AltaRestringida(Usuario u) =>
+            u != null && (u.TienePatente(BO_Usuario.PatenteWebmaster) || VerificadorIntegridad.TienePatenteConfiable(u.Id, BO_Usuario.PatenteWebmaster));
+
+        // Una clave corta (o sin configurar) no habilita nada.
+        public static bool ClaveEmergenciaConfigurada
+        {
+            get
+            {
+                var clave = LeerClaveEmergencia();
+                return clave != null && clave.Trim().Length >= MinLargoClaveEmergencia;
+            }
+        }
+
+        internal static CanalAlta Canal(Usuario u, string claveEmergencia)
+        {
+            if (!AltaRestringida(u)) return CanalAlta.NoRestringida;
+            if (ContextoUsuario.EsPedidoLocal) return CanalAlta.Localhost;
+            if (!ClaveEmergenciaConfigurada || string.IsNullOrEmpty(claveEmergencia)) return CanalAlta.Denegada;
+            return Totp.IgualesEnTiempoConstante(LeerClaveEmergencia().Trim(), claveEmergencia.Trim())
+                ? CanalAlta.ClaveEmergencia : CanalAlta.Denegada;
+        }
+
+        // Para la GUI: el alta de este usuario, desde este pedido, necesita la clave?
+        public bool PideClaveEmergencia(int usuarioId)
+        {
+            var u = new DAL_Usuario().ObtenerPorId(usuarioId);
+            return u != null && AltaRestringida(u) && !ContextoUsuario.EsPedidoLocal;
+        }
+
         // ---- Alta ----
 
         // Secreto pendiente de confirmacion (el mismo si se recarga la pagina). Solo para
         // quien lo necesita y todavia no lo confirmo: la GUI lo llama en el paso
         // intermedio del login, cuando todavia no hay sesion.
-        public DatosAltaDobleFactor PrepararAlta(int usuarioId)
+        // claveEmergencia: solo para el webmaster fuera del servidor (ver Canal). La GUI
+        // la pide antes con BO_Usuario.AutorizarAltaDobleFactor, que cuenta los intentos.
+        // No escribe nada: el secreto lo guarda la sesion del servidor hasta que el primer
+        // codigo lo confirme (secretoActual: el que ya tenia, para que el QR no cambie al
+        // recargar la pagina).
+        public DatosAltaDobleFactor PrepararAlta(int usuarioId, string claveEmergencia = null, string secretoActual = null)
         {
             var u = new DAL_Usuario().ObtenerPorId(usuarioId);
             if (u == null || !u.Activo || PasoPendiente(u) != PasoAcceso.AltaDobleFactor)
                 throw new ExcepcionNegocio(Textos.T("ERR_DOBLEFACTOR_NO_PENDIENTE"));
-            var secreto = _dal.CrearPendiente(usuarioId, Totp.Base32(Totp.GenerarSecreto()), AlSegundo(DateTime.Now))
-                          ?? throw new ExcepcionNegocio(Textos.T("ERR_DOBLEFACTOR_NO_PENDIENTE"));
+            if (Canal(u, claveEmergencia) == CanalAlta.Denegada)
+                throw new ExcepcionNegocio(Textos.T("ERR_DOBLEFACTOR_ALTA_WEBMASTER"));
+            var secreto = SecretoValido(secretoActual) ? secretoActual : Totp.Base32(Totp.GenerarSecreto());
             return new DatosAltaDobleFactor
             {
+                Secreto = secreto,
                 ClaveManual = Totp.EnGrupos(secreto),
                 UriOtpAuth = Totp.UriOtpAuth(Emisor, u.NombreUsuario, secreto)
             };
@@ -69,16 +119,23 @@ namespace CotizadorSeguros.BO
 
         // Confirma el alta con el primer codigo. Devuelve los codigos de recuperacion (en
         // claro, para mostrarlos una sola vez) o null si el codigo no es valido.
-        internal List<string> ConfirmarAlta(int usuarioId, string codigo)
+        internal List<string> ConfirmarAlta(int usuarioId, string secreto, string codigo)
         {
-            var df = _dal.Obtener(usuarioId);
-            if (df == null || df.Confirmado || string.IsNullOrEmpty(df.Secreto)) return null;
-            if (!Totp.Verificar(Totp.DesdeBase32(df.Secreto), codigo, AhoraUtc(), out var paso)) return null;
+            if (!SecretoValido(secreto)) return null;
+            if (!Totp.Verificar(Totp.DesdeBase32(secreto), codigo, AhoraUtc(), out var paso)) return null;
 
             var codigos = GenerarCodigosRecuperacion();
-            if (!_dal.Confirmar(usuarioId, paso, AlSegundo(DateTime.Now), codigos.Select(c => Hashing.Calcular(Normalizar(c))).ToList()))
+            if (!_dal.CrearConfirmado(usuarioId, secreto, paso, AlSegundo(DateTime.Now), codigos.Select(c => Hashing.Calcular(Normalizar(c))).ToList()))
                 return null;
             return codigos;
+        }
+
+        // 20 bytes en Base32 (lo que genera GenerarSecreto): uno corto o con basura no.
+        private static bool SecretoValido(string secreto)
+        {
+            if (string.IsNullOrEmpty(secreto) || secreto.Length != 32) return false;
+            try { return Totp.DesdeBase32(secreto).Length == 20; }
+            catch (FormatException) { return false; }
         }
 
         // ---- Segundo paso del login ----
@@ -99,12 +156,43 @@ namespace CotizadorSeguros.BO
                 var normalizado = Normalizar(limpio);
                 foreach (var c in _dal.ListarCodigosSinUsar(usuarioId))
                     if (Hashing.Verificar(normalizado, c.CodigoHash))
-                        return _dal.MarcarCodigoUsado(c.Id, AlSegundo(DateTime.Now));
+                    {
+                        // Si la tabla fue alterada no se puede marcar como usado: no se
+                        // acepta (un codigo de recuperacion no tiene que servir dos veces).
+                        try { return _dal.MarcarCodigoUsado(c.Id, AlSegundo(DateTime.Now)); }
+                        catch (IntegridadComprometidaException) { return false; }
+                    }
                 return false;
             }
 
-            return Totp.Verificar(Totp.DesdeBase32(df.Secreto), limpio, AhoraUtc(), out var paso)
-                && _dal.RegistrarPaso(usuarioId, paso);
+            if (!Totp.Verificar(Totp.DesdeBase32(df.Secreto), limpio, AhoraUtc(), out var paso)) return false;
+            if (!PasoNoUsadoEnMemoria(usuarioId, paso)) return false;
+            try { return _dal.RegistrarPaso(usuarioId, paso); }
+            catch (IntegridadComprometidaException)
+            {
+                // UsuarioDobleFactor alterada: no se puede grabar el periodo usado (la
+                // escritura taparia la diferencia). Solo llega aca el webmaster (el resto
+                // queda afuera por la integridad); la proteccion contra reusar el codigo
+                // queda en memoria hasta que se restaure.
+                BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Auth",
+                    $"Código de doble factor aceptado sin grabar el período usado (UsuarioDobleFactor alterada). Usuario #{usuarioId}",
+                    SeveridadBitacora.Warning);
+                return true;
+            }
+        }
+
+        // Ultimo periodo aceptado por usuario, en memoria: respaldo de UltimoPaso para
+        // cuando la tabla no se puede escribir. Se controla siempre (no cuesta nada).
+        private static readonly Dictionary<int, long> _ultimoPasoEnMemoria = new Dictionary<int, long>();
+
+        private static bool PasoNoUsadoEnMemoria(int usuarioId, long paso)
+        {
+            lock (_ultimoPasoEnMemoria)
+            {
+                if (_ultimoPasoEnMemoria.TryGetValue(usuarioId, out var ultimo) && paso <= ultimo) return false;
+                _ultimoPasoEnMemoria[usuarioId] = paso;
+                return true;
+            }
         }
 
         public int CodigosRecuperacionRestantes(int usuarioId) => _dal.ListarCodigosSinUsar(usuarioId).Count;

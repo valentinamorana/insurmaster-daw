@@ -708,6 +708,12 @@ namespace CotizadorSeguros.BO
             A(M, "DOBLEFACTOR_CODIGOS_TIT", "Guardá tus códigos de recuperación", "Save your recovery codes");
             A(M, "DOBLEFACTOR_CODIGOS_AVISO", "Se muestran una sola vez. Cada uno sirve para entrar una vez si no tenés el celular. Guardalos en un lugar seguro.", "They are shown only once. Each one lets you sign in once if you do not have your phone. Keep them somewhere safe.");
             A(M, "DOBLEFACTOR_BTN_CONTINUAR", "Ya los guardé, continuar", "I saved them, continue");
+            A(M, "DOBLEFACTOR_EMERGENCIA_SUB", "El doble factor del webmaster solo se activa desde el propio servidor o con la clave de emergencia. Escribila para continuar.", "The webmaster's two-step verification can only be turned on from the server itself or with the emergency key. Enter it to continue.");
+            A(M, "DOBLEFACTOR_EMERGENCIA_SIN_CLAVE", "El doble factor del webmaster solo se puede activar desde el propio servidor (localhost) o con la clave de emergencia, que no está configurada. Pedile a quien administra el servidor que lo haga.", "The webmaster's two-step verification can only be turned on from the server itself (localhost) or with the emergency key, which is not set. Ask whoever runs the server to do it.");
+            A(M, "DOBLEFACTOR_LBL_EMERGENCIA", "Clave de emergencia", "Emergency key");
+            A(M, "DOBLEFACTOR_VAL_EMERGENCIA", "Escribí la clave de emergencia", "Enter the emergency key");
+            A(M, "DOBLEFACTOR_BTN_CONTINUAR_ALTA", "Continuar", "Continue");
+            A(M, "ERR_DOBLEFACTOR_ALTA_WEBMASTER", "El doble factor del webmaster solo se puede activar desde el propio servidor o con la clave de emergencia correcta.", "The webmaster's two-step verification can only be turned on from the server itself or with the correct emergency key.");
             A(M, "ERR_DOBLEFACTOR_NO_PENDIENTE", "La verificación venció o ya no corresponde. Volvé a iniciar sesión.", "The verification expired or no longer applies. Sign in again.");
             A(M, "ERR_DOBLEFACTOR_CODIGO", "El código no es válido. Revisá que la hora del celular esté bien y probá con el código nuevo.", "The code is not valid. Check that your phone's time is correct and try the new code.");
             A(M, "ERR_DOBLEFACTOR_REINICIO_PROPIO", "No podés reiniciar tu propio doble factor: lo tiene que hacer otro webmaster.", "You cannot reset your own two-step verification: another webmaster has to do it.");
@@ -1316,6 +1322,7 @@ namespace CotizadorSeguros.BO
             A(M, "ERROR_MSG_CARACTERES", "Alguno de los datos tiene caracteres no permitidos (por ejemplo, < o >). Volvé atrás, corregilo e intentá de nuevo.", "Some of the data contains characters that are not allowed (for example, < or >). Go back, fix it and try again.");
             A(M, "ERROR_MSG_ARCHIVO_GRANDE", "El archivo es demasiado grande: el máximo es 4 MB.", "The file is too large: the maximum is 4 MB.");
             A(M, "ERROR_MSG_DATO_LARGO", "Alguno de los datos es demasiado largo. Acortalo e intentá de nuevo.", "Some of the data is too long. Shorten it and try again.");
+            A(M, "ERR_ESCRITURA_INTEGRIDAD", "No se guardó: los datos de la base fueron modificados por fuera del sistema. Avisale al webmaster.", "Not saved: the database was modified outside the system. Tell the webmaster.");
             A(M, "ERROR_MSG_INESPERADO", "Ocurrio un error inesperado. Por favor, intente nuevamente.", "An unexpected error occurred. Please try again.");
             A(M, "ERROR_BTN_INICIO", "Volver al inicio", "Back to home");
             A(M, "NOENCONTRADO_TIT", "Página no encontrada - InsurMaster", "Page not found - InsurMaster");

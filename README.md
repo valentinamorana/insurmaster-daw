@@ -149,7 +149,7 @@ database/                → Scripts SQL (DDL consolidado, migraciones, jobs de 
 | Mejora | Implementación |
 |--------|----------------|
 | **M-06 Sesiones activas**: cada inicio de sesión queda en la tabla `SesionActiva` (hash del token, nunca el token; IP y navegador cifrados). Cada pedido controla que siga abierta: si el webmaster la cierra, el usuario queda afuera en su próximo pedido. El último acceso se graba como mucho una vez por minuto. Se cierran solas al salir, por inactividad, al bloquear la cuenta, al cambiar o restablecer la contraseña y con la baja del usuario. El webmaster las ve y las cierra en *Seguridad de usuarios → Sesiones activas*; cada usuario ve las suyas en *Mis sesiones* | `BO/BO_SesionActiva.cs`, `DAL/DAL_SesionActiva.cs`, `GUI/SesionSeguridad.cs`, `GUI/SeguridadUsuarios.aspx`, `GUI/MisSesiones.aspx` · script `012` |
-| **M-02 Doble factor (TOTP)**: obligatorio para quien tiene `WEBMASTER` o `ABM_USUARIO` (con la semilla, `webmaster` y `admin`). Después de la contraseña correcta pide el código de 6 dígitos de una app compatible (Google Authenticator, Microsoft Authenticator, etc.); la sesión se crea recién con el código. La primera vez muestra un QR y la clave para cargar a mano, y al confirmarlo entrega 8 códigos de recuperación de un solo uso (se muestran una sola vez; se guardan con PBKDF2). El secreto va cifrado. Un código no sirve dos veces, se acepta un período de 30 s de desfase y los códigos incorrectos cuentan como intentos fallidos (bloquean igual que la contraseña). El webmaster lo reinicia desde *Seguridad de usuarios* con un motivo (no el propio); eso cierra las sesiones del usuario. Si alguien borra el doble factor por SQL, la verificación de integridad lo detecta y no se ofrece el alta de nuevo | `BO/BO_DobleFactor.cs`, `BO/Seguridad/Totp.cs` (RFC 6238), `DAL/DAL_DobleFactor.cs`, `GUI/DobleFactor.aspx`, `GUI/SeguridadUsuarios.aspx` · QR con QRCoder 1.10.0 (MIT) · script `013` |
+| **M-02 Doble factor (TOTP)**: obligatorio para quien tiene `WEBMASTER` o `ABM_USUARIO` (con la semilla, `webmaster` y `admin`). Después de la contraseña correcta pide el código de 6 dígitos de una app compatible (Google Authenticator, Microsoft Authenticator, etc.); la sesión se crea recién con el código. La primera vez muestra un QR y la clave para cargar a mano, y al confirmarlo entrega 8 códigos de recuperación de un solo uso (se muestran una sola vez; se guardan con PBKDF2). El secreto va cifrado. Un código no sirve dos veces, se acepta un período de 30 s de desfase y los códigos incorrectos cuentan como intentos fallidos (bloquean igual que la contraseña). El webmaster lo reinicia desde *Seguridad de usuarios* con un motivo (no el propio); eso cierra las sesiones del usuario. Si el doble factor del **webmaster** falta (nunca se dio de alta o lo borraron por SQL), solo se puede dar de alta desde el propio servidor (localhost, sin proxy) o con la clave de emergencia de la variable `INSURMASTER_2FA_CLAVE_EMERGENCIA`; cada alta, reinicio o intento rechazado queda en la bitácora como Crítico | `BO/BO_DobleFactor.cs`, `BO/Seguridad/Totp.cs` (RFC 6238), `DAL/DAL_DobleFactor.cs`, `GUI/DobleFactor.aspx`, `GUI/SeguridadUsuarios.aspx` · QR con QRCoder 1.10.0 (MIT) · script `013` |
 
 ---
 
@@ -169,7 +169,11 @@ database/                → Scripts SQL (DDL consolidado, migraciones, jobs de 
   se puede verificar (error al leerla) tampoco se da por sana. El DVH del cliente incluye todos sus
   datos (zona, contacto, `Validado`, aprobación especial). El formato del DVH de las pólizas **se migra
   solo** al arrancar o al restaurar un backup anterior, y solo si los datos coinciden con el DVH que
-  traían; si no coinciden, no se modifica nada y se informa. Un DVV que falta es siempre una
+  traían; si no coinciden, no se modifica nada y se informa. **Antes de cada escritura** se compara
+  el DVV guardado con los DVH de la tabla: si no coinciden (alguien borró, agregó o cambió filas por
+  fuera), la escritura se rechaza y la diferencia se sigue informando, en vez de quedar tapada por el
+  recálculo. Las tablas de registro (bitácora, intentos de login, sesiones, incidencias, doble factor)
+  sí aceptan altas, que se encadenan sin tapar la diferencia. Un DVV que falta es siempre una
   diferencia, aunque la tabla esté vacía. Cubre también el
   árbol de seguridad (`Componente`, `FamiliaHijo`, `UsuarioComponente`), así un `INSERT` a mano no
   regala permisos. El login y el dashboard reutilizan la última verificación durante 60 s; la
@@ -331,6 +335,10 @@ Para un servidor, o para armar la base por partes:
    Después del 012, correr `013_doble_factor.sql` (tablas `UsuarioDobleFactor` y `CodigoRecuperacion`,
    M-02; idempotente). En el próximo inicio de sesión, `webmaster` y `admin` dan de alta el doble
    factor con el QR: tener a mano el celular con la app y guardar los códigos de recuperación.
+   El alta del `webmaster` se acepta solo desde el propio servidor; para hacerla desde otra máquina
+   (el sitio publicado, por ejemplo) hay que definir en el servidor la variable de entorno
+   `INSURMASTER_2FA_CLAVE_EMERGENCIA` (20 caracteres o más) y escribir esa clave en la pantalla. Conviene
+   borrar la variable después de usarla.
    Después de correrlo, **reiniciar la app** (y restaurar los paquetes NuGet si falta QRCoder).
    Después del 006 **hay que levantar la app**: al arrancar re-cifra los clientes, crea el índice
    único del DNI y calcula los dígitos verificadores. Si la base tiene clientes con el cifrado

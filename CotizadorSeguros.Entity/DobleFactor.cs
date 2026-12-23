@@ -19,6 +19,7 @@ namespace CotizadorSeguros.Entity
     // Lo que se muestra para darlo de alta en la app del celular.
     public class DatosAltaDobleFactor
     {
+        public string Secreto { get; set; }       // Base32; hasta confirmar lo guarda la sesion del servidor
         public string ClaveManual { get; set; }   // el secreto en grupos de 4, para cargarlo a mano
         public string UriOtpAuth { get; set; }    // otpauth://totp/... (va en el QR)
     }

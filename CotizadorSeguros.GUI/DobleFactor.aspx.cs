@@ -38,7 +38,37 @@ namespace CotizadorSeguros.GUI
             var esAlta = _paso == PasoAcceso.AltaDobleFactor;
             PhAlta.Visible = esAlta;
             PhCodigo.Visible = !esAlta;
-            if (esAlta) MostrarAlta();
+            if (!esAlta) return;
+
+            // Webmaster fuera del servidor: primero la clave de emergencia (la BO la vuelve
+            // a controlar en cada paso del alta).
+            if (new BO_DobleFactor().PideClaveEmergencia(_usuarioId) && SesionSeguridad.ClaveEmergenciaSegundoPaso == null)
+            {
+                PhAlta.Visible = false;
+                PanelFormulario.Visible = false;
+                PhClaveEmergencia.Visible = true;
+                var configurada = BO_DobleFactor.ClaveEmergenciaConfigurada;
+                PanelClaveEmergencia.Visible = configurada;
+                PanelSinClaveEmergencia.Visible = !configurada;
+                return;
+            }
+            MostrarAlta();
+        }
+
+        protected void BtnAutorizar_Click(object sender, EventArgs e)
+        {
+            if (!Page.IsValid || _usuarioId <= 0) return;
+            var clave = TxtClaveEmergencia.Text;
+            TxtClaveEmergencia.Text = "";
+            var r = new BO_Usuario().AutorizarAltaDobleFactor(_usuarioId, clave);
+            if (!r.RequiereSegundoPaso)
+            {
+                MostrarError(r.MensajeError);
+                return;
+            }
+            SesionSeguridad.GuardarClaveEmergenciaSegundoPaso(clave);
+            Response.Redirect("DobleFactor.aspx", false);
+            Context.ApplicationInstance.CompleteRequest();
         }
 
         // QR (otpauth://) y la clave para cargar a mano. El QR se arma aca (QRCoder,
@@ -47,7 +77,9 @@ namespace CotizadorSeguros.GUI
         {
             try
             {
-                var datos = new BO_DobleFactor().PrepararAlta(_usuarioId);
+                var datos = new BO_DobleFactor().PrepararAlta(_usuarioId, SesionSeguridad.ClaveEmergenciaSegundoPaso,
+                    SesionSeguridad.SecretoAltaSegundoPaso);
+                SesionSeguridad.GuardarSecretoAltaSegundoPaso(datos.Secreto);
                 LitClave.Text = datos.ClaveManual;
                 using (var generador = new QRCodeGenerator())
                 using (var qr = generador.CreateQrCode(datos.UriOtpAuth, QRCodeGenerator.ECCLevel.M))
@@ -72,7 +104,8 @@ namespace CotizadorSeguros.GUI
             var bo = new BO_Usuario();
             List<string> codigos = null;
             var resultado = _paso == PasoAcceso.AltaDobleFactor
-                ? bo.ConfirmarAltaDobleFactor(_usuarioId, TxtCodigo.Text, out codigos)
+                ? bo.ConfirmarAltaDobleFactor(_usuarioId, SesionSeguridad.SecretoAltaSegundoPaso, TxtCodigo.Text, out codigos,
+                                               SesionSeguridad.ClaveEmergenciaSegundoPaso)
                 : bo.CompletarDobleFactor(_usuarioId, TxtCodigo.Text);
             TxtCodigo.Text = "";
 

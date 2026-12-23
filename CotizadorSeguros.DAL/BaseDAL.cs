@@ -301,6 +301,7 @@ namespace CotizadorSeguros.DAL
             ids.Sort();
             // Son enteros: se pueden concatenar sin riesgo de inyeccion.
             var lista = string.Join(",", ids);
+            if (!DigitoVerificadorFila.AceptaAltasAlterada(tabla)) ExigirDvvAlDia(tabla, "Id IN (" + lista + ")");
             var dvhs = SellarFilas(tabla, "Id IN (" + lista + ")");
 
             var dvv = EscribirEscalar("SELECT DVV FROM DigitoVerificador WHERE Tabla = @T",
@@ -333,42 +334,54 @@ namespace CotizadorSeguros.DAL
 
         protected void Sellar(string tabla, string filtro, params SqlParameter[] parametros)
         {
+            // Los DVH guardados todavia son los de antes de esta escritura (el UPDATE de
+            // datos no toca la columna DVH): se controla con ellos.
+            ExigirDvvAlDia(tabla, filtro, parametros);
             SellarFilas(tabla, filtro, parametros);
             RecalcularDVV(tabla, false);
         }
 
-        // La tabla esta como la dejo la app? (cada fila con su DVH y el DVV encadenado de
-        // esos DVH). Se llama con el lock exclusivo ya tomado y ANTES de escribir: Sellar
-        // recalcula el DVV completo, y si alguien borro o cambio filas por fuera eso lo
-        // taparia. Las tablas del doble factor (M-02) lo usan para no recalcular en ese caso.
-        protected bool TablaSana(string tabla)
+        // ---- El DVV guardado corresponde a lo guardado? ----
+        // Una modificacion o una baja recalcula el DVV completo con las filas como quedan.
+        // Si antes de escribir el DVV ya no correspondia (alguien borro, agrego o cambio
+        // filas por fuera), ese recalculo taparia la diferencia. Por eso se controla ANTES
+        // de escribir, con el lock exclusivo de la tabla ya tomado, y si no corresponde
+        // la escritura se rechaza (IntegridadComprometidaException) y la verificacion la
+        // sigue informando. Las altas tambien se rechazan, salvo en las tablas de
+        // registro (DigitoVerificadorFila.TablasDeRegistro): ahi se agregan al DVV que
+        // habia y, si estaba mal, sigue mal.
+        // Sin DVV (lo borraron: lo informa la verificacion y una escritura no lo crea) o
+        // con la marca PENDIENTE (espera su baseline) no hay nada que tapar.
+        protected void ExigirDvvAlDia(string tabla)
+        {
+            ExigirDvvAlDia(tabla, null);
+        }
+
+        // filtro: las filas que se estan sellando. Una recien insertada (DVH vacio) no
+        // estaba en el DVV anterior y no cuenta.
+        private void ExigirDvvAlDia(string tabla, string filtro, params SqlParameter[] parametros)
         {
             DigitoVerificadorFila.ValidarTabla(tabla);
-            var dt = Leer("SELECT * FROM " + tabla + " ORDER BY Id");
-            var dvhs = new List<string>(dt.Rows.Count);
-            foreach (DataRow r in dt.Rows)
-            {
-                var guardado = r["DVH"] == DBNull.Value ? "" : (string)r["DVH"];
-                if (guardado != DigitoVerificadorFila.Calcular(r)) return false;
-                dvhs.Add(guardado);
-            }
             var dvv = EscribirEscalar("SELECT DVV FROM DigitoVerificador WHERE Tabla = @T",
                 new[] { Parametro("@T", tabla) }) as string;
-            return dvv == DigitoVerificadorFila.DvvEncadenado(dvhs);
-        }
+            if (dvv == null || dvv == DigitoVerificadorFila.DvvPendiente) return;
 
-        // Sella las filas del filtro y recalcula el DVV solo si la tabla estaba sana antes
-        // de escribir (ver TablaSana). Si no, el DVV queda como estaba y el verificador
-        // sigue informando la diferencia hasta que se restaure.
-        protected void SellarSinTapar(string tabla, bool estabaSana, string filtro, params SqlParameter[] parametros)
-        {
-            SellarFilas(tabla, filtro, parametros);
-            if (estabaSana) RecalcularDVV(tabla, false);
-        }
-
-        protected void RecalcularDVVSinTapar(string tabla, bool estabaSana)
-        {
-            if (estabaSana) RecalcularDVV(tabla, false);
+            var nueva = filtro == null ? "0" : "CASE WHEN (" + filtro + ") AND ISNULL(DVH, '') = '' THEN 1 ELSE 0 END";
+            // Copias: un SqlParameter no puede estar en dos comandos (SellarFilas usa los originales).
+            var copias = new SqlParameter[parametros.Length];
+            for (var i = 0; i < parametros.Length; i++) copias[i] = (SqlParameter)((ICloneable)parametros[i]).Clone();
+            var dt = Leer("SELECT ISNULL(DVH, '') AS DVH, " + nueva + " AS Nueva FROM " + tabla + " ORDER BY Id", copias);
+            var todas = new List<string>(dt.Rows.Count);
+            var anteriores = new List<string>(dt.Rows.Count);
+            foreach (DataRow r in dt.Rows)
+            {
+                var dvh = (string)r["DVH"];
+                todas.Add(dvh);
+                if (Convert.ToInt32(r["Nueva"]) == 0) anteriores.Add(dvh);
+            }
+            if (DigitoVerificadorFila.DvvCoincide(dvv, todas)) return;
+            if (anteriores.Count != todas.Count && DigitoVerificadorFila.DvvCoincide(dvv, anteriores)) return;
+            throw new IntegridadComprometidaException(tabla);
         }
 
         // Re-sella la tabla entera y fuerza el DVV aunque este marcado 'PENDIENTE'.

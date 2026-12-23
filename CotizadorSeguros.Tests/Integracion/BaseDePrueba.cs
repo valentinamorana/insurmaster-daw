@@ -151,9 +151,13 @@ namespace CotizadorSeguros.Tests.Integracion
         // Un pedido anonimo (el login) desde una IP.
         public static void DesdeIp(string ip) => ContextoUsuario.Configurar(new Operador(null, null, ip));
 
-        private class Operador : IContextoUsuario
+        // Un pedido hecho desde el propio servidor (ver IContextoPedido).
+        public static void DesdeElServidor() => ContextoUsuario.Configurar(new Operador(null, null, "127.0.0.1", local: true));
+
+        private class Operador : IContextoUsuario, IContextoPedido
         {
-            public Operador(int? id, string nombre, string ip = null) { UsuarioId = id; NombreUsuario = nombre; IpCliente = ip; }
+            public Operador(int? id, string nombre, string ip = null, bool local = false) { UsuarioId = id; NombreUsuario = nombre; IpCliente = ip; EsPedidoLocal = local; }
+            public bool EsPedidoLocal { get; }
             public int? UsuarioId { get; }
             public string NombreUsuario { get; }
             public string IpCliente { get; }

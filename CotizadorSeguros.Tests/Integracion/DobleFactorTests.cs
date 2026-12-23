@@ -32,14 +32,20 @@ namespace CotizadorSeguros.Tests.Integracion
 
         // Contrasena correcta + alta completa: devuelve el secreto (lo que "tiene la app")
         // y los codigos de recuperacion.
+        // Desde el servidor: el alta del webmaster solo se acepta asi o con la clave de
+        // emergencia (para admin no cambia nada).
         private static byte[] DarDeAlta(string usuario, string clave, out List<string> codigos)
         {
+            DesdeElServidor();
             Reloj(Base);
             var login = new BO_Usuario().IniciarSesion(usuario, clave);
             Assert.AreEqual(PasoAcceso.AltaDobleFactor, login.PasoPendiente);
             var datos = new BO_DobleFactor().PrepararAlta(login.Usuario.Id);
             var secreto = Totp.DesdeBase32(datos.ClaveManual.Replace(" ", ""));
-            var r = new BO_Usuario().ConfirmarAltaDobleFactor(login.Usuario.Id, CodigoEn(secreto, Base), out codigos);
+            Assert.AreEqual(Totp.Base32(secreto), datos.Secreto);
+            // Preparar no escribe nada: el secreto lo guarda la sesion hasta confirmar.
+            Assert.AreEqual(0, Contar($"UsuarioDobleFactor WHERE UsuarioId = {login.Usuario.Id}"));
+            var r = new BO_Usuario().ConfirmarAltaDobleFactor(login.Usuario.Id, datos.Secreto, CodigoEn(secreto, Base), out codigos);
             Assert.IsTrue(r.Exito, r.MensajeError);
             return secreto;
         }
@@ -304,13 +310,119 @@ namespace CotizadorSeguros.Tests.Integracion
             Assert.IsFalse(r.RequiereSegundoPaso);
             Assert.AreEqual(0, Contar($"UsuarioDobleFactor WHERE UsuarioId = {IdDe("admin")}"));
 
-            // El webmaster si: sin el nadie restaura. Queda como Critical y la diferencia
-            // se sigue informando (el alta no sella lo que se borro).
+            // El webmaster: desde otra IP no (ni siquiera ve el QR)...
+            DesdeIp("203.0.113.9");
+            BO_DobleFactor.LeerClaveEmergencia = () => null;
+            var w = new BO_Usuario().IniciarSesion("webmaster", claveWebmaster);
+            Assert.AreEqual(PasoAcceso.AltaDobleFactor, w.PasoPendiente);
+            Assert.ThrowsException<ExcepcionNegocio>(() => new BO_DobleFactor().PrepararAlta(w.Usuario.Id));
+            // ...desde el servidor si: sin el nadie restaura. Queda como Critical y la
+            // diferencia se sigue informando (el alta no sella lo que se borro).
             DarDeAlta("webmaster", claveWebmaster, out _);
             Assert.IsTrue(VerificadorIntegridad.Verificar().Any(d => d.Tabla == "UsuarioDobleFactor"));
             OperarComo("webmaster");
-            var critico = BO_Bitacora.Listar(new FiltroBitacora { Modulo = "Auth", Severidad = SeveridadBitacora.Critical, TamanioPagina = 50 }).Eventos;
-            Assert.IsTrue(critico.Any(e => e.Descripcion.StartsWith("Alta de doble factor de webmaster con las tablas del doble factor alteradas")));
+            var critico = BO_Bitacora.Listar(new FiltroBitacora { Modulo = "Seguridad", Severidad = SeveridadBitacora.Critical, TamanioPagina = 50 }).Eventos;
+            Assert.IsTrue(critico.Any(e => e.Descripcion.StartsWith("Alta de doble factor del webmaster webmaster desde el servidor (localhost)")
+                                         && e.Descripcion.Contains("estaban alteradas")));
+        });
+
+        // ---- Alta del webmaster: solo desde el servidor o con la clave de emergencia ----
+
+        private const string ClaveEmergencia = "Emergencia-de-prueba-0123456789";
+
+        [TestMethod]
+        public void M02_AltaDelWebmaster_DesdeOtraIpSinClave_SeRechazaYCuentaComoIntento() => Ejecutar(() =>
+        {
+            var clave = FijarClave("webmaster");
+            BO_DobleFactor.LeerClaveEmergencia = () => null;
+            DesdeIp("203.0.113.9");
+            var login = new BO_Usuario().IniciarSesion("webmaster", clave);
+            var id = login.Usuario.Id;
+            Assert.AreEqual(PasoAcceso.AltaDobleFactor, login.PasoPendiente);
+            Assert.IsTrue(new BO_DobleFactor().PideClaveEmergencia(id));
+
+            Assert.AreEqual(Textos.T("ERR_DOBLEFACTOR_ALTA_WEBMASTER"),
+                Assert.ThrowsException<ExcepcionNegocio>(() => new BO_DobleFactor().PrepararAlta(id)).Message);
+            var r = new BO_Usuario().ConfirmarAltaDobleFactor(id, Totp.Base32(Totp.GenerarSecreto()), "123456", out var codigos);
+            Assert.IsFalse(r.Exito);
+            Assert.IsNull(codigos);
+            Assert.AreEqual(Textos.T("ERR_DOBLEFACTOR_ALTA_WEBMASTER"), r.MensajeError);
+            Assert.IsFalse(new BO_Usuario().AutorizarAltaDobleFactor(id, "cualquier-cosa-larga-1234567").RequiereSegundoPaso);
+
+            Assert.AreEqual(0, Contar("UsuarioDobleFactor"));
+            Assert.AreEqual(2, (int)Sql($"SELECT IntentosFallidos FROM Usuario WHERE Id = {id}"));
+            OperarComo("webmaster");
+            Assert.AreEqual(2, BO_Bitacora.Listar(new FiltroBitacora { Modulo = "Auth", Severidad = SeveridadBitacora.Critical, TamanioPagina = 50 })
+                .Eventos.Count(e => e.Descripcion.StartsWith("Alta de doble factor del webmaster webmaster rechazada")));
+        });
+
+        [TestMethod]
+        public void M02_AltaDelWebmaster_ConLaClaveDeEmergencia() => Ejecutar(() =>
+        {
+            var clave = FijarClave("webmaster");
+            BO_DobleFactor.LeerClaveEmergencia = () => ClaveEmergencia;
+            DesdeIp("203.0.113.9");
+            Reloj(Base);
+            var id = new BO_Usuario().IniciarSesion("webmaster", clave).Usuario.Id;
+
+            // Una clave incorrecta no autoriza y cuenta como intento.
+            Assert.IsFalse(new BO_Usuario().AutorizarAltaDobleFactor(id, ClaveEmergencia + "x").RequiereSegundoPaso);
+            Assert.AreEqual(1, (int)Sql($"SELECT IntentosFallidos FROM Usuario WHERE Id = {id}"));
+            // La correcta si (y ese intento no cuenta).
+            Assert.IsTrue(new BO_Usuario().AutorizarAltaDobleFactor(id, ClaveEmergencia).RequiereSegundoPaso);
+            Assert.AreEqual(1, (int)Sql($"SELECT IntentosFallidos FROM Usuario WHERE Id = {id}"));
+
+            var datos = new BO_DobleFactor().PrepararAlta(id, ClaveEmergencia);
+            var secreto = Totp.DesdeBase32(datos.ClaveManual.Replace(" ", ""));
+            // Sin la clave, el codigo correcto no alcanza.
+            Assert.IsFalse(new BO_Usuario().ConfirmarAltaDobleFactor(id, datos.Secreto, CodigoEn(secreto, Base), out _).Exito);
+            var r = new BO_Usuario().ConfirmarAltaDobleFactor(id, datos.Secreto, CodigoEn(secreto, Base), out var codigos, ClaveEmergencia);
+            Assert.IsTrue(r.Exito, r.MensajeError);
+            Assert.AreEqual(8, codigos.Count);
+
+            OperarComo("webmaster");
+            Assert.IsTrue(BO_Bitacora.Listar(new FiltroBitacora { Modulo = "Seguridad", Severidad = SeveridadBitacora.Critical, TamanioPagina = 50 })
+                .Eventos.Any(e => e.Descripcion == "Alta de doble factor del webmaster webmaster con la clave de emergencia"));
+        });
+
+        [TestMethod]
+        public void M02_AltaDelWebmaster_UnaClaveDeEmergenciaCortaNoHabilitaNada() => Ejecutar(() =>
+        {
+            var clave = FijarClave("webmaster");
+            BO_DobleFactor.LeerClaveEmergencia = () => "corta-123";
+            DesdeIp("203.0.113.9");
+            var id = new BO_Usuario().IniciarSesion("webmaster", clave).Usuario.Id;
+            Assert.IsFalse(BO_DobleFactor.ClaveEmergenciaConfigurada);
+            Assert.IsFalse(new BO_Usuario().AutorizarAltaDobleFactor(id, "corta-123").RequiereSegundoPaso);
+            Assert.ThrowsException<ExcepcionNegocio>(() => new BO_DobleFactor().PrepararAlta(id, "corta-123"));
+        });
+
+        [TestMethod]
+        public void M02_AltaDelWebmaster_DesdeElServidor_QuedaComoCritico() => Ejecutar(() =>
+        {
+            var clave = FijarClave("webmaster");
+            BO_DobleFactor.LeerClaveEmergencia = () => null;
+            DarDeAlta("webmaster", clave, out var codigos);
+            Assert.AreEqual(8, codigos.Count);
+            OperarComo("webmaster");
+            Assert.IsTrue(BO_Bitacora.Listar(new FiltroBitacora { Modulo = "Seguridad", Severidad = SeveridadBitacora.Critical, TamanioPagina = 50 })
+                .Eventos.Any(e => e.Descripcion == "Alta de doble factor del webmaster webmaster desde el servidor (localhost)"));
+        });
+
+        // Quien tiene ABM_USUARIO pero no WEBMASTER lo da de alta desde cualquier lado.
+        [TestMethod]
+        public void M02_AltaDeUnAdministrador_NoNecesitaElServidorNiLaClave() => Ejecutar(() =>
+        {
+            var clave = FijarClave("admin");
+            BO_DobleFactor.LeerClaveEmergencia = () => null;
+            DesdeIp("203.0.113.9");
+            Reloj(Base);
+            var id = new BO_Usuario().IniciarSesion("admin", clave).Usuario.Id;
+            Assert.IsFalse(new BO_DobleFactor().PideClaveEmergencia(id));
+            var datos = new BO_DobleFactor().PrepararAlta(id);
+            // Un secreto invalido no se acepta.
+            Assert.IsFalse(new BO_Usuario().ConfirmarAltaDobleFactor(id, "ABC", "000000", out _).Exito);
+            Assert.IsTrue(new BO_Usuario().ConfirmarAltaDobleFactor(id, datos.Secreto, CodigoEn(Totp.DesdeBase32(datos.Secreto), Base), out _).Exito);
         });
 
         // ---- Script 013 ----

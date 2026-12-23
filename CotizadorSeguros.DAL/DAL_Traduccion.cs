@@ -134,6 +134,7 @@ namespace CotizadorSeguros.DAL
         // Al borrar no hay fila que sellar, pero el DVV de la tabla cambia.
         public void Eliminar(int id) => EscribirSellado(Tabla, () =>
         {
+            ExigirDvvAlDia(Tabla);
             Escribir("DELETE FROM Traduccion WHERE Id = @Id", new[] { Parametro("@Id", id) });
             RecalcularDVV(Tabla);
         });

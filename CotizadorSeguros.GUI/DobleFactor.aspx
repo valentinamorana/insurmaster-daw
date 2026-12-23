@@ -46,6 +46,29 @@
                     <p class="doblefactor-clave"><asp:Literal ID="LitClave" runat="server" Mode="Encode" /></p>
                 </asp:PlaceHolder>
 
+                <%-- ---------- Webmaster fuera del servidor: clave de emergencia ---------- --%>
+                <asp:PlaceHolder ID="PhClaveEmergencia" runat="server" Visible="false">
+                    <h1 class="login-titulo"><asp:Label runat="server" Text="Activá la verificación en dos pasos" data-i18n="DOBLEFACTOR_ALTA_TIT" /></h1>
+                    <asp:Panel ID="PanelSinClaveEmergencia" runat="server" CssClass="alert alert-warning" role="status">
+                        <asp:Label runat="server" Text="El doble factor del webmaster solo se puede activar desde el propio servidor (localhost) o con la clave de emergencia, que no está configurada. Pedile a quien administra el servidor que lo haga." data-i18n="DOBLEFACTOR_EMERGENCIA_SIN_CLAVE" />
+                    </asp:Panel>
+                    <asp:Panel ID="PanelClaveEmergencia" runat="server" DefaultButton="BtnAutorizar">
+                        <p class="login-subtitulo"><asp:Label runat="server" Text="El doble factor del webmaster solo se activa desde el propio servidor o con la clave de emergencia. Escribila para continuar." data-i18n="DOBLEFACTOR_EMERGENCIA_SUB" /></p>
+                        <div class="mb-3">
+                            <asp:Label runat="server" AssociatedControlID="TxtClaveEmergencia" CssClass="form-label" Text="Clave de emergencia" data-i18n="DOBLEFACTOR_LBL_EMERGENCIA" />
+                            <asp:TextBox ID="TxtClaveEmergencia" runat="server" TextMode="Password" CssClass="form-control form-control-lg" MaxLength="200" autocomplete="off" />
+                            <asp:RequiredFieldValidator runat="server" ID="RfvClaveEmergencia" ControlToValidate="TxtClaveEmergencia" ValidationGroup="Emergencia"
+                                ErrorMessage="Escribí la clave de emergencia" data-i18n="DOBLEFACTOR_VAL_EMERGENCIA" CssClass="text-danger" Display="Dynamic" />
+                        </div>
+                        <asp:Button ID="BtnAutorizar" runat="server" Text="Continuar" data-i18n="DOBLEFACTOR_BTN_CONTINUAR_ALTA" ValidationGroup="Emergencia"
+                            CssClass="btn btn-primary btn-lg w-100 login-btn" OnClick="BtnAutorizar_Click" />
+                    </asp:Panel>
+                    <p class="mt-3 mb-0 text-center">
+                        <asp:LinkButton runat="server" CausesValidation="false" OnClick="LnkVolver_Click"
+                            Text="Volver a iniciar sesión" data-i18n="DOBLEFACTOR_LNK_VOLVER" />
+                    </p>
+                </asp:PlaceHolder>
+
                 <asp:Panel ID="PanelError" runat="server" CssClass="alert alert-danger" Visible="false" EnableViewState="false" role="alert">
                     <asp:Label ID="LblError" runat="server" />
                 </asp:Panel>

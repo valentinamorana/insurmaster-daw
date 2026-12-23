@@ -66,7 +66,7 @@ namespace CotizadorSeguros.BO
                 // Un backup anterior a este control no trae el DVV de las tablas vacias.
                 new DAL_DigitoVerificador().SembrarDvvTablasVacias();
             }
-            catch (SqlException ex)
+            catch (Exception ex) when (ex is SqlException || ex is IntegridadComprometidaException)
             {
                 Trace.TraceWarning("[Restore] no se pudo actualizar el formato del DVV: " + ex.Message);
             }
@@ -94,7 +94,7 @@ namespace CotizadorSeguros.BO
                         $"{resultado} cotizaciones tienen más de una póliza activa. Dar de baja (Activo = 0) la póliza sobrante de cada una, recalcular el dígito verificador desde Mantenimiento (el cambio hecho por SQL aparece como modificación externa) y reiniciar.",
                         SeveridadBitacora.Warning);
             }
-            catch (SqlException ex)
+            catch (Exception ex) when (ex is SqlException || ex is IntegridadComprometidaException)
             {
                 Trace.TraceWarning("[Restore] no se pudo asegurar el indice " + DAL_Poliza.IndiceCotizacionUnica + ": " + ex.Message);
             }

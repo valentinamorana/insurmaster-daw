@@ -5,6 +5,12 @@
         protected global::System.Web.UI.WebControls.PlaceHolder PhAlta;
         protected global::System.Web.UI.WebControls.Image ImgQr;
         protected global::System.Web.UI.WebControls.Literal LitClave;
+        protected global::System.Web.UI.WebControls.PlaceHolder PhClaveEmergencia;
+        protected global::System.Web.UI.WebControls.Panel PanelSinClaveEmergencia;
+        protected global::System.Web.UI.WebControls.Panel PanelClaveEmergencia;
+        protected global::System.Web.UI.WebControls.TextBox TxtClaveEmergencia;
+        protected global::System.Web.UI.WebControls.RequiredFieldValidator RfvClaveEmergencia;
+        protected global::System.Web.UI.WebControls.Button BtnAutorizar;
         protected global::System.Web.UI.WebControls.Panel PanelError;
         protected global::System.Web.UI.WebControls.Label LblError;
         protected global::System.Web.UI.WebControls.Panel PanelFormulario;

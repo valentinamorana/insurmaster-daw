@@ -37,6 +37,19 @@ namespace CotizadorSeguros.DAL
             "UsuarioDobleFactor", "CodigoRecuperacion"
         };
 
+        // Tablas de registro: aceptan altas aunque su DVV no corresponda (las
+        // modificaciones y las bajas se rechazan igual que en las demas). El alta se
+        // encadena al DVV que habia, asi que no tapa nada, y rechazarla seria peor: con la
+        // bitacora alterada no quedaria registro de lo que pasa despues, y con la sesion o
+        // el doble factor alterados no podria entrar ni el webmaster a restaurar.
+        private static readonly string[] TablasDeRegistro =
+        {
+            "EventoBitacora", "IntentoLogin", "BloqueoIp", "Incidencia", "IncidenciaHistorial",
+            "SesionActiva", "UsuarioDobleFactor", "CodigoRecuperacion"
+        };
+
+        internal static bool AceptaAltasAlterada(string tabla) => TablasDeRegistro.Contains(tabla);
+
         internal static void ValidarTabla(string tabla)
         {
             if (!TablasSelladas.Contains(tabla))
@@ -101,6 +114,17 @@ namespace CotizadorSeguros.DAL
         public static string Encadenar(string dvvAnterior, string dvhNuevo)
         {
             return PrefijoEncadenado + Sha256Hex(dvvAnterior.Substring(PrefijoEncadenado.Length) + (dvhNuevo ?? ""));
+        }
+
+        // Marca de la migracion 006: la tabla espera su baseline.
+        public const string DvvPendiente = "PENDIENTE";
+
+        // El DVV guardado corresponde a estos DVH (en orden de Id)? En cualquiera de los
+        // dos formatos.
+        public static bool DvvCoincide(string dvv, IEnumerable<string> dvhs)
+        {
+            if (dvv == null) return false;
+            return EsEncadenado(dvv) ? dvv == DvvEncadenado(dvhs) : dvv == DvvConcatenado(dvhs);
         }
 
         public static bool EsEncadenado(string dvv)

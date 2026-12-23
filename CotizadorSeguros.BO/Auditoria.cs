@@ -15,6 +15,14 @@ namespace CotizadorSeguros.BO
         string IpCliente { get; }
     }
 
+    // Opcional, ademas de IContextoUsuario: si el pedido viene del propio servidor
+    // (loopback y sin encabezados de proxy). Lo usa el alta del doble factor del
+    // webmaster (M-02). Un proveedor que no lo implementa responde "no".
+    public interface IContextoPedido
+    {
+        bool EsPedidoLocal { get; }
+    }
+
     // Punto de acceso de la BO al contexto del usuario. Sin proveedor configurado
     // (hilos de fondo como BackupProgramado, pruebas, la semilla antes de configurar)
     // no hay usuario: todo devuelve null, igual que antes fuera de un request.
@@ -31,6 +39,7 @@ namespace CotizadorSeguros.BO
         public static int? UsuarioId => _proveedor?.UsuarioId;
         public static string NombreUsuario => _proveedor?.NombreUsuario;
         public static string IpCliente => _proveedor?.IpCliente;
+        public static bool EsPedidoLocal => (_proveedor as IContextoPedido)?.EsPedidoLocal ?? false;
     }
 
     public static class Auditoria

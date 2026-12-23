@@ -164,6 +164,18 @@ namespace CotizadorSeguros.GUI
             var root = ex;
             while (root.InnerException != null) root = root.InnerException;
 
+            // Escritura rechazada porque la tabla fue alterada por fuera: no es una falla
+            // del sistema. Queda en la bitacora y el proximo pedido verifica y pasa a
+            // mantenimiento (ver VerificadorIntegridad.FueRechazoPorIntegridad).
+            if (VerificadorIntegridad.FueRechazoPorIntegridad(ex))
+            {
+                Server.ClearError();
+                SujetoIdioma.Reiniciar();
+                Response.Redirect("~/Mantenimiento.aspx", false);
+                CompleteRequest();
+                return;
+            }
+
             // Un postback alterado (combo con un valor que no estaba, ViewState tocado)
             // es un dato invalido del navegador, no una falla del sistema.
             var manipulado = root is System.Web.UI.ViewStateException

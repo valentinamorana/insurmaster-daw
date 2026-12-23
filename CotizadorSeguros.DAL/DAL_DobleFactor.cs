@@ -43,40 +43,30 @@ namespace CotizadorSeguros.DAL
             return ids;
         }
 
-        // Alta pendiente de confirmacion. Si ya habia una sin confirmar, se deja la que
-        // estaba (el QR no cambia al recargar la pagina). Devuelve el secreto vigente.
-        public string CrearPendiente(int usuarioId, string secreto, DateTime ahora) => EscribirSellado(TablaDobleFactor, () =>
-        {
-            var existente = Obtener(usuarioId);
-            if (existente != null) return existente.Confirmado ? null : existente.Secreto;
-            var id = (int)EscribirEscalar(@"
-                INSERT INTO UsuarioDobleFactor (UsuarioId, Secreto, Confirmado, FechaAlta)
-                OUTPUT INSERTED.Id
-                VALUES (@U, " + Cifrar("@S") + ", 0, @A)",
-                new[]
-                {
-                    Parametro("@U", usuarioId), Parametro("@S", secreto, SqlDbType.NVarChar, 64), Parametro("@A", ahora)
-                });
-            SellarAlta(TablaDobleFactor, id);
-            return secreto;
-        });
-
-        // Confirma el alta (el primer codigo fue valido) y deja los codigos de
-        // recuperacion nuevos, en una transaccion.
-        public bool Confirmar(int usuarioId, long paso, DateTime ahora, IEnumerable<string> hashesCodigos)
+        // Alta ya confirmada (el primer codigo fue valido): el secreto y los codigos de
+        // recuperacion nuevos, en una transaccion. Son solo altas encadenadas (y la baja
+        // de codigos viejos, si quedaban): asi el alta funciona aunque las tablas esten
+        // alteradas (el webmaster tiene que poder entrar a restaurar) sin tapar nada.
+        // Hasta la confirmacion el secreto no se guarda (lo tiene la sesion del servidor).
+        // Devuelve false si el usuario ya tenia una fila (alta repetida o en paralelo).
+        public bool CrearConfirmado(int usuarioId, string secreto, long paso, DateTime ahora, IEnumerable<string> hashesCodigos)
         {
             using (var uow = new UnidadDeTrabajo())
             {
                 BloquearTabla(TablaDobleFactor, "Exclusive");
                 BloquearTabla(TablaCodigos, "Exclusive");
-                var sana = TablaSana(TablaDobleFactor);
-                var t = Leer("SELECT Id FROM UsuarioDobleFactor WHERE UsuarioId = @U AND Confirmado = 0",
-                    new[] { Parametro("@U", usuarioId) });
-                if (t.Rows.Count == 0) return false;
-                var id = (int)t.Rows[0]["Id"];
-                Escribir("UPDATE UsuarioDobleFactor SET Confirmado = 1, FechaConfirmacion = @A, UltimoPaso = @P WHERE Id = @Id",
-                    new[] { Parametro("@A", ahora), Parametro("@P", paso), Parametro("@Id", id) });
-                SellarSinTapar(TablaDobleFactor, sana, "Id = @IdSellar", Parametro("@IdSellar", id));
+                if (Leer("SELECT 1 FROM UsuarioDobleFactor WHERE UsuarioId = @U", new[] { Parametro("@U", usuarioId) }).Rows.Count > 0)
+                    return false;
+                var id = (int)EscribirEscalar(@"
+                    INSERT INTO UsuarioDobleFactor (UsuarioId, Secreto, Confirmado, FechaAlta, FechaConfirmacion, UltimoPaso)
+                    OUTPUT INSERTED.Id
+                    VALUES (@U, " + Cifrar("@S") + ", 1, @A, @A, @P)",
+                    new[]
+                    {
+                        Parametro("@U", usuarioId), Parametro("@S", secreto, SqlDbType.NVarChar, 64),
+                        Parametro("@A", ahora), Parametro("@P", paso)
+                    });
+                SellarAlta(TablaDobleFactor, id);
                 ReemplazarCodigos(usuarioId, hashesCodigos, ahora);
                 uow.Confirmar();
                 return true;
@@ -92,10 +82,9 @@ namespace CotizadorSeguros.DAL
                 new[] { Parametro("@U", usuarioId), Parametro("@P", paso) });
             if (t.Rows.Count == 0) return false;
             var id = (int)t.Rows[0]["Id"];
-            var sana = TablaSana(TablaDobleFactor);
             Escribir("UPDATE UsuarioDobleFactor SET UltimoPaso = @P WHERE Id = @Id",
                 new[] { Parametro("@P", paso), Parametro("@Id", id) });
-            SellarSinTapar(TablaDobleFactor, sana, "Id = @IdSellar", Parametro("@IdSellar", id));
+            SellarFila(TablaDobleFactor, id);
             return true;
         });
 
@@ -107,12 +96,13 @@ namespace CotizadorSeguros.DAL
             {
                 BloquearTabla(TablaDobleFactor, "Exclusive");
                 BloquearTabla(TablaCodigos, "Exclusive");
-                var codigosSana = TablaSana(TablaCodigos);
-                var sana = TablaSana(TablaDobleFactor);
+                // Bajas: el DVV se controla antes de borrar (ver BaseDAL.ExigirDvvAlDia).
+                ExigirDvvAlDia(TablaCodigos);
+                ExigirDvvAlDia(TablaDobleFactor);
                 var codigos = Escribir("DELETE FROM CodigoRecuperacion WHERE UsuarioId = @U", new[] { Parametro("@U", usuarioId) });
                 var filas = Escribir("DELETE FROM UsuarioDobleFactor WHERE UsuarioId = @U", new[] { Parametro("@U", usuarioId) });
-                if (codigos > 0) RecalcularDVVSinTapar(TablaCodigos, codigosSana);
-                if (filas > 0) RecalcularDVVSinTapar(TablaDobleFactor, sana);
+                if (codigos > 0) RecalcularDVV(TablaCodigos);
+                if (filas > 0) RecalcularDVV(TablaDobleFactor);
                 uow.Confirmar();
                 return filas > 0;
             }
@@ -123,9 +113,13 @@ namespace CotizadorSeguros.DAL
         // Dentro de una transaccion con el lock de CodigoRecuperacion tomado.
         private void ReemplazarCodigos(int usuarioId, IEnumerable<string> hashes, DateTime ahora)
         {
-            var sana = TablaSana(TablaCodigos);
-            if (Escribir("DELETE FROM CodigoRecuperacion WHERE UsuarioId = @U", new[] { Parametro("@U", usuarioId) }) > 0)
-                RecalcularDVVSinTapar(TablaCodigos, sana);
+            // Solo si quedaban codigos viejos (un alta despues de un reinicio no tiene).
+            if (Leer("SELECT 1 FROM CodigoRecuperacion WHERE UsuarioId = @U", new[] { Parametro("@U", usuarioId) }).Rows.Count > 0)
+            {
+                ExigirDvvAlDia(TablaCodigos);
+                Escribir("DELETE FROM CodigoRecuperacion WHERE UsuarioId = @U", new[] { Parametro("@U", usuarioId) });
+                RecalcularDVV(TablaCodigos);
+            }
             var ids = new List<int>();
             foreach (var hash in hashes)
             {
@@ -150,11 +144,10 @@ namespace CotizadorSeguros.DAL
         // Solo si no estaba usado: el mismo codigo no sirve dos veces.
         public bool MarcarCodigoUsado(int id, DateTime ahora) => EscribirSellado(TablaCodigos, () =>
         {
-            var sana = TablaSana(TablaCodigos);
             var filas = Escribir("UPDATE CodigoRecuperacion SET UsadoEn = @A WHERE Id = @Id AND UsadoEn IS NULL",
                 new[] { Parametro("@A", ahora), Parametro("@Id", id) });
             if (filas == 0) return false;
-            SellarSinTapar(TablaCodigos, sana, "Id = @IdSellar", Parametro("@IdSellar", id));
+            SellarFila(TablaCodigos, id);
             return true;
         });
     }

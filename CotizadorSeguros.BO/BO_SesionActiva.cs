@@ -57,12 +57,20 @@ namespace CotizadorSeguros.BO
             var s = _dal.ObtenerParaValidar(sesionId, HashToken(token));
             if (s == null || !s.Abierta) return false;
             var ahora = AlSegundo(Ahora());
+            // Si SesionActiva fue alterada por fuera, las escrituras se rechazan
+            // (IntegridadComprometidaException): la sesion se valida igual con lo leido,
+            // para que el webmaster pueda llegar a Mantenimiento y restaurar.
             if (Vencida(s.UltimoAcceso, ahora))
             {
-                _dal.Cerrar(s.Id, ahora, null, MotivoCierreSesion.Vencimiento);
+                try { _dal.Cerrar(s.Id, ahora, null, MotivoCierreSesion.Vencimiento); }
+                catch (IntegridadComprometidaException) { }
                 return false;
             }
-            if (ahora - s.UltimoAcceso >= IntervaloAcceso) _dal.RegistrarAcceso(s.Id, ahora);
+            if (ahora - s.UltimoAcceso >= IntervaloAcceso)
+            {
+                try { _dal.RegistrarAcceso(s.Id, ahora); }
+                catch (IntegridadComprometidaException) { }
+            }
             return true;
         }
 
