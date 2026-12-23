@@ -74,6 +74,7 @@
     <Compile Include="Idioma.cs" />
     <Compile Include="Traduccion.cs" />
     <Compile Include="SesionActiva.cs" />
+    <Compile Include="Siniestro.cs" />
     <Compile Include="DobleFactor.cs" />
   </ItemGroup>
   <ItemGroup />

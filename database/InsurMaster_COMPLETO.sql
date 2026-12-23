@@ -321,7 +321,6 @@ CREATE TABLE Cliente (
     Direccion                   VARBINARY(MAX)  NULL,      -- cifrado
     CodigoPostal                VARBINARY(MAX)  NULL,      -- cifrado
     AntecedentesNegativos       BIT             NOT NULL CONSTRAINT DF_Cliente_Antecedentes DEFAULT 0,
-    CantidadSiniestros          INT             NOT NULL CONSTRAINT DF_Cliente_Siniestros DEFAULT 0,
     Validado                    BIT             NOT NULL CONSTRAINT DF_Cliente_Validado DEFAULT 1,
     RequiereAprobacionEspecial  BIT             NOT NULL CONSTRAINT DF_Cliente_AprobacionEspecial DEFAULT 0,
     FechaCreacion               DATETIME        NOT NULL CONSTRAINT DF_Cliente_FechaCreacion DEFAULT GETDATE(),
@@ -333,8 +332,7 @@ CREATE TABLE Cliente (
     CONSTRAINT PK_Cliente PRIMARY KEY (Id),
     CONSTRAINT UQ_Cliente_DniHash UNIQUE (DniHash),
     CONSTRAINT FK_Cliente_CreadoPor    FOREIGN KEY (CreadoPor)     REFERENCES Usuario(Id),
-    CONSTRAINT FK_Cliente_ModificadoPor FOREIGN KEY (ModificadoPor) REFERENCES Usuario(Id),
-    CONSTRAINT CK_Cliente_Siniestros CHECK (CantidadSiniestros >= 0)
+    CONSTRAINT FK_Cliente_ModificadoPor FOREIGN KEY (ModificadoPor) REFERENCES Usuario(Id)
 );
 
 -- Sin indice por (Apellido, Nombre): esas columnas estan cifradas, ordenar/filtrar por
@@ -766,6 +764,56 @@ CREATE TABLE CodigoRecuperacion (
 
 CREATE INDEX IX_CodigoRecuperacion_Usuario ON CodigoRecuperacion(UsuarioId, UsadoEn);
 
+-- Siniestros (M-01). DVH generico. La cantidad de siniestros de un cliente se calcula
+-- de aca (aprobados o pagados de los ultimos SINIESTROS_ANIOS anios). EsHistorico: viene
+-- del valor que antes se cargaba a mano, y es el unico caso sin poliza ni vehiculo.
+CREATE TABLE Siniestro (
+    Id                  INT             IDENTITY(1,1) NOT NULL,
+    Numero              NVARCHAR(20)    NOT NULL,      -- SIN-yyyyMMdd-nnn
+    ClienteId           INT             NOT NULL,
+    PolizaId            INT             NULL,
+    VehiculoId          INT             NULL,
+    FechaOcurrencia     DATE            NOT NULL,
+    FechaDenuncia       DATETIME        NOT NULL,
+    Tipo                NVARCHAR(20)    NOT NULL,
+    Descripcion         VARBINARY(MAX)  NOT NULL,      -- cifrado
+    MontoEstimado       DECIMAL(18,2)   NULL,
+    MontoAprobado       DECIMAL(18,2)   NULL,
+    Estado              NVARCHAR(20)    NOT NULL,
+    EsHistorico         BIT             NOT NULL CONSTRAINT DF_Siniestro_EsHistorico DEFAULT 0,
+    DVH                 NVARCHAR(64)    NULL,
+    CONSTRAINT PK_Siniestro PRIMARY KEY (Id),
+    CONSTRAINT UQ_Siniestro_Numero UNIQUE (Numero),
+    CONSTRAINT FK_Siniestro_Cliente  FOREIGN KEY (ClienteId)  REFERENCES Cliente(Id),
+    CONSTRAINT FK_Siniestro_Poliza   FOREIGN KEY (PolizaId)   REFERENCES Poliza(Id),
+    CONSTRAINT FK_Siniestro_Vehiculo FOREIGN KEY (VehiculoId) REFERENCES Vehiculo(Id),
+    CONSTRAINT CK_Siniestro_Tipo CHECK (Tipo IN (N'Choque', N'Robo', N'Incendio', N'Granizo', N'Cristales', N'Otro')),
+    CONSTRAINT CK_Siniestro_Estado CHECK (Estado IN (N'Denunciado', N'EnEvaluacion', N'Aprobado', N'Rechazado', N'Pagado')),
+    CONSTRAINT CK_Siniestro_Montos CHECK ((MontoEstimado IS NULL OR MontoEstimado > 0) AND (MontoAprobado IS NULL OR MontoAprobado > 0)),
+    CONSTRAINT CK_Siniestro_Historico CHECK (EsHistorico = 1
+        OR (PolizaId IS NOT NULL AND VehiculoId IS NOT NULL AND MontoEstimado IS NOT NULL))
+);
+
+CREATE INDEX IX_Siniestro_Cliente ON Siniestro(ClienteId, Estado, FechaOcurrencia);
+CREATE INDEX IX_Siniestro_Poliza ON Siniestro(PolizaId);
+
+-- Historial de cada siniestro: un registro por cambio de estado. DVH generico.
+CREATE TABLE SiniestroHistorial (
+    Id                  INT             IDENTITY(1,1) NOT NULL,
+    SiniestroId         INT             NOT NULL,
+    Fecha               DATETIME        NOT NULL,
+    UsuarioId           INT             NULL,          -- NULL: lo hizo el sistema
+    EstadoAnterior      NVARCHAR(20)    NULL,
+    EstadoNuevo         NVARCHAR(20)    NOT NULL,
+    Comentario          VARBINARY(MAX)  NOT NULL,      -- cifrado
+    DVH                 NVARCHAR(64)    NULL,
+    CONSTRAINT PK_SiniestroHistorial PRIMARY KEY (Id),
+    CONSTRAINT FK_SiniestroHistorial_Siniestro FOREIGN KEY (SiniestroId) REFERENCES Siniestro(Id),
+    CONSTRAINT FK_SiniestroHistorial_Usuario FOREIGN KEY (UsuarioId) REFERENCES Usuario(Id)
+);
+
+CREATE INDEX IX_SiniestroHistorial_Siniestro ON SiniestroHistorial(SiniestroId, Id);
+
 -- =============================================================================
 -- 7. INTEGRIDAD - DigitoVerificador (DVV agregado por tabla protegida)
 -- =============================================================================
@@ -856,7 +904,15 @@ SELECT
     CONVERT(NVARCHAR(MAX), DECRYPTBYKEYAUTOCERT(CERT_ID('CertInsurMaster'), NULL, c.Telefono))     AS Telefono,
     CONVERT(NVARCHAR(MAX), DECRYPTBYKEYAUTOCERT(CERT_ID('CertInsurMaster'), NULL, c.Direccion))    AS Direccion,
     CONVERT(NVARCHAR(MAX), DECRYPTBYKEYAUTOCERT(CERT_ID('CertInsurMaster'), NULL, c.CodigoPostal)) AS CodigoPostal,
-    c.AntecedentesNegativos, c.CantidadSiniestros, c.Validado,
+    c.AntecedentesNegativos,
+    -- Calculada (M-01), igual que BO_Siniestro: aprobados o pagados de los ultimos
+    -- SINIESTROS_ANIOS anios (de 1 a 20; 5 si falta o no es valido).
+    (SELECT COUNT(1) FROM Siniestro s
+      WHERE s.ClienteId = c.Id AND s.Estado IN (N'Aprobado', N'Pagado')
+        AND s.FechaOcurrencia >= DATEADD(YEAR, -ISNULL((SELECT TRY_CONVERT(INT, g.Valor) FROM Configuracion g
+                WHERE g.Clave = N'SINIESTROS_ANIOS' AND TRY_CONVERT(INT, g.Valor) BETWEEN 1 AND 20), 5),
+              CAST(GETDATE() AS DATE)))                                                    AS CantidadSiniestros,
+    c.Validado,
     (SELECT COUNT(1) FROM Vehiculo v WHERE v.ClienteId = c.Id AND v.Activo = 1)            AS CantidadVehiculos,
     (SELECT COUNT(1) FROM Poliza p   WHERE p.ClienteId = c.Id AND p.Activo = 1 AND p.Estado = 1) AS PolizasVigentes,
     c.Activo
@@ -936,7 +992,7 @@ BEGIN TRY
         (5, N'operador2', ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'operador2@cotizador.com')), N'pbkdf2:100000:ffcb1c7437be8bac9dba8483b55f23e4:07ce2bc12692c709b4805b5d81643c5431f78da851d922d7f448123007a05765', 0, 0, DATEADD(MILLISECOND, -62050, @Ahora), 1);
     SET IDENTITY_INSERT Usuario OFF;
 
-    -- Componente (23). Las patentes agregadas despues de la semilla original van al
+    -- Componente (25). Las patentes agregadas despues de la semilla original van al
     -- final, como en una base migrada (DatosSemilla.PatentesNuevas / script 009).
     SET IDENTITY_INSERT Componente ON;
     INSERT INTO Componente (Id, Nombre, TipoComponente, Codigo, EsSistema, FechaCreacion, Activo) VALUES
@@ -962,10 +1018,12 @@ BEGIN TRY
         (20, N'Bloqueo y desbloqueo de usuarios', N'Patente', N'BLOQUEAR_USUARIO', 1, DATEADD(MILLISECOND, -60500, @Ahora), 1),
         (21, N'Administracion del asistente de ayuda', N'Patente', N'ABM_CHATBOT', 1, DATEADD(MILLISECOND, -60500, @Ahora), 1),
         (22, N'Gestion de incidencias', N'Patente', N'GESTIONAR_INCIDENCIAS', 1, DATEADD(MILLISECOND, -60500, @Ahora), 1),
-        (23, N'Ver reportes de gestion', N'Patente', N'VER_REPORTES', 1, DATEADD(MILLISECOND, -60500, @Ahora), 1);
+        (23, N'Ver reportes de gestion', N'Patente', N'VER_REPORTES', 1, DATEADD(MILLISECOND, -60500, @Ahora), 1),
+        (24, N'Denuncia de siniestros', N'Patente', N'DENUNCIAR_SINIESTRO', 1, DATEADD(MILLISECOND, -60500, @Ahora), 1),
+        (25, N'Resolucion de siniestros', N'Patente', N'RESOLVER_SINIESTRO', 1, DATEADD(MILLISECOND, -60500, @Ahora), 1);
     SET IDENTITY_INSERT Componente OFF;
 
-    -- FamiliaHijo (30)
+    -- FamiliaHijo (35)
     INSERT INTO FamiliaHijo (FamiliaId, HijoId) VALUES
         (16, 1),
         (16, 2),
@@ -996,7 +1054,12 @@ BEGIN TRY
         (18, 21),
         (19, 22),
         (17, 23),
-        (18, 23);
+        (18, 23),
+        (16, 24),
+        (17, 24),
+        (18, 24),
+        (17, 25),
+        (18, 25);
 
     -- UsuarioComponente (5)
     INSERT INTO UsuarioComponente (UsuarioId, ComponenteId) VALUES
@@ -1071,10 +1134,10 @@ BEGIN TRY
 
     -- Cliente (3)
     SET IDENTITY_INSERT Cliente ON;
-    INSERT INTO Cliente (Id, Dni, DniHash, Nombre, Apellido, FechaNacimiento, Email, Telefono, Direccion, CodigoPostal, AntecedentesNegativos, CantidadSiniestros, Validado, RequiereAprobacionEspecial, FechaCreacion, Activo) VALUES
-        (1, ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'31163703')), dbo.fn_HashDni(N'31163703'), ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'Juan')), ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'Perez')), '19910315', ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'juan.perez@example.com')), ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'11-4444-5555')), ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'Av Corrientes 1234')), ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'CABA')), 0, 0, 1, 0, DATEADD(MILLISECOND, -61656, @Ahora), 1),
-        (2, ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'37843948')), dbo.fn_HashDni(N'37843948'), ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'Maria')), ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'Gonzalez')), '19980720', ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'maria.g@example.com')), ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'11-5555-6666')), ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'Av Mitre 567, Avellaneda')), ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'GBA')), 0, 1, 1, 0, DATEADD(MILLISECOND, -61616, @Ahora), 1),
-        (3, ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'20622679')), dbo.fn_HashDni(N'20622679'), ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'Carlos')), ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'Rodriguez')), '19711105', ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'carlos.r@example.com')), ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'351-444-5555')), ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'9 de Julio 890, Cordoba')), ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'INTERIOR')), 0, 0, 1, 0, DATEADD(MILLISECOND, -61583, @Ahora), 1);
+    INSERT INTO Cliente (Id, Dni, DniHash, Nombre, Apellido, FechaNacimiento, Email, Telefono, Direccion, CodigoPostal, AntecedentesNegativos, Validado, RequiereAprobacionEspecial, FechaCreacion, Activo) VALUES
+        (1, ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'31163703')), dbo.fn_HashDni(N'31163703'), ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'Juan')), ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'Perez')), '19910315', ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'juan.perez@example.com')), ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'11-4444-5555')), ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'Av Corrientes 1234')), ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'CABA')), 0, 1, 0, DATEADD(MILLISECOND, -61656, @Ahora), 1),
+        (2, ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'37843948')), dbo.fn_HashDni(N'37843948'), ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'Maria')), ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'Gonzalez')), '19980720', ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'maria.g@example.com')), ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'11-5555-6666')), ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'Av Mitre 567, Avellaneda')), ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'GBA')), 0, 1, 0, DATEADD(MILLISECOND, -61616, @Ahora), 1),
+        (3, ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'20622679')), dbo.fn_HashDni(N'20622679'), ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'Carlos')), ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'Rodriguez')), '19711105', ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'carlos.r@example.com')), ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'351-444-5555')), ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'9 de Julio 890, Cordoba')), ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'INTERIOR')), 0, 1, 0, DATEADD(MILLISECOND, -61583, @Ahora), 1);
     SET IDENTITY_INSERT Cliente OFF;
 
     -- Vehiculo (5)
@@ -1143,6 +1206,23 @@ BEGIN TRY
         (1, 1, 0, N'EMISION', 1, N'Activar', @Hoy, 2, 353074.15, 0.00, 1, @Hoy, DATEADD(MONTH, 12, @Hoy), N'AB123CD:156227.50;EF456GH:196846.65', ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'Emision')), DATEADD(MILLISECOND, -60973, @Ahora)),
         (2, 2, 0, N'EMISION', 2, N'Activar', @Hoy, 4, 148716.56, 0.00, 1, @Hoy, DATEADD(MONTH, 12, @Hoy), N'IJ789KL:148716.56', ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'Emision')), DATEADD(MILLISECOND, -60880, @Ahora));
     SET IDENTITY_INSERT PolizaVersion OFF;
+
+    -- Siniestro (2), los dos de Maria Gonzalez: el historico cuenta en su factor de
+    -- antecedentes; el rechazado no (sirve para la demo de alteracion por SQL).
+    SET IDENTITY_INSERT Siniestro ON;
+    INSERT INTO Siniestro (Id, Numero, ClienteId, PolizaId, VehiculoId, FechaOcurrencia, FechaDenuncia, Tipo, Descripcion, MontoEstimado, MontoAprobado, Estado, EsHistorico) VALUES
+        (1, N'SIN-' + LEFT(@Sello, 8) + N'-001', 2, NULL, NULL, @Hoy, DATEADD(MILLISECOND, -61590, @Ahora), N'Otro', ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'Migrado del valor manual')), NULL, NULL, N'Aprobado', 1),
+        (2, N'SIN-' + LEFT(@Sello, 8) + N'-002', 2, 2, 3, @Hoy, DATEADD(MILLISECOND, -60860, @Ahora), N'Granizo', ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'Abolladuras en el techo y el capot por granizo.')), 450000.00, NULL, N'Rechazado', 0);
+    SET IDENTITY_INSERT Siniestro OFF;
+
+    -- SiniestroHistorial (4)
+    SET IDENTITY_INSERT SiniestroHistorial ON;
+    INSERT INTO SiniestroHistorial (Id, SiniestroId, Fecha, UsuarioId, EstadoAnterior, EstadoNuevo, Comentario) VALUES
+        (1, 1, DATEADD(MILLISECOND, -61590, @Ahora), NULL, NULL, N'Aprobado', ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'Migrado del valor manual'))),
+        (2, 2, DATEADD(MILLISECOND, -60860, @Ahora), NULL, NULL, N'Denunciado', ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'Denuncia del siniestro'))),
+        (3, 2, DATEADD(MILLISECOND, -60850, @Ahora), NULL, N'Denunciado', N'EnEvaluacion', ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'Se pidio el peritaje del vehiculo.'))),
+        (4, 2, DATEADD(MILLISECOND, -60840, @Ahora), NULL, N'EnEvaluacion', N'Rechazado', ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'El peritaje indica que los golpes son anteriores a la poliza.')));
+    SET IDENTITY_INSERT SiniestroHistorial OFF;
 
     -- EventoBitacora (16)
     SET IDENTITY_INSERT EventoBitacora ON;
@@ -3203,7 +3283,7 @@ BEGIN TRY
         (2022, 2, N'DATOENDOSO_FECHAFIN', N'End date', N'POLIZADETALLE', DATEADD(MILLISECOND, -60510, @Ahora));
     SET IDENTITY_INSERT Traduccion OFF;
 
-    -- Configuracion (9)
+    -- Configuracion (10)
     INSERT INTO Configuracion (Clave, Valor, FechaModificacion) VALUES
         (N'DvvTablasVacias', N'1', DATEADD(MILLISECOND, -63487, @Ahora)),
         (N'FormatoDVHPoliza', N'2', DATEADD(MILLISECOND, -63426, @Ahora)),
@@ -3216,7 +3296,9 @@ BEGIN TRY
         (N'RECUPERACION_MINUTOS', N'30', DATEADD(MILLISECOND, -60500, @Ahora)),
         -- Tiempo de sesion e intentos antes del bloqueo (RF-09, BO_Configuracion)
         (N'SESION_MINUTOS', N'20', DATEADD(MILLISECOND, -60500, @Ahora)),
-        (N'LOGIN_INTENTOS_BLOQUEO', N'3', DATEADD(MILLISECOND, -60500, @Ahora));
+        (N'LOGIN_INTENTOS_BLOQUEO', N'3', DATEADD(MILLISECOND, -60500, @Ahora)),
+        -- Anios de siniestros que cuentan en el factor de antecedentes (M-01, BO_Siniestro)
+        (N'SINIESTROS_ANIOS', N'5', DATEADD(MILLISECOND, -60500, @Ahora));
 
     CLOSE SYMMETRIC KEY ClaveInsurMaster;
 
@@ -3229,7 +3311,7 @@ BEGIN TRY
     UPDATE FamiliaHijo SET DVH = dbo.tmp_Sha(CONCAT(FamiliaId, '|', HijoId, '|'));
     UPDATE UsuarioComponente SET DVH = dbo.tmp_Sha(CONCAT(UsuarioId, '|', ComponenteId, '|'));
     UPDATE Cliente SET DVH = dbo.tmp_Sha(CONCAT(Id, '|', dbo.tmp_Desc(Dni), '|', dbo.tmp_Desc(Nombre), '|', dbo.tmp_Desc(Apellido), '|',
-        CONVERT(CHAR(8), FechaNacimiento, 112), '|', dbo.tmp_Bit(AntecedentesNegativos), '|', CantidadSiniestros, '|',
+        CONVERT(CHAR(8), FechaNacimiento, 112), '|', dbo.tmp_Bit(AntecedentesNegativos), '|',
         dbo.tmp_Bit(Activo), '|', dbo.tmp_Desc(Email), '|', dbo.tmp_Desc(Telefono), '|', dbo.tmp_Desc(Direccion), '|',
         dbo.tmp_Desc(CodigoPostal), '|', dbo.tmp_Bit(Validado), '|', dbo.tmp_Bit(RequiereAprobacionEspecial), '|'));
     UPDATE Vehiculo SET DVH = dbo.tmp_Sha(CONCAT(Id, '|', ClienteId, '|', Patente, '|', Marca, '|', Modelo, '|', AnioFabricacion, '|',
@@ -3262,7 +3344,8 @@ BEGIN TRY
         ('Idioma', 1, 'Id'), ('Traduccion', 1, 'Id'), ('IntentoLogin', 1, 'Id'), ('BloqueoIp', 1, 'Id'),
         ('ChatbotRespuesta', 1, 'Id'), ('Incidencia', 1, 'Id'), ('IncidenciaHistorial', 1, 'Id'),
         ('RecuperacionClave', 1, 'Id'), ('Configuracion', 1, 'Id'), ('SesionActiva', 1, 'Id'),
-        ('UsuarioDobleFactor', 1, 'Id'), ('CodigoRecuperacion', 1, 'Id')) AS t(Tabla, Generica, Orden);
+        ('UsuarioDobleFactor', 1, 'Id'), ('CodigoRecuperacion', 1, 'Id'),
+        ('Siniestro', 1, 'Id'), ('SiniestroHistorial', 1, 'Id')) AS t(Tabla, Generica, Orden);
     OPEN tablas;
     FETCH NEXT FROM tablas INTO @Tabla, @Generica, @Orden;
     WHILE @@FETCH_STATUS = 0
@@ -3309,7 +3392,7 @@ GO
 -- =============================================================================
 -- RESULTADO
 -- =============================================================================
-IF (SELECT COUNT(*) FROM DigitoVerificador) = 31
+IF (SELECT COUNT(*) FROM DigitoVerificador) = 33
 BEGIN
     DECLARE @Resumen NVARCHAR(1000), @Maestra NVARCHAR(100) = (SELECT Valor FROM #ClaveMaestra);
     SELECT @Resumen = CONCAT('LISTO. Usuarios: ', (SELECT COUNT(*) FROM Usuario), ', clientes: ', (SELECT COUNT(*) FROM Cliente),

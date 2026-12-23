@@ -160,11 +160,8 @@
                                 ValidationGroup="CliForm" />
                         </div>
                         <div class="col-md-6"><asp:Label runat="server" AssociatedControlID="TxtSiniestros" CssClass="form-label" Text="Cantidad de siniestros" data-i18n="CLIENTES_LBL_SINIESTROS" />
-                            <asp:TextBox ID="TxtSiniestros" runat="server" CssClass="form-control" Text="0" />
-                            <asp:RangeValidator ID="RvSiniestros" runat="server" ControlToValidate="TxtSiniestros"
-                                MinimumValue="0" MaximumValue="100" Type="Integer"
-                                ErrorMessage="Entre 0 y 100" data-i18n="CLIENTES_VAL_SINIESTROS" CssClass="text-danger small" Display="Dynamic"
-                                ValidationGroup="CliForm" />
+                            <asp:TextBox ID="TxtSiniestros" runat="server" CssClass="form-control" Text="0" ReadOnly="true" />
+                            <small class="text-muted"><asp:Label runat="server" Text="Se calcula de los siniestros aprobados o pagados." data-i18n="CLIENTES_AYUDA_SINIESTROS" /></small>
                         </div>
                         <div class="form-check mb-2">
                             <asp:CheckBox ID="ChkAntecedentes" runat="server" />

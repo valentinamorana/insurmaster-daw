@@ -24,6 +24,7 @@ namespace CotizadorSeguros.GUI
                 case EstadoCotizacion c: return Css(c);
                 case EstadoPoliza p: return Css(p);
                 case EstadoIncidencia i: return Css(i);
+                case EstadoSiniestro n: return Css(n);
                 case SeveridadBitacora s: return Css(s);
                 case null: return Clase("neutro");
             }
@@ -68,6 +69,19 @@ namespace CotizadorSeguros.GUI
                 case EstadoIncidencia.EnAnalisis: return Clase("en-analisis");
                 case EstadoIncidencia.Resuelta: return Clase("resuelta");
                 case EstadoIncidencia.Cerrada: return Clase("cerrada");
+                default: return Clase("neutro");
+            }
+        }
+
+        public static string Css(EstadoSiniestro estado)
+        {
+            switch (estado)
+            {
+                case EstadoSiniestro.Denunciado: return Clase("denunciado");
+                case EstadoSiniestro.EnEvaluacion: return Clase("en-evaluacion");
+                case EstadoSiniestro.Aprobado: return Clase("aprobado");
+                case EstadoSiniestro.Rechazado: return Clase("rechazado");
+                case EstadoSiniestro.Pagado: return Clase("pagado");
                 default: return Clase("neutro");
             }
         }

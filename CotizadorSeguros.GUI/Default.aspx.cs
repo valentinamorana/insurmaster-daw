@@ -436,6 +436,8 @@ namespace CotizadorSeguros.GUI
             Si("WEBMASTER", "backup", "MENU_BACKUP", "~/BackupRestore.aspx");
             if (UsuarioTienePatente(BO_Reportes.PatenteVerReportes) || UsuarioTienePatente(BO_Incidencia.PatenteGestionar))
                 lista.Add(new Acceso { Icono = "reportes", Titulo = T("MENU_REPORTES"), Url = "~/Reportes.aspx" });
+            if (UsuarioTienePatente(BO_Siniestro.PatenteDenunciar) || UsuarioTienePatente(BO_Siniestro.PatenteResolver))
+                lista.Add(new Acceso { Icono = "siniestros", Titulo = T("MENU_SINIESTROS"), Url = "~/Siniestros.aspx" });
             Si(BO_Incidencia.PatenteGestionar, "escudo", "MENU_INCIDENCIAS", "~/Incidencias.aspx");
 
             PnlAccesos.Visible = lista.Count > 0;

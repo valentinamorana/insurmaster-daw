@@ -23,8 +23,8 @@ namespace CotizadorSeguros.BO
     }
 
     // Configuracion del sistema editable por el webmaster (RF-09): tiempo de sesion,
-    // intentos antes del bloqueo, umbrales de actividad sospechosa (RF-03) y vigencia
-    // del link de recuperacion (RF-07).
+    // intentos antes del bloqueo, umbrales de actividad sospechosa (RF-03), vigencia
+    // del link de recuperacion (RF-07) y anios de siniestros que cuentan (M-01).
     //  - Cada valor tiene un rango. Al guardar se rechaza lo que esta fuera de rango;
     //    al leer, un valor faltante, invalido o fuera de rango (por ejemplo, cambiado
     //    a mano en la base) usa el valor por defecto: nadie puede apagar el bloqueo
@@ -51,6 +51,7 @@ namespace CotizadorSeguros.BO
             new ParametroConfiguracion { Clave = DetectorActividadSospechosa.ClaveVentanaMinutos, PorDefecto = DetectorActividadSospechosa.VentanaMinutosPorDefecto, Minimo = 1, Maximo = 1440, ClaveUnidad = "CONFIG_UNIDAD_MINUTOS" },
             new ParametroConfiguracion { Clave = DetectorActividadSospechosa.ClaveBloqueoMinutos, PorDefecto = DetectorActividadSospechosa.BloqueoMinutosPorDefecto, Minimo = 1, Maximo = 10080, ClaveUnidad = "CONFIG_UNIDAD_MINUTOS" },
             new ParametroConfiguracion { Clave = BO_RecuperacionClave.ClaveMinutos, PorDefecto = BO_RecuperacionClave.MinutosPorDefecto, Minimo = BO_RecuperacionClave.MinutosMinimo, Maximo = BO_RecuperacionClave.MinutosMaximo, ClaveUnidad = "CONFIG_UNIDAD_MINUTOS" },
+            new ParametroConfiguracion { Clave = BO_Siniestro.ClaveAnios, PorDefecto = BO_Siniestro.AniosPorDefecto, Minimo = BO_Siniestro.AniosMinimo, Maximo = BO_Siniestro.AniosMaximo, ClaveUnidad = "CONFIG_UNIDAD_ANIOS" },
         };
 
         private static readonly DAL_Configuracion _dal = new DAL_Configuracion();

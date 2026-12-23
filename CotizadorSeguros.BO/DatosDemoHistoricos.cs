@@ -227,6 +227,7 @@ namespace CotizadorSeguros.BO
             var catalogo = Precondiciones();
 
             var boCliente = new BO_Cliente();
+            var boSiniestro = new BO_Siniestro();
             var boVehiculo = new BO_Vehiculo();
             var boCotizacion = new BO_Cotizacion();
             var boPoliza = new BO_Poliza();
@@ -239,9 +240,10 @@ namespace CotizadorSeguros.BO
                 {
                     Dni = p.Dni, Nombre = p.Nombre, Apellido = p.Apellido, FechaNacimiento = p.Nacimiento,
                     Email = p.Email, Telefono = p.Telefono, Direccion = p.Direccion, CodigoPostal = p.Zona,
-                    AntecedentesNegativos = p.Antecedentes, CantidadSiniestros = p.Siniestros
+                    AntecedentesNegativos = p.Antecedentes
                 };
                 boCliente.Alta(c);
+                boSiniestro.RegistrarHistoricos(c.Id, p.Siniestros);
                 clientes.Add(new ClienteDemo { Cliente = c });
             }
             foreach (var d in Vehiculos)
@@ -302,6 +304,22 @@ namespace CotizadorSeguros.BO
             new DAL_Configuracion().Guardar(ClaveConfiguracion, ValorCargado, null);
             Trace.TraceInformation($"[DatosDemoHistoricos] {Personas.Length} clientes, {Vehiculos.Length} vehiculos, " +
                                    $"{plan.Count} cotizaciones, {polizas} polizas, {endosos} endosos.");
+        }
+
+        // Siniestro rechazado de Maria Gonzalez (demo de alteracion por SQL). Una base nueva
+        // ya lo trae de la semilla; una existente, migrada con el 014, lo recibe aca. Si ya
+        // tiene alguno que no sea historico no se agrega nada (tambien despues de la demo,
+        // con el rechazado cambiado a mano).
+        public static void AsegurarSiniestroRechazado()
+        {
+            var maria = new DAL_Cliente().ObtenerPorDni("37843948");
+            if (maria == null || !maria.Activo) return;
+            if (new DAL_Siniestro().Listar(new FiltroSiniestro { ClienteId = maria.Id }).Any(s => !s.EsHistorico)) return;
+            var poliza = new DAL_Poliza().Listar(incluirRelaciones: false)
+                .FirstOrDefault(p => p.ClienteId == maria.Id && p.EstaVigente && !BO_Poliza.EstaVencida(p));
+            if (poliza == null) return;
+            var vehiculo = new DAL_Poliza().ObtenerPorId(poliza.Id).Vehiculos.FirstOrDefault(v => v.Activo);
+            if (vehiculo != null) new BO_Siniestro().RegistrarRechazadoDeEjemplo(poliza.Id, vehiculo.VehiculoId);
         }
 
         // ---------------- Plan de fechas ----------------

@@ -151,28 +151,28 @@ namespace CotizadorSeguros.Tests.Integracion
         {
             OperarComo("admin");
             var bo = new BO_Chatbot();
-            var id = bo.Guardar(new ChatbotRespuesta { PalabrasClave = "Siniestro, choque, accidente, crash", PatenteRequerida = "abm_cliente" },
-                "siniestro", new Dictionary<string, TextoChatbot>
+            var id = bo.Guardar(new ChatbotRespuesta { PalabrasClave = "Grua, remolque, tow", PatenteRequerida = "abm_cliente" },
+                "grua", new Dictionary<string, TextoChatbot>
                 {
-                    { "es", new TextoChatbot { Pregunta = "¿Cómo informo un siniestro?", Respuesta = "Llamá al 0800 de la aseguradora." } },
-                    { "en", new TextoChatbot { Pregunta = "How do I report a claim?", Respuesta = "Call the insurer's toll-free line." } }
+                    { "es", new TextoChatbot { Pregunta = "¿Cómo pido la grúa?", Respuesta = "Llamá al 0800 de la aseguradora." } },
+                    { "en", new TextoChatbot { Pregunta = "How do I call a tow truck?", Respuesta = "Call the insurer's toll-free line." } }
                 });
 
             var guardada = bo.ObtenerPorId(id);
-            Assert.AreEqual("CHATBOT_P_SINIESTRO", guardada.Pregunta);
+            Assert.AreEqual("CHATBOT_P_GRUA", guardada.Pregunta);
             Assert.AreEqual("ABM_CLIENTE", guardada.PatenteRequerida);
-            Assert.AreEqual("siniestro, choque, accidente, crash", guardada.PalabrasClave);
-            Assert.AreEqual("How do I report a claim?", bo.TextosDe(guardada, "en").Pregunta);
-            Assert.AreEqual(2, Contar("Traduccion WHERE Clave = 'CHATBOT_R_SINIESTRO'"));
+            Assert.AreEqual("grua, remolque, tow", guardada.PalabrasClave);
+            Assert.AreEqual("How do I call a tow truck?", bo.TextosDe(guardada, "en").Pregunta);
+            Assert.AreEqual(2, Contar("Traduccion WHERE Clave = 'CHATBOT_R_GRUA'"));
 
-            Assert.AreEqual("Llamá al 0800 de la aseguradora.", Preguntar("operador", "tuve un choque").Texto);
-            Assert.AreEqual(TipoRespuestaChatbot.SinPermiso, Preguntar("webmaster", "tuve un choque").Tipo);
+            Assert.AreEqual("Llamá al 0800 de la aseguradora.", Preguntar("operador", "necesito la grúa").Texto);
+            Assert.AreEqual(TipoRespuestaChatbot.SinPermiso, Preguntar("webmaster", "necesito la grúa").Tipo);
             SinDiferencias();
 
             // Codigo repetido, patente inexistente y espanol faltante se rechazan.
             OperarComo("admin");
             var textos = new Dictionary<string, TextoChatbot> { { "es", new TextoChatbot { Pregunta = "p", Respuesta = "r" } } };
-            Assert.ThrowsException<ExcepcionNegocio>(() => bo.Guardar(new ChatbotRespuesta { PalabrasClave = "x" }, "SINIESTRO", textos));
+            Assert.ThrowsException<ExcepcionNegocio>(() => bo.Guardar(new ChatbotRespuesta { PalabrasClave = "x" }, "GRUA", textos));
             Assert.ThrowsException<ExcepcionNegocio>(() => bo.Guardar(new ChatbotRespuesta { PalabrasClave = "x", PatenteRequerida = "NO_EXISTE" }, "OTRO", textos));
             Assert.ThrowsException<ExcepcionNegocio>(() => bo.Guardar(new ChatbotRespuesta { PalabrasClave = "x" }, "OTRO",
                 new Dictionary<string, TextoChatbot> { { "en", new TextoChatbot { Pregunta = "p", Respuesta = "r" } } }));

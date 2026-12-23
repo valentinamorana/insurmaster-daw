@@ -4,7 +4,7 @@
 ================================================================================
   Que hace, en orden:
     [1/3] Crea la base CotizadorSeguros desde cero (CotizadorSeguros_DDL.sql):
-          32 tablas con PK, FK, CHECK e indices; DVH en todas las tablas; tabla
+          34 tablas con PK, FK, CHECK e indices; DVH en todas las tablas; tabla
           DigitoVerificador; Idioma y Traduccion; cifrado de columnas (master key
           + certificado CertInsurMaster + clave AES-256 ClaveInsurMaster);
           funcion dbo.fn_HashDni; vistas VW_ClienteCompleto y VW_PolizaActiva.
@@ -314,7 +314,6 @@ CREATE TABLE Cliente (
     Direccion                   VARBINARY(MAX)  NULL,      -- cifrado
     CodigoPostal                VARBINARY(MAX)  NULL,      -- cifrado
     AntecedentesNegativos       BIT             NOT NULL CONSTRAINT DF_Cliente_Antecedentes DEFAULT 0,
-    CantidadSiniestros          INT             NOT NULL CONSTRAINT DF_Cliente_Siniestros DEFAULT 0,
     Validado                    BIT             NOT NULL CONSTRAINT DF_Cliente_Validado DEFAULT 1,
     RequiereAprobacionEspecial  BIT             NOT NULL CONSTRAINT DF_Cliente_AprobacionEspecial DEFAULT 0,
     FechaCreacion               DATETIME        NOT NULL CONSTRAINT DF_Cliente_FechaCreacion DEFAULT GETDATE(),
@@ -326,8 +325,7 @@ CREATE TABLE Cliente (
     CONSTRAINT PK_Cliente PRIMARY KEY (Id),
     CONSTRAINT UQ_Cliente_DniHash UNIQUE (DniHash),
     CONSTRAINT FK_Cliente_CreadoPor    FOREIGN KEY (CreadoPor)     REFERENCES Usuario(Id),
-    CONSTRAINT FK_Cliente_ModificadoPor FOREIGN KEY (ModificadoPor) REFERENCES Usuario(Id),
-    CONSTRAINT CK_Cliente_Siniestros CHECK (CantidadSiniestros >= 0)
+    CONSTRAINT FK_Cliente_ModificadoPor FOREIGN KEY (ModificadoPor) REFERENCES Usuario(Id)
 );
 
 -- Sin indice por (Apellido, Nombre): esas columnas estan cifradas, ordenar/filtrar por
@@ -759,6 +757,56 @@ CREATE TABLE CodigoRecuperacion (
 
 CREATE INDEX IX_CodigoRecuperacion_Usuario ON CodigoRecuperacion(UsuarioId, UsadoEn);
 
+-- Siniestros (M-01). DVH generico. La cantidad de siniestros de un cliente se calcula
+-- de aca (aprobados o pagados de los ultimos SINIESTROS_ANIOS anios). EsHistorico: viene
+-- del valor que antes se cargaba a mano, y es el unico caso sin poliza ni vehiculo.
+CREATE TABLE Siniestro (
+    Id                  INT             IDENTITY(1,1) NOT NULL,
+    Numero              NVARCHAR(20)    NOT NULL,      -- SIN-yyyyMMdd-nnn
+    ClienteId           INT             NOT NULL,
+    PolizaId            INT             NULL,
+    VehiculoId          INT             NULL,
+    FechaOcurrencia     DATE            NOT NULL,
+    FechaDenuncia       DATETIME        NOT NULL,
+    Tipo                NVARCHAR(20)    NOT NULL,
+    Descripcion         VARBINARY(MAX)  NOT NULL,      -- cifrado
+    MontoEstimado       DECIMAL(18,2)   NULL,
+    MontoAprobado       DECIMAL(18,2)   NULL,
+    Estado              NVARCHAR(20)    NOT NULL,
+    EsHistorico         BIT             NOT NULL CONSTRAINT DF_Siniestro_EsHistorico DEFAULT 0,
+    DVH                 NVARCHAR(64)    NULL,
+    CONSTRAINT PK_Siniestro PRIMARY KEY (Id),
+    CONSTRAINT UQ_Siniestro_Numero UNIQUE (Numero),
+    CONSTRAINT FK_Siniestro_Cliente  FOREIGN KEY (ClienteId)  REFERENCES Cliente(Id),
+    CONSTRAINT FK_Siniestro_Poliza   FOREIGN KEY (PolizaId)   REFERENCES Poliza(Id),
+    CONSTRAINT FK_Siniestro_Vehiculo FOREIGN KEY (VehiculoId) REFERENCES Vehiculo(Id),
+    CONSTRAINT CK_Siniestro_Tipo CHECK (Tipo IN (N'Choque', N'Robo', N'Incendio', N'Granizo', N'Cristales', N'Otro')),
+    CONSTRAINT CK_Siniestro_Estado CHECK (Estado IN (N'Denunciado', N'EnEvaluacion', N'Aprobado', N'Rechazado', N'Pagado')),
+    CONSTRAINT CK_Siniestro_Montos CHECK ((MontoEstimado IS NULL OR MontoEstimado > 0) AND (MontoAprobado IS NULL OR MontoAprobado > 0)),
+    CONSTRAINT CK_Siniestro_Historico CHECK (EsHistorico = 1
+        OR (PolizaId IS NOT NULL AND VehiculoId IS NOT NULL AND MontoEstimado IS NOT NULL))
+);
+
+CREATE INDEX IX_Siniestro_Cliente ON Siniestro(ClienteId, Estado, FechaOcurrencia);
+CREATE INDEX IX_Siniestro_Poliza ON Siniestro(PolizaId);
+
+-- Historial de cada siniestro: un registro por cambio de estado. DVH generico.
+CREATE TABLE SiniestroHistorial (
+    Id                  INT             IDENTITY(1,1) NOT NULL,
+    SiniestroId         INT             NOT NULL,
+    Fecha               DATETIME        NOT NULL,
+    UsuarioId           INT             NULL,          -- NULL: lo hizo el sistema
+    EstadoAnterior      NVARCHAR(20)    NULL,
+    EstadoNuevo         NVARCHAR(20)    NOT NULL,
+    Comentario          VARBINARY(MAX)  NOT NULL,      -- cifrado
+    DVH                 NVARCHAR(64)    NULL,
+    CONSTRAINT PK_SiniestroHistorial PRIMARY KEY (Id),
+    CONSTRAINT FK_SiniestroHistorial_Siniestro FOREIGN KEY (SiniestroId) REFERENCES Siniestro(Id),
+    CONSTRAINT FK_SiniestroHistorial_Usuario FOREIGN KEY (UsuarioId) REFERENCES Usuario(Id)
+);
+
+CREATE INDEX IX_SiniestroHistorial_Siniestro ON SiniestroHistorial(SiniestroId, Id);
+
 -- =============================================================================
 -- 7. INTEGRIDAD - DigitoVerificador (DVV agregado por tabla protegida)
 -- =============================================================================
@@ -849,7 +897,15 @@ SELECT
     CONVERT(NVARCHAR(MAX), DECRYPTBYKEYAUTOCERT(CERT_ID('CertInsurMaster'), NULL, c.Telefono))     AS Telefono,
     CONVERT(NVARCHAR(MAX), DECRYPTBYKEYAUTOCERT(CERT_ID('CertInsurMaster'), NULL, c.Direccion))    AS Direccion,
     CONVERT(NVARCHAR(MAX), DECRYPTBYKEYAUTOCERT(CERT_ID('CertInsurMaster'), NULL, c.CodigoPostal)) AS CodigoPostal,
-    c.AntecedentesNegativos, c.CantidadSiniestros, c.Validado,
+    c.AntecedentesNegativos,
+    -- Calculada (M-01), igual que BO_Siniestro: aprobados o pagados de los ultimos
+    -- SINIESTROS_ANIOS anios (de 1 a 20; 5 si falta o no es valido).
+    (SELECT COUNT(1) FROM Siniestro s
+      WHERE s.ClienteId = c.Id AND s.Estado IN (N'Aprobado', N'Pagado')
+        AND s.FechaOcurrencia >= DATEADD(YEAR, -ISNULL((SELECT TRY_CONVERT(INT, g.Valor) FROM Configuracion g
+                WHERE g.Clave = N'SINIESTROS_ANIOS' AND TRY_CONVERT(INT, g.Valor) BETWEEN 1 AND 20), 5),
+              CAST(GETDATE() AS DATE)))                                                    AS CantidadSiniestros,
+    c.Validado,
     (SELECT COUNT(1) FROM Vehiculo v WHERE v.ClienteId = c.Id AND v.Activo = 1)            AS CantidadVehiculos,
     (SELECT COUNT(1) FROM Poliza p   WHERE p.ClienteId = c.Id AND p.Activo = 1 AND p.Estado = 1) AS PolizasVigentes,
     c.Activo
@@ -863,7 +919,7 @@ FROM Poliza p
 WHERE p.Activo = 1 AND p.Estado IN (1, 6);
 GO
 
-PRINT '[1/3] Esquema creado: 32 tablas, claves de cifrado, funciones fn_HashDni y fn_HashIp y vistas.';
+PRINT '[1/3] Esquema creado: 34 tablas, claves de cifrado, funciones fn_HashDni y fn_HashIp y vistas.';
 GO
 
 
@@ -952,10 +1008,15 @@ BEGIN
         REPLACE(CONVERT(NVARCHAR(8), GETDATE(), 108), N'':'', N'''') +
         N''.bak'';
 
+    -- La aplicacion la lee antes de restaurar (rechaza los anteriores al script 014).
+    DECLARE @Esquema NVARCHAR(50) =
+        CASE WHEN OBJECT_ID(N''CotizadorSeguros.dbo.Siniestro'') IS NOT NULL
+             THEN N''Esquema 014'' ELSE N''Esquema 013'' END;
+
     BACKUP DATABASE [CotizadorSeguros]
         TO DISK = @File
         WITH INIT, COMPRESSION, CHECKSUM,
-             NAME = N''CotizadorSeguros - Full'',
+             NAME = N''CotizadorSeguros - Full'', DESCRIPTION = @Esquema,
              STATS = 10;
 
     -- Purga: borrar los .bak de mas de 28 dias
@@ -1113,12 +1174,12 @@ DECLARE @descifrado NVARCHAR(50) =
 -- El hash del DNI tiene que ser determinista (es lo que hace cumplir el UNIQUE).
 DECLARE @hashOk BIT = CASE WHEN dbo.fn_HashDni(N'30456789') = dbo.fn_HashDni(N'30456789') THEN 1 ELSE 0 END;
 
-PRINT CONCAT('  Tablas: ', @tablas, ' (esperadas 32) | Vistas: ', @vistas, ' (esperadas 2)');
+PRINT CONCAT('  Tablas: ', @tablas, ' (esperadas 34) | Vistas: ', @vistas, ' (esperadas 2)');
 PRINT CONCAT('  Snapshot isolation: ', IIF(@snapshot = 1, 'ON', 'OFF'),
              ' | Cifrado AES-256: ', IIF(@descifrado = N'prueba', 'OK', 'FALLA'),
              ' | fn_HashDni: ', IIF(@hashOk = 1, 'OK', 'FALLA'));
 
-IF @tablas <> 32 OR @vistas <> 2 OR @snapshot <> 1 OR ISNULL(@descifrado, N'') <> N'prueba' OR @hashOk <> 1
+IF @tablas <> 34 OR @vistas <> 2 OR @snapshot <> 1 OR ISNULL(@descifrado, N'') <> N'prueba' OR @hashOk <> 1
     RAISERROR('La verificacion final fallo: revisar los mensajes de arriba.', 16, 1);
 ELSE
     PRINT '  Verificacion final OK.';

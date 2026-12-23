@@ -372,12 +372,13 @@ code {
     background-color: var(--im-estado-gris-fondo);
 }
 
-.estado--activa, .estado--vigente, .estado--resuelta, .estado--activo, .estado--exitoso {
+.estado--activa, .estado--vigente, .estado--resuelta, .estado--activo, .estado--exitoso,
+.estado--aprobado {
     color: var(--im-estado-verde-texto);
     background-color: var(--im-estado-verde-fondo);
 }
 
-.estado--convertida, .estado--renovada {
+.estado--convertida, .estado--renovada, .estado--pagado {
     color: var(--im-estado-azul-texto);
     background-color: var(--im-estado-azul-fondo);
 }
@@ -389,13 +390,13 @@ code {
 }
 
 .estado--suspendida, .estado--en-analisis, .estado--advertencia, .estado--bloqueado-intentos,
-.estado--pendiente {
+.estado--pendiente, .estado--denunciado, .estado--en-evaluacion {
     color: var(--im-estado-ambar-texto);
     background-color: var(--im-estado-ambar-fondo);
 }
 
 .estado--cancelada, .estado--abierta, .estado--error, .estado--critico, .estado--bloqueado,
-.estado--fallido {
+.estado--fallido, .estado--rechazado {
     color: var(--im-estado-rojo-texto);
     background-color: var(--im-estado-rojo-fondo);
 }

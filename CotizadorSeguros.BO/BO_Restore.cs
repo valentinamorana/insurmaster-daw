@@ -23,6 +23,8 @@ namespace CotizadorSeguros.BO
             if (!_dal.EsBackupFullValido(path))
                 throw new ExcepcionNegocio(Textos.T("ERR_RESTORE_BACKUP_DESCONOCIDO"));
 
+            ExigirEsquemaCompatible(_dal.EsquemaDelBackup(path));
+
             _dal.RestaurarFull(path);
 
             DespuesDelRestore();
@@ -40,6 +42,17 @@ namespace CotizadorSeguros.BO
             // bitacora sellada): sin esto el sistema seguia en mantenimiento, o fuera
             // de el, segun la verificacion de la base anterior hasta que venciera.
             VerificadorIntegridad.Verificar();
+        }
+
+        // M-01: un backup anterior al script 014 trae Cliente con la columna que se quito y no
+        // trae Siniestro: la aplicacion quedaria sin poder leer clientes. Se rechaza sin tocar
+        // la base actual.
+        internal static void ExigirEsquemaCompatible(string esquema)
+        {
+            if (!int.TryParse(esquema, out var version))
+                throw new ExcepcionNegocio(Textos.T("ERR_RESTORE_ESQUEMA_DESCONOCIDO"));
+            if (version < int.Parse(DAL_Backup.EsquemaActual))
+                throw new ExcepcionNegocio(Textos.T("ERR_RESTORE_ESQUEMA"));
         }
 
         // La base restaurada es otra: lo que el proceso tenia en memoria sobre la

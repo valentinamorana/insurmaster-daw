@@ -66,10 +66,15 @@ DECLARE @File NVARCHAR(260) =
     REPLACE(CONVERT(NVARCHAR(8), GETDATE(), 108), N'':'', N'''') +
     N''.bak'';
 
+-- La aplicacion la lee antes de restaurar (rechaza los anteriores al script 014).
+DECLARE @Esquema NVARCHAR(50) =
+    CASE WHEN OBJECT_ID(N''CotizadorSeguros.dbo.Siniestro'') IS NOT NULL
+         THEN N''Esquema 014'' ELSE N''Esquema 013'' END;
+
 BACKUP DATABASE [CotizadorSeguros]
     TO DISK = @File
     WITH INIT, COMPRESSION, CHECKSUM,
-         NAME = N''CotizadorSeguros - Full'',
+         NAME = N''CotizadorSeguros - Full'', DESCRIPTION = @Esquema,
          STATS = 10;
 
 -- Purga: borrar fulls de mas de 28 dias

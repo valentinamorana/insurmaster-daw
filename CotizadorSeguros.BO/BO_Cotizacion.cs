@@ -60,6 +60,7 @@ namespace CotizadorSeguros.BO
 
             var cliente = _dalCliente.ObtenerPorId(clienteId);
             if (cliente == null || !cliente.Activo) throw new ExcepcionNegocio(Textos.T("ERR_COTIZACION_CLIENTE"));
+            BO_Siniestro.Completar(cliente);   // antecedentes y descuento de buen conductor
             if (!cliente.Validado) throw new ExcepcionNegocio(Textos.T("ERR_COTIZACION_CLIENTE_NO_VALIDADO"));
             // "Requiere aprobacion especial" se cargaba en el cliente pero nadie lo
             // consultaba. La aprobacion es que la cotizacion la haga quien puede
@@ -217,6 +218,7 @@ namespace CotizadorSeguros.BO
         // usa el endoso de alta de vehiculo: antes esa prima se escribia a mano.
         public decimal CalcularPrimaVehiculo(Cliente cliente, Vehiculo v, Producto producto, TipoCobertura tipoCob)
         {
+            BO_Siniestro.Completar(cliente);
             var fc = CalcularFactorCliente(cliente);
             var fv = CalcularFactorVehiculo(v, cliente);
             return PrimaDeVehiculo(CalcularPrimaBaseVehiculo(v, producto), fc.FactorTotal, fv.factorTotal, tipoCob);

@@ -107,11 +107,12 @@ namespace CotizadorSeguros.BO
         // Entran todos los datos del cliente, no solo los de identidad: la zona
         // (CodigoPostal) define la prima, Validado habilita cotizar y
         // RequiereAprobacionEspecial exige un supervisor. Fuera del DVH se podian
-        // cambiar por SQL sin que el sistema lo notara.
+        // cambiar por SQL sin que el sistema lo notara. La cantidad de siniestros no entra:
+        // no se guarda en Cliente, se calcula de Siniestro, que tiene su propio DVH (M-01).
         public static string CalcularDVH(Cliente c) => CalcularDVH(
             c.Id, c.Dni, c.Nombre, c.Apellido,
             c.FechaNacimiento.ToString("yyyyMMdd", CultureInfo.InvariantCulture),
-            c.AntecedentesNegativos, c.CantidadSiniestros, c.Activo,
+            c.AntecedentesNegativos, c.Activo,
             c.Email, c.Telefono, c.Direccion, c.CodigoPostal,
             c.Validado, c.RequiereAprobacionEspecial);
 

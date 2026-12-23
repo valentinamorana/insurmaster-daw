@@ -65,6 +65,7 @@
     <Compile Include="DAL_Incidencia.cs" />
     <Compile Include="DAL_RecuperacionClave.cs" />
     <Compile Include="DAL_SesionActiva.cs" />
+    <Compile Include="DAL_Siniestro.cs" />
     <Compile Include="DAL_DobleFactor.cs" />
     <Compile Include="DAL_Reportes.cs" />
     <Compile Include="DAL_DigitoVerificador.cs" />

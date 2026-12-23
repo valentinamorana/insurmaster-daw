@@ -79,6 +79,25 @@ namespace CotizadorSeguros.DAL
             return resultado != null && resultado != DBNull.Value && Convert.ToInt32(resultado) > 0;
         }
 
+        // Version del esquema con la que se hizo el backup, leida del archivo: "014", una
+        // anterior, o null si no se puede saber. Se decide antes de restaurar: despues, la
+        // base anterior ya no esta. Un backup sin la descripcion (hecho por un job que no se
+        // volvio a crear) cuenta como 014 solo si es posterior a la tabla Siniestro.
+        public string EsquemaDelBackup(string path)
+        {
+            // FROM DISK acepta una variable en HEADERONLY. Los backups propios van WITH INIT:
+            // un solo conjunto por archivo; si hubiera mas, el RESTORE toma el primero.
+            var t = Leer("RESTORE HEADERONLY FROM DISK = @Path", new[] { Parametro("@Path", path, SqlDbType.NVarChar, 260) });
+            if (t.Rows.Count == 0) return null;
+            var descripcion = t.Rows[0]["BackupDescription"] as string;
+            if (descripcion != null && descripcion.StartsWith(DAL_Backup.PrefijoEsquema, StringComparison.Ordinal))
+                return descripcion.Substring(DAL_Backup.PrefijoEsquema.Length).Trim();
+
+            var creada = EscribirEscalar("SELECT create_date FROM sys.tables WHERE object_id = OBJECT_ID(N'dbo.Siniestro')");
+            if (creada == null || creada == DBNull.Value) return null;
+            return Convert.ToDateTime(t.Rows[0]["BackupStartDate"]) >= (DateTime)creada ? DAL_Backup.EsquemaActual : DAL_Backup.EsquemaAnterior;
+        }
+
         private static void EjecutarExclusivo(SqlConnection conexion, string sql,
                                               string database, string path)
         {

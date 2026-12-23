@@ -103,6 +103,7 @@ namespace CotizadorSeguros.BO
             TextosAuditoria();
             Reportes();
             ConfiguracionYApariencia();
+            Siniestros();
             TextosAnterioresDeFabrica();
         }
 
@@ -153,6 +154,82 @@ namespace CotizadorSeguros.BO
             A(M, "ERR_CONFIG_RANGO", "{0}: ingresá un número entero entre {1} y {2}.", "{0}: enter a whole number between {1} and {2}.");
             A(M, "ERR_CONFIG_CLAVE", "Hay un valor de configuración desconocido.", "There is an unknown setting.");
             A(M, "ERR_CONFIG_GUARDAR", "No se pudo guardar la configuración. Probá de nuevo.", "The settings could not be saved. Try again.");
+        }
+
+        // -------- Siniestros (M-01) --------
+        private static void Siniestros()
+        {
+            const string M = "SINIESTROS";
+            A(M, "MENU_SINIESTROS", "Siniestros", "Claims");
+            A(M, "PATENTE_DENUNCIAR_SINIESTRO", "Denunciar siniestros", "Report claims");
+            A(M, "PATENTE_RESOLVER_SINIESTRO", "Resolver siniestros", "Settle claims");
+            A(M, "BITACORA_MOD_SINIESTROS", "Siniestros", "Claims");
+            A(M, "SINIESTROS_TIT", "Siniestros", "Claims");
+            A(M, "SINIESTROS_SUB", "Denuncias sobre las pólizas, su evaluación y su pago. Para denunciar uno, abrí la póliza y usá el botón Denunciar siniestro.", "Claims on policies, their assessment and payment. To report one, open the policy and use the Report claim button.");
+            A(M, "SINIESTROS_TIT_DENUNCIA", "Denunciar un siniestro de la póliza {0}", "Report a claim on policy {0}");
+            A(M, "SINIESTROS_TIT_RESOLVER", "Resolución", "Settlement");
+            A(M, "SINIESTROS_COL_NUMERO", "Número", "Number");
+            A(M, "SINIESTROS_COL_OCURRENCIA", "Ocurrió", "Occurred");
+            A(M, "SINIESTROS_COL_DENUNCIA", "Denunciado", "Reported");
+            A(M, "SINIESTROS_COL_POLIZA", "Póliza", "Policy");
+            A(M, "SINIESTROS_COL_TIPO", "Tipo", "Type");
+            A(M, "SINIESTROS_COL_ESTIMADO", "Monto estimado", "Estimated amount");
+            A(M, "SINIESTROS_COL_APROBADO", "Monto aprobado", "Approved amount");
+            A(M, "SINIESTROS_LBL_SINIESTRO", "Siniestro", "Claim");
+            A(M, "SINIESTROS_LBL_VEHICULO", "Vehículo", "Vehicle");
+            A(M, "SINIESTROS_LBL_FECHA_OCURRENCIA", "Fecha en que ocurrió", "Date it occurred");
+            A(M, "SINIESTROS_LBL_DESCRIPCION", "Descripción", "Description");
+            A(M, "SINIESTROS_LBL_COMENTARIO", "Comentario", "Comment");
+            A(M, "SINIESTROS_LBL_MONTO_APROBADO", "Monto aprobado (solo para aprobar)", "Approved amount (only to approve)");
+            A(M, "SINIESTROS_LBL_BUSCAR", "Número, cliente, póliza o patente", "Number, customer, policy or plate");
+            A(M, "SINIESTROS_LBL_HISTORICO", "Histórico", "Historical");
+            A(M, "SINIESTROS_VACIO", "No hay siniestros.", "There are no claims.");
+            A(M, "SINIESTROS_BTN_DENUNCIAR", "Denunciar siniestro", "Report claim");
+            A(M, "SINIESTROS_BTN_EVALUAR", "Pasar a evaluación", "Start assessment");
+            A(M, "SINIESTROS_BTN_APROBAR", "Aprobar", "Approve");
+            A(M, "SINIESTROS_BTN_RECHAZAR", "Rechazar", "Reject");
+            A(M, "SINIESTROS_BTN_PAGAR", "Registrar pago", "Record payment");
+            A(M, "SINIESTROS_CONFIRMAR_APROBAR", "¿Aprobar este siniestro?", "Approve this claim?");
+            A(M, "SINIESTROS_CONFIRMAR_APROBAR_CONSEC", "Desde ahora cuenta como antecedente del cliente y puede subir el precio de sus próximas cotizaciones.", "From now on it counts towards the customer's history and may raise the price of their next quotes.");
+            A(M, "SINIESTROS_CONFIRMAR_RECHAZAR", "¿Rechazar este siniestro?", "Reject this claim?");
+            A(M, "SINIESTROS_CONFIRMAR_PAGAR", "¿Registrar el pago de este siniestro?", "Record the payment of this claim?");
+            A(M, "SINIESTROS_VAL_VEHICULO", "Elegí el vehículo.", "Choose the vehicle.");
+            A(M, "SINIESTROS_VAL_MONTO", "Ingresá el monto.", "Enter the amount.");
+            A(M, "SINIESTROS_VAL_MONTO_FORMATO", "Número sin separador de miles y con hasta 2 decimales.", "Number without thousands separator and up to 2 decimals.");
+            A(M, "SINIESTROS_VAL_DESCRIPCION", "Contá qué pasó.", "Describe what happened.");
+            A(M, "SINIESTROS_MSG_DENUNCIADO", "Se registró el siniestro {0}.", "Claim {0} was recorded.");
+            A(M, "SINIESTROS_MSG_ESTADO", "Se cambió el estado del siniestro.", "The claim status was changed.");
+            A(M, "ESTADOSINIESTRO_DENUNCIADO", "Denunciado", "Reported");
+            A(M, "ESTADOSINIESTRO_ENEVALUACION", "En evaluación", "Under assessment");
+            A(M, "ESTADOSINIESTRO_APROBADO", "Aprobado", "Approved");
+            A(M, "ESTADOSINIESTRO_RECHAZADO", "Rechazado", "Rejected");
+            A(M, "ESTADOSINIESTRO_PAGADO", "Pagado", "Paid");
+            A(M, "TIPOSINIESTRO_CHOQUE", "Choque", "Collision");
+            A(M, "TIPOSINIESTRO_ROBO", "Robo", "Theft");
+            A(M, "TIPOSINIESTRO_INCENDIO", "Incendio", "Fire");
+            A(M, "TIPOSINIESTRO_GRANIZO", "Granizo", "Hail");
+            A(M, "TIPOSINIESTRO_CRISTALES", "Cristales", "Glass");
+            A(M, "TIPOSINIESTRO_OTRO", "Otro", "Other");
+            A(M, "ERR_SINIESTRO_NO_EXISTE", "El siniestro no existe.", "The claim does not exist.");
+            A(M, "ERR_SINIESTRO_DESCRIPCION", "Contá qué pasó en la descripción.", "Describe what happened.");
+            A(M, "ERR_SINIESTRO_COMENTARIO", "El comentario es obligatorio.", "A comment is required.");
+            A(M, "ERR_SINIESTRO_TIPO", "El tipo de siniestro no es válido.", "The claim type is not valid.");
+            A(M, "ERR_SINIESTRO_MONTO", "El monto tiene que ser mayor que cero.", "The amount must be greater than zero.");
+            A(M, "ERR_SINIESTRO_MONTO_APROBADO", "Para aprobar, ingresá el monto aprobado.", "To approve, enter the approved amount.");
+            A(M, "ERR_SINIESTRO_FECHA_FUTURA", "La fecha en que ocurrió no puede ser futura.", "The date it occurred cannot be in the future.");
+            A(M, "ERR_SINIESTRO_VEHICULO_AJENO", "El vehículo no pertenece a esta póliza.", "The vehicle does not belong to this policy.");
+            A(M, "ERR_SINIESTRO_POLIZA_NO_VIGENTE", "La póliza no estaba vigente el {0}: no se puede denunciar el siniestro.", "The policy was not in force on {0}: the claim cannot be reported.");
+            A(M, "ERR_SINIESTRO_VEHICULO_SIN_COBERTURA", "El vehículo {0} no estaba cubierto por la póliza el {1}.", "Vehicle {0} was not covered by the policy on {1}.");
+            A(M, "ERR_SINIESTRO_DUPLICADO", "Ya hay un siniestro denunciado de ese vehículo, con esa fecha y ese tipo.", "There is already a claim for that vehicle with that date and type.");
+            A(M, "ERR_SINIESTRO_TRANSICION", "Un siniestro en estado {0} no puede pasar a {1}.", "A claim in status {0} cannot move to {1}.");
+            A(M, "ERR_SINIESTRO_CAMBIADO", "Otra persona cambió el estado del siniestro. Volvé a abrirlo.", "Someone else changed the claim status. Open it again.");
+            A(M, "CLIENTES_AYUDA_SINIESTROS", "Se calcula de los siniestros aprobados o pagados.", "Calculated from approved or paid claims.");
+            A(M, "CLIENTES_MSG_IMPORTAR_SINIESTROS", "Cliente {0} del archivo: traía {1} siniestros, que no se importan porque se calculan de los registrados.", "Customer {0} in the file: it had {1} claims, which are not imported because they are calculated from the recorded ones.");
+            A(M, "CONFIG_SINIESTROS_ANIOS", "Antigüedad de los siniestros", "Claims look-back period");
+            A(M, "CONFIG_SINIESTROS_ANIOS_AYUDA", "Años hacia atrás en los que un siniestro aprobado o pagado cuenta como antecedente del cliente.", "Years back in which an approved or paid claim counts towards the customer's history.");
+            A(M, "CONFIG_UNIDAD_ANIOS", "años", "years");
+            A(M, "ERR_RESTORE_ESQUEMA", "No se puede restaurar: el backup es anterior al script 014 (siniestros) y esta versión del sistema no funciona con esa base. Elegí un backup posterior.", "Cannot restore: the backup predates script 014 (claims) and this version of the system does not work with that database. Choose a later backup.");
+            A(M, "ERR_RESTORE_ESQUEMA_DESCONOCIDO", "No se puede restaurar: no se pudo comprobar con qué versión de la base se hizo el backup.", "Cannot restore: the database version of the backup could not be determined.");
         }
 
         // -------- Reportes de gestion (RF-08) --------
@@ -570,6 +647,14 @@ namespace CotizadorSeguros.BO
             A(M, "CHATBOT_P_CONFIGURACION", "¿Cómo cambio la configuración de seguridad?", "How do I change the security settings?");
             A(M, "CHATBOT_R_CONFIGURACION", "1) En el menú Seguridad entrá a Configuración. 2) Cambiá los valores: tiempo de sesión, intentos antes del bloqueo, límites por IP y vigencia del link de recuperación. Cada campo muestra el rango permitido. 3) Tocá Guardar. Los cambios quedan en la bitácora.",
                 "1) In the Security menu open Settings. 2) Change the values: session timeout, attempts before lockout, IP limits and recovery link lifetime. Each field shows the allowed range. 3) Click Save. The changes are recorded in the audit log.");
+
+            // Siniestros (M-01)
+            A(M, "CHATBOT_P_SINIESTRO_DENUNCIAR", "¿Cómo denuncio un siniestro?", "How do I report a claim?");
+            A(M, "CHATBOT_R_SINIESTRO_DENUNCIAR", "1) Entrá a Pólizas y tocá Detalle en la póliza. 2) Tocá Denunciar siniestro. 3) Elegí el vehículo y el tipo, cargá la fecha en que ocurrió, el monto estimado y la descripción. 4) Confirmá con Denunciar siniestro. La póliza tenía que estar vigente ese día y cubrir ese vehículo.",
+                "1) Go to Policies and click Details on the policy. 2) Click Report claim. 3) Choose the vehicle and the type, enter the date it occurred, the estimated amount and the description. 4) Confirm with Report claim. The policy must have been in force that day and cover that vehicle.");
+            A(M, "CHATBOT_P_SINIESTRO_ESTADOS", "¿Qué estados tiene un siniestro?", "What statuses can a claim have?");
+            A(M, "CHATBOT_R_SINIESTRO_ESTADOS", "Denunciado: recién cargado. En evaluación: se está analizando. Aprobado: se reconoce y tiene un monto aprobado. Rechazado: no corresponde. Pagado: ya se pagó. Se ven en Siniestros, con su historial. Los aprobados y los pagados cuentan como antecedente del cliente y pueden subir su próxima cotización.",
+                "Reported: just recorded. Under assessment: being reviewed. Approved: accepted, with an approved amount. Rejected: not accepted. Paid: already paid. They are listed under Claims, with their history. Approved and paid ones count towards the customer's history and may raise their next quote.");
         }
 
         // RF-01/02/03: pantalla del webmaster SeguridadUsuarios.aspx y sus mensajes.
@@ -1399,7 +1484,6 @@ namespace CotizadorSeguros.BO
             A(M, "CLIENTES_VAL_EDAD", "Edad entre 18 y 120 años", "Age must be between 18 and 120");
             A(M, "CLIENTES_VAL_EMAIL_FORMATO", "Email inválido", "Invalid email");
             A(M, "CLIENTES_VAL_TELEFONO_FORMATO", "Teléfono inválido", "Invalid phone number");
-            A(M, "CLIENTES_VAL_SINIESTROS", "Entre 0 y 100", "Between 0 and 100");
             A(M, "CLIENTES_MSG_GUARDADO", "Cliente guardado.", "Customer saved.");
             A(M, "CLIENTES_MSG_BAJA", "Cliente dado de baja.", "Customer deactivated.");
             A(M, "CLIENTES_MSG_RENAPER_SIN_DNI", "Ingresá el DNI para consultar.", "Enter the ID number to check.");
@@ -1606,7 +1690,6 @@ namespace CotizadorSeguros.BO
             A(M, "ERR_CLIENTE_DNI_REQUERIDO", "DNI requerido", "ID number is required");
             A(M, "ERR_CLIENTE_NOMBRE_REQUERIDO", "Nombre requerido", "First name is required");
             A(M, "ERR_CLIENTE_APELLIDO_REQUERIDO", "Apellido requerido", "Last name is required");
-            A(M, "ERR_CLIENTE_SINIESTROS", "Cantidad de siniestros inválida", "Invalid number of claims");
             A(M, "ERR_CLIENTE_XML_INVALIDO", "El archivo no es un XML de clientes válido", "The file is not a valid customer XML");
             A(M, "ERR_CLIENTE_XML_VACIO", "El archivo no contiene clientes", "The file contains no customers");
             A(M, "ERR_CLIENTE_XML_NINGUNO", "No se importo ningún cliente. {0}", "No customers were imported. {0}");
@@ -1624,7 +1707,6 @@ namespace CotizadorSeguros.BO
             A(M, "ERR_CLIENTE_XML_ZONA", "zona {0} inexistente", "zone {0} does not exist");
             A(M, "ERR_CLIENTE_XML_FECHA", "FechaNacimiento debe tener formato {0}", "FechaNacimiento must use the {0} format");
             A(M, "ERR_CLIENTE_XML_EDAD", "edad fuera de rango (18 a 120)", "age out of range (18 to 120)");
-            A(M, "ERR_CLIENTE_XML_SINIESTROS", "CantidadSiniestros debe ser un entero entre 0 y 100", "CantidadSiniestros must be an integer between 0 and 100");
 
             // Vehiculos
             A(M, "ERR_CATALOGO_DUPLICADO", "Ya existe un registro con ese nombre o código: {0}.", "A record with that name or code already exists: {0}.");
@@ -1703,7 +1785,7 @@ namespace CotizadorSeguros.BO
             A(M, "ERR_POLIZA_MODIFICADA", "La póliza cambió desde que abriste la pantalla: la modificó otro usuario o el pedido se envió dos veces. La operación no se aplicó; revisá los datos actuales.", "The policy changed since you opened this page: another user modified it or the request was sent twice. The operation was not applied; check the current data.");
             A(M, "ERR_REGISTRO_MODIFICADO", "Otro usuario modificó este registro mientras lo editabas. Cerrá el formulario, volvé a abrirlo y repetí los cambios.", "Another user changed this record while you were editing it. Close the form, open it again and redo your changes.");
             A(M, "ERR_CLIENTE_INACTIVO", "El cliente está dado de baja. Recargá la lista.", "The customer has been removed. Reload the list.");
-            A(M, "ERR_CLIENTE_RIESGO_SIN_PERMISO", "Solo un supervisor o administrador puede quitar la aprobación especial o los antecedentes negativos, o bajar los siniestros de un cliente.", "Only a supervisor or administrator can remove the special approval or negative history flags, or lower a customer's claim count.");
+            A(M, "ERR_CLIENTE_RIESGO_SIN_PERMISO", "Solo un supervisor o administrador puede quitar la aprobación especial o los antecedentes negativos de un cliente.", "Only a supervisor or administrator can remove a customer's special approval or negative history flags.");
             A(M, "ERR_PRODUCTO_BAJA_CON_POLIZA", "No se puede dar de baja: la póliza {0} en curso usa este producto.", "Cannot remove: policy {0} in force uses this product.");
             A(M, "ERR_COBERTURA_BAJA_CON_POLIZA", "No se puede dar de baja: la póliza {0} en curso usa esta cobertura.", "Cannot remove: policy {0} in force uses this coverage.");
             A(M, "ERR_VEHICULO_BAJA_ASEGURADO", "No se puede dar de baja: el vehículo {0} está asegurado en la póliza {1}. Sacalo de la póliza o cancelala primero.", "Cannot remove: vehicle {0} is insured under policy {1}. Remove it from the policy or cancel the policy first.");

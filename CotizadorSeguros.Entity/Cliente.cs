@@ -16,6 +16,8 @@ namespace CotizadorSeguros.Entity
         public string CodigoPostal { get; set; }
 
         public bool AntecedentesNegativos { get; set; }
+        // Calculada (BO_Siniestro.Completar): aprobados o pagados de los ultimos anios. No se
+        // guarda en Cliente ni entra en su DVH; la DAL la deja en 0.
         public int CantidadSiniestros { get; set; }
         public bool Validado { get; set; } = true;
         public bool RequiereAprobacionEspecial { get; set; }

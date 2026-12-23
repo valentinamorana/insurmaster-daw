@@ -134,7 +134,7 @@ namespace CotizadorSeguros.BO
             Antes("COTIZAR_LBL_SIN_VEHICULOS", "Este cliente no tiene vehiculos cargados.", null);
             Antes("COTIZAR_BTN_CARGAR_VEHICULOS", "Cargar vehiculos", null);
             Antes("COTIZAR_LBL_DETALLE_VEH", "Detalle por vehiculo", null);
-            Antes("ERR_CLIENTE_SINIESTROS", "Cantidad de siniestros invalida", null);
+            Antes("ERR_CLIENTE_RIESGO_SIN_PERMISO", "Solo un supervisor o administrador puede quitar la aprobación especial o los antecedentes negativos, o bajar los siniestros de un cliente.", "Only a supervisor or administrator can remove the special approval or negative history flags, or lower a customer's claim count.");
             Antes("ERR_CLIENTE_XML_INVALIDO", "El archivo no es un XML de clientes valido", null);
             Antes("ERR_CLIENTE_XML_NINGUNO", "No se importo ningun cliente. {0}", null);
             Antes("ERR_CLIENTE_XML_CAMPO_VACIO", "{0} vacio", null);

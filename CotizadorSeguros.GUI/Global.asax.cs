@@ -45,6 +45,7 @@ namespace CotizadorSeguros.GUI
             try
             {
                 if (!DatosDemoHistoricos.YaCargados()) DatosDemoHistoricos.Cargar();
+                DatosDemoHistoricos.AsegurarSiniestroRechazado();
             }
             catch (Exception ex)
             {

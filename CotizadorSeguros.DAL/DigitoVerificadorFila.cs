@@ -34,7 +34,9 @@ namespace CotizadorSeguros.DAL
             // 012: sesiones activas (M-06)
             "SesionActiva",
             // 013: doble factor (M-02)
-            "UsuarioDobleFactor", "CodigoRecuperacion"
+            "UsuarioDobleFactor", "CodigoRecuperacion",
+            // 014: siniestros (M-01)
+            "Siniestro", "SiniestroHistorial"
         };
 
         // Tablas de registro: aceptan altas aunque su DVV no corresponda (las

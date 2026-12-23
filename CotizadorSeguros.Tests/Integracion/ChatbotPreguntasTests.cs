@@ -156,6 +156,13 @@ namespace CotizadorSeguros.Tests.Integracion
             { "CONFIGURACION", "modificar los parametros de seguridad" },
             { "CONFIGURACION", "cambiar los valores de configuración" },
             { "CONFIGURACION", "change the settings values" },
+            { "SINIESTRO_DENUNCIAR", "tuve un choque" },
+            { "SINIESTRO_DENUNCIAR", "al cliente le robaron el auto" },
+            { "SINIESTRO_DENUNCIAR", "quiero hacer una denuncia" },
+            { "SINIESTRO_DENUNCIAR", "the customer had an accident" },
+            { "SINIESTRO_ESTADOS", "en que estado esta el siniestro" },
+            { "SINIESTRO_ESTADOS", "qué pasa con un siniestro rechazado" },
+            { "SINIESTRO_ESTADOS", "what does an approved claim mean" },
             // fin de FormasDePreguntar
         };
 

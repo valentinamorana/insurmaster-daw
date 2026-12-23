@@ -24,13 +24,17 @@ namespace CotizadorSeguros.DAL
         //    restaura solo con RECOVERY, asi que Listar y EsBackupFullValido lo aceptan.
         public void EjecutarBackupFull(string ruta, string baseDatos = "CotizadorSeguros")
         {
+            // Version del esquema: el restore la lee del archivo (DAL_Restore.EsquemaDelBackup).
             var sql = @"
+                DECLARE @Esquema NVARCHAR(50) = N'" + PrefijoEsquema + @"' +
+                    CASE WHEN OBJECT_ID(N'dbo.Siniestro') IS NOT NULL AND COL_LENGTH(N'dbo.Cliente', N'CantidadSiniestros') IS NULL
+                         THEN N'" + EsquemaActual + @"' ELSE N'" + EsquemaAnterior + @"' END;
                 DECLARE @opciones NVARCHAR(100) = N'COPY_ONLY, INIT, CHECKSUM';
                 IF CAST(SERVERPROPERTY('EngineEdition') AS INT) <> 4 SET @opciones = @opciones + N', COMPRESSION';
                 DECLARE @sqlDyn NVARCHAR(MAX) =
                     N'BACKUP DATABASE ' + QUOTENAME(@Db) +
                     N' TO DISK = N''' + REPLACE(@Path, '''', '''''') + N'''' +
-                    N' WITH ' + @opciones + N', NAME = N''' + @Nombre + N''';';
+                    N' WITH ' + @opciones + N', NAME = N''' + @Nombre + N''', DESCRIPTION = N''' + @Esquema + N''';';
                 IF @sqlDyn IS NULL THROW 50001, 'No se pudo armar la sentencia de backup.', 1;
                 EXEC sp_executesql @sqlDyn;";
             Escribir(sql, new[]
@@ -94,6 +98,12 @@ namespace CotizadorSeguros.DAL
         // dejaba la aplicacion sin las tablas ni las claves que necesita.
         internal const string NombreBackupManual = "Manual webmaster";
         internal const string NombreBackupJob = "CotizadorSeguros - Full";
+
+        // Descripcion del backup: "Esquema 014". Es el ultimo script que cambio tablas de
+        // forma incompatible con la version anterior de la aplicacion.
+        public const string PrefijoEsquema = "Esquema ";
+        public const string EsquemaActual = "014";
+        internal const string EsquemaAnterior = "013";
 
         public List<BackupInfo> Listar(string baseDatos = "CotizadorSeguros")
         {

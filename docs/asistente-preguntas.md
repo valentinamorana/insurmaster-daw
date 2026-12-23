@@ -19,11 +19,11 @@ La columna **Roles** es la de las familias de fábrica. Una prueba (`ChatbotPreg
 
 | Rol | Preguntas |
 |-----|----------:|
-| Operador | 39 |
-| Supervisor | 46 |
-| Administrador | 55 |
+| Operador | 41 |
+| Supervisor | 48 |
+| Administrador | 57 |
 | Webmaster | 37 |
-| **Total programadas** | **63** |
+| **Total programadas** | **65** |
 
 ## Clientes y vehículos
 
@@ -63,6 +63,8 @@ La columna **Roles** es la de las familias de fábrica. Una prueba (`ChatbotPreg
 | `HISTORIAL_POLIZA` | ¿Cómo veo el historial de versiones de una póliza? | How do I see a policy's version history? | historial, historia, versiones, version, revision, revisiones, cambios, poliza, history, versions, changes, policy | `EMITIR_POLIZA` | Operador, Supervisor, Administrador |
 | `DESHACER_ENDOSO` | ¿Cómo deshago el último endoso? | How do I undo the last endorsement? | deshacer, deshago, revertir, revierto, ultimo, endoso, equivoque, undo, revert, last, endorsement, mistake | `ENDOSAR_POLIZA` | Supervisor, Administrador |
 | `FLOTA_VEHICULO` | ¿Cómo agrego o quito un vehículo de una póliza de flota? | How do I add or remove a vehicle from a fleet policy? | flota, sumar, sumo, quitar, quito, sacar, vehiculo, poliza, fleet, remove, vehicle, policy | `ENDOSAR_POLIZA` | Supervisor, Administrador |
+| `SINIESTRO_DENUNCIAR` | ¿Cómo denuncio un siniestro? | How do I report a claim? | denunciar, denuncio, denuncia, siniestro, accidente, choque, choco, robo, robaron, granizo, cliente, auto, report, claim, accident, crash, theft, stolen, customer | `DENUNCIAR_SINIESTRO` | Operador, Supervisor, Administrador |
+| `SINIESTRO_ESTADOS` | ¿Qué estados tiene un siniestro? | What statuses can a claim have? | estado, estados, siniestro, siniestros, denunciado, evaluacion, aprobado, rechazado, pagado, status, statuses, claim, claims, assessment, approved, rejected, paid | `DENUNCIAR_SINIESTRO` | Operador, Supervisor, Administrador |
 
 ## Cuenta y seguridad
 

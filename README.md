@@ -111,7 +111,7 @@ database/                → Scripts SQL (DDL consolidado, migraciones, jobs de 
 |--------|----------------|
 | **Encriptación de todas las tablas** | Clave AES-256 del motor (master key → certificado `CertInsurMaster` → clave `ClaveInsurMaster`); 20 columnas sensibles en 12 tablas · `DAL/BaseDAL.cs` (`Cifrar`/`Descifrar`) |
 | **Decrypt con SQL** | `DECRYPTBYKEYAUTOCERT` desde SSMS y la vista `VW_ClienteCompleto` · `database/CotizadorSeguros_DDL.sql` |
-| **DVH/DVV en todas las tablas** | 21 tablas; cada escritura (fila + DVH + DVV) es atómica y serializada por tabla · `DAL/DigitoVerificadorFila.cs`, `BaseDAL.EscribirSellado` |
+| **DVH/DVV en todas las tablas** | 33 tablas; cada escritura (fila + DVH + DVV) es atómica y serializada por tabla · `DAL/DigitoVerificadorFila.cs`, `BaseDAL.EscribirSellado` |
 | **Filtros y paginación en todas las páginas** | Barra de filtros + `GridView` paginado en todos los listados · `GUI/*.aspx` |
 | **Probar familia-patente** | Herencia anidada, ciclos y revocación sin re-login, probados |
 | **XML (import/export de una tabla)** | Clientes; el import es todo o nada (`UnidadDeTrabajo`) · `BO/BO_Cliente.cs` |
@@ -150,6 +150,7 @@ database/                → Scripts SQL (DDL consolidado, migraciones, jobs de 
 |--------|----------------|
 | **M-06 Sesiones activas**: cada inicio de sesión queda en la tabla `SesionActiva` (hash del token, nunca el token; IP y navegador cifrados). Cada pedido controla que siga abierta: si el webmaster la cierra, el usuario queda afuera en su próximo pedido. El último acceso se graba como mucho una vez por minuto. Se cierran solas al salir, por inactividad, al bloquear la cuenta, al cambiar o restablecer la contraseña y con la baja del usuario. El webmaster las ve y las cierra en *Seguridad de usuarios → Sesiones activas*; cada usuario ve las suyas en *Mis sesiones* | `BO/BO_SesionActiva.cs`, `DAL/DAL_SesionActiva.cs`, `GUI/SesionSeguridad.cs`, `GUI/SeguridadUsuarios.aspx`, `GUI/MisSesiones.aspx` · script `012` |
 | **M-02 Doble factor (TOTP)**: obligatorio para quien tiene `WEBMASTER` o `ABM_USUARIO` (con la semilla, `webmaster` y `admin`). Después de la contraseña correcta pide el código de 6 dígitos de una app compatible (Google Authenticator, Microsoft Authenticator, etc.); la sesión se crea recién con el código. La primera vez muestra un QR y la clave para cargar a mano, y al confirmarlo entrega 8 códigos de recuperación de un solo uso (se muestran una sola vez; se guardan con PBKDF2). El secreto va cifrado. Un código no sirve dos veces, se acepta un período de 30 s de desfase y los códigos incorrectos cuentan como intentos fallidos (bloquean igual que la contraseña). El webmaster lo reinicia desde *Seguridad de usuarios* con un motivo (no el propio); eso cierra las sesiones del usuario. Si el doble factor del **webmaster** falta (nunca se dio de alta o lo borraron por SQL), solo se puede dar de alta desde el propio servidor (localhost, sin proxy) o con la clave de emergencia de la variable `INSURMASTER_2FA_CLAVE_EMERGENCIA`; cada alta, reinicio o intento rechazado queda en la bitácora como Crítico | `BO/BO_DobleFactor.cs`, `BO/Seguridad/Totp.cs` (RFC 6238), `DAL/DAL_DobleFactor.cs`, `GUI/DobleFactor.aspx`, `GUI/SeguridadUsuarios.aspx` · QR con QRCoder 1.10.0 (MIT) · script `013` |
+| **M-01 Siniestros**: se denuncian desde el detalle de la póliza, solo si estaba vigente el día en que ocurrió y para un vehículo que cubría ese día (sale del historial de versiones). Estados: Denunciado → En evaluación → Aprobado o Rechazado → Pagado; cada cambio lleva comentario y queda en el historial y en la bitácora. La **cantidad de siniestros del cliente ya no se carga a mano**: son los aprobados o pagados de los últimos `SINIESTROS_ANIOS` años (5 por defecto, en Configuración) y entra en el factor de antecedentes de la próxima cotización. Patentes `DENUNCIAR_SINIESTRO` (Operador, Supervisor, Administrador) y `RESOLVER_SINIESTRO` (Supervisor, Administrador) | `GUI/Siniestros.aspx`, `BO/BO_Siniestro.cs`, `DAL/DAL_Siniestro.cs`, `database/014_siniestros.sql` |
 
 ---
 
@@ -164,7 +165,7 @@ database/                → Scripts SQL (DDL consolidado, migraciones, jobs de 
 - **Datos sensibles:** cifrados **en el motor** con AES-256 (`ENCRYPTBYKEY`); se pueden descifrar
   desde SQL con permiso sobre el certificado. El DNI se busca y se mantiene único por `DniHash`
   (SHA-256 de su firma con el certificado, índice `UNIQUE`), sin agregar claves al código.
-- **Integridad:** **DVH** (SHA-256 por fila) y **DVV** (SHA-256 por tabla) en las 21 tablas
+- **Integridad:** **DVH** (SHA-256 por fila) y **DVV** (SHA-256 por tabla) en las 33 tablas
   detectan manipulación directa de la BD; el sistema entra en modo mantenimiento. Una tabla que no
   se puede verificar (error al leerla) tampoco se da por sana. El DVH del cliente incluye todos sus
   datos (zona, contacto, `Validado`, aprobación especial). El formato del DVH de las pólizas **se migra
@@ -279,8 +280,8 @@ Convención: `PANTALLA_TIPO_NOMBRE` (`CLIENTES_BTN_NUEVO`); las claves `COMUN` (
 
 ### Asistente de ayuda
 
-La ventana *Ayuda* contesta 63 preguntas frecuentes en español e inglés: cómo se usa cada pantalla, conceptos del
-seguro, cuenta y seguridad, administración y tareas del webmaster. Busca por palabras clave (sin tildes, por raíz de
+La ventana *Ayuda* contesta 65 preguntas frecuentes en español e inglés: cómo se usa cada pantalla, conceptos del
+seguro, cuenta y seguridad, siniestros, administración y tareas del webmaster. Busca por palabras clave (sin tildes, por raíz de
 5 letras), no usa servicios externos y no muestra datos. Cada pregunta puede exigir una patente: quien no la tiene
 recibe "no disponible para tu rol". Si no entiende, sugiere 3 preguntas.
 
@@ -340,6 +341,12 @@ Para un servidor, o para armar la base por partes:
    `INSURMASTER_2FA_CLAVE_EMERGENCIA` (20 caracteres o más) y escribir esa clave en la pantalla. Conviene
    borrar la variable después de usarla.
    Después de correrlo, **reiniciar la app** (y restaurar los paquetes NuGet si falta QRCoder).
+   Después del 013, **parar la app** y correr `014_siniestros.sql` (tablas `Siniestro` y
+   `SiniestroHistorial`, M-01; idempotente). Pasa la cantidad de siniestros cargada a mano en cada
+   cliente a siniestros históricos aprobados y borra la columna: el precio de los clientes no cambia.
+   Si `Cliente` no coincide con sus dígitos verificadores se detiene sin cambiar nada. Levantar la
+   versión nueva y **hacer un backup nuevo**: la pantalla de restore rechaza los backups anteriores al
+   014. Si se usan los jobs de `003_backup_jobs.sql`, volver a crearlos (ahora guardan la versión del esquema).
    Después del 006 **hay que levantar la app**: al arrancar re-cifra los clientes, crea el índice
    único del DNI y calcula los dígitos verificadores. Si la base tiene clientes con el cifrado
    viejo de C#, la app necesita la variable `INSURMASTER_AES_LEGADO` con esa clave (está en el

@@ -318,6 +318,8 @@ namespace CotizadorSeguros.BO
             { "ABM_CHATBOT",      "Administracion del asistente de ayuda", "Administrador" },
             { "GESTIONAR_INCIDENCIAS", "Gestion de incidencias",          "Webmaster" },
             { "VER_REPORTES",     "Ver reportes de gestion",          "Administrador,Supervisor" },
+            { "DENUNCIAR_SINIESTRO", "Denuncia de siniestros",        "Administrador,Supervisor,Operador" },
+            { "RESOLVER_SINIESTRO",  "Resolucion de siniestros",      "Administrador,Supervisor" },
         };
 
 
@@ -437,6 +439,11 @@ namespace CotizadorSeguros.BO
               "WEBMASTER" },
             { "CONFIGURACION", "configuracion, configurar, parametros, valores, minutos, umbral, seguridad, settings, configure, parameters, values, minutes, security",
               "WEBMASTER" },
+            // Siniestros (M-01)
+            { "SINIESTRO_DENUNCIAR", "denunciar, denuncio, denuncia, siniestro, accidente, choque, choco, robo, robaron, granizo, cliente, auto, report, claim, accident, crash, theft, stolen, customer",
+              "DENUNCIAR_SINIESTRO" },
+            { "SINIESTRO_ESTADOS", "estado, estados, siniestro, siniestros, denunciado, evaluacion, aprobado, rechazado, pagado, status, statuses, claim, claims, assessment, approved, rejected, paid",
+              "DENUNCIAR_SINIESTRO" },
         };
 
         // Agrega las que falten por codigo, en una base nueva o en una que ya existia. Las
@@ -528,7 +535,7 @@ namespace CotizadorSeguros.BO
                 FechaNacimiento = new DateTime(1991, 3, 15),
                 Email = "juan.perez@example.com", Telefono = "11-4444-5555",
                 Direccion = "Av Corrientes 1234", CodigoPostal = "CABA",
-                AntecedentesNegativos = false, CantidadSiniestros = 0
+                AntecedentesNegativos = false
             };
             boCliente.Alta(c1);
 
@@ -538,9 +545,12 @@ namespace CotizadorSeguros.BO
                 FechaNacimiento = new DateTime(1998, 7, 20),
                 Email = "maria.g@example.com", Telefono = "11-5555-6666",
                 Direccion = "Av Mitre 567, Avellaneda", CodigoPostal = "GBA",
-                AntecedentesNegativos = false, CantidadSiniestros = 1
+                AntecedentesNegativos = false
             };
             boCliente.Alta(c2);
+            // Uno anterior al sistema, aprobado: cuenta en su factor de antecedentes.
+            var boSiniestro = new BO_Siniestro();
+            boSiniestro.RegistrarHistoricos(c2.Id, 1);
 
             var c3 = new Cliente
             {
@@ -548,7 +558,7 @@ namespace CotizadorSeguros.BO
                 FechaNacimiento = new DateTime(1971, 11, 5),
                 Email = "carlos.r@example.com", Telefono = "351-444-5555",
                 Direccion = "9 de Julio 890, Cordoba", CodigoPostal = "INTERIOR",
-                AntecedentesNegativos = false, CantidadSiniestros = 0
+                AntecedentesNegativos = false
             };
             boCliente.Alta(c3);
 
@@ -612,7 +622,9 @@ namespace CotizadorSeguros.BO
                 prodAuto.Id, cobTodoRiesgoPlata.Id, 12);        // Maria, Gol, Todo Riesgo Plata
 
             boPoliza.EmitirSinControlDePermiso(cotFlota.Id, "CONTADO");
-            boPoliza.EmitirSinControlDePermiso(cot4.Id, "MENSUAL");
+            var polizaMaria = boPoliza.EmitirSinControlDePermiso(cot4.Id, "MENSUAL");
+            // Y uno rechazado sobre su poliza, que no cuenta.
+            boSiniestro.RegistrarRechazadoDeEjemplo(polizaMaria.Id, v3.Id);
         }
 
         // -------- Catalogo: productos, coberturas, factores, descuentos --------

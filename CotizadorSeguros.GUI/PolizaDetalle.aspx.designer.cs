@@ -16,6 +16,7 @@ namespace CotizadorSeguros.GUI {
         protected global::System.Web.UI.WebControls.GridView GridVeh;
         protected global::System.Web.UI.WebControls.Panel PanelEndosos;
         protected global::System.Web.UI.WebControls.Button BtnPdf;
+        protected global::System.Web.UI.WebControls.HyperLink LnkSiniestro;
         protected global::System.Web.UI.WebControls.TextBox TxtMotivoSusp;
         protected global::System.Web.UI.WebControls.Button BtnSuspender;
         protected global::System.Web.UI.WebControls.Button BtnReactivar;

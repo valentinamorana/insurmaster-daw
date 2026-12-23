@@ -144,6 +144,8 @@ namespace CotizadorSeguros.GUI
             // Los endosos solo se ofrecen a quien puede hacerlos (el servidor los
             // rechazaba igual, pero el operador veia botones que no podia usar).
             PanelEndosos.Visible = UsuarioTienePatente("ENDOSAR_POLIZA");
+            LnkSiniestro.Visible = UsuarioTienePatente(BO_Siniestro.PatenteDenunciar);
+            LnkSiniestro.NavigateUrl = "Siniestros.aspx?poliza=" + p.Id;
             LitFormaPago.Text = HttpUtility.HtmlEncode(TCodigo("FORMAPAGO_", p.FormaPago));
 
             GridVeh.DataSource = p.Vehiculos;

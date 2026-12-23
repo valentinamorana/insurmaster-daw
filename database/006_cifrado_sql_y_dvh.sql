@@ -183,27 +183,29 @@ GO
 -- ---------------------------------------------------------------------------
 -- 5. Vista que descifra
 -- ---------------------------------------------------------------------------
-CREATE OR ALTER VIEW VW_ClienteCompleto AS
+-- Con el 014 ya aplicado la columna CantidadSiniestros no existe y la vista ya es la nueva.
+IF COL_LENGTH('Cliente', 'CantidadSiniestros') IS NOT NULL
+EXEC (N'CREATE OR ALTER VIEW VW_ClienteCompleto AS
 SELECT
     c.Id,
-    CONVERT(NVARCHAR(MAX), DECRYPTBYKEYAUTOCERT(CERT_ID('CertInsurMaster'), NULL, c.Dni))      AS Dni,
-    CONVERT(NVARCHAR(MAX), DECRYPTBYKEYAUTOCERT(CERT_ID('CertInsurMaster'), NULL, c.Nombre))   AS Nombre,
-    CONVERT(NVARCHAR(MAX), DECRYPTBYKEYAUTOCERT(CERT_ID('CertInsurMaster'), NULL, c.Apellido)) AS Apellido,
+    CONVERT(NVARCHAR(MAX), DECRYPTBYKEYAUTOCERT(CERT_ID(''CertInsurMaster''), NULL, c.Dni))      AS Dni,
+    CONVERT(NVARCHAR(MAX), DECRYPTBYKEYAUTOCERT(CERT_ID(''CertInsurMaster''), NULL, c.Nombre))   AS Nombre,
+    CONVERT(NVARCHAR(MAX), DECRYPTBYKEYAUTOCERT(CERT_ID(''CertInsurMaster''), NULL, c.Apellido)) AS Apellido,
     c.FechaNacimiento,
     DATEDIFF(YEAR, c.FechaNacimiento, GETDATE())
         - CASE WHEN MONTH(c.FechaNacimiento) > MONTH(GETDATE())
                  OR (MONTH(c.FechaNacimiento) = MONTH(GETDATE()) AND DAY(c.FechaNacimiento) > DAY(GETDATE()))
                THEN 1 ELSE 0 END                                          AS Edad,
-    CONVERT(NVARCHAR(MAX), DECRYPTBYKEYAUTOCERT(CERT_ID('CertInsurMaster'), NULL, c.Email))        AS Email,
-    CONVERT(NVARCHAR(MAX), DECRYPTBYKEYAUTOCERT(CERT_ID('CertInsurMaster'), NULL, c.Telefono))     AS Telefono,
-    CONVERT(NVARCHAR(MAX), DECRYPTBYKEYAUTOCERT(CERT_ID('CertInsurMaster'), NULL, c.Direccion))    AS Direccion,
-    CONVERT(NVARCHAR(MAX), DECRYPTBYKEYAUTOCERT(CERT_ID('CertInsurMaster'), NULL, c.CodigoPostal)) AS CodigoPostal,
+    CONVERT(NVARCHAR(MAX), DECRYPTBYKEYAUTOCERT(CERT_ID(''CertInsurMaster''), NULL, c.Email))        AS Email,
+    CONVERT(NVARCHAR(MAX), DECRYPTBYKEYAUTOCERT(CERT_ID(''CertInsurMaster''), NULL, c.Telefono))     AS Telefono,
+    CONVERT(NVARCHAR(MAX), DECRYPTBYKEYAUTOCERT(CERT_ID(''CertInsurMaster''), NULL, c.Direccion))    AS Direccion,
+    CONVERT(NVARCHAR(MAX), DECRYPTBYKEYAUTOCERT(CERT_ID(''CertInsurMaster''), NULL, c.CodigoPostal)) AS CodigoPostal,
     c.AntecedentesNegativos, c.CantidadSiniestros, c.Validado,
     (SELECT COUNT(1) FROM Vehiculo v WHERE v.ClienteId = c.Id AND v.Activo = 1)            AS CantidadVehiculos,
     (SELECT COUNT(1) FROM Poliza p   WHERE p.ClienteId = c.Id AND p.Activo = 1 AND p.Estado = 1) AS PolizasVigentes,
     c.Activo
 FROM Cliente c
-WHERE c.Activo = 1;
+WHERE c.Activo = 1;');
 GO
 
 -- VW_PolizaActiva es SELECT p.* FROM Poliza: guarda la lista de columnas de cuando se

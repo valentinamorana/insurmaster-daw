@@ -128,8 +128,6 @@ namespace CotizadorSeguros.GUI
                 c.Telefono = string.IsNullOrWhiteSpace(TxtTelefono.Text) ? null : TxtTelefono.Text.Trim();
                 c.Direccion = string.IsNullOrWhiteSpace(TxtDireccion.Text) ? null : TxtDireccion.Text.Trim();
                 c.CodigoPostal = string.IsNullOrWhiteSpace(DdlCp.SelectedValue) ? null : DdlCp.SelectedValue;
-                int siniestros; int.TryParse(TxtSiniestros.Text, out siniestros);
-                c.CantidadSiniestros = Math.Max(0, siniestros);
                 c.AntecedentesNegativos = ChkAntecedentes.Checked;
                 c.RequiereAprobacionEspecial = ChkAprobacionEspecial.Checked;
 
@@ -261,8 +259,10 @@ namespace CotizadorSeguros.GUI
                 // Un cliente que el archivo trae como validado se vuelve a consultar en
                 // el padron: el import no es una forma de saltear la validacion.
                 var cantidad = _bo.ImportarXml(FileXml.PostedFile.InputStream,
-                    dni => ConsultarIdentidad(dni) == ResultadoIdentidad.Verificada);
-                Mensaje(T("CLIENTES_MSG_IMPORTADOS", cantidad), "alert-success");
+                    dni => ConsultarIdentidad(dni) == ResultadoIdentidad.Verificada, out var avisos);
+                Mensaje(T("CLIENTES_MSG_IMPORTADOS", cantidad)
+                        + (avisos.Count == 0 ? "" : " " + string.Join(" ", avisos.Take(5)) + (avisos.Count > 5 ? " (+" + (avisos.Count - 5) + ")" : "")),
+                    avisos.Count == 0 ? "alert-success" : "alert-warning");
                 Cargar();
             }
             catch (Exception ex)

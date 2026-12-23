@@ -16,11 +16,23 @@ namespace CotizadorSeguros.BO
     {
         private readonly DAL_Cliente _dal = new DAL_Cliente();
 
-        public List<Cliente> Listar() => _dal.Listar();
+        // La cantidad de siniestros se calcula (M-01): la completa la BO en toda lectura.
+        public List<Cliente> Listar()
+        {
+            var lista = _dal.Listar();
+            BO_Siniestro.Completar(lista);
+            return lista;
+        }
 
-        public Cliente ObtenerPorId(int id) => _dal.ObtenerPorId(id);
+        public Cliente ObtenerPorId(int id) => ConSiniestros(_dal.ObtenerPorId(id));
 
-        public Cliente ObtenerPorDni(string dni) => _dal.ObtenerPorDni(dni);
+        public Cliente ObtenerPorDni(string dni) => ConSiniestros(_dal.ObtenerPorDni(dni));
+
+        private static Cliente ConSiniestros(Cliente c)
+        {
+            BO_Siniestro.Completar(c);
+            return c;
+        }
 
         public System.Collections.Generic.Dictionary<string, int> ConteoPorZona() => _dal.ConteoPorZona();
 
@@ -148,17 +160,15 @@ namespace CotizadorSeguros.BO
             return id;
         }
 
-        // Aprobacion especial, antecedentes negativos y siniestros deciden quien puede
-        // cotizar y a que precio: bajarlos (destildar o poner menos siniestros) es como
-        // aprobar al cliente, y lo puede hacer solo quien tiene la patente de aprobacion
+        // Aprobacion especial y antecedentes negativos deciden quien puede cotizar y a que
+        // precio: destildarlos es como aprobar al cliente, y lo puede hacer solo quien tiene la patente de aprobacion
         // (la misma que exige la cotizacion). Antes un operador editaba el cliente,
         // destildaba "Requiere aprobacion especial" y lo cotizaba igual. Subirlos si
         // lo puede hacer cualquiera.
         private static string ErrorDatosDeRiesgo(Cliente guardado, Cliente nuevo)
         {
             var bajaRiesgo = (guardado.RequiereAprobacionEspecial && !nuevo.RequiereAprobacionEspecial)
-                || (guardado.AntecedentesNegativos && !nuevo.AntecedentesNegativos)
-                || nuevo.CantidadSiniestros < guardado.CantidadSiniestros;
+                || (guardado.AntecedentesNegativos && !nuevo.AntecedentesNegativos);
             return bajaRiesgo && !BO_Usuario.ActorTienePatente(BO_Cotizacion.PatenteAprobacion)
                 ? Textos.T("ERR_CLIENTE_RIESGO_SIN_PERMISO") : null;
         }
@@ -215,7 +225,7 @@ namespace CotizadorSeguros.BO
         public void ExportarXml(Stream destino, IEnumerable<Cliente> clientes = null)
         {
             var doc = new ClientesXml();
-            foreach (var c in clientes ?? _dal.Listar())
+            foreach (var c in clientes ?? Listar())
             {
                 doc.Items.Add(new ClienteXml
                 {
@@ -247,8 +257,14 @@ namespace CotizadorSeguros.BO
         // solo queda validado si la consulta lo confirma.
         internal const int MaxClientesXml = 500;
 
-        public int ImportarXml(Stream origen, Func<string, bool> identidadVerificada = null)
+        public int ImportarXml(Stream origen, Func<string, bool> identidadVerificada = null) =>
+            ImportarXml(origen, identidadVerificada, out _);
+
+        // avisos: lo que el archivo traia y no se importo. CantidadSiniestros se exporta con
+        // el valor calculado, pero no se importa: solo cuentan los siniestros registrados.
+        public int ImportarXml(Stream origen, Func<string, bool> identidadVerificada, out List<string> avisos)
         {
+            avisos = new List<string>();
             ClientesXml doc;
             // Sin DTD: un archivo con entidades anidadas ("billion laughs") podria
             // consumir toda la memoria del servidor al deserializarlo.
@@ -297,7 +313,12 @@ namespace CotizadorSeguros.BO
                     }
                 }
                 if (erroresFila.Count > 0) errores.Add(Textos.T("ERR_CLIENTE_XML_FILA", i + 1, string.Join("; ", erroresFila)));
-                else clientes.Add(c);
+                else
+                {
+                    clientes.Add(c);
+                    if (c.CantidadSiniestros > 0) avisos.Add(Textos.T("CLIENTES_MSG_IMPORTAR_SINIESTROS", i + 1, c.CantidadSiniestros));
+                    c.CantidadSiniestros = 0;
+                }
             }
 
             if (errores.Count > 0)
@@ -390,14 +411,9 @@ namespace CotizadorSeguros.BO
                 }
             }
 
-            var siniestros = Requerido(x.CantidadSiniestros, "CantidadSiniestros");
-            if (siniestros != null)
-            {
-                // En el archivo el error dice el nombre del campo y el formato esperado.
-                if (!int.TryParse(siniestros, NumberStyles.None, CultureInfo.InvariantCulture, out var s) || !SiniestrosValidos(s))
-                    errores.Add(Textos.T("ERR_CLIENTE_XML_SINIESTROS"));
-                else c.CantidadSiniestros = s;
-            }
+            // No se importa (se calcula de los siniestros registrados): se lee solo para avisar.
+            if (int.TryParse(x.CantidadSiniestros?.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var siniestros))
+                c.CantidadSiniestros = siniestros;
 
             if (c.Email == "") c.Email = null;
             if (c.Telefono == "") c.Telefono = null;
@@ -415,7 +431,6 @@ namespace CotizadorSeguros.BO
 
         public const int EdadMinima = 18;
         public const int EdadMaxima = 120;
-        public const int SiniestrosMaximo = 100;
 
         private static readonly Regex RxDni = new Regex(@"^[0-9]{8,10}$");
         private static readonly Regex RxNombre = new Regex(@"^(?=.*[a-zA-ZÀ-ÖØ-öø-ÿ])[a-zA-ZÀ-ÖØ-öø-ÿ '’.\-]{1,100}$");
@@ -429,8 +444,6 @@ namespace CotizadorSeguros.BO
             var edad = new Cliente { FechaNacimiento = fechaNacimiento }.Edad;
             return edad >= EdadMinima && edad <= EdadMaxima;
         }
-
-        private static bool SiniestrosValidos(int cantidad) => cantidad >= 0 && cantidad <= SiniestrosMaximo;
 
         // Zonas existentes (claves de los factores de tipo Zona): un cliente con una
         // zona que no existe se cotizaba con el factor por defecto sin aviso.
@@ -479,7 +492,6 @@ namespace CotizadorSeguros.BO
             var errores = ErroresDeFormato(c, ZonasValidas());
             var errorEdad = ErrorDeEdad(c);
             if (errorEdad != null) errores.Add(errorEdad);
-            if (!SiniestrosValidos(c.CantidadSiniestros)) errores.Add(Textos.T("ERR_CLIENTE_SINIESTROS"));
 
             if (errores.Count > 0)
             {

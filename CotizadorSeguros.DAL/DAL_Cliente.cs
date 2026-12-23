@@ -16,7 +16,7 @@ namespace CotizadorSeguros.DAL
             + ColumnaDescifrada("Apellido") + @", FechaNacimiento, "
             + ColumnaDescifrada("Email") + ", " + ColumnaDescifrada("Telefono") + ", "
             + ColumnaDescifrada("Direccion") + ", " + ColumnaDescifrada("CodigoPostal") + @",
-            AntecedentesNegativos, CantidadSiniestros, Validado, RequiereAprobacionEspecial,
+            AntecedentesNegativos, Validado, RequiereAprobacionEspecial,
             FechaCreacion, FechaModificacion, CreadoPor, ModificadoPor, Activo, DVH";
 
         public List<Cliente> Listar(bool incluirInactivos = false)
@@ -54,12 +54,12 @@ namespace CotizadorSeguros.DAL
             var sql = @"
                 INSERT INTO Cliente
                     (Dni, DniHash, Nombre, Apellido, FechaNacimiento, Email, Telefono, Direccion, CodigoPostal,
-                     AntecedentesNegativos, CantidadSiniestros, Validado, RequiereAprobacionEspecial,
+                     AntecedentesNegativos, Validado, RequiereAprobacionEspecial,
                      FechaCreacion, CreadoPor, Activo, DVH)
                 OUTPUT INSERTED.Id
                 VALUES (" + Cifrar("@Dni") + ", dbo.fn_HashDni(@Dni), " + Cifrar("@Nombre") + ", " + Cifrar("@Apellido") + @", @FechaNacimiento,
                         " + Cifrar("@Email") + ", " + Cifrar("@Telefono") + ", " + Cifrar("@Direccion") + ", " + Cifrar("@CodigoPostal") + @",
-                        @Antecedentes, @Siniestros, @Validado, @AprobEspecial,
+                        @Antecedentes, @Validado, @AprobEspecial,
                         @FechaCreacion, @CreadoPor, 1, @DVH)";
             var id = (int)EscribirEscalar(sql, ParametrosCliente(cliente, incluirId: false, esAlta: true));
             cliente.Id = id;
@@ -74,7 +74,7 @@ namespace CotizadorSeguros.DAL
                     FechaNacimiento = @FechaNacimiento,
                     Email = " + Cifrar("@Email") + ", Telefono = " + Cifrar("@Telefono") + @",
                     Direccion = " + Cifrar("@Direccion") + ", CodigoPostal = " + Cifrar("@CodigoPostal") + @",
-                    AntecedentesNegativos = @Antecedentes, CantidadSiniestros = @Siniestros,
+                    AntecedentesNegativos = @Antecedentes,
                     Validado = @Validado, RequiereAprobacionEspecial = @AprobEspecial,
                     DVH = @DVH,
                     FechaModificacion = @FechaModificacion, ModificadoPor = @ModificadoPor
@@ -152,7 +152,6 @@ namespace CotizadorSeguros.DAL
                 Parametro("@Direccion", (object)c.Direccion ?? DBNull.Value),
                 Parametro("@CodigoPostal", (object)c.CodigoPostal ?? DBNull.Value),
                 Parametro("@Antecedentes", c.AntecedentesNegativos),
-                Parametro("@Siniestros", c.CantidadSiniestros),
                 Parametro("@Validado", c.Validado),
                 Parametro("@AprobEspecial", c.RequiereAprobacionEspecial),
                 Parametro("@DVH", (object)c.DVH ?? DBNull.Value)
@@ -201,7 +200,6 @@ namespace CotizadorSeguros.DAL
                 Direccion = row["Direccion"] == DBNull.Value ? null : row["Direccion"].ToString(),
                 CodigoPostal = row["CodigoPostal"] == DBNull.Value ? null : row["CodigoPostal"].ToString(),
                 AntecedentesNegativos = Convert.ToBoolean(row["AntecedentesNegativos"]),
-                CantidadSiniestros = Convert.ToInt32(row["CantidadSiniestros"]),
                 Validado = Convert.ToBoolean(row["Validado"]),
                 RequiereAprobacionEspecial = Convert.ToBoolean(row["RequiereAprobacionEspecial"]),
                 FechaCreacion = Convert.ToDateTime(row["FechaCreacion"]),

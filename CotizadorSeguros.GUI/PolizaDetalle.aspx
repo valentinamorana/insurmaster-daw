@@ -88,6 +88,7 @@
                 <div class="card-header"><h3 class="h5 card-title mb-0"><asp:Label runat="server" Text="Documento" data-i18n="POLIZADETALLE_LBL_DOCUMENTO" /></h3></div>
                 <div class="card-body">
                     <asp:Button ID="BtnPdf" runat="server" Text="Descargar PDF" data-i18n="POLIZADETALLE_BTN_PDF" CssClass="btn btn-outline-secondary" OnClick="BtnPdf_Click" CausesValidation="false" />
+                    <asp:HyperLink ID="LnkSiniestro" runat="server" CssClass="btn btn-outline-primary" Text="Denunciar siniestro" data-i18n="SINIESTROS_BTN_DENUNCIAR" />
                 </div>
             </div>
 

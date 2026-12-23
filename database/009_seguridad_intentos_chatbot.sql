@@ -239,14 +239,19 @@ BEGIN
 END
 GO
 -- VerificadorIntegridad.CalcularDVH(Cliente), con el DNI que se indique.
-CREATE OR ALTER FUNCTION dbo.tmp009_DvhCliente (@Id INT, @Dni NVARCHAR(50)) RETURNS NVARCHAR(64) AS
+-- Con el 014 ya aplicado, Cliente no tiene CantidadSiniestros y su DVH tampoco la incluye:
+-- va con EXEC para que este script se pueda volver a correr.
+DECLARE @Funcion NVARCHAR(MAX) = N'CREATE OR ALTER FUNCTION dbo.tmp009_DvhCliente (@Id INT, @Dni NVARCHAR(50)) RETURNS NVARCHAR(64) AS
 BEGIN
-    RETURN (SELECT dbo.tmp009_Sha(CONCAT(Id, N'|', @Dni, N'|', dbo.tmp009_Desc(Nombre), N'|', dbo.tmp009_Desc(Apellido), N'|',
-        CONVERT(CHAR(8), FechaNacimiento, 112), N'|', dbo.tmp009_Bit(AntecedentesNegativos), N'|', CantidadSiniestros, N'|',
-        dbo.tmp009_Bit(Activo), N'|', dbo.tmp009_Desc(Email), N'|', dbo.tmp009_Desc(Telefono), N'|', dbo.tmp009_Desc(Direccion), N'|',
-        dbo.tmp009_Desc(CodigoPostal), N'|', dbo.tmp009_Bit(Validado), N'|', dbo.tmp009_Bit(RequiereAprobacionEspecial), N'|'))
+    RETURN (SELECT dbo.tmp009_Sha(CONCAT(Id, N''|'', @Dni, N''|'', dbo.tmp009_Desc(Nombre), N''|'', dbo.tmp009_Desc(Apellido), N''|'',
+        CONVERT(CHAR(8), FechaNacimiento, 112), N''|'', dbo.tmp009_Bit(AntecedentesNegativos), N''|'', CantidadSiniestros, N''|'',
+        dbo.tmp009_Bit(Activo), N''|'', dbo.tmp009_Desc(Email), N''|'', dbo.tmp009_Desc(Telefono), N''|'', dbo.tmp009_Desc(Direccion), N''|'',
+        dbo.tmp009_Desc(CodigoPostal), N''|'', dbo.tmp009_Bit(Validado), N''|'', dbo.tmp009_Bit(RequiereAprobacionEspecial), N''|''))
         FROM Cliente WHERE Id = @Id);
-END
+END';
+IF COL_LENGTH('Cliente', 'CantidadSiniestros') IS NULL
+    SET @Funcion = REPLACE(@Funcion, N'CantidadSiniestros, N''|'',', N'');
+EXEC (@Funcion);
 GO
 
 SET XACT_ABORT ON;
