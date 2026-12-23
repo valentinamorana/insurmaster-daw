@@ -814,6 +814,32 @@ CREATE TABLE SiniestroHistorial (
 
 CREATE INDEX IX_SiniestroHistorial_Siniestro ON SiniestroHistorial(SiniestroId, Id);
 
+-- Cuotas de las polizas (M-04). DVH generico. Las genera la emision (y la renovacion, por el
+-- periodo que se agrega); la suma da exacta la prima. Una poliza sin cuotas es anterior a
+-- M-04 y no entra en el control de mora.
+CREATE TABLE Cuota (
+    Id                  INT             IDENTITY(1,1) NOT NULL,
+    PolizaId            INT             NOT NULL,
+    Numero              INT             NOT NULL,
+    FechaVencimiento    DATE            NOT NULL,
+    Importe             DECIMAL(18,2)   NOT NULL,
+    Estado              NVARCHAR(20)    NOT NULL,
+    FechaPago           DATETIME        NULL,
+    MedioPago           NVARCHAR(20)    NULL,
+    DVH                 NVARCHAR(64)    NULL,
+    CONSTRAINT PK_Cuota PRIMARY KEY (Id),
+    CONSTRAINT UQ_Cuota_PolizaNumero UNIQUE (PolizaId, Numero),
+    CONSTRAINT FK_Cuota_Poliza FOREIGN KEY (PolizaId) REFERENCES Poliza(Id),
+    CONSTRAINT CK_Cuota_Numero CHECK (Numero > 0),
+    CONSTRAINT CK_Cuota_Importe CHECK (Importe >= 0),
+    CONSTRAINT CK_Cuota_Estado CHECK (Estado IN (N'Pendiente', N'Pagada', N'Vencida')),
+    CONSTRAINT CK_Cuota_MedioPago CHECK (MedioPago IN (N'Efectivo', N'Transferencia', N'TarjetaDebito', N'TarjetaCredito')),
+    CONSTRAINT CK_Cuota_Pago CHECK ((Estado = N'Pagada' AND FechaPago IS NOT NULL AND MedioPago IS NOT NULL)
+        OR (Estado <> N'Pagada' AND FechaPago IS NULL AND MedioPago IS NULL))
+);
+
+CREATE INDEX IX_Cuota_EstadoVencimiento ON Cuota(Estado, FechaVencimiento) INCLUDE (PolizaId);
+
 -- =============================================================================
 -- 7. INTEGRIDAD - DigitoVerificador (DVV agregado por tabla protegida)
 -- =============================================================================
@@ -992,7 +1018,7 @@ BEGIN TRY
         (5, N'operador2', ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'operador2@cotizador.com')), N'pbkdf2:100000:ffcb1c7437be8bac9dba8483b55f23e4:07ce2bc12692c709b4805b5d81643c5431f78da851d922d7f448123007a05765', 0, 0, DATEADD(MILLISECOND, -62050, @Ahora), 1);
     SET IDENTITY_INSERT Usuario OFF;
 
-    -- Componente (25). Las patentes agregadas despues de la semilla original van al
+    -- Componente (26). Las patentes agregadas despues de la semilla original van al
     -- final, como en una base migrada (DatosSemilla.PatentesNuevas / script 009).
     SET IDENTITY_INSERT Componente ON;
     INSERT INTO Componente (Id, Nombre, TipoComponente, Codigo, EsSistema, FechaCreacion, Activo) VALUES
@@ -1020,10 +1046,11 @@ BEGIN TRY
         (22, N'Gestion de incidencias', N'Patente', N'GESTIONAR_INCIDENCIAS', 1, DATEADD(MILLISECOND, -60500, @Ahora), 1),
         (23, N'Ver reportes de gestion', N'Patente', N'VER_REPORTES', 1, DATEADD(MILLISECOND, -60500, @Ahora), 1),
         (24, N'Denuncia de siniestros', N'Patente', N'DENUNCIAR_SINIESTRO', 1, DATEADD(MILLISECOND, -60500, @Ahora), 1),
-        (25, N'Resolucion de siniestros', N'Patente', N'RESOLVER_SINIESTRO', 1, DATEADD(MILLISECOND, -60500, @Ahora), 1);
+        (25, N'Resolucion de siniestros', N'Patente', N'RESOLVER_SINIESTRO', 1, DATEADD(MILLISECOND, -60500, @Ahora), 1),
+        (26, N'Registro de pagos de cuotas', N'Patente', N'REGISTRAR_PAGO', 1, DATEADD(MILLISECOND, -60500, @Ahora), 1);
     SET IDENTITY_INSERT Componente OFF;
 
-    -- FamiliaHijo (35)
+    -- FamiliaHijo (38)
     INSERT INTO FamiliaHijo (FamiliaId, HijoId) VALUES
         (16, 1),
         (16, 2),
@@ -1059,7 +1086,10 @@ BEGIN TRY
         (17, 24),
         (18, 24),
         (17, 25),
-        (18, 25);
+        (18, 25),
+        (16, 26),
+        (17, 26),
+        (18, 26);
 
     -- UsuarioComponente (5)
     INSERT INTO UsuarioComponente (UsuarioId, ComponenteId) VALUES
@@ -1223,6 +1253,25 @@ BEGIN TRY
         (3, 2, DATEADD(MILLISECOND, -60850, @Ahora), NULL, N'Denunciado', N'EnEvaluacion', ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'Se pidio el peritaje del vehiculo.'))),
         (4, 2, DATEADD(MILLISECOND, -60840, @Ahora), NULL, N'EnEvaluacion', N'Rechazado', ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'El peritaje indica que los golpes son anteriores a la poliza.')));
     SET IDENTITY_INSERT SiniestroHistorial OFF;
+
+    -- Cuota (13): la unica de Juan Perez (contado) y las 12 de Maria Gonzalez (mensual), con la
+    -- primera de cada poliza pagada. La suma da la prima.
+    SET IDENTITY_INSERT Cuota ON;
+    INSERT INTO Cuota (Id, PolizaId, Numero, FechaVencimiento, Importe, Estado, FechaPago, MedioPago) VALUES
+        (1, 1, 1, @Hoy, 353074.15, N'Pagada', DATEADD(MILLISECOND, -60830, @Ahora), N'Transferencia'),
+        (2, 2, 1, @Hoy, 12393.04, N'Pagada', DATEADD(MILLISECOND, -60820, @Ahora), N'Transferencia'),
+        (3, 2, 2, DATEADD(MONTH, 1, @Hoy), 12393.04, N'Pendiente', NULL, NULL),
+        (4, 2, 3, DATEADD(MONTH, 2, @Hoy), 12393.04, N'Pendiente', NULL, NULL),
+        (5, 2, 4, DATEADD(MONTH, 3, @Hoy), 12393.04, N'Pendiente', NULL, NULL),
+        (6, 2, 5, DATEADD(MONTH, 4, @Hoy), 12393.04, N'Pendiente', NULL, NULL),
+        (7, 2, 6, DATEADD(MONTH, 5, @Hoy), 12393.04, N'Pendiente', NULL, NULL),
+        (8, 2, 7, DATEADD(MONTH, 6, @Hoy), 12393.04, N'Pendiente', NULL, NULL),
+        (9, 2, 8, DATEADD(MONTH, 7, @Hoy), 12393.04, N'Pendiente', NULL, NULL),
+        (10, 2, 9, DATEADD(MONTH, 8, @Hoy), 12393.04, N'Pendiente', NULL, NULL),
+        (11, 2, 10, DATEADD(MONTH, 9, @Hoy), 12393.04, N'Pendiente', NULL, NULL),
+        (12, 2, 11, DATEADD(MONTH, 10, @Hoy), 12393.04, N'Pendiente', NULL, NULL),
+        (13, 2, 12, DATEADD(MONTH, 11, @Hoy), 12393.12, N'Pendiente', NULL, NULL);
+    SET IDENTITY_INSERT Cuota OFF;
 
     -- EventoBitacora (16)
     SET IDENTITY_INSERT EventoBitacora ON;
@@ -3298,7 +3347,9 @@ BEGIN TRY
         (N'SESION_MINUTOS', N'20', DATEADD(MILLISECOND, -60500, @Ahora)),
         (N'LOGIN_INTENTOS_BLOQUEO', N'3', DATEADD(MILLISECOND, -60500, @Ahora)),
         -- Anios de siniestros que cuentan en el factor de antecedentes (M-01, BO_Siniestro)
-        (N'SINIESTROS_ANIOS', N'5', DATEADD(MILLISECOND, -60500, @Ahora));
+        (N'SINIESTROS_ANIOS', N'5', DATEADD(MILLISECOND, -60500, @Ahora)),
+        -- Dias de mora antes de suspender la poliza (M-04, BO_Cuota)
+        (N'MORA_DIAS', N'30', DATEADD(MILLISECOND, -60500, @Ahora));
 
     CLOSE SYMMETRIC KEY ClaveInsurMaster;
 
@@ -3345,7 +3396,8 @@ BEGIN TRY
         ('ChatbotRespuesta', 1, 'Id'), ('Incidencia', 1, 'Id'), ('IncidenciaHistorial', 1, 'Id'),
         ('RecuperacionClave', 1, 'Id'), ('Configuracion', 1, 'Id'), ('SesionActiva', 1, 'Id'),
         ('UsuarioDobleFactor', 1, 'Id'), ('CodigoRecuperacion', 1, 'Id'),
-        ('Siniestro', 1, 'Id'), ('SiniestroHistorial', 1, 'Id')) AS t(Tabla, Generica, Orden);
+        ('Siniestro', 1, 'Id'), ('SiniestroHistorial', 1, 'Id'),
+        ('Cuota', 1, 'Id')) AS t(Tabla, Generica, Orden);
     OPEN tablas;
     FETCH NEXT FROM tablas INTO @Tabla, @Generica, @Orden;
     WHILE @@FETCH_STATUS = 0
@@ -3392,7 +3444,7 @@ GO
 -- =============================================================================
 -- RESULTADO
 -- =============================================================================
-IF (SELECT COUNT(*) FROM DigitoVerificador) = 33
+IF (SELECT COUNT(*) FROM DigitoVerificador) = 34
 BEGIN
     DECLARE @Resumen NVARCHAR(1000), @Maestra NVARCHAR(100) = (SELECT Valor FROM #ClaveMaestra);
     SELECT @Resumen = CONCAT('LISTO. Usuarios: ', (SELECT COUNT(*) FROM Usuario), ', clientes: ', (SELECT COUNT(*) FROM Cliente),

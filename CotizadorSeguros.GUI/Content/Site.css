@@ -396,7 +396,7 @@ code {
 }
 
 .estado--cancelada, .estado--abierta, .estado--error, .estado--critico, .estado--bloqueado,
-.estado--fallido, .estado--rechazado {
+.estado--fallido, .estado--rechazado, .estado--impaga {
     color: var(--im-estado-rojo-texto);
     background-color: var(--im-estado-rojo-fondo);
 }

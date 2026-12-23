@@ -8,10 +8,10 @@ using CotizadorSeguros.Entity;
 
 namespace CotizadorSeguros.BO
 {
-    public enum TipoReporte { Conversion, Primas, PorVencer, Seguridad }
+    public enum TipoReporte { Conversion, Primas, PorVencer, Seguridad, Mora }
 
     // Reportes de gestion (RF-08).
-    //  - Conversion, primas y polizas por vencer: patente VER_REPORTES (Administrador,
+    //  - Conversion, primas, polizas por vencer y mora: patente VER_REPORTES (Administrador,
     //    Supervisor).
     //  - Seguridad: solo quien gestiona incidencias (GESTIONAR_INCIDENCIAS, Webmaster).
     // Los calculos son funciones puras sobre las filas de la DAL (se prueban con datos
@@ -48,6 +48,14 @@ namespace CotizadorSeguros.BO
             BO_Usuario.ExigirPatente(PatenteVerReportes);
             if (!DiasPorVencer.Contains(dias)) throw new ExcepcionNegocio(Textos.T("ERR_REPORTES_DIAS"));
             return _dal.PorVencer(Ahora().Date, dias);
+        }
+
+        // Polizas con cuotas vencidas al dia de hoy (M-04).
+        public List<PolizaEnMora> Mora()
+        {
+            BO_Usuario.ExigirPatente(PatenteVerReportes);
+            var hoy = BO_Cuota.Hoy();
+            return BO_Cuota.AgruparPorPoliza(new DAL_Cuota().ListarVencidas(hoy), hoy);
         }
 
         public ReporteSeguridad Seguridad(DateTime desde, DateTime hasta)
@@ -193,6 +201,23 @@ namespace CotizadorSeguros.BO
                     secciones.Add(s);
                     break;
                 }
+                case TipoReporte.Mora:
+                {
+                    var s = new SeccionPdf
+                    {
+                        Titulo = Textos.T("REPORTES_TIT_MORA"),
+                        Encabezados = new[] { Textos.T("REPORTES_COL_POLIZA"), Textos.T("REPORTES_COL_CLIENTE"), Textos.T("COL_ESTADO"),
+                                              Textos.T("REPORTES_COL_CUOTAS"), Textos.T("REPORTES_COL_ATRASO"), Textos.T("REPORTES_COL_ADEUDADO") },
+                        Anchos = new double[] { 150, 0, 90, 60, 80, 100 },
+                        Derecha = new HashSet<int> { 3, 4, 5 }
+                    };
+                    var filas = Mora();
+                    foreach (var p in filas)
+                        s.Filas.Add(new[] { p.NumeroPoliza, p.Cliente, SujetoIdioma.Actual.TraducirEnum(p.Estado), Entero(p.Cuotas), Entero(p.Dias), Monto(p.Importe) });
+                    s.Filas.Add(new[] { Textos.T("REPORTES_LBL_TOTAL"), "", "", Entero(filas.Sum(p => p.Cuotas)), "", Monto(filas.Sum(p => p.Importe)) });
+                    secciones.Add(s);
+                    break;
+                }
                 case TipoReporte.Seguridad:
                 {
                     var r = Seguridad(desde, hasta);
@@ -255,7 +280,7 @@ namespace CotizadorSeguros.BO
         public byte[] ExportarPdf(TipoReporte tipo, DateTime desde, DateTime hasta, int dias)
         {
             var secciones = Tablas(tipo, desde, hasta, dias, paraCsv: false);
-            var subtitulo = tipo == TipoReporte.PorVencer
+            var subtitulo = SinPeriodo(tipo)
                 ? Textos.T("REPORTES_PDF_AL", Textos.Fecha(Ahora()))
                 : Textos.T("REPORTES_PDF_RANGO", Textos.Fecha(desde), Textos.Fecha(hasta));
             var pdf = new GeneradorPdfReporte().Generar(Textos.T("REPORTES_TIT_" + tipo.ToString().ToUpperInvariant()), subtitulo,
@@ -264,10 +289,13 @@ namespace CotizadorSeguros.BO
             return pdf;
         }
 
+        // Los que muestran la situacion de hoy, no la de un periodo.
+        private static bool SinPeriodo(TipoReporte tipo) => tipo == TipoReporte.PorVencer || tipo == TipoReporte.Mora;
+
         private static void Registrar(TipoReporte tipo, string formato, DateTime desde, DateTime hasta, int dias) =>
             BO_Bitacora.Log(TipoEventoBitacora.Sistema, Modulo,
-                tipo == TipoReporte.PorVencer
-                    ? $"Reporte {tipo} ({dias} días) exportado a {formato}"
+                tipo == TipoReporte.PorVencer ? $"Reporte {tipo} ({dias} días) exportado a {formato}"
+                : tipo == TipoReporte.Mora ? $"Reporte {tipo} exportado a {formato}"
                     : $"Reporte {tipo} ({desde:yyyy-MM-dd} a {hasta:yyyy-MM-dd}) exportado a {formato}");
     }
 }

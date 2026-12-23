@@ -19,11 +19,11 @@ La columna **Roles** es la de las familias de fábrica. Una prueba (`ChatbotPreg
 
 | Rol | Preguntas |
 |-----|----------:|
-| Operador | 41 |
-| Supervisor | 48 |
-| Administrador | 57 |
-| Webmaster | 37 |
-| **Total programadas** | **65** |
+| Operador | 43 |
+| Supervisor | 50 |
+| Administrador | 59 |
+| Webmaster | 38 |
+| **Total programadas** | **67** |
 
 ## Clientes y vehículos
 
@@ -65,6 +65,8 @@ La columna **Roles** es la de las familias de fábrica. Una prueba (`ChatbotPreg
 | `FLOTA_VEHICULO` | ¿Cómo agrego o quito un vehículo de una póliza de flota? | How do I add or remove a vehicle from a fleet policy? | flota, sumar, sumo, quitar, quito, sacar, vehiculo, poliza, fleet, remove, vehicle, policy | `ENDOSAR_POLIZA` | Supervisor, Administrador |
 | `SINIESTRO_DENUNCIAR` | ¿Cómo denuncio un siniestro? | How do I report a claim? | denunciar, denuncio, denuncia, siniestro, accidente, choque, choco, robo, robaron, granizo, cliente, auto, report, claim, accident, crash, theft, stolen, customer | `DENUNCIAR_SINIESTRO` | Operador, Supervisor, Administrador |
 | `SINIESTRO_ESTADOS` | ¿Qué estados tiene un siniestro? | What statuses can a claim have? | estado, estados, siniestro, siniestros, denunciado, evaluacion, aprobado, rechazado, pagado, status, statuses, claim, claims, assessment, approved, rejected, paid | `DENUNCIAR_SINIESTRO` | Operador, Supervisor, Administrador |
+| `CUOTA_PAGAR` | ¿Cómo registro el pago de una cuota? | How do I record an installment payment? | registrar, registro, cargar, cobrar, cobro, pago, pagos, pagar, cliente, cuota, cuotas, vencida, medio, efectivo, transferencia, record, payment, collect, installment, installments, overdue | `REGISTRAR_PAGO` | Operador, Supervisor, Administrador |
+| `CUOTA_MORA` | ¿Qué pasa si no se paga una cuota? | What happens if an installment is not paid? | pasa, paga, pagan, pagar, pagos, cuota, cuotas, cliente, poliza, mora, deuda, debe, adeuda, atraso, atrasado, atrasada, impaga, impagas, suspendio, sola, happens, paid, unpaid, late, debt, arrears, automatically | todos | Todos |
 
 ## Cuenta y seguridad
 

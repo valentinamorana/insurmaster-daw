@@ -43,6 +43,9 @@
                     <asp:PlaceHolder ID="PhSiniestros" runat="server">
                         <li class="nav-item"><asp:HyperLink runat="server" NavigateUrl="~/Siniestros.aspx" CssClass="nav-link" Text="Siniestros" data-i18n="MENU_SINIESTROS" /></li>
                     </asp:PlaceHolder>
+                    <asp:PlaceHolder ID="PhCuotas" runat="server">
+                        <li class="nav-item"><asp:HyperLink runat="server" NavigateUrl="~/CuotasVencidas.aspx" CssClass="nav-link" Text="Cuotas" data-i18n="MENU_CUOTAS" /></li>
+                    </asp:PlaceHolder>
                     <asp:PlaceHolder ID="PhReportes" runat="server">
                         <li class="nav-item"><asp:HyperLink runat="server" NavigateUrl="~/Reportes.aspx" CssClass="nav-link" Text="Reportes" data-i18n="MENU_REPORTES" /></li>
                     </asp:PlaceHolder>

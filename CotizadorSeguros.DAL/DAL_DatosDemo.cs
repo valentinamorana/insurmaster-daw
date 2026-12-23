@@ -64,6 +64,18 @@ namespace CotizadorSeguros.DAL
     {
         private const string TablaEndoso = "EndosoPoliza";
 
+        // Vencimientos mensuales desde "inicio" y la primera cuota pagada ese dia.
+        public void ReubicarCuotas(int polizaId, DateTime inicio) => EscribirSellado("Cuota", () =>
+        {
+            Escribir(@"UPDATE Cuota SET FechaVencimiento = DATEADD(MONTH, Numero - 1, @I),
+                           Estado = CASE WHEN Numero = 1 THEN 'Pagada' ELSE Estado END,
+                           FechaPago = CASE WHEN Numero = 1 THEN @I ELSE FechaPago END,
+                           MedioPago = CASE WHEN Numero = 1 THEN 'Efectivo' ELSE MedioPago END
+                       WHERE PolizaId = @P",
+                new[] { Parametro("@I", inicio.Date), Parametro("@P", polizaId) });
+            Sellar("Cuota", "PolizaId = @P", Parametro("@P", polizaId));
+        });
+
         public void ReubicarFechas(ReubicacionDemo r)
         {
             if (r == null) throw new ArgumentNullException(nameof(r));

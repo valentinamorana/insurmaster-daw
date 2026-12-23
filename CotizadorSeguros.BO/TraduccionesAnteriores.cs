@@ -219,6 +219,12 @@ namespace CotizadorSeguros.BO
             Antes("INTEGRIDAD_DVH_DISTINTO", "Fila modificada por fuera de la aplicacion", null);
             Antes("INTEGRIDAD_DVV_FALTANTE", "Falta el control de verificacion de la tabla (posible borrado)", null);
             Antes("INTEGRIDAD_DVV_DISTINTO", "El control de verificacion de la tabla no coincide", null);
+            // M-04
+            Antes("ERR_RESTORE_ESQUEMA", "No se puede restaurar: el backup es anterior al script 014 (siniestros) y esta versión del sistema no funciona con esa base. Elegí un backup posterior.", "Cannot restore: the backup predates script 014 (claims) and this version of the system does not work with that database. Choose a later backup.");
+            Antes("REPORTES_SUB", "Conversión, primas emitidas, pólizas por vencer y seguridad, con exportación a Excel y PDF",
+                "Conversion, written premiums, policies about to expire and security, with Excel and PDF export");
+            Antes("REPORTES_AYUDA_PERIODO", "El período se aplica a conversión, primas y seguridad. Las pólizas por vencer se cuentan desde hoy.",
+                "The period applies to conversion, premiums and security. Policies about to expire are counted from today.");
         }
     }
 }

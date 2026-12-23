@@ -320,6 +320,7 @@ namespace CotizadorSeguros.BO
             { "VER_REPORTES",     "Ver reportes de gestion",          "Administrador,Supervisor" },
             { "DENUNCIAR_SINIESTRO", "Denuncia de siniestros",        "Administrador,Supervisor,Operador" },
             { "RESOLVER_SINIESTRO",  "Resolucion de siniestros",      "Administrador,Supervisor" },
+            { "REGISTRAR_PAGO",      "Registro de pagos de cuotas",   "Administrador,Supervisor,Operador" },
         };
 
 
@@ -444,6 +445,11 @@ namespace CotizadorSeguros.BO
               "DENUNCIAR_SINIESTRO" },
             { "SINIESTRO_ESTADOS", "estado, estados, siniestro, siniestros, denunciado, evaluacion, aprobado, rechazado, pagado, status, statuses, claim, claims, assessment, approved, rejected, paid",
               "DENUNCIAR_SINIESTRO" },
+            // Cuotas y mora (M-04)
+            { "CUOTA_PAGAR", "registrar, registro, cargar, cobrar, cobro, pago, pagos, pagar, cliente, cuota, cuotas, vencida, medio, efectivo, transferencia, record, payment, collect, installment, installments, overdue",
+              "REGISTRAR_PAGO" },
+            { "CUOTA_MORA", "pasa, paga, pagan, pagar, pagos, cuota, cuotas, cliente, poliza, mora, deuda, debe, adeuda, atraso, atrasado, atrasada, impaga, impagas, suspendio, sola, happens, paid, unpaid, late, debt, arrears, automatically",
+              null },
         };
 
         // Agrega las que falten por codigo, en una base nueva o en una que ya existia. Las
@@ -621,10 +627,15 @@ namespace CotizadorSeguros.BO
             var cot4 = boCotizacion.Cotizar(c2.Id, new List<int> { v3.Id },
                 prodAuto.Id, cobTodoRiesgoPlata.Id, 12);        // Maria, Gol, Todo Riesgo Plata
 
-            boPoliza.EmitirSinControlDePermiso(cotFlota.Id, "CONTADO");
+            var polizaFlota = boPoliza.EmitirSinControlDePermiso(cotFlota.Id, "CONTADO");
             var polizaMaria = boPoliza.EmitirSinControlDePermiso(cot4.Id, "MENSUAL");
             // Y uno rechazado sobre su poliza, que no cuenta.
             boSiniestro.RegistrarRechazadoDeEjemplo(polizaMaria.Id, v3.Id);
+
+            // La primera cuota de cada una vence hoy: pagadas.
+            var boCuota = new BO_Cuota();
+            foreach (var p in new[] { polizaFlota, polizaMaria })
+                boCuota.RegistrarPagoSinControlDePermiso(new DAL_Cuota().ListarPorPoliza(p.Id)[0].Id, MedioPago.Transferencia);
         }
 
         // -------- Catalogo: productos, coberturas, factores, descuentos --------

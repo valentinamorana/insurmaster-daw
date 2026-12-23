@@ -1,0 +1,193 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using CotizadorSeguros.DAL;
+using CotizadorSeguros.Entity;
+
+namespace CotizadorSeguros.BO
+{
+    // Cuotas y mora (M-04).
+    //  - Al emitir (y al renovar, por el periodo que se agrega) se generan segun la forma de
+    //    pago. La suma da exacta la prima del periodo: el redondeo va en la ultima.
+    //  - Una cuota con mas de MORA_DIAS dias de vencida suspende la poliza con el endoso
+    //    Suspender, motivo "Mora". Al pagar todas las vencidas se reactiva con el endoso
+    //    Activar. Una suspension por otro motivo no se toca.
+    //  - Las polizas emitidas antes de esta mejora no tienen cuotas ni entran en el control.
+    public class BO_Cuota
+    {
+        public const string PatenteRegistrarPago = "REGISTRAR_PAGO";
+        public const string ClaveDiasMora = "MORA_DIAS";
+        public const int DiasMoraPorDefecto = 30;
+        public const int DiasMoraMinimo = 1;
+        public const int DiasMoraMaximo = 365;
+        // Motivo guardado en el endoso. Fijo en todos los idiomas: por el se reconoce la
+        // suspension al pagar (en pantalla se traduce, ENDOSO_MOTIVO_MORA).
+        public const string MotivoMora = "Mora";
+        private const string Modulo = "Cuotas";
+
+        private readonly DAL_Cuota _dal = new DAL_Cuota();
+
+        internal static Func<DateTime> Hoy = () => DateTime.Today;
+
+        // ---- Plan de cuotas ----
+
+        // Meses que cubre cada cuota; 0 = una sola.
+        private static int MesesPorCuota(string formaPago)
+        {
+            switch ((formaPago ?? "").ToUpperInvariant())
+            {
+                case "MENSUAL": return 1;
+                case "TRIMESTRAL": return 3;
+                case "SEMESTRAL": return 6;
+                case "ANUAL": return 12;
+                default: return 0;
+            }
+        }
+
+        // Se paga por adelantado: la primera vence el dia que empieza el periodo.
+        public static List<Cuota> Plan(decimal total, string formaPago, DateTime desde, int meses, int ultimoNumero = 0)
+        {
+            var cada = MesesPorCuota(formaPago);
+            var n = cada == 0 ? 1 : Math.Max(1, (meses + cada - 1) / cada);
+            var importe = Math.Floor(total * 100m / n) / 100m;
+            return Enumerable.Range(0, n).Select(i => new Cuota
+            {
+                Numero = ultimoNumero + i + 1,
+                FechaVencimiento = desde.Date.AddMonths(i * cada),
+                Importe = i == n - 1 ? total - importe * (n - 1) : importe,
+                Estado = EstadoCuota.Pendiente
+            }).ToList();
+        }
+
+        // Dentro de la transaccion de la emision o de la renovacion.
+        internal void Generar(Poliza p, DateTime desde, int meses) =>
+            _dal.Alta(p.Id, Plan(BO_Poliza.PrimaDelPeriodo(p.Prima, meses), p.FormaPago, desde, meses, _dal.UltimoNumero(p.Id)));
+
+        // ---- Consulta ----
+
+        public List<Cuota> ListarPorPoliza(int polizaId)
+        {
+            ExigirVer();
+            return _dal.ListarPorPoliza(polizaId);
+        }
+
+        public List<Cuota> ListarVencidas()
+        {
+            BO_Usuario.ExigirPatente(PatenteRegistrarPago);
+            return _dal.ListarVencidas(Hoy());
+        }
+
+        public Cuota ObtenerParaPagar(int id)
+        {
+            BO_Usuario.ExigirPatente(PatenteRegistrarPago);
+            var c = _dal.ObtenerPorId(id) ?? throw new ExcepcionNegocio(Textos.T("ERR_CUOTA_NO_EXISTE"));
+            ExigirPagable(c);
+            return c;
+        }
+
+        // Quien ve la poliza ve sus cuotas (mismo criterio que PolizaDetalle).
+        private static void ExigirVer()
+        {
+            if (!BO_Usuario.ActorTienePatente(PatenteRegistrarPago) && !BO_Usuario.ActorTienePatente("EMITIR_POLIZA"))
+                BO_Usuario.ExigirPatente("ENDOSAR_POLIZA");
+        }
+
+        private static void ExigirPagable(Cuota c)
+        {
+            if (c.Estado == EstadoCuota.Pagada) throw new ExcepcionNegocio(Textos.T("ERR_CUOTA_PAGADA"));
+            if (!c.EsExigible) throw new ExcepcionNegocio(Textos.T("ERR_CUOTA_POLIZA_CANCELADA"));
+        }
+
+        // ---- Pago ----
+
+        // Devuelve true si con este pago la poliza se reactivo.
+        public bool RegistrarPago(int id, MedioPago medio)
+        {
+            BO_Usuario.ExigirPatente(PatenteRegistrarPago);
+            return RegistrarPagoSinControlDePermiso(id, medio);
+        }
+
+        // Sin control de permiso: solo para la semilla y los datos de demo.
+        internal bool RegistrarPagoSinControlDePermiso(int id, MedioPago medio)
+        {
+            if (!Enum.IsDefined(typeof(MedioPago), medio)) throw new ExcepcionNegocio(Textos.T("ERR_CUOTA_MEDIO"));
+            Cuota c;
+            Poliza reactivada = null;
+            var boPoliza = new BO_Poliza();
+            using (var uow = new UnidadDeTrabajo())
+            {
+                // El lock de Poliza serializa el pago con los endosos y con el control de mora.
+                VerificadorIntegridad.BloquearParaEscritura(VerificadorIntegridad.TablaPoliza, VerificadorIntegridad.TablaPolizaVersion);
+                c = _dal.ObtenerPorId(id) ?? throw new ExcepcionNegocio(Textos.T("ERR_CUOTA_NO_EXISTE"));
+                ExigirPagable(c);
+                var a = DateTime.Now;
+                // Sin fracciones: DATETIME redondea a 1/300 s.
+                if (!_dal.Pagar(id, medio, new DateTime(a.Year, a.Month, a.Day, a.Hour, a.Minute, a.Second)))
+                    throw new ExcepcionNegocio(Textos.T("ERR_CUOTA_PAGADA"));
+                if (_dal.ContarVencidas(c.PolizaId, Hoy()) == 0) reactivada = boPoliza.ReactivarPorPago(c.PolizaId);
+                uow.Confirmar();
+            }
+            BO_Bitacora.LogModificacion(Modulo, $"Pago de la cuota {c.Numero}/{c.TotalCuotas} de la póliza {c.NumeroPoliza}: {Formato.Moneda(c.Importe)} ({medio})");
+            if (reactivada != null)
+                BO_Bitacora.LogEndoso("ActivarPolizaCommand", c.PolizaId, $"póliza={c.NumeroPoliza} reactivada: no quedan cuotas vencidas");
+            return reactivada != null;
+        }
+
+        // ---- Mora ----
+
+        // Vencida desde hace MAS de N dias = vencida antes de esta fecha.
+        internal static DateTime LimiteDeMora() => Hoy().AddDays(-BO_Configuracion.Entero(ClaveDiasMora));
+
+        internal bool EstaEnMora(int polizaId) => _dal.TieneVencidasAntesDe(polizaId, LimiteDeMora());
+
+        // Control diario (MoraProgramada). Repetirlo no hace nada: una poliza ya suspendida
+        // no se elige, y el estado se vuelve a mirar con el lock tomado. Devuelve cuantas suspendio.
+        public int ControlarMora()
+        {
+            using (ContextoUsuario.ComoSistema())
+            {
+                _dal.MarcarVencidas(Hoy());
+                var suspendidas = 0;
+                foreach (var id in _dal.PolizasParaSuspender(Hoy(), LimiteDeMora()))
+                {
+                    try { if (Suspender(id)) suspendidas++; }
+                    catch (ExcepcionNegocio ex) { Trace.TraceWarning("[Mora] poliza #" + id + ": " + ex.Message); }
+                    catch (ExcepcionEstadoPoliza ex) { Trace.TraceWarning("[Mora] poliza #" + id + ": " + ex.Message); }
+                }
+                return suspendidas;
+            }
+        }
+
+        // Al abrir el detalle de una poliza. Lo hace el sistema, no quien la mira.
+        public bool ControlarMora(int polizaId)
+        {
+            using (ContextoUsuario.ComoSistema())
+            {
+                _dal.MarcarVencidas(Hoy(), polizaId);
+                return EstaEnMora(polizaId) && Suspender(polizaId);
+            }
+        }
+
+        private static bool Suspender(int polizaId)
+        {
+            var p = new BO_Poliza().SuspenderPorMora(polizaId);
+            if (p == null) return false;
+            BO_Bitacora.Log(TipoEventoBitacora.Endoso, Modulo, $"Póliza {p.NumeroPoliza} suspendida por mora", SeveridadBitacora.Warning);
+            return true;
+        }
+
+        // Una fila por poliza con cuotas vencidas, primero la de mayor atraso (reporte de mora).
+        internal static List<PolizaEnMora> AgruparPorPoliza(IEnumerable<Cuota> vencidas, DateTime hoy) =>
+            vencidas.GroupBy(c => c.PolizaId).Select(g => new PolizaEnMora
+            {
+                Id = g.Key,
+                NumeroPoliza = g.First().NumeroPoliza,
+                Cliente = g.First().NombreCliente,
+                Estado = g.First().EstadoPoliza,
+                Cuotas = g.Count(),
+                Importe = g.Sum(c => c.Importe),
+                Dias = g.Max(c => c.DiasDeAtraso(hoy))
+            }).OrderByDescending(p => p.Dias).ThenBy(p => p.NumeroPoliza, StringComparer.Ordinal).ToList();
+    }
+}

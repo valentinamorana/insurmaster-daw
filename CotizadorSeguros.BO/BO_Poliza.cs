@@ -53,7 +53,9 @@ namespace CotizadorSeguros.BO
         }
 
         // Solo para la semilla (DatosSemilla), que emite sin sesion al crear la base.
-        internal Poliza EmitirSinControlDePermiso(int cotizacionId, string formaPago)
+        // conCuotas false: los datos de demo historicos, que se emiten hoy y se llevan a otra
+        // fecha; como las polizas anteriores a M-04, no entran en el control de mora.
+        internal Poliza EmitirSinControlDePermiso(int cotizacionId, string formaPago, bool conCuotas = true)
         {
             var c = _dalCot.ObtenerPorId(cotizacionId);
             if (c == null) throw new ExcepcionNegocio(Textos.T("ERR_POLIZA_COTIZACION_NO_EXISTE"));
@@ -109,6 +111,8 @@ namespace CotizadorSeguros.BO
                         poliza.FechaInicio, primaAjuste: 0m, motivo: Textos.T("ENDOSO_MOTIVO_EMISION"));
 
                     VerificadorIntegridad.SellarCotizacion(cotizacionId);
+
+                    if (conCuotas) new BO_Cuota().Generar(poliza, poliza.FechaInicio, MesesDeVigencia(poliza));
 
                     uow.Confirmar();
                 }
@@ -182,7 +186,6 @@ namespace CotizadorSeguros.BO
                 throw new ExcepcionEndoso(Textos.T("ERR_ENDOSO_INVOKER"));
             var poliza = _dal.ObtenerPorId(polizaId);
             if (poliza == null) throw new ExcepcionNegocio(Textos.T("ERR_POLIZA_NO_EXISTE"));
-            var primaAntes = poliza.Prima;
 
             // Una poliza cuya vigencia ya termino solo admite renovarse o cancelarse.
             if (EstaVencida(poliza) && !(comando is RenovarPolizaCommand) && !(comando is CancelarPolizaCommand))
@@ -197,26 +200,11 @@ namespace CotizadorSeguros.BO
                 VerificadorIntegridad.BloquearParaEscritura(VerificadorIntegridad.TablaPoliza, VerificadorIntegridad.TablaPolizaVersion);
                 ExigirVersion(polizaId, versionLeida);
                 poliza = _dal.ObtenerPorId(polizaId) ?? poliza;
-                primaAntes = poliza.Prima;
                 // Mismo control que arriba, sobre la poliza releida con el lock.
                 if (EstaVencida(poliza) && !(comando is RenovarPolizaCommand) && !(comando is CancelarPolizaCommand))
                     throw new ExcepcionEstadoPoliza(Textos.T("ERR_ENDOSO_POLIZA_VENCIDA", Textos.Fecha(poliza.FechaFin)));
 
-                if (invoker != null) invoker.EjecutarComando(comando, poliza);
-                else comando.Ejecutar(poliza);
-
-                // Sobre la fila guardada: las fechas que pone el comando (DateTime.Now)
-                // vuelven de la columna DATETIME redondeadas.
-                poliza.DVH = VerificadorIntegridad.SellarPoliza(polizaId);
-
-                // Nueva revision inmutable, con prima diferencial prorrateada por dias restantes.
-                // La renovacion no cambia la prima anual: lo que se cobra es el periodo que se agrega.
-                var vigencia = DateTime.Today;
-                var ajuste = comando is RenovarPolizaCommand renovacion
-                    ? PrimaDelPeriodo(poliza.Prima, renovacion.Meses)
-                    : CalcularAjusteProrrateado(poliza, primaAntes, poliza.Prima, vigencia);
-                GuardarVersion(poliza, comando.TipoEndoso, comando.EndosoId, null, vigencia, ajuste, comando.Descripcion);
-
+                AplicarEndoso(poliza, comando, invoker);
                 uow.Confirmar();
             }
 
@@ -237,6 +225,60 @@ namespace CotizadorSeguros.BO
             BO_Bitacora.LogEndoso(comando.GetType().Name, polizaId,
                 $"póliza={poliza.NumeroPoliza ?? polizaId.ToString()} estado={poliza.Estado}");
         }
+
+        // El cambio del comando, su DVH y la version nueva. Va dentro de una transaccion con
+        // los locks de Poliza y PolizaVersion tomados y la poliza leida despues de tomarlos.
+        private void AplicarEndoso(Poliza poliza, IPolizaCommand comando, PolizaCommandInvoker invoker)
+        {
+            var primaAntes = poliza.Prima;
+            if (invoker != null) invoker.EjecutarComando(comando, poliza);
+            else comando.Ejecutar(poliza);
+
+            // Sobre la fila guardada: las fechas que pone el comando (DateTime.Now)
+            // vuelven de la columna DATETIME redondeadas.
+            poliza.DVH = VerificadorIntegridad.SellarPoliza(poliza.Id);
+
+            // Nueva revision inmutable, con prima diferencial prorrateada por dias restantes.
+            // La renovacion no cambia la prima anual: lo que se cobra es el periodo que se agrega.
+            var vigencia = DateTime.Today;
+            var ajuste = comando is RenovarPolizaCommand renovacion
+                ? PrimaDelPeriodo(poliza.Prima, renovacion.Meses)
+                : CalcularAjusteProrrateado(poliza, primaAntes, poliza.Prima, vigencia);
+            GuardarVersion(poliza, comando.TipoEndoso, comando.EndosoId, null, vigencia, ajuste, comando.Descripcion);
+        }
+
+        // ---- Mora (M-04): los mismos endosos, pedidos por el sistema ----
+
+        // Suspende por mora. Con el lock tomado se vuelve a mirar todo: si ya no corresponde
+        // (la suspendieron, la pagaron, vencio) devuelve null y no cambia nada.
+        internal Poliza SuspenderPorMora(int polizaId)
+        {
+            using (var uow = new UnidadDeTrabajo())
+            {
+                VerificadorIntegridad.BloquearParaEscritura(VerificadorIntegridad.TablaPoliza, VerificadorIntegridad.TablaPolizaVersion);
+                var p = _dal.ObtenerPorId(polizaId);
+                if (p == null || !p.Activo || EstaVencida(p)
+                    || (p.Estado != EstadoPoliza.Vigente && p.Estado != EstadoPoliza.Renovada)
+                    || !new BO_Cuota().EstaEnMora(polizaId)) return null;
+                AplicarEndoso(p, new SuspenderPolizaCommand(BO_Cuota.MotivoMora), null);
+                uow.Confirmar();
+                return p;
+            }
+        }
+
+        // Dentro de la transaccion del pago (BO_Cuota), con los locks tomados. Solo si esta
+        // suspendida por mora: una suspension por otro motivo la levanta quien endosa.
+        internal Poliza ReactivarPorPago(int polizaId)
+        {
+            var p = _dal.ObtenerPorId(polizaId);
+            if (p == null || p.Estado != EstadoPoliza.Suspendida || EstaVencida(p) || !SuspendidaPorMora(polizaId)) return null;
+            AplicarEndoso(p, new ActivarPolizaCommand(), null);
+            return p;
+        }
+
+        // El ultimo Suspender que sigue en pie fue por mora?
+        private bool SuspendidaPorMora(int polizaId) =>
+            _dalEndoso.ListarPorPoliza(polizaId).FirstOrDefault(e => e.TipoEndoso == TipoEndoso.Suspender && !e.Revertido)?.Motivo == BO_Cuota.MotivoMora;
 
         // Hay algo para deshacer en esta poliza con este invoker: el ultimo comando
         // del historial tiene que ser el ULTIMO endoso no revertido de la poliza en
@@ -336,8 +378,13 @@ namespace CotizadorSeguros.BO
             EjecutarEndoso(polizaId, new SuspenderPolizaCommand(motivo), invoker, versionLeida);
         }
 
-        public void Reactivar(int polizaId, PolizaCommandInvoker invoker = null, string versionLeida = null) =>
+        // Con cuotas en mora no se reactiva a mano: el control diario la volveria a suspender.
+        public void Reactivar(int polizaId, PolizaCommandInvoker invoker = null, string versionLeida = null)
+        {
+            ExigirPatente("ENDOSAR_POLIZA");
+            if (new BO_Cuota().EstaEnMora(polizaId)) throw new ExcepcionEndoso(Textos.T("ERR_ENDOSO_REACTIVAR_MORA"));
             EjecutarEndoso(polizaId, new ActivarPolizaCommand(), invoker, versionLeida);
+        }
 
         public void Cancelar(int polizaId, string motivo, PolizaCommandInvoker invoker = null, string versionLeida = null)
         {

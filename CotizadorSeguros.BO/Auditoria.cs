@@ -36,9 +36,27 @@ namespace CotizadorSeguros.BO
         // restaura (la carga de datos de demo, que endosa como un usuario de la semilla).
         internal static IContextoUsuario Proveedor => _proveedor;
 
-        public static int? UsuarioId => _proveedor?.UsuarioId;
-        public static string NombreUsuario => _proveedor?.NombreUsuario;
-        public static string IpCliente => _proveedor?.IpCliente;
+        // Lo que el sistema hace por su cuenta durante el pedido de un usuario (suspender por
+        // mora al abrir una poliza) no se le atribuye a ese usuario. Solo en este hilo.
+        [ThreadStatic] private static int _comoSistema;
+
+        internal static IDisposable ComoSistema()
+        {
+            _comoSistema++;
+            return new FinComoSistema();
+        }
+
+        private sealed class FinComoSistema : IDisposable
+        {
+            private bool _hecho;
+            public void Dispose() { if (_hecho) return; _hecho = true; _comoSistema--; }
+        }
+
+        private static IContextoUsuario Actual => _comoSistema > 0 ? null : _proveedor;
+
+        public static int? UsuarioId => Actual?.UsuarioId;
+        public static string NombreUsuario => Actual?.NombreUsuario;
+        public static string IpCliente => Actual?.IpCliente;
         public static bool EsPedidoLocal => (_proveedor as IContextoPedido)?.EsPedidoLocal ?? false;
     }
 

@@ -104,6 +104,7 @@ namespace CotizadorSeguros.BO
             Reportes();
             ConfiguracionYApariencia();
             Siniestros();
+            Cuotas();
             TextosAnterioresDeFabrica();
         }
 
@@ -154,6 +155,55 @@ namespace CotizadorSeguros.BO
             A(M, "ERR_CONFIG_RANGO", "{0}: ingresá un número entero entre {1} y {2}.", "{0}: enter a whole number between {1} and {2}.");
             A(M, "ERR_CONFIG_CLAVE", "Hay un valor de configuración desconocido.", "There is an unknown setting.");
             A(M, "ERR_CONFIG_GUARDAR", "No se pudo guardar la configuración. Probá de nuevo.", "The settings could not be saved. Try again.");
+        }
+
+        // -------- Cuotas y mora (M-04) --------
+        private static void Cuotas()
+        {
+            const string M = "CUOTAS";
+            A(M, "MENU_CUOTAS", "Cuotas", "Installments");
+            A(M, "PATENTE_REGISTRAR_PAGO", "Registrar pagos de cuotas", "Record installment payments");
+            A(M, "BITACORA_MOD_CUOTAS", "Cuotas", "Installments");
+            A(M, "CUOTAS_TIT", "Cuotas", "Installments");
+            A(M, "CUOTAS_TIT_VENCIDAS", "Cuotas vencidas", "Overdue installments");
+            A(M, "CUOTAS_SUB_VENCIDAS", "Cuotas sin pagar con el vencimiento pasado. Con más de {0} días de atraso, la póliza se suspende hasta que se pagan todas las vencidas.", "Unpaid installments past their due date. After more than {0} days late, the policy is suspended until all overdue ones are paid.");
+            A(M, "CUOTAS_TIT_PAGO", "Pago de la cuota {0}/{1} de la póliza {2}", "Payment of installment {0}/{1} of policy {2}");
+            A(M, "CUOTAS_COL_NUMERO", "Cuota", "Installment");
+            A(M, "CUOTAS_COL_VENCE", "Vence", "Due");
+            A(M, "CUOTAS_COL_IMPORTE", "Importe", "Amount");
+            A(M, "CUOTAS_COL_FECHA_PAGO", "Pagada el", "Paid on");
+            A(M, "CUOTAS_COL_ESTADO_POLIZA", "Estado de la póliza", "Policy status");
+            A(M, "CUOTAS_LBL_MEDIO", "Medio de pago", "Payment method");
+            A(M, "CUOTAS_LBL_BUSCAR", "Cliente o póliza", "Customer or policy");
+            A(M, "CUOTAS_BTN_PAGAR", "Registrar pago", "Record payment");
+            A(M, "CUOTAS_VAL_MEDIO", "Elegí el medio de pago.", "Choose the payment method.");
+            A(M, "CUOTAS_CONFIRMAR_PAGAR", "¿Registrar el pago de esta cuota?", "Record the payment of this installment?");
+            A(M, "CUOTAS_VACIO", "No hay cuotas vencidas.", "There are no overdue installments.");
+            A(M, "CUOTAS_POLIZA_VACIO", "Esta póliza no tiene cuotas registradas.", "This policy has no installments on record.");
+            A(M, "CUOTAS_MSG_PAGADA", "Se registró el pago de la cuota {0}/{1} de la póliza {2}.", "Payment of installment {0}/{1} of policy {2} was recorded.");
+            A(M, "CUOTAS_MSG_PAGADA_REACTIVADA", "Se registró el pago de la cuota {0}/{1}. No quedan cuotas vencidas: la póliza {2} se reactivó.", "Payment of installment {0}/{1} was recorded. Nothing is overdue: policy {2} was reactivated.");
+            A(M, "CUOTAS_MSG_SUSPENDIDA", "La póliza se suspendió por mora: tiene cuotas vencidas sin pagar.", "The policy was suspended for non-payment: it has unpaid overdue installments.");
+            A(M, "ESTADOCUOTA_PENDIENTE", "Pendiente", "Pending");
+            A(M, "ESTADOCUOTA_PAGADA", "Pagada", "Paid");
+            A(M, "ESTADOCUOTA_VENCIDA", "Vencida", "Overdue");
+            A(M, "MEDIOPAGO_EFECTIVO", "Efectivo", "Cash");
+            A(M, "MEDIOPAGO_TRANSFERENCIA", "Transferencia", "Bank transfer");
+            A(M, "MEDIOPAGO_TARJETADEBITO", "Tarjeta de débito", "Debit card");
+            A(M, "MEDIOPAGO_TARJETACREDITO", "Tarjeta de crédito", "Credit card");
+            A(M, "ERR_CUOTA_NO_EXISTE", "La cuota no existe.", "The installment does not exist.");
+            A(M, "ERR_CUOTA_PAGADA", "La cuota ya está pagada.", "The installment is already paid.");
+            A(M, "ERR_CUOTA_MEDIO", "El medio de pago no es válido.", "The payment method is not valid.");
+            A(M, "ERR_CUOTA_POLIZA_CANCELADA", "La póliza está cancelada: esta cuota vencía después de la cancelación y no se cobra.", "The policy is cancelled: this installment was due after the cancellation and is not collected.");
+            A(M, "ERR_ENDOSO_REACTIVAR_MORA", "La póliza tiene cuotas en mora: se reactiva sola al registrar el pago de todas las vencidas.", "The policy has installments in arrears: it is reactivated automatically once all overdue ones are paid.");
+            A(M, "ERR_ENDOSO_DESHACER_CUOTA_PAGADA", "No se puede deshacer la renovación: ya se pagó una de sus cuotas.", "The renewal cannot be undone: one of its installments has already been paid.");
+            A(M, "ENDOSO_MOTIVO_MORA", "Mora", "Non-payment");
+            A(M, "REPORTES_TIT_MORA", "Pólizas con cuotas vencidas", "Policies with overdue installments");
+            A(M, "REPORTES_COL_CUOTAS", "Cuotas vencidas", "Overdue installments");
+            A(M, "REPORTES_COL_ATRASO", "Días de atraso", "Days late");
+            A(M, "REPORTES_COL_ADEUDADO", "Adeudado", "Amount owed");
+            A(M, "CONFIG_MORA_DIAS", "Días de mora", "Days in arrears");
+            A(M, "CONFIG_MORA_DIAS_AYUDA", "Una cuota con más de estos días de vencida suspende la póliza.", "An installment overdue by more than this number of days suspends the policy.");
+            A(M, "CONFIG_UNIDAD_DIAS", "días", "days");
         }
 
         // -------- Siniestros (M-01) --------
@@ -228,7 +278,7 @@ namespace CotizadorSeguros.BO
             A(M, "CONFIG_SINIESTROS_ANIOS", "Antigüedad de los siniestros", "Claims look-back period");
             A(M, "CONFIG_SINIESTROS_ANIOS_AYUDA", "Años hacia atrás en los que un siniestro aprobado o pagado cuenta como antecedente del cliente.", "Years back in which an approved or paid claim counts towards the customer's history.");
             A(M, "CONFIG_UNIDAD_ANIOS", "años", "years");
-            A(M, "ERR_RESTORE_ESQUEMA", "No se puede restaurar: el backup es anterior al script 014 (siniestros) y esta versión del sistema no funciona con esa base. Elegí un backup posterior.", "Cannot restore: the backup predates script 014 (claims) and this version of the system does not work with that database. Choose a later backup.");
+            A(M, "ERR_RESTORE_ESQUEMA", "No se puede restaurar: el backup es anterior al script {0} y esta versión del sistema no funciona con esa base. Elegí un backup posterior.", "Cannot restore: the backup predates script {0} and this version of the system does not work with that database. Choose a later backup.");
             A(M, "ERR_RESTORE_ESQUEMA_DESCONOCIDO", "No se puede restaurar: no se pudo comprobar con qué versión de la base se hizo el backup.", "Cannot restore: the database version of the backup could not be determined.");
         }
 
@@ -240,10 +290,10 @@ namespace CotizadorSeguros.BO
             A(M, "PATENTE_VER_REPORTES", "Ver reportes de gestión", "View management reports");
             A(M, "BITACORA_MOD_REPORTES", "Reportes", "Reports");
             A(M, "REPORTES_TIT", "Reportes", "Reports");
-            A(M, "REPORTES_SUB", "Conversión, primas emitidas, pólizas por vencer y seguridad, con exportación a Excel y PDF",
-                                 "Conversion, written premiums, policies about to expire and security, with Excel and PDF export");
-            A(M, "REPORTES_AYUDA_PERIODO", "El período se aplica a conversión, primas y seguridad. Las pólizas por vencer se cuentan desde hoy.",
-                                           "The period applies to conversion, premiums and security. Policies about to expire are counted from today.");
+            A(M, "REPORTES_SUB", "Conversión, primas emitidas, pólizas por vencer, mora y seguridad, con exportación a Excel y PDF",
+                                 "Conversion, written premiums, policies about to expire, arrears and security, with Excel and PDF export");
+            A(M, "REPORTES_AYUDA_PERIODO", "El período se aplica a conversión, primas y seguridad. Las pólizas por vencer y la mora se cuentan desde hoy.",
+                                           "The period applies to conversion, premiums and security. Policies about to expire and arrears are counted from today.");
             A(M, "REPORTES_BTN_CSV", "Excel (CSV)", "Excel (CSV)");
             A(M, "REPORTES_BTN_PDF", "PDF", "PDF");
             A(M, "REPORTES_VACIO", "Sin datos en el período.", "No data for the period.");
@@ -655,6 +705,13 @@ namespace CotizadorSeguros.BO
             A(M, "CHATBOT_P_SINIESTRO_ESTADOS", "¿Qué estados tiene un siniestro?", "What statuses can a claim have?");
             A(M, "CHATBOT_R_SINIESTRO_ESTADOS", "Denunciado: recién cargado. En evaluación: se está analizando. Aprobado: se reconoce y tiene un monto aprobado. Rechazado: no corresponde. Pagado: ya se pagó. Se ven en Siniestros, con su historial. Los aprobados y los pagados cuentan como antecedente del cliente y pueden subir su próxima cotización.",
                 "Reported: just recorded. Under assessment: being reviewed. Approved: accepted, with an approved amount. Rejected: not accepted. Paid: already paid. They are listed under Claims, with their history. Approved and paid ones count towards the customer's history and may raise their next quote.");
+            // Cuotas y mora (M-04)
+            A(M, "CHATBOT_P_CUOTA_PAGAR", "¿Cómo registro el pago de una cuota?", "How do I record an installment payment?");
+            A(M, "CHATBOT_R_CUOTA_PAGAR", "1) Entrá a Pólizas y abrí el detalle de la póliza; en Cuotas tocá Registrar pago en la que se paga. Si ya venció, también la encontrás en el menú Cuotas. 2) Elegí el medio de pago. 3) Tocá Registrar pago y confirmá: no se puede deshacer. Si la póliza estaba suspendida por mora y no quedan cuotas vencidas, se reactiva sola.",
+                "1) Go to Policies and open the policy details; under Installments click Record payment on the one being paid. If it is overdue, you can also find it in the Installments menu. 2) Choose the payment method. 3) Click Record payment and confirm: it cannot be undone. If the policy was suspended for non-payment and nothing is overdue, it is reactivated automatically.");
+            A(M, "CHATBOT_P_CUOTA_MORA", "¿Qué pasa si no se paga una cuota?", "What happens if an installment is not paid?");
+            A(M, "CHATBOT_R_CUOTA_MORA", "Al otro día de su vencimiento queda como Vencida y aparece en el menú Cuotas. Si pasan más de 30 días sin pagarse (el plazo se cambia en Configuración), la póliza se suspende sola por mora y deja de cubrir. Se reactiva sola al registrar el pago de todas las cuotas vencidas.",
+                "The day after its due date it becomes Overdue and is listed in the Installments menu. If more than 30 days go by without payment (the period is set in Settings), the policy is suspended automatically and stops providing coverage. It is reactivated automatically once all overdue installments are paid.");
         }
 
         // RF-01/02/03: pantalla del webmaster SeguridadUsuarios.aspx y sus mensajes.

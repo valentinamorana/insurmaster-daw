@@ -80,6 +80,7 @@ namespace CotizadorSeguros.GUI
             PhCotizaciones.Visible = P("COTIZAR");
             PhPolizas.Visible = P("EMITIR_POLIZA") || P("ENDOSAR_POLIZA");
             PhSiniestros.Visible = P(BO_Siniestro.PatenteDenunciar) || P(BO_Siniestro.PatenteResolver);
+            PhCuotas.Visible = P(BO_Cuota.PatenteRegistrarPago);
             PhReportes.Visible = P(BO_Reportes.PatenteVerReportes) || P(BO_Incidencia.PatenteGestionar);
 
             PhProductos.Visible = P("ABM_PRODUCTO");

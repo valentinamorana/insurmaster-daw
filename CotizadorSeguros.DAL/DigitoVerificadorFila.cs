@@ -36,7 +36,9 @@ namespace CotizadorSeguros.DAL
             // 013: doble factor (M-02)
             "UsuarioDobleFactor", "CodigoRecuperacion",
             // 014: siniestros (M-01)
-            "Siniestro", "SiniestroHistorial"
+            "Siniestro", "SiniestroHistorial",
+            // 015: cuotas (M-04)
+            "Cuota"
         };
 
         // Tablas de registro: aceptan altas aunque su DVV no corresponda (las

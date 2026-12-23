@@ -9,6 +9,7 @@ namespace CotizadorSeguros.GUI {
         protected global::System.Web.UI.WebControls.PlaceHolder PhCotizaciones;
         protected global::System.Web.UI.WebControls.PlaceHolder PhPolizas;
         protected global::System.Web.UI.WebControls.PlaceHolder PhSiniestros;
+        protected global::System.Web.UI.WebControls.PlaceHolder PhCuotas;
         protected global::System.Web.UI.WebControls.PlaceHolder PhReportes;
         protected global::System.Web.UI.WebControls.PlaceHolder PhCatalogos;
         protected global::System.Web.UI.WebControls.PlaceHolder PhProductos;

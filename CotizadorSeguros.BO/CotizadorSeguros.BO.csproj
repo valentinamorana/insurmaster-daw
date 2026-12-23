@@ -119,6 +119,8 @@
     <Compile Include="BO_RecuperacionClave.cs" />
     <Compile Include="BO_SesionActiva.cs" />
     <Compile Include="BO_Siniestro.cs" />
+    <Compile Include="BO_Cuota.cs" />
+    <Compile Include="MoraProgramada.cs" />
     <Compile Include="BO_DobleFactor.cs" />
     <Compile Include="Seguridad\Totp.cs" />
     <Compile Include="BO_Reportes.cs" />

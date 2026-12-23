@@ -79,10 +79,11 @@ namespace CotizadorSeguros.DAL
             return resultado != null && resultado != DBNull.Value && Convert.ToInt32(resultado) > 0;
         }
 
-        // Version del esquema con la que se hizo el backup, leida del archivo: "014", una
+        // Version del esquema con la que se hizo el backup, leida del archivo: "015", una
         // anterior, o null si no se puede saber. Se decide antes de restaurar: despues, la
         // base anterior ya no esta. Un backup sin la descripcion (hecho por un job que no se
-        // volvio a crear) cuenta como 014 solo si es posterior a la tabla Siniestro.
+        // volvio a crear) cuenta como actual solo si es posterior a la tabla del ultimo script.
+        internal const string EsquemaViejo = "0";
         public string EsquemaDelBackup(string path)
         {
             // FROM DISK acepta una variable en HEADERONLY. Los backups propios van WITH INIT:
@@ -93,9 +94,9 @@ namespace CotizadorSeguros.DAL
             if (descripcion != null && descripcion.StartsWith(DAL_Backup.PrefijoEsquema, StringComparison.Ordinal))
                 return descripcion.Substring(DAL_Backup.PrefijoEsquema.Length).Trim();
 
-            var creada = EscribirEscalar("SELECT create_date FROM sys.tables WHERE object_id = OBJECT_ID(N'dbo.Siniestro')");
+            var creada = EscribirEscalar("SELECT create_date FROM sys.tables WHERE object_id = OBJECT_ID(N'dbo." + DAL_Backup.TablaEsquemaActual + "')");
             if (creada == null || creada == DBNull.Value) return null;
-            return Convert.ToDateTime(t.Rows[0]["BackupStartDate"]) >= (DateTime)creada ? DAL_Backup.EsquemaActual : DAL_Backup.EsquemaAnterior;
+            return Convert.ToDateTime(t.Rows[0]["BackupStartDate"]) >= (DateTime)creada ? DAL_Backup.EsquemaActual : EsquemaViejo;
         }
 
         private static void EjecutarExclusivo(SqlConnection conexion, string sql,

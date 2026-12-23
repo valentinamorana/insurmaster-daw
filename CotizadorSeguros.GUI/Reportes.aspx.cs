@@ -8,7 +8,7 @@ using CotizadorSeguros.Entity;
 
 namespace CotizadorSeguros.GUI
 {
-    // Reportes de gestion (RF-08). Conversion, primas y polizas por vencer con
+    // Reportes de gestion (RF-08). Conversion, primas, polizas por vencer y mora con
     // VER_REPORTES; seguridad con GESTIONAR_INCIDENCIAS. La BO vuelve a controlar
     // la patente en cada consulta y exportacion.
     public partial class Reportes : PaginaSegura
@@ -87,6 +87,8 @@ namespace CotizadorSeguros.GUI
                     };
                     RptPrimas.DataBind();
                     CargarPorVencer();
+                    GridMora.DataSource = _bo.Mora();
+                    GridMora.DataBind();
                 }
                 if (PhSeguridad.Visible)
                 {
@@ -153,6 +155,8 @@ namespace CotizadorSeguros.GUI
             Response.Flush();
             Context.ApplicationInstance.CompleteRequest();
         }
+
+        protected static string EstadoCss(object v) => EstadoVisual.Css(v);
 
         protected static string Mes(object anio, object mes) => BO_Reportes.NombreMes(Convert.ToInt32(anio), Convert.ToInt32(mes));
 

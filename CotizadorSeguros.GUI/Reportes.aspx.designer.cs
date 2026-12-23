@@ -18,6 +18,7 @@ namespace CotizadorSeguros.GUI
         protected global::System.Web.UI.WebControls.Repeater RptPrimas;
         protected global::System.Web.UI.WebControls.DropDownList DdlDias;
         protected global::System.Web.UI.WebControls.GridView GridPorVencer;
+        protected global::System.Web.UI.WebControls.GridView GridMora;
         protected global::System.Web.UI.WebControls.PlaceHolder PhSeguridad;
         protected global::System.Web.UI.WebControls.Repeater RptSeguridad;
     }

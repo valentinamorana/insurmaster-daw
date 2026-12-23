@@ -46,13 +46,13 @@ namespace CotizadorSeguros.BO
 
         // M-01: un backup anterior al script 014 trae Cliente con la columna que se quito y no
         // trae Siniestro: la aplicacion quedaria sin poder leer clientes. Se rechaza sin tocar
-        // la base actual.
+        // la base actual. Lo mismo con las tablas de los scripts siguientes (DAL_Backup.EsquemaActual).
         internal static void ExigirEsquemaCompatible(string esquema)
         {
             if (!int.TryParse(esquema, out var version))
                 throw new ExcepcionNegocio(Textos.T("ERR_RESTORE_ESQUEMA_DESCONOCIDO"));
             if (version < int.Parse(DAL_Backup.EsquemaActual))
-                throw new ExcepcionNegocio(Textos.T("ERR_RESTORE_ESQUEMA"));
+                throw new ExcepcionNegocio(Textos.T("ERR_RESTORE_ESQUEMA", DAL_Backup.EsquemaActual));
         }
 
         // La base restaurada es otra: lo que el proceso tenia en memoria sobre la

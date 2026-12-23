@@ -98,6 +98,7 @@
     <Content Include="Content\iconos\ojo.svg" />
     <Content Include="Content\iconos\polizas.svg" />
     <Content Include="Content\iconos\siniestros.svg" />
+    <Content Include="Content\iconos\cuotas.svg" />
     <Content Include="Content\iconos\prima.svg" />
     <Content Include="Content\iconos\productos.svg" />
     <Content Include="Content\iconos\reportes.svg" />
@@ -164,6 +165,13 @@
     </Compile>
     <Compile Include="ChatbotRespuestas.aspx.designer.cs">
       <DependentUpon>ChatbotRespuestas.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="CuotasVencidas.aspx.cs">
+      <DependentUpon>CuotasVencidas.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="CuotasVencidas.aspx.designer.cs">
+      <DependentUpon>CuotasVencidas.aspx</DependentUpon>
     </Compile>
     <Compile Include="Siniestros.aspx.cs">
       <DependentUpon>Siniestros.aspx</DependentUpon>
@@ -424,6 +432,7 @@
     <Content Include="ChatbotRespuestas.aspx" />
     <Content Include="Incidencias.aspx" />
     <Content Include="Siniestros.aspx" />
+    <Content Include="CuotasVencidas.aspx" />
     <Content Include="Reportes.aspx" />
     <Content Include="Configuracion.aspx" />
     <Content Include="ReportarProblema.aspx" />

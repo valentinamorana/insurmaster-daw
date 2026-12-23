@@ -35,7 +35,8 @@ namespace CotizadorSeguros.Tests.Integracion
             CollectionAssert.AreEqual(new[]
             {
                 "SESION_MINUTOS", "LOGIN_INTENTOS_BLOQUEO", "SEGURIDAD_IP_FALLOS", "SEGURIDAD_IP_USUARIOS",
-                "SEGURIDAD_IP_VENTANA_MINUTOS", "SEGURIDAD_IP_BLOQUEO_MINUTOS", "RECUPERACION_MINUTOS", "SINIESTROS_ANIOS"
+                "SEGURIDAD_IP_VENTANA_MINUTOS", "SEGURIDAD_IP_BLOQUEO_MINUTOS", "RECUPERACION_MINUTOS", "SINIESTROS_ANIOS",
+                "MORA_DIAS"
             }, lista.Select(p => p.Clave).ToArray());
             Assert.AreEqual(20, lista[0].Valor);
             Assert.AreEqual(3, lista[1].Valor);

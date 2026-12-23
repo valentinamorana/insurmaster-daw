@@ -3,7 +3,7 @@
 <asp:Content ID="Content1" ContentPlaceHolderID="MainContent" runat="server">
     <div class="mb-3">
         <h2 class="mb-0"><asp:Label runat="server" Text="Reportes" data-i18n="REPORTES_TIT" /></h2>
-        <small class="text-muted"><asp:Label runat="server" Text="Conversión, primas emitidas, pólizas por vencer y seguridad, con exportación a Excel y PDF" data-i18n="REPORTES_SUB" /></small>
+        <small class="text-muted"><asp:Label runat="server" Text="Conversión, primas emitidas, pólizas por vencer, mora y seguridad, con exportación a Excel y PDF" data-i18n="REPORTES_SUB" /></small>
     </div>
 
     <asp:Panel ID="PanelMensaje" runat="server" Visible="false" EnableViewState="false" CssClass="alert" role="status"></asp:Panel>
@@ -26,7 +26,7 @@
                     CausesValidation="false" OnClick="BtnLimpiar_Click" />
             </div>
             <div class="col-12">
-                <small class="text-muted"><asp:Label runat="server" Text="El período se aplica a conversión, primas y seguridad. Las pólizas por vencer se cuentan desde hoy." data-i18n="REPORTES_AYUDA_PERIODO" /></small>
+                <small class="text-muted"><asp:Label runat="server" Text="El período se aplica a conversión, primas y seguridad. Las pólizas por vencer y la mora se cuentan desde hoy." data-i18n="REPORTES_AYUDA_PERIODO" /></small>
             </div>
         </div>
     </asp:Panel>
@@ -154,6 +154,40 @@
                         <asp:BoundField DataField="FechaFin" HeaderText="Vence" AccessibleHeaderText="REPORTES_COL_VENCE" DataFormatString="{0:d}" ItemStyle-CssClass="celda-fecha" HeaderStyle-CssClass="celda-fecha" />
                         <asp:BoundField DataField="Dias" HeaderText="Días" AccessibleHeaderText="REPORTES_COL_DIAS" ItemStyle-CssClass="celda-cantidad" HeaderStyle-CssClass="celda-cantidad" />
                         <asp:BoundField DataField="Prima" HeaderText="Prima" AccessibleHeaderText="REPORTES_COL_PRIMA" DataFormatString="{0:C2}" ItemStyle-CssClass="celda-monto" HeaderStyle-CssClass="celda-monto" />
+                        <asp:TemplateField HeaderText="Acciones" AccessibleHeaderText="COL_ACCIONES" ItemStyle-CssClass="text-end text-nowrap" HeaderStyle-CssClass="text-end">
+                            <ItemTemplate>
+                                <asp:HyperLink runat="server" CssClass="btn btn-sm btn-outline-primary"
+                                    NavigateUrl='<%# "PolizaDetalle.aspx?id=" + Eval("Id") %>' Text="Detalle" data-i18n="POLIZAS_BTN_DETALLE" />
+                            </ItemTemplate>
+                        </asp:TemplateField>
+                    </Columns>
+                </asp:GridView>
+            </div>
+        </section>
+
+        <%-- ---------- Mora (M-04) ---------- --%>
+        <section class="card mb-3" aria-labelledby="titMora">
+            <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <h3 class="h6 mb-0" id="titMora"><asp:Label runat="server" Text="Pólizas con cuotas vencidas" data-i18n="REPORTES_TIT_MORA" /></h3>
+                <div class="d-flex gap-2">
+                    <asp:Button runat="server" CssClass="btn btn-sm btn-outline-secondary" Text="Excel (CSV)" data-i18n="REPORTES_BTN_CSV"
+                        CommandName="Csv" CommandArgument="Mora" OnCommand="Exportar_Command" CausesValidation="false" />
+                    <asp:Button runat="server" CssClass="btn btn-sm btn-outline-secondary" Text="PDF" data-i18n="REPORTES_BTN_PDF"
+                        CommandName="Pdf" CommandArgument="Mora" OnCommand="Exportar_Command" CausesValidation="false" />
+                </div>
+            </div>
+            <div class="card-body p-0 table-responsive">
+                <asp:GridView ID="GridMora" runat="server" AutoGenerateColumns="false" CssClass="table table-sm table-hover align-middle mb-0">
+                    <EmptyDataTemplate><p class="text-muted p-3 mb-0"><asp:Label runat="server" Text="No hay cuotas vencidas." data-i18n="CUOTAS_VACIO" /></p></EmptyDataTemplate>
+                    <Columns>
+                        <asp:BoundField DataField="NumeroPoliza" HeaderText="Póliza" AccessibleHeaderText="REPORTES_COL_POLIZA" ItemStyle-CssClass="celda-codigo" HeaderStyle-CssClass="celda-codigo" />
+                        <asp:BoundField DataField="Cliente" HeaderText="Cliente" AccessibleHeaderText="REPORTES_COL_CLIENTE" />
+                        <asp:TemplateField HeaderText="Estado" AccessibleHeaderText="COL_ESTADO">
+                            <ItemTemplate><asp:Label runat="server" CssClass='<%# EstadoCss(Eval("Estado")) %>' Text='<%# HttpUtility.HtmlEncode(TEnum(Eval("Estado"))) %>' /></ItemTemplate>
+                        </asp:TemplateField>
+                        <asp:BoundField DataField="Cuotas" HeaderText="Cuotas vencidas" AccessibleHeaderText="REPORTES_COL_CUOTAS" ItemStyle-CssClass="celda-cantidad" HeaderStyle-CssClass="celda-cantidad" />
+                        <asp:BoundField DataField="Dias" HeaderText="Días de atraso" AccessibleHeaderText="REPORTES_COL_ATRASO" ItemStyle-CssClass="celda-cantidad" HeaderStyle-CssClass="celda-cantidad" />
+                        <asp:BoundField DataField="Importe" HeaderText="Adeudado" AccessibleHeaderText="REPORTES_COL_ADEUDADO" DataFormatString="{0:C2}" ItemStyle-CssClass="celda-monto" HeaderStyle-CssClass="celda-monto" />
                         <asp:TemplateField HeaderText="Acciones" AccessibleHeaderText="COL_ACCIONES" ItemStyle-CssClass="text-end text-nowrap" HeaderStyle-CssClass="text-end">
                             <ItemTemplate>
                                 <asp:HyperLink runat="server" CssClass="btn btn-sm btn-outline-primary"

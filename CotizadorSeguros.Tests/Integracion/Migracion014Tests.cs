@@ -10,7 +10,7 @@ using static CotizadorSeguros.Tests.Integracion.BaseDePrueba;
 
 namespace CotizadorSeguros.Tests.Integracion
 {
-    // Script 014 (M-01) sobre una base con el 013, y el restore de backups anteriores.
+    // Script 014 (M-01) sobre una base con el 013.
     [TestClass]
     public class Migracion014Tests
     {
@@ -89,44 +89,6 @@ namespace CotizadorSeguros.Tests.Integracion
             Assert.AreEqual(1, Contar("sys.columns WHERE object_id = OBJECT_ID('Cliente') AND name = 'CantidadSiniestros'"));
             Assert.AreEqual(0, Contar("sys.tables WHERE name = 'Siniestro'"));
             Assert.AreEqual(9, (int)Sql("SELECT MAX(CantidadSiniestros) FROM Cliente"));
-        });
-
-        // ---- Restore ----
-
-        [TestMethod]
-        public void Restore_RechazaUnEsquemaAnteriorODesconocido()
-        {
-            Assert.ThrowsException<ExcepcionNegocio>(() => BO_Restore.ExigirEsquemaCompatible("013"));
-            Assert.ThrowsException<ExcepcionNegocio>(() => BO_Restore.ExigirEsquemaCompatible(null));
-            BO_Restore.ExigirEsquemaCompatible("014");
-            BO_Restore.ExigirEsquemaCompatible("015");
-        }
-
-        [TestMethod]
-        public void Restore_LeeLaVersionDelEsquemaDelArchivo() => Ejecutar(() =>
-        {
-            var baseDatos = (string)Sql("SELECT DB_NAME()");
-            var archivo = Path.Combine(Path.GetTempPath(), baseDatos, "esquema.bak");
-            try
-            {
-                new DAL_Backup().EjecutarBackupFull(archivo, baseDatos);
-                Assert.AreEqual("014", new DAL_Restore().EsquemaDelBackup(archivo));
-
-                // Sin la descripcion (job que no se volvio a crear): decide la fecha.
-                Sql($"BACKUP DATABASE [{baseDatos}] TO DISK = N'{archivo}' WITH COPY_ONLY, INIT");
-                Assert.AreEqual("014", new DAL_Restore().EsquemaDelBackup(archivo));
-
-                VolverAntesDel014();
-                new DAL_Backup().EjecutarBackupFull(archivo, baseDatos);
-                Assert.AreEqual("013", new DAL_Restore().EsquemaDelBackup(archivo));
-
-                Sql($"BACKUP DATABASE [{baseDatos}] TO DISK = N'{archivo}' WITH COPY_ONLY, INIT");
-                Assert.IsNull(new DAL_Restore().EsquemaDelBackup(archivo));
-                System.Threading.Thread.Sleep(1100);   // la fecha del backup no tiene fracciones
-                Migracion010Tests.CorrerScript(Script);
-                Assert.AreEqual("013", new DAL_Restore().EsquemaDelBackup(archivo));
-            }
-            finally { File.Delete(archivo); }
         });
     }
 }

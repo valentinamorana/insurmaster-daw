@@ -27,8 +27,8 @@ namespace CotizadorSeguros.DAL
             // Version del esquema: el restore la lee del archivo (DAL_Restore.EsquemaDelBackup).
             var sql = @"
                 DECLARE @Esquema NVARCHAR(50) = N'" + PrefijoEsquema + @"' +
-                    CASE WHEN OBJECT_ID(N'dbo.Siniestro') IS NOT NULL AND COL_LENGTH(N'dbo.Cliente', N'CantidadSiniestros') IS NULL
-                         THEN N'" + EsquemaActual + @"' ELSE N'" + EsquemaAnterior + @"' END;
+                    CASE WHEN OBJECT_ID(N'dbo." + TablaEsquemaActual + @"') IS NOT NULL THEN N'" + EsquemaActual + @"'
+                         WHEN OBJECT_ID(N'dbo.Siniestro') IS NOT NULL THEN N'014' ELSE N'013' END;
                 DECLARE @opciones NVARCHAR(100) = N'COPY_ONLY, INIT, CHECKSUM';
                 IF CAST(SERVERPROPERTY('EngineEdition') AS INT) <> 4 SET @opciones = @opciones + N', COMPRESSION';
                 DECLARE @sqlDyn NVARCHAR(MAX) =
@@ -99,11 +99,11 @@ namespace CotizadorSeguros.DAL
         internal const string NombreBackupManual = "Manual webmaster";
         internal const string NombreBackupJob = "CotizadorSeguros - Full";
 
-        // Descripcion del backup: "Esquema 014". Es el ultimo script que cambio tablas de
-        // forma incompatible con la version anterior de la aplicacion.
+        // Descripcion del backup: "Esquema 015". Es el ultimo script que agrego o cambio
+        // tablas que la aplicacion necesita, y la tabla que lo identifica.
         public const string PrefijoEsquema = "Esquema ";
-        public const string EsquemaActual = "014";
-        internal const string EsquemaAnterior = "013";
+        public const string EsquemaActual = "015";
+        public const string TablaEsquemaActual = "Cuota";
 
         public List<BackupInfo> Listar(string baseDatos = "CotizadorSeguros")
         {

@@ -25,6 +25,7 @@ namespace CotizadorSeguros.GUI
                 case EstadoPoliza p: return Css(p);
                 case EstadoIncidencia i: return Css(i);
                 case EstadoSiniestro n: return Css(n);
+                case EstadoCuota q: return Css(q);
                 case SeveridadBitacora s: return Css(s);
                 case null: return Clase("neutro");
             }
@@ -69,6 +70,18 @@ namespace CotizadorSeguros.GUI
                 case EstadoIncidencia.EnAnalisis: return Clase("en-analisis");
                 case EstadoIncidencia.Resuelta: return Clase("resuelta");
                 case EstadoIncidencia.Cerrada: return Clase("cerrada");
+                default: return Clase("neutro");
+            }
+        }
+
+        // Una cuota vencida se debe: va en rojo, no en gris como una poliza vencida.
+        public static string Css(EstadoCuota estado)
+        {
+            switch (estado)
+            {
+                case EstadoCuota.Pendiente: return Clase("pendiente");
+                case EstadoCuota.Pagada: return Clase("pagado");
+                case EstadoCuota.Vencida: return Clase("impaga");
                 default: return Clase("neutro");
             }
         }

@@ -278,7 +278,7 @@ namespace CotizadorSeguros.BO
                 Poliza poliza = null;
                 if (m.Emitir)
                 {
-                    poliza = ConReintentoPorNumero(() => boPoliza.EmitirSinControlDePermiso(cotizacion.Id, m.FormaPago), "UQ_Poliza_Numero");
+                    poliza = ConReintentoPorNumero(() => boPoliza.EmitirSinControlDePermiso(cotizacion.Id, m.FormaPago, conCuotas: false), "UQ_Poliza_Numero");
                     polizas++;
                     if (m.Endoso != TipoEndosoDemo.Ninguno)
                     {
@@ -321,6 +321,45 @@ namespace CotizadorSeguros.BO
             var vehiculo = new DAL_Poliza().ObtenerPorId(poliza.Id).Vehiculos.FirstOrDefault(v => v.Activo);
             if (vehiculo != null) new BO_Siniestro().RegistrarRechazadoDeEjemplo(poliza.Id, vehiculo.VehiculoId);
         }
+
+        // Poliza con cuotas vencidas, suspendida por mora (M-04), para mostrar que al pagarlas
+        // se reactiva: mensual, emitida hace 75 dias, con la primera cuota paga y dos vencidas
+        // (45 y 14 dias, mas o menos). Se crea una sola vez: despues la persona ya existe.
+        private const string DniEnMora = "35128846";
+
+        public static void AsegurarPolizaEnMora()
+        {
+            var dalCuota = new DAL_Cuota();
+            dalCuota.UltimoNumero(0);   // sin el script 015 falla aca, antes de crear nada
+            if (new DAL_Cliente().ObtenerPorDni(DniEnMora) != null) return;
+            var catalogo = CatalogoEnMora();
+
+            var cliente = new Cliente
+            {
+                Dni = DniEnMora, Nombre = "Nicolás", Apellido = "Paredes", FechaNacimiento = new DateTime(1990, 9, 12),
+                Email = "n.paredes@example.com", Telefono = "11-4581-7720", Direccion = "Av San Martín 3320", CodigoPostal = "CABA"
+            };
+            new BO_Cliente().Alta(cliente);
+            var vehiculo = new Vehiculo
+            {
+                ClienteId = cliente.Id, Patente = "AF417KD", Marca = "Volkswagen", Modelo = "Polo", AnioFabricacion = 2021,
+                TipoVehiculo = "FAMILIAR", ValorMercado = 18200000m, NumeroMotor = "CFZ-731905", NumeroChasis = "9BWD4P6A0MA519937"
+            };
+            new BO_Vehiculo().Alta(vehiculo);
+
+            var boPoliza = new BO_Poliza();
+            var cotizacion = new BO_Cotizacion().Cotizar(cliente.Id, new List<int> { vehiculo.Id }, catalogo.Item1, catalogo.Item2, 12);
+            var poliza = boPoliza.EmitirSinControlDePermiso(cotizacion.Id, "MENSUAL");
+            var emision = DateTime.Today.AddDays(-75).AddHours(10);
+            Reubicar(new Movimiento { FechaCotizacion = emision.AddHours(-1), FechaEmision = emision, Meses = 12, Emitir = true },
+                cotizacion.Id, poliza.Id, boPoliza);
+            new DAL_DatosDemo().ReubicarCuotas(poliza.Id, emision.Date);
+            new BO_Cuota().ControlarMora(poliza.Id);
+        }
+
+        private static Tuple<int, int> CatalogoEnMora() => Tuple.Create(
+            new DAL_Producto().Listar().First(p => p.Nombre == "Auto Particular Standard" && p.Activo).Id,
+            new DAL_TipoCobertura().Listar().First(c => c.Nombre == "Terceros Completos Plata" && c.Activo).Id);
 
         // ---------------- Plan de fechas ----------------
 

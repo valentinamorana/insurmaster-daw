@@ -18,7 +18,8 @@
       - Tablas operativas: Usuario, Componente, FamiliaHijo, UsuarioComponente,
         Producto, TipoCobertura, FactorRiesgo, Descuento, Configuracion, Idioma, Traduccion, Cliente, Vehiculo,
         Cotizacion, CotizacionVehiculo, CotizacionDescuento, FactorRiesgoCliente,
-        Poliza, PolizaVehiculo, EndosoPoliza, PolizaVersion, Siniestro, SiniestroHistorial.
+        Poliza, PolizaVehiculo, EndosoPoliza, PolizaVersion, Siniestro, SiniestroHistorial,
+        Cuota.
       - Tabla EventoBitacora (auditoria de eventos del sistema).
       - Tabla DigitoVerificador (DVV agregado por tabla protegida).
       - Columna DVH (Digito Verificador Horizontal SHA-256 por fila) en TODAS las
@@ -771,6 +772,32 @@ CREATE TABLE SiniestroHistorial (
 );
 
 CREATE INDEX IX_SiniestroHistorial_Siniestro ON SiniestroHistorial(SiniestroId, Id);
+
+-- Cuotas de las polizas (M-04). DVH generico. Las genera la emision (y la renovacion, por el
+-- periodo que se agrega); la suma da exacta la prima. Una poliza sin cuotas es anterior a
+-- M-04 y no entra en el control de mora.
+CREATE TABLE Cuota (
+    Id                  INT             IDENTITY(1,1) NOT NULL,
+    PolizaId            INT             NOT NULL,
+    Numero              INT             NOT NULL,
+    FechaVencimiento    DATE            NOT NULL,
+    Importe             DECIMAL(18,2)   NOT NULL,
+    Estado              NVARCHAR(20)    NOT NULL,
+    FechaPago           DATETIME        NULL,
+    MedioPago           NVARCHAR(20)    NULL,
+    DVH                 NVARCHAR(64)    NULL,
+    CONSTRAINT PK_Cuota PRIMARY KEY (Id),
+    CONSTRAINT UQ_Cuota_PolizaNumero UNIQUE (PolizaId, Numero),
+    CONSTRAINT FK_Cuota_Poliza FOREIGN KEY (PolizaId) REFERENCES Poliza(Id),
+    CONSTRAINT CK_Cuota_Numero CHECK (Numero > 0),
+    CONSTRAINT CK_Cuota_Importe CHECK (Importe >= 0),
+    CONSTRAINT CK_Cuota_Estado CHECK (Estado IN (N'Pendiente', N'Pagada', N'Vencida')),
+    CONSTRAINT CK_Cuota_MedioPago CHECK (MedioPago IN (N'Efectivo', N'Transferencia', N'TarjetaDebito', N'TarjetaCredito')),
+    CONSTRAINT CK_Cuota_Pago CHECK ((Estado = N'Pagada' AND FechaPago IS NOT NULL AND MedioPago IS NOT NULL)
+        OR (Estado <> N'Pagada' AND FechaPago IS NULL AND MedioPago IS NULL))
+);
+
+CREATE INDEX IX_Cuota_EstadoVencimiento ON Cuota(Estado, FechaVencimiento) INCLUDE (PolizaId);
 
 -- =============================================================================
 -- 7. INTEGRIDAD - DigitoVerificador (DVV agregado por tabla protegida)

@@ -46,6 +46,7 @@ namespace CotizadorSeguros.GUI
             {
                 if (!DatosDemoHistoricos.YaCargados()) DatosDemoHistoricos.Cargar();
                 DatosDemoHistoricos.AsegurarSiniestroRechazado();
+                DatosDemoHistoricos.AsegurarPolizaEnMora();
             }
             catch (Exception ex)
             {
@@ -72,11 +73,14 @@ namespace CotizadorSeguros.GUI
 
             // Backup cada 24 h aunque nadie inicie sesion (ver BackupProgramado).
             BackupProgramado.Iniciar();
+            // Control de mora una vez por dia (ver MoraProgramada).
+            MoraProgramada.Iniciar();
         }
 
         protected void Application_End()
         {
             BackupProgramado.Detener();
+            MoraProgramada.Detener();
         }
 
         protected void Session_Start()

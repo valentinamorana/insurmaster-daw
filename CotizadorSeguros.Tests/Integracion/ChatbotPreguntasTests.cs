@@ -163,6 +163,14 @@ namespace CotizadorSeguros.Tests.Integracion
             { "SINIESTRO_ESTADOS", "en que estado esta el siniestro" },
             { "SINIESTRO_ESTADOS", "qué pasa con un siniestro rechazado" },
             { "SINIESTRO_ESTADOS", "what does an approved claim mean" },
+            { "CUOTA_PAGAR", "como registro un pago" },
+            { "CUOTA_PAGAR", "el cliente quiere pagar la cuota vencida" },
+            { "CUOTA_PAGAR", "cobrar una cuota" },
+            { "CUOTA_PAGAR", "record a payment" },
+            { "CUOTA_MORA", "que pasa si el cliente no paga" },
+            { "CUOTA_MORA", "la poliza esta en mora" },
+            { "CUOTA_MORA", "el cliente está atrasado con los pagos" },
+            { "CUOTA_MORA", "what happens if the customer is late" },
             // fin de FormasDePreguntar
         };
 

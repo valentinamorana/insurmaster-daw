@@ -18,6 +18,7 @@ namespace CotizadorSeguros.GUI
         protected override string[] PatentesRequeridas => new[] { "EMITIR_POLIZA", "ENDOSAR_POLIZA" };
 
         private readonly BO_Poliza _bo = new BO_Poliza();
+        private readonly BO_Cuota _boCuota = new BO_Cuota();
         private readonly BO_TipoCobertura _boTC = new BO_TipoCobertura();
         private readonly BO_Vehiculo _boVeh = new BO_Vehiculo();
 
@@ -88,8 +89,23 @@ namespace CotizadorSeguros.GUI
             }
 
             if (IsPostBack) return;
+            // Antes de leer la poliza: puede cambiarle el estado.
+            var suspendida = ControlarMora();
             CargarTodo();
+            if (suspendida) Mensaje(T("CUOTAS_MSG_SUSPENDIDA"), "alert-warning");
             MostrarMensajePendiente();
+        }
+
+        // Mora (M-04): el control diario, adelantado para esta poliza. Si falla, la pantalla
+        // se muestra igual y el control diario lo reintenta.
+        private bool ControlarMora()
+        {
+            try { return _boCuota.ControlarMora(PolizaId); }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceWarning("[PolizaDetalle] control de mora: " + ex);
+                return false;
+            }
         }
 
         // D-04: cancelar la poliza y deshacer un endoso se confirman en el modal, con
@@ -151,6 +167,9 @@ namespace CotizadorSeguros.GUI
             GridVeh.DataSource = p.Vehiculos;
             GridVeh.DataBind();
 
+            GridCuotas.DataSource = _boCuota.ListarPorPoliza(p.Id);
+            GridCuotas.DataBind();
+
             GridVersiones.DataSource = _bo.ListarVersiones(p.Id);
             GridVersiones.DataBind();
 
@@ -179,6 +198,20 @@ namespace CotizadorSeguros.GUI
             GridVeh.DataSource = _bo.ObtenerPorId(PolizaId)?.Vehiculos;
             GridVeh.DataBind();
         }
+
+        protected void GridCuotas_PageIndexChanging(object sender, GridViewPageEventArgs e)
+        {
+            GridCuotas.PageIndex = e.NewPageIndex;
+            GridCuotas.DataSource = _boCuota.ListarPorPoliza(PolizaId);
+            GridCuotas.DataBind();
+        }
+
+        protected static string CuotaCss(object c) => EstadoVisual.Css(((Cuota)c).EstadoAl(DateTime.Today));
+        protected static string CuotaEstado(object c) => SujetoIdioma.Actual.TraducirCodigo("ESTADOCUOTA_", ((Cuota)c).EstadoAl(DateTime.Today));
+        protected static string CuotaMedio(object c) =>
+            ((Cuota)c).MedioPago is MedioPago m ? SujetoIdioma.Actual.TraducirCodigo("MEDIOPAGO_", m) : "-";
+        protected bool CuotaPagable(object c) =>
+            UsuarioTienePatente(BO_Cuota.PatenteRegistrarPago) && ((Cuota)c).Estado != EstadoCuota.Pagada && ((Cuota)c).EsExigible;
 
         protected void GridVersiones_PageIndexChanging(object sender, GridViewPageEventArgs e)
         {
