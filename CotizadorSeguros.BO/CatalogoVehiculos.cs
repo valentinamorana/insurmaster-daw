@@ -51,15 +51,6 @@ namespace CotizadorSeguros.BO
         // Marcas en orden alfabetico.
         public static IReadOnlyList<string> Marcas => _marcas;
 
-        // Modelos de la marca (sin distinguir mayusculas). Vacio si no esta en el catalogo.
-        public static IReadOnlyList<string> ModelosDe(string marca)
-        {
-            string[] modelos;
-            if (marca != null && _modelosPorMarca.TryGetValue(marca.Trim(), out modelos))
-                return modelos;
-            return new string[0];
-        }
-
         // Catalogo completo como objeto JSON { "Marca": ["Modelo", ...] }. Va dentro
         // de un <script>: EscapeHtml escapa < > & ' (igual que MapaZonas). No cambia
         // en tiempo de ejecucion, asi que se serializa una sola vez.

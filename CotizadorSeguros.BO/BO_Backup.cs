@@ -94,11 +94,6 @@ namespace CotizadorSeguros.BO
             }
         }
 
-        // Devuelve la ruta del backup, o null si se salteo (el ultimo es reciente u
-        // otro proceso esta haciendo un backup automatico en este momento).
-        public string HacerBackupAlIniciarSesion() =>
-            BackupAutomaticoExclusivo(OrigenBackup.Login, TocaBackupDeLogin, out _);
-
         private bool TocaBackupDeLogin(DateTime? ultimo) =>
             !ultimo.HasValue || DateTime.Now - ultimo.Value >= IntervaloLoginEfectivo();
 

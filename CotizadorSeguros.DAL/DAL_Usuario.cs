@@ -220,13 +220,6 @@ namespace CotizadorSeguros.DAL
             return lista;
         }
 
-        public bool Existe(string nombreUsuario)
-        {
-            var c = (int)EscribirEscalar("SELECT COUNT(1) FROM Usuario WHERE NombreUsuario = @N",
-                new[] { Parametro("@N", nombreUsuario) });
-            return c > 0;
-        }
-
         public void Baja(int id, int? usuario, string dvh)
         {
             EscribirFila("Usuario", id, @"UPDATE Usuario SET Activo = 0, DVH = @DVH,
