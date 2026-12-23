@@ -16,11 +16,18 @@ namespace CotizadorSeguros.Tests.Integracion
         public void BaseRecienSembrada_NoTieneDiferencias() => Ejecutar(() =>
             Assert.AreEqual("", string.Join("; ", VerificadorIntegridad.Verificar())));
 
+        // Desde la auditoria A-18 el DDL trae el CHECK de TipoEndoso. Las pruebas de H3 lo
+        // quitan, como en una base existente sin el 008 o con el CHECK borrado por SQL: la
+        // verificacion tiene que aguantar igual un valor que no se puede leer.
+        private static void SinCheckDeTipoEndoso() =>
+            Sql("ALTER TABLE PolizaVersion DROP CONSTRAINT CK_PolizaVersion_TipoEndoso");
+
         // H3: un TipoEndoso que no existe hacia fallar la lectura con ArgumentException:
         // la verificacion se cortaba, nadie podia entrar y el sitio no arrancaba.
         [TestMethod]
         public void H3_DatoQueNoSePuedeLeer_SeInformaComoNoVerificada() => Ejecutar(() =>
         {
+            SinCheckDeTipoEndoso();
             Sql("UPDATE PolizaVersion SET TipoEndoso = 'INEXISTENTE' WHERE Id = 1");
 
             var diferencias = VerificadorIntegridad.Verificar();
@@ -34,6 +41,7 @@ namespace CotizadorSeguros.Tests.Integracion
         [TestMethod]
         public void H3_ConUnaTablaIlegible_SoloEntraElWebmasterYNoSeRecalcula() => Ejecutar(() =>
         {
+            SinCheckDeTipoEndoso();
             Sql("UPDATE PolizaVersion SET TipoEndoso = 'INEXISTENTE' WHERE Id = 1");
             VerificadorIntegridad.Verificar();
 
@@ -44,7 +52,8 @@ namespace CotizadorSeguros.Tests.Integracion
         });
 
         // Script 008: la base rechaza un TipoEndoso desconocido, y la lista del CHECK
-        // es la del enum (si se agrega un tipo de endoso, este test avisa).
+        // es la del enum (si se agrega un tipo de endoso, este test avisa). El DDL ya
+        // trae el CHECK (auditoria A-18): correr el 008 encima no cambia nada.
         [TestMethod]
         public void H3_Script008_RechazaTipoEndosoDesconocido() => Ejecutar(() =>
         {

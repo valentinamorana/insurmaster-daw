@@ -509,7 +509,9 @@ CREATE TABLE EndosoPoliza (
     DVH                  NVARCHAR(64)    NULL,
     CONSTRAINT PK_EndosoPoliza PRIMARY KEY (Id),
     CONSTRAINT FK_EndosoPoliza_Poliza   FOREIGN KEY (PolizaId)    REFERENCES Poliza(Id),
-    CONSTRAINT FK_EndosoPoliza_Usuario  FOREIGN KEY (EmitidoPor)  REFERENCES Usuario(Id)
+    CONSTRAINT FK_EndosoPoliza_Usuario  FOREIGN KEY (EmitidoPor)  REFERENCES Usuario(Id),
+    -- El nombre del enum TipoEndoso (Entity/Enumeraciones.cs). Lo mismo que el 008.
+    CONSTRAINT CK_EndosoPoliza_TipoEndoso CHECK (TipoEndoso IN ('Activar', 'Suspender', 'Cancelar', 'Renovar', 'CambiarCobertura', 'AltaVehiculo', 'BajaVehiculo'))
 );
 
 CREATE INDEX IX_EndosoPoliza_Poliza ON EndosoPoliza(PolizaId, FechaEndoso DESC);
@@ -540,7 +542,8 @@ CREATE TABLE PolizaVersion (
     CONSTRAINT FK_PolizaVersion_Poliza        FOREIGN KEY (PolizaId)        REFERENCES Poliza(Id),
     CONSTRAINT FK_PolizaVersion_Endoso        FOREIGN KEY (EndosoId)        REFERENCES EndosoPoliza(Id),
     CONSTRAINT FK_PolizaVersion_TipoCobertura FOREIGN KEY (TipoCoberturaId) REFERENCES TipoCobertura(Id),
-    CONSTRAINT FK_PolizaVersion_Usuario       FOREIGN KEY (EmitidoPor)      REFERENCES Usuario(Id)
+    CONSTRAINT FK_PolizaVersion_Usuario       FOREIGN KEY (EmitidoPor)      REFERENCES Usuario(Id),
+    CONSTRAINT CK_PolizaVersion_TipoEndoso CHECK (TipoEndoso IN ('Activar', 'Suspender', 'Cancelar', 'Renovar', 'CambiarCobertura', 'AltaVehiculo', 'BajaVehiculo'))
 );
 
 CREATE INDEX IX_PolizaVersion_Poliza ON PolizaVersion(PolizaId, NumeroRevision);

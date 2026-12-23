@@ -2,8 +2,8 @@
 ================================================================================
   008 - CHECK de TipoEndoso en EndosoPoliza y PolizaVersion
 ================================================================================
-  Correr despues del DDL (o del MASTER) en una base nueva, y una vez en cada base
-  existente. Idempotente: se puede correr mas de una vez.
+  Correr una vez en cada base existente. Una base nueva ya lo trae: el DDL, el MASTER
+  y el COMPLETO crean los dos CHECK. Idempotente: se puede correr mas de una vez.
     sqlcmd -S <servidor> -I -b -i 008_check_tipo_endoso.sql
 
   TipoEndoso guarda el nombre del enum TipoEndoso (Entity/Enumeraciones.cs). La base
