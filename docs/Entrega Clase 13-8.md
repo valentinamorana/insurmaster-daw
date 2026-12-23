@@ -4,6 +4,11 @@ Este documento cubre los pedidos de la clase del 13/8: qué se implementó, cóm
 y dónde está en el código. Al final hay una sección teórica (Scrum/XP y CORBA) y la
 lista de correcciones pendientes del informe principal.
 
+> **Nota (23/12/2026):** este documento muestra el estado del 13/8 y no se actualiza. Desde entonces
+> las correcciones de la sección 7 se aplicaron al informe, el CU-08 (siniestros) está implementado
+> y los números cambiaron (por ejemplo, hoy son 35 tablas con DVH y DVV y 22 patentes). Los números
+> vigentes están en `docs/estado-final.md`.
+
 | Pedido de la clase | Estado | Dónde |
 | --- | --- | --- |
 | Observer para idiomas + ABM de idiomas | Hecho (entrega anterior) | `GUI/Idiomas.aspx`, README §7 |

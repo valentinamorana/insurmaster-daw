@@ -109,7 +109,7 @@ database/                → Scripts SQL (DDL consolidado, migraciones, jobs de 
 
 | Pedido | Implementación |
 |--------|----------------|
-| **Encriptación de todas las tablas** | Clave AES-256 del motor (master key → certificado `CertInsurMaster` → clave `ClaveInsurMaster`); 20 columnas sensibles en 12 tablas · `DAL/BaseDAL.cs` (`Cifrar`/`Descifrar`) |
+| **Encriptación de todas las tablas** | Clave AES-256 del motor (master key → certificado `CertInsurMaster` → clave `ClaveInsurMaster`); 32 columnas sensibles en 21 tablas · `DAL/BaseDAL.cs` (`Cifrar`/`Descifrar`) |
 | **Decrypt con SQL** | `DECRYPTBYKEYAUTOCERT` desde SSMS y la vista `VW_ClienteCompleto` · `database/CotizadorSeguros_DDL.sql` |
 | **DVH/DVV en todas las tablas** | 35 tablas; cada escritura (fila + DVH + DVV) es atómica y serializada por tabla · `DAL/DigitoVerificadorFila.cs`, `BaseDAL.EscribirSellado` |
 | **Filtros y paginación en todas las páginas** | Barra de filtros + `GridView` paginado en todos los listados · `GUI/*.aspx` |
@@ -133,6 +133,16 @@ database/                → Scripts SQL (DDL consolidado, migraciones, jobs de 
 | **Mapa de zonas** con el contorno real de Argentina, CABA y GBA trazados por General Paz, Riachuelo y la costa, detalle del AMBA y zonas sin área (RURAL) en la leyenda | `BO/MapaZonas.cs`, `GUI/FactoresRiesgo.aspx` |
 | **Login rediseñado** (panel de marca, íconos, mostrar contraseña) y **checkboxes** con el mismo diseño en toda la app | `GUI/Login.aspx`, `GUI/PaginaTraducible.EstilarCheckBoxes`, `Content/Site.css` |
 | Usuarios: se quitó la asignación de **patentes sueltas** (solo familias; las existentes se conservan) | `GUI/Usuarios.aspx(.cs)` |
+
+### 🔹 Seguridad de usuarios, asistente y RENAPER (RF-01 a RF-05)
+
+| Requerimiento | Implementación |
+|---------------|----------------|
+| **RF-01 Bloqueo manual**: el webmaster bloquea y desbloquea usuarios e IP, con motivo y registro en la bitácora. Quien administra usuarios no puede levantar un bloqueo manual | `BO/BO_Usuario.cs` (`BloquearManual`, `DesbloquearManual`), `GUI/SeguridadUsuarios.aspx` |
+| **RF-02 Intentos de login**: cada intento queda registrado (usuario escrito e IP cifrados), con filtros y exportación a PDF | `BO/BO_IntentoLogin.cs`, `GUI/SeguridadUsuarios.aspx` |
+| **RF-03 Actividad sospechosa**: muchos fallos o muchos usuarios probados desde una IP la bloquean un tiempo; un usuario con forma de inyección SQL se avisa en la bitácora y en el tablero | `BO/DetectorActividadSospechosa.cs`, `BO/IpCliente.cs` |
+| **RF-04 Asistente de ayuda**: contesta por palabras clave, según la patente de quien pregunta, en español e inglés; las respuestas se administran | `BO/BO_Chatbot.cs`, `GUI/Chatbot.ashx`, `GUI/ChatbotRespuestas.aspx` · ver "Asistente de ayuda" |
+| **RF-05 RENAPER desacoplado**: la consulta de identidad pasa por una interfaz, con un padrón simulado coherente con los datos de demo | `BO/Identidad/ServicioIdentidad.cs`, `BO/Identidad/PadronSimulado.cs` |
 
 ### 🔹 Incidencias, recuperación, reportes y accesibilidad (RF-06 a RF-10)
 

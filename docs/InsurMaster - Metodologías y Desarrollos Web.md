@@ -289,12 +289,12 @@ Los roles son familias de sistema sembradas por DatosSemilla.cs al primer arranq
 
 | Rol (familia) | Patentes asignadas | Descripción |
 | ----- | ----- | ----- |
-| Administrador | Todas las patentes salvo WEBMASTER | Acceso total a la operación y a la administración: usuarios, familias, patentes, catálogos, idiomas y bitácora. |
-| Supervisor | ABM\_CLIENTE, ABM\_VEHICULO, COTIZAR, EMITIR\_POLIZA, ENDOSAR\_POLIZA | Operaciones completas de negocio incluyendo endosos. No gestiona usuarios ni catálogos. |
-| Operador | ABM\_CLIENTE, ABM\_VEHICULO, COTIZAR, EMITIR\_POLIZA | Gestión de clientes, vehículos, cotización y emisión. Sin acceso a endosos ni administración. |
-| Webmaster | WEBMASTER, VER\_BITACORA | Backup y restore de la base, consulta de bitácora y acceso de emergencia cuando la integridad está comprometida (modo mantenimiento). |
+| Administrador | Todas las patentes salvo WEBMASTER, BLOQUEAR\_USUARIO y GESTIONAR\_INCIDENCIAS (19) | Acceso total a la operación y a la administración: usuarios, familias, patentes, catálogos, idiomas, asistente de ayuda, reportes, siniestros, pagos y bitácora. |
+| Supervisor | ABM\_CLIENTE, ABM\_VEHICULO, COTIZAR, EMITIR\_POLIZA, ENDOSAR\_POLIZA, DENUNCIAR\_SINIESTRO, RESOLVER\_SINIESTRO, REGISTRAR\_PAGO, VER\_REPORTES (9) | Operaciones completas de negocio incluyendo endosos, resolución de siniestros y reportes. No gestiona usuarios ni catálogos. |
+| Operador | ABM\_CLIENTE, ABM\_VEHICULO, COTIZAR, EMITIR\_POLIZA, DENUNCIAR\_SINIESTRO, REGISTRAR\_PAGO (6) | Gestión de clientes, vehículos, cotización, emisión, denuncia de siniestros y cobro de cuotas. Sin acceso a endosos ni administración. |
+| Webmaster | WEBMASTER, VER\_BITACORA, BLOQUEAR\_USUARIO, GESTIONAR\_INCIDENCIAS (4) | Backup y restore de la base, consulta de bitácora, bloqueo de usuarios e IP, sesiones activas, incidencias, configuración y acceso de emergencia cuando la integridad está comprometida (modo mantenimiento). |
 
-Las 15 patentes definidas en el sistema son:
+Las 22 patentes definidas en el sistema son:
 
 | ABM\_CLIENTE | Administración de clientes (alta, modificación, baja) |
 | :---- | :---- |
@@ -312,6 +312,13 @@ Las 15 patentes definidas en el sistema son:
 | **ABM\_IDIOMA** | Administración de idiomas y traducciones |
 | **VER\_BITACORA** | Consulta de la bitácora del sistema |
 | **WEBMASTER** | Acceso de emergencia con bypass de la verificación de dígitos verificadores; backup y restore |
+| **BLOQUEAR\_USUARIO** | Bloqueo y desbloqueo de usuarios e IP, intentos de login y sesiones activas |
+| **ABM\_CHATBOT** | Administración de las respuestas del asistente de ayuda |
+| **GESTIONAR\_INCIDENCIAS** | Gestión de incidencias |
+| **VER\_REPORTES** | Reportes de gestión |
+| **DENUNCIAR\_SINIESTRO** | Denuncia de siniestros |
+| **RESOLVER\_SINIESTRO** | Evaluación, aprobación, rechazo y pago de siniestros |
+| **REGISTRAR\_PAGO** | Registro de pagos de cuotas |
 
 ## 
 
@@ -579,7 +586,7 @@ Interfaces: IAuditable. Enums: EstadoPoliza, EstadoCotizacion, TipoFactor, TipoD
 
 ### **1.6.6 DB — Base de Datos (SQL Server)**
 
-Base de datos CotizadorSeguros sobre SQL Server 2019+ (en producción, Azure SQL Edge). Contiene 22 tablas, 2 vistas (VW\_ClienteCompleto, que devuelve los clientes descifrados, y VW\_PolizaActiva), la función dbo.fn\_HashDni y múltiples índices de rendimiento. Integridad referencial completa con FOREIGN KEY. Constraints CHECK para enumeraciones. Defaults para campos de auditoría. Las claves de cifrado (Database Master Key, certificado CertInsurMaster y clave simétrica ClaveInsurMaster) viven en la propia base.
+Base de datos CotizadorSeguros sobre SQL Server 2019+ (en producción, Azure SQL Edge). Contiene 36 tablas, 2 vistas (VW\_ClienteCompleto, que devuelve los clientes descifrados, y VW\_PolizaActiva), las funciones dbo.fn\_HashDni y dbo.fn\_HashIp y múltiples índices de rendimiento. Integridad referencial completa con FOREIGN KEY. Constraints CHECK para enumeraciones. Defaults para campos de auditoría. Las claves de cifrado (Database Master Key, certificado CertInsurMaster y clave simétrica ClaveInsurMaster) viven en la propia base.
 
 ### 
 
@@ -650,7 +657,7 @@ Los datos sensibles se cifran con las claves del propio SQL Server, organizadas 
 
 **Escritura:** ENCRYPTBYKEY(KEY\_GUID('ClaveInsurMaster'), valor), con la clave abierta en la conexión. **Lectura:** DECRYPTBYKEYAUTOCERT(CERT\_ID('CertInsurMaster'), NULL, columna), que abre la clave a través del certificado. Toda esta lógica está encapsulada en BaseDAL (Cifrar, Descifrar): las capas superiores no saben que el dato está cifrado.
 
-Se cifran 20 columnas en 12 tablas: los datos personales del cliente (Dni, Nombre, Apellido, Email, Telefono, Direccion, CodigoPostal), el email del usuario, el número de motor y de chasis del vehículo, las descripciones de los catálogos, los motivos de pólizas y endosos, y la descripción e IP de la bitácora. No se cifran claves, importes ni fechas, porque eso impediría filtrar, totalizar y calcular primas. Las columnas cifradas son VARBINARY(MAX).
+Se cifran 32 columnas en 21 tablas: los datos personales del cliente (Dni, Nombre, Apellido, Email, Telefono, Direccion, CodigoPostal), el email del usuario, el número de motor y de chasis del vehículo, las descripciones de los catálogos, los motivos de pólizas y endosos, la descripción e IP de la bitácora, la IP y el usuario escrito en los intentos de login, la IP bloqueada, la descripción de las incidencias, la IP y el navegador de las sesiones, el secreto del doble factor, la descripción y los comentarios de los siniestros, y los valores anterior y nuevo del historial de cambios. No se cifran claves, importes ni fechas, porque eso impediría filtrar, totalizar y calcular primas. Las columnas cifradas son VARBINARY(MAX).
 
 ### 
 
@@ -714,8 +721,22 @@ A continuación se presenta la estructura de clases del sistema InsurMaster con 
 | DigitoVerificador | Tabla | — | DVV de cada tabla protegida (sección 1.13) |
 | Idioma | Id INT IDENTITY | CreadoPor→Usuario | Idiomas disponibles; uno marcado por defecto (EsDefecto) |
 | Traduccion | Id INT IDENTITY | IdiomaId→Idioma | Textos de la interfaz: clave → texto por idioma |
+| IntentoLogin | Id INT IDENTITY | UsuarioId→Usuario (nullable) | Cada intento de inicio de sesión, con resultado, motivo e IP cifrada |
+| BloqueoIp | Id INT IDENTITY | LevantadoPor→Usuario | IP bloqueadas por actividad sospechosa o a mano, con vigencia |
+| ChatbotRespuesta | Id INT IDENTITY | — | Respuestas del asistente de ayuda: palabras clave, patente y textos |
+| Incidencia | Id INT IDENTITY | ReportadaPor, AsignadaA→Usuario | Incidencias automáticas y reportadas, con tipo, severidad y estado |
+| IncidenciaHistorial | Id INT IDENTITY | IncidenciaId→Incidencia, UsuarioId→Usuario | Cambios de estado y comentarios de cada incidencia |
+| RecuperacionClave | Id INT IDENTITY | UsuarioId→Usuario | Pedidos de recuperación de contraseña (solo el hash del token) |
+| SesionActiva | Id INT IDENTITY | UsuarioId, CerradaPor→Usuario | Sesiones abiertas: hash del token, IP y navegador cifrados, último acceso y cierre |
+| UsuarioDobleFactor | Id INT IDENTITY | UsuarioId→Usuario | Secreto TOTP cifrado y último período aceptado |
+| CodigoRecuperacion | Id INT IDENTITY | UsuarioId→Usuario | Hash de cada código de recuperación del doble factor |
+| Siniestro | Id INT IDENTITY | ClienteId, PolizaId, VehiculoId | Siniestros con tipo, montos y estado; los históricos no tienen póliza ni vehículo |
+| SiniestroHistorial | Id INT IDENTITY | SiniestroId→Siniestro, UsuarioId→Usuario | Cambios de estado de cada siniestro, con comentario cifrado |
+| Cuota | Id INT IDENTITY | PolizaId→Poliza | Cuotas de cada póliza con vencimiento, importe, estado y pago |
+| AuditoriaCambio | Id INT IDENTITY | UsuarioId→Usuario | Historial campo por campo, con valor anterior y nuevo cifrados |
+| Configuracion | Clave NVARCHAR(50) | — | Parámetros del sistema que edita el webmaster |
 
-Las 21 tablas de negocio tienen una columna DVH (sección 1.13); DigitoVerificador guarda los DVV.
+Las 35 tablas protegidas tienen una columna DVH (sección 1.13): todas menos DigitoVerificador, que guarda los DVV.
 
 ### 
 
@@ -924,11 +945,11 @@ Excepciones del Caso de Uso CU-08:
 
 ### **1.13.1 Propósito y Cobertura**
 
-Los dígitos verificadores protegen la integridad de la base de datos: detectan cualquier modificación, alta o baja de filas hecha por fuera de la aplicación (por ejemplo, un UPDATE directo en SSMS). Cubren 21 tablas, todas las de negocio.
+Los dígitos verificadores protegen la integridad de la base de datos: detectan cualquier modificación, alta o baja de filas hecha por fuera de la aplicación (por ejemplo, un UPDATE directo en SSMS). Cubren 35 de las 36 tablas: todas menos DigitoVerificador, que guarda los DVV.
 
 * **DVH (dígito verificador horizontal):** SHA-256 de los campos de cada fila, guardado en la columna DVH de la propia fila. Si alguien cambia un dato, el DVH deja de coincidir.
 
-* **DVV (dígito verificador vertical):** SHA-256 de todos los DVH de la tabla, en orden de Id, guardado en la tabla DigitoVerificador. Detecta filas agregadas o borradas. En las 12 tablas con DVH genérico el DVV es encadenado (DVV = SHA-256(DVV anterior + DVH de la fila), prefijo v2:): agregar una fila lo actualiza en tiempo constante, sin releer la tabla. Con 30.000 eventos en la bitácora, registrar uno pasó de ~570 ms a ~19 ms.
+* **DVV (dígito verificador vertical):** SHA-256 de todos los DVH de la tabla, en orden de Id, guardado en la tabla DigitoVerificador. Detecta filas agregadas o borradas. En las 26 tablas con DVH genérico el DVV es encadenado (DVV = SHA-256(DVV anterior + DVH de la fila), prefijo v2:): agregar una fila lo actualiza en tiempo constante, sin releer la tabla. Con 30.000 eventos en la bitácora, registrar uno pasó de ~570 ms a ~19 ms.
 
 ### 
 
@@ -937,7 +958,7 @@ Los dígitos verificadores protegen la integridad de la base de datos: detectan 
 | Grupo | Tablas | Cálculo del DVH |
 | ----- | ----- | ----- |
 | DVH armado en el BO (VerificadorIntegridad) | Usuario, Cliente, Poliza, PolizaVersion, Cotizacion, Vehiculo, Componente, FamiliaHijo, UsuarioComponente | Campos elegidos de la entidad. Los contadores volátiles (IntentosFallidos, UltimoAcceso) quedan fuera para no recalcular la tabla en cada login |
-| DVH genérico (DAL/DigitoVerificadorFila) | Producto, TipoCobertura, FactorRiesgo, Descuento, CotizacionVehiculo, CotizacionDescuento, FactorRiesgoCliente, PolizaVehiculo, EndosoPoliza, EventoBitacora, Idioma, Traduccion | Todas las columnas de la fila, con formato independiente de la cultura del servidor. Las columnas cifradas entran como su valor cifrado |
+| DVH genérico (DAL/DigitoVerificadorFila) | Producto, TipoCobertura, FactorRiesgo, Descuento, CotizacionVehiculo, CotizacionDescuento, FactorRiesgoCliente, PolizaVehiculo, EndosoPoliza, EventoBitacora, Idioma, Traduccion, IntentoLogin, BloqueoIp, ChatbotRespuesta, Incidencia, IncidenciaHistorial, RecuperacionClave, Configuracion, SesionActiva, UsuarioDobleFactor, CodigoRecuperacion, Siniestro, SiniestroHistorial, Cuota, AuditoriaCambio | Todas las columnas de la fila, con formato independiente de la cultura del servidor. Las columnas cifradas entran como su valor cifrado |
 
 Al proteger también el árbol de seguridad (Componente, FamiliaHijo, UsuarioComponente), un INSERT hecho a mano no puede regalar permisos. Cliente.DniHash no forma parte del DVH porque se deriva del DNI; el verificador controla aparte que cada DniHash corresponda a su DNI.
 
@@ -1135,6 +1156,32 @@ Si hay diferencias, el sistema entra en modo mantenimiento:
 
 ## 
 
+### **Otras pantallas**
+
+El sistema tiene 36 páginas .aspx y 3 handlers AJAX (Chatbot.ashx, Renaper.ashx y VehiculosCliente.ashx). Además de las descriptas arriba:
+
+| Pantalla | Objetivo | Patente requerida |
+| :---- | :---- | :---- |
+| **Productos.aspx** | ABM de productos de seguro | ABM\_PRODUCTO |
+| **Coberturas.aspx** | ABM de tipos de cobertura | ABM\_COBERTURA |
+| **FactoresRiesgo.aspx** | ABM de factores de riesgo, con el mapa de zonas | ABM\_FACTOR |
+| **Descuentos.aspx** | ABM de descuentos | ABM\_DESCUENTO |
+| **Siniestros.aspx** | Listado de siniestros y cambio de estado (evaluar, aprobar, rechazar, pagar) | DENUNCIAR\_SINIESTRO o RESOLVER\_SINIESTRO |
+| **CuotasVencidas.aspx** | Cuotas vencidas y registro de pagos | REGISTRAR\_PAGO |
+| **Reportes.aspx** | Reportes de gestión y de seguridad, con exportación a Excel (CSV) y PDF | VER\_REPORTES o GESTIONAR\_INCIDENCIAS |
+| **Incidencias.aspx** | Gestión de incidencias con historial | GESTIONAR\_INCIDENCIAS |
+| **SeguridadUsuarios.aspx** | Bloqueos de usuarios e IP, intentos de login, sesiones activas y reinicio del doble factor | BLOQUEAR\_USUARIO |
+| **Configuracion.aspx** | Parámetros del sistema y correo de prueba | WEBMASTER |
+| **HistorialCambios.aspx** | Historial de cambios campo por campo de todo el sistema | WEBMASTER |
+| **ChatbotRespuestas.aspx** | Respuestas del asistente de ayuda | ABM\_CHATBOT |
+| **ReportarProblema.aspx** | Un usuario reporta un problema (abre una incidencia) | Sesión iniciada |
+| **CambiarClave.aspx** | Cambio de la propia contraseña | Sesión iniciada |
+| **MisSesiones.aspx** | Sesiones abiertas del propio usuario, con cierre | Sesión iniciada |
+| **DobleFactor.aspx** | Código TOTP después de la contraseña; alta con QR y códigos de recuperación | Contraseña correcta |
+| **RecuperarClave.aspx** | Pedido del link de recuperación por correo | Pública |
+| **RestablecerClave.aspx** | Nueva contraseña con el link recibido | Pública, con link vigente |
+| **NoEncontrado.aspx** | Página de error 404 | Pública |
+
 ## **2.2 Login y Autenticación — Análisis Técnico**
 
 ### **2.2.1 Flujo Técnico de Autenticación**
@@ -1213,7 +1260,7 @@ Al iniciar la aplicación, Global.asax llama a DatosSemilla.Inicializar(), que p
 
 | Usuarios | webmaster, admin, supervisor, operador y operador2 (contraseñas que cumplen la política, guardadas con PBKDF2) |
 | :---- | :---- |
-| **Familias** | Operador (4 patentes), Supervisor (5 patentes), Administrador (14 patentes: todas salvo WEBMASTER), Webmaster (2 patentes) |
+| **Familias** | Operador (6 patentes), Supervisor (9), Administrador (19: todas salvo WEBMASTER, BLOQUEAR\_USUARIO y GESTIONAR\_INCIDENCIAS), Webmaster (4) |
 | **Idiomas** | Español (por defecto) e inglés, con los textos de TraduccionesSemilla.cs |
 | **Productos** | Auto Particular Standard ($50.000 base), Auto Comercial Flota ($80.000), Moto Standard ($30.000) |
 | **Coberturas** | RC Básica (0%), Terceros Completos Plata (+15%), Terceros Completos Oro (+25%), Todo Riesgo Plata (+50%), Todo Riesgo Premium (+80%) |
