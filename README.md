@@ -185,9 +185,14 @@ database/                → Scripts SQL (DDL consolidado, migraciones, jobs de 
   verificación lee en una transacción snapshot (no frena a las escrituras) y las tablas genéricas
   usan un DVV encadenado, así que agregar una fila cuesta lo mismo con 100 que con 100.000.
 - **Credenciales:** ninguna en el código. La conexión sale de `INSURMASTER_DB` y la app usa un
-  usuario propio con permisos mínimos; la contraseña de la master key se pasa a los scripts.
+  usuario propio (`insurmaster_app`, no `sa` ni sysadmin); la contraseña de la master key se pasa a
+  los scripts. Ese usuario es `db_owner` de la base y `dbcreator` del servidor porque la app hace el
+  restore: no son permisos mínimos (ver la auditoría, A-07).
 - **Acceso:** autorización **server-side** por patentes (Composite) en `PaginaSegura` — no alcanza
-  con conocer la URL. Los cambios del ABM impactan en la sesión abierta, sin re-login.
+  con conocer la URL. La BO repite el control en cada operación que escribe (y en la lectura de la
+  bitácora): una página o un endpoint nuevo sin control no la deja abierta. La semilla y los datos
+  de demo, que corren sin sesión, usan variantes `internal` (`...SinControlDePermiso`).
+  Con la integridad comprometida, las páginas van a Mantenimiento y los endpoints AJAX responden 503. Los cambios del ABM impactan en la sesión abierta, sin re-login.
 - **Auditoría:** toda operación significativa queda en la **bitácora** (`EventoBitacora`).
 - **SQL Injection:** todo el acceso usa `SqlParameter` (sin concatenación).
 
@@ -317,8 +322,8 @@ Para un servidor, o para armar la base por partes:
    falten: `005_idioma_traduccion.sql` (crea `Idioma` y `Traduccion`),
    `006_cifrado_sql_y_dvh.sql` (cifrado en el motor y DVH en todas las tablas) y
    `007_usuario_app_y_claves.sql` (usuario de la app sin `sa`, rotación de la master key, snapshot).
-   En toda base, nueva o existente, correr también `008_check_tipo_endoso.sql` (CHECK de
-   `TipoEndoso`; no está incluido en el DDL ni en el MASTER).
+   Sobre una base existente, correr también `008_check_tipo_endoso.sql` (CHECK de `TipoEndoso`).
+   Una base nueva ya lo trae en el DDL, el MASTER y el COMPLETO.
    Sobre una base existente, correr también `009_seguridad_intentos_chatbot.sql` (bloqueo manual,
    intentos de login, bloqueo de IP, asistente de ayuda y DNI de ejemplo; idempotente). Una base
    nueva ya lo trae en el DDL y en el MASTER. Sin el 009, la versión nueva no arranca: la
@@ -365,7 +370,9 @@ Para un servidor, o para armar la base por partes:
    variable, usa la base local de desarrollo (`(localdb)\MSSQLLocalDB`, seguridad integrada).
    Para apuntar a otro servidor:
    `setx INSURMASTER_DB "Server=...;Database=CotizadorSeguros;User Id=...;Password=...;Encrypt=True;TrustServerCertificate=True"`
-   (y reabrir Visual Studio).
+   (y reabrir Visual Studio). `TrustServerCertificate=True` cifra la conexión pero **no valida el
+   certificado** del servidor: sirve con un certificado autofirmado en una red propia. Si el
+   servidor tiene un certificado válido para su nombre, usar `TrustServerCertificate=False`.
    Los scripts de base piden la contraseña de la master key como parámetro:
    `sqlcmd -S <servidor> -I -v DMK_PASSWORD="<contraseña>" -i database\CotizadorSeguros_DDL.sql`.
 3. **Compilar y ejecutar** `CotizadorSeguros.sln` con Visual Studio (IIS Express). Al primer
@@ -413,15 +420,31 @@ Para un servidor, o para armar la base por partes:
 **Producción.** Este repositorio no despliega: un push a `master` no publica nada. El sitio publicado
 se actualiza desde el repositorio del servidor de despliegue, en este orden:
 
+Todos los scripts son idempotentes: si el servidor ya tiene alguno aplicado, correrlo de nuevo no
+cambia nada. Cada uno se corre con `sqlcmd -S <servidor> -I -b -i <script>` y, si falla, se
+detiene sin seguir con los demás.
+
 1. backup de la base de producción;
-2. ejecución de `database/009_seguridad_intentos_chatbot.sql` (antes de publicar: la versión
-   anterior sigue funcionando con la base migrada);
-3. ejecución de `database/010_incidencias_recuperacion.sql` (la versión anterior sigue
-   funcionando con la base migrada);
-4. ejecución de `database/011_configuracion_dvh.sql` y, **enseguida**, publicación de la versión
-   nueva: la versión anterior guarda la configuración sin sellarla, y un cambio hecho con ella
-   después del 011 aparecería como diferencia de integridad;
-5. ejecución de `database/008_check_tipo_endoso.sql`.
+2. con la versión anterior todavía funcionando (sigue andando con la base migrada):
+   `database/008_check_tipo_endoso.sql`, `database/009_seguridad_intentos_chatbot.sql` y
+   `database/010_incidencias_recuperacion.sql`, en ese orden;
+3. **parar la app** (`app_offline.htm`, como en "Publicar a mano"): desde acá la versión anterior
+   ya no sirve. Guarda la configuración sin sellarla (011) y usa `Cliente.CantidadSiniestros`, que
+   el 014 borra;
+4. con la app parada, en este orden: `database/011_configuracion_dvh.sql`,
+   `database/012_sesiones_activas.sql`, `database/013_doble_factor.sql`,
+   `database/014_siniestros.sql`, `database/015_cuotas.sql` y
+   `database/016_auditoria_cambios.sql`. Cada uno controla que esté el anterior;
+5. publicación de la versión nueva y arranque de la app (siembra los textos y las patentes
+   nuevas);
+6. **backup nuevo**: la pantalla de restore rechaza los backups anteriores al 014, 015 y 016
+   porque no tienen las tablas que la app necesita;
+7. el webmaster y quien tenga `ABM_USUARIO` dan de alta el doble factor en su próximo ingreso
+   (013). El del webmaster se da de alta desde el propio servidor o con la clave de
+   `INSURMASTER_2FA_CLAVE_EMERGENCIA`.
+
+Si un script se detiene porque una tabla "no existe pero tiene DVV", alguien la borró por fuera de
+la app: no seguir y revisarlo desde la verificación de integridad (lo explica cada script).
 
 - La app se conecta con el usuario `insurmaster_app` (no `sa`), creado por
   `database/007_usuario_app_y_claves.sql`: `db_owner` de la base, `dbcreator` para el restore y
@@ -445,6 +468,39 @@ Import-Module WebAdministration; Restart-WebAppPool InsurMaster
 Después ajustar en el `Web.config` publicado `compilation debug="false"` y la URL del servicio
 RENAPER (lo hace el paso "Ajustar Web.config" del workflow).
 
+### Parámetros y variables de entorno
+
+**Variables de entorno** (en IIS, variables del sistema y reiniciar IIS; en desarrollo, reabrir
+Visual Studio). Ninguna es obligatoria en desarrollo.
+
+| Variable | Para qué | Si falta |
+|---|---|---|
+| `INSURMASTER_DB` | Cadena de conexión | `(localdb)\MSSQLLocalDB`, seguridad integrada |
+| `INSURMASTER_RENAPER_URL` | URL del servicio de identidad | La de `Web.config` o el padrón simulado local |
+| `INSURMASTER_CORREO_MODO` | `Smtp` o `Carpeta` | `Carpeta` en Debug, `Smtp` en Release |
+| `INSURMASTER_CORREO_CARPETA` | Carpeta de los `.eml` en modo `Carpeta` | `App_Data/Correos` |
+| `INSURMASTER_SMTP_HOST`, `_PUERTO`, `_USUARIO`, `_CLAVE`, `_SSL` | Servidor de correo | Puerto 587 y SSL `true`; sin servidor, el envío falla con un mensaje claro |
+| `INSURMASTER_CORREO_REMITENTE` | Dirección del remitente | `no-responder@insurmaster.local` |
+| `INSURMASTER_2FA_CLAVE_EMERGENCIA` | Alta del doble factor del webmaster fuera del servidor (20 caracteres o más) | Solo desde el propio servidor |
+| `INSURMASTER_AES_LEGADO` | Leer clientes con el cifrado viejo de C# (migración del 006) | No hace falta en una base nueva |
+
+**Parámetros de `Configuracion`.** El webmaster los cambia en Seguridad → Configuración. Si en la
+tabla falta un valor, no es un número o está fuera de rango, se usa el valor por defecto.
+
+| Clave | Qué controla | Por defecto | Rango |
+|---|---|---|---|
+| `SESION_MINUTOS` | Minutos sin actividad hasta cerrar la sesión | 20 | 5 a 240 |
+| `LOGIN_INTENTOS_BLOQUEO` | Contraseñas incorrectas seguidas que bloquean la cuenta | 3 | 2 a 10 |
+| `SEGURIDAD_IP_FALLOS` | Ingresos fallidos desde una IP que la bloquean | 10 | 2 a 1000 |
+| `SEGURIDAD_IP_USUARIOS` | Usuarios distintos probados desde una IP que la bloquean | 3 | 1 a 100 |
+| `SEGURIDAD_IP_VENTANA_MINUTOS` | Ventana en la que se cuentan los dos anteriores | 5 | 1 a 1440 |
+| `SEGURIDAD_IP_BLOQUEO_MINUTOS` | Duración del bloqueo de una IP | 15 | 1 a 10080 |
+| `RECUPERACION_MINUTOS` | Vigencia del enlace para restablecer la contraseña | 30 | 5 a 1440 |
+| `SINIESTROS_ANIOS` | Años de siniestros que cuentan para la prima | 5 | 1 a 20 |
+| `MORA_DIAS` | Días de atraso que suspenden la póliza | 30 | 1 a 365 |
+| `ALERTAS_CORREO` | Correo a los webmasters por incidencias críticas (1 sí, 0 no) | 1 | 0 o 1 |
+| `BACKUP_LOGIN_INTERVALO_MINUTOS` | Como máximo un backup automático al iniciar sesión cada tantos minutos. Se cambia en Backups, no en Configuración | 60 | 0 a 1440 (con 0, uno por minuto como mucho) |
+
 ### Usuarios iniciales
 
 Las credenciales iniciales se entregan aparte.
@@ -460,7 +516,7 @@ insurmaster-daw/
 ├─ CotizadorSeguros.DAL/      # acceso a datos (ADO.NET), cifrado, transacciones
 ├─ CotizadorSeguros.Entity/   # entidades de dominio
 ├─ CotizadorSeguros.Tests/    # pruebas (MSTest): unitarias y de integración sobre LocalDB
-├─ database/                  # DDL consolidado, migraciones 005–008, jobs de backup (003)
+├─ database/                  # DDL, MASTER y COMPLETO; migraciones 005–016; jobs de backup (003)
 │  └─ legacy/                 # migraciones viejas ya incluidas en el DDL (004)
 ├─ docs/                     # entregas: trabajo final, Clase 13-8 y proyecto de negocio
 └─ CotizadorSeguros.sln

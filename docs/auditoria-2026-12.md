@@ -165,3 +165,30 @@ Sin ninguna línea cubierta en la BO, entre los archivos de 15 líneas o más: `
 - Tiempos de respuesta con muchos datos y tamaño real del ViewState.
 - Cómo se comportan las pruebas cerca de la medianoche: 50 líneas usan la fecha actual.
 - La tercera forma normal tabla por tabla: solo se revisaron las tablas principales.
+
+## 9. Estado de las correcciones (23/12/2026)
+
+Corregidos sobre el commit `c743c12`:
+
+| ID | Qué se hizo |
+|---|---|
+| A-03 | `README.md`, "Producción": scripts 008 a 016 en orden, cuáles corren con la versión anterior funcionando y cuáles con la app parada, backup nuevo y alta del doble factor. |
+| A-04 | `ExigirPatente` en la BO en Producto, TipoCobertura, FactorRiesgo, Descuento, Idioma (también traducciones), Patente (familias con `ABM_FAMILIA`, patentes con `ABM_PATENTE`), Vehiculo, Cliente (`Alta`, `Modificar`, `Baja`, `ImportarXml`), Cotizacion (`Cotizar`, `CambiarEstado`) y Bitacora (`Listar`, `ExportarPdfUltimosDias`). La semilla y los datos de demo usan `AltaSinControlDePermiso` y `CotizarSinControlDePermiso` (`internal`); los indicadores del tablero, `BO_Bitacora.ListarSinControlDePermiso`. Pruebas en `Tests/Integracion/PermisosBoTests.cs`. |
+| A-05 | `EndpointAjax.Procesar` responde 503 con la integridad comprometida, antes de mirar la patente. `renaper.js` y `vehiculos-cliente.js` hacen el postback, que lleva a Mantenimiento. Texto `AJAX_ERR_MANTENIMIENTO`. Prueba en `AjaxTests`. |
+| A-06 | `System.Security.Cryptography.Pkcs` 8.0.2 (ensamblado 8.0.0.2), con los `bindingRedirect` de `BO/app.config` y `GUI/Web.config`. |
+| A-14 | El token de sesión se compara con `Hashing.IgualesEnTiempoConstante`, ahora pública. |
+| A-18 | El `CHECK` de `TipoEndoso` está en el DDL y el MASTER. El 008 queda para las bases existentes. |
+| A-20 | Quitados `HacerBackupAlIniciarSesion`, `CatalogoVehiculos.ModelosDe` y `DAL_Usuario.Existe`. |
+| A-21 | Quitadas las referencias a `BCrypt.Net-Next` (BO) y `Newtonsoft.Json` (DAL). |
+| A-22 | `README.md`: tabla de variables de entorno y de parámetros de `Configuracion` con valor por defecto y rango; "permisos mínimos" corregido; aviso de `TrustServerCertificate`; estructura con las migraciones 005–016. |
+
+Pendientes, porque necesitan una decisión o algo fuera del repositorio:
+
+| ID | Por qué no se corrigió |
+|---|---|
+| A-01, A-02 | Cambiar las contraseñas del servidor y decidir cómo se crean las iniciales (al azar, por variable de entorno, cambio obligatorio en el primer ingreso). |
+| A-07 | Cambio de despliegue: otra cuenta para migraciones y restore. |
+| A-08, A-19 | Los `CHECK` de `Poliza` necesitan saber qué valores admite `EstadoPago`, y eso depende de si se actualiza al pagar o se quita (A-19). Van en un script 017. |
+| A-12 | 600.000 iteraciones tardan unos 1,9 s por hash en el equipo de desarrollo (100.000, unos 0,3 s). Los 8 códigos de recuperación del doble factor usan el mismo hash: el alta y el uso de un código pasarían a unos 15 s. Conviene decidir antes si esos códigos, que son aleatorios, siguen con PBKDF2. |
+| A-13, A-15, A-16 | Dependen de cómo se publica el sitio (solo https, servicio RENAPER real o simulado). |
+| A-09, A-10, A-11, A-17, A-23 a A-29 | Mejoras más grandes, sin urgencia. |
