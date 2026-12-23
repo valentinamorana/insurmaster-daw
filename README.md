@@ -176,6 +176,14 @@ database/                → Scripts SQL (DDL consolidado, migraciones, jobs de 
   `ABM_USUARIO`) vence solo a los 2 minutos: el login es anónimo y, sin eso, cualquiera podía dejar
   al sistema sin nadie que desbloquee. Cada usuario cambia su propia contraseña desde el menú de
   usuario (`CambiarClave.aspx`).
+- **Cambio de contraseña obligatorio** (auditoría A-01): los usuarios iniciales, los que da de alta
+  un administrador y aquellos a los que un administrador les cambia la contraseña la tienen que
+  cambiar en su próximo ingreso. Hasta entonces solo ven `CambiarClave.aspx`, y los servicios AJAX
+  responden 403. Los usuarios de demo (`webmaster`, `admin`, `supervisor`, `operador`,
+  `operador2`) se crean **solo en Debug**, y solo ahí pueden saltear el cambio (una vez; queda en la
+  bitácora). En Release la base vacía arranca con `webmaster` y `admin`, con la contraseña de
+  `INSURMASTER_CLAVE_INICIAL`; sin esa variable no se crea ningún usuario y queda avisado en la
+  bitácora. El resto de los usuarios los da de alta el administrador.
 - **Datos sensibles:** cifrados **en el motor** con AES-256 (`ENCRYPTBYKEY`); se pueden descifrar
   desde SQL con permiso sobre el certificado. El DNI se busca y se mantiene único por `DniHash`
   (SHA-256 de su firma con el certificado, índice `UNIQUE`), sin agregar claves al código.
@@ -377,6 +385,11 @@ Para un servidor, o para armar la base por partes:
    arrancar y después de un restore si faltan, y en el primer arranque corrige el estado de pago de
    las pólizas que ya tenían cuotas pagas. No hace falta un backup nuevo: los del 016 se siguen
    pudiendo restaurar.
+   Después del 017, correr `018_cambio_clave_obligatorio.sql`: la columna `Usuario.DebeCambiarClave`
+   (A-01; idempotente, se puede correr con la app andando). No marca a los usuarios que ya
+   existen: si alguno tiene todavía la contraseña de la semilla, cambiarla. La app agrega la misma
+   columna al arrancar y después de un restore si falta, así que los backups del 016 y el 017 se
+   siguen pudiendo restaurar.
    Después del 006 **hay que levantar la app**: al arrancar re-cifra los clientes, crea el índice
    único del DNI y calcula los dígitos verificadores. Si la base tiene clientes con el cifrado
    viejo de C#, la app necesita la variable `INSURMASTER_AES_LEGADO` con esa clave (está en el
@@ -450,8 +463,9 @@ detiene sin seguir con los demás.
 4. con la app parada, en este orden: `database/011_configuracion_dvh.sql`,
    `database/012_sesiones_activas.sql`, `database/013_doble_factor.sql`,
    `database/014_siniestros.sql`, `database/015_cuotas.sql`,
-   `database/016_auditoria_cambios.sql` y `database/017_checks_poliza.sql`. Cada uno controla que
-   esté el anterior (el 017 también se puede correr con la app andando);
+   `database/016_auditoria_cambios.sql`, `database/017_checks_poliza.sql` y
+   `database/018_cambio_clave_obligatorio.sql`. Cada uno controla que esté el anterior (el 017 y el
+   018 también se pueden correr con la app andando);
 5. publicación de la versión nueva y arranque de la app (siembra los textos y las patentes
    nuevas);
 6. **backup nuevo**: la pantalla de restore rechaza los backups anteriores al 014, 015 y 016
@@ -498,6 +512,7 @@ Visual Studio). Ninguna es obligatoria en desarrollo.
 | `INSURMASTER_CORREO_CARPETA` | Carpeta de los `.eml` en modo `Carpeta` | `App_Data/Correos` |
 | `INSURMASTER_SMTP_HOST`, `_PUERTO`, `_USUARIO`, `_CLAVE`, `_SSL` | Servidor de correo | Puerto 587 y SSL `true`; sin servidor, el envío falla con un mensaje claro |
 | `INSURMASTER_CORREO_REMITENTE` | Dirección del remitente | `no-responder@insurmaster.local` |
+| `INSURMASTER_CLAVE_INICIAL` | Contraseña inicial de `webmaster` y `admin` en una base vacía, solo en Release (cumple la política; se cambia en el primer ingreso). Borrarla después del primer arranque | No se crea ningún usuario y queda avisado en la bitácora |
 | `INSURMASTER_2FA_CLAVE_EMERGENCIA` | Alta del doble factor del webmaster fuera del servidor (20 caracteres o más) | Solo desde el propio servidor |
 | `INSURMASTER_AES_LEGADO` | Leer clientes con el cifrado viejo de C# (migración del 006) | No hace falta en una base nueva |
 
@@ -533,7 +548,7 @@ insurmaster-daw/
 ├─ CotizadorSeguros.DAL/      # acceso a datos (ADO.NET), cifrado, transacciones
 ├─ CotizadorSeguros.Entity/   # entidades de dominio
 ├─ CotizadorSeguros.Tests/    # pruebas (MSTest): unitarias y de integración sobre LocalDB
-├─ database/                  # DDL, MASTER y COMPLETO; migraciones 005–017; jobs de backup (003)
+├─ database/                  # DDL, MASTER y COMPLETO; migraciones 005–018; jobs de backup (003)
 │  └─ legacy/                 # migraciones viejas ya incluidas en el DDL (004)
 ├─ docs/                     # entregas: trabajo final, Clase 13-8 y proyecto de negocio
 └─ CotizadorSeguros.sln

@@ -37,6 +37,18 @@ namespace CotizadorSeguros.GUI
         // cada pedido (SesionRegistrada). Si el webmaster la cierra, el usuario queda
         // afuera en su proximo pedido.
         private const string ClaveSesionActiva = "SesionActivaId";
+        private const string ClaveCambioClave = "DebeCambiarClave";
+
+        // A-01: la contrasena la eligio otro (semilla o administrador). Hasta cambiarla
+        // (o saltearlo, solo un usuario de demo en Debug) no se puede usar el sistema:
+        // PaginaSegura lleva a CambiarClave.aspx y los endpoints AJAX responden 403.
+        public static bool DebeCambiarClave => Sesion?[ClaveCambioClave] as bool? == true;
+
+        public static void ClaveCambiada()
+        {
+            var sesion = Sesion;
+            if (sesion != null) sesion[ClaveCambioClave] = false;
+        }
         private const int SinRegistro = 0;
         public static int? IdSesionActiva => Sesion?[ClaveSesionActiva] as int?;
 
@@ -169,6 +181,7 @@ namespace CotizadorSeguros.GUI
             sesion[ClaveNombre] = usuario.NombreUsuario;
             sesion[ClaveSello] = Sello(usuario);
             sesion[ClaveVersionUsuario] = VersionSeguridad.Actual;
+            sesion[ClaveCambioClave] = usuario.DebeCambiarClave;
             // Tiempo de inactividad de la sesion: lo configura el webmaster (RF-09) y se
             // aplica desde el proximo login.
             sesion.Timeout = BO_Configuracion.SesionMinutos;

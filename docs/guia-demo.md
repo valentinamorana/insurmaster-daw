@@ -53,6 +53,7 @@ sqlcmd -S $s -I -b -i database\014_siniestros.sql
 sqlcmd -S $s -I -b -i database\015_cuotas.sql
 sqlcmd -S $s -I -b -i database\016_auditoria_cambios.sql
 sqlcmd -S $s -I -b -i database\017_checks_poliza.sql
+sqlcmd -S $s -I -b -i database\018_cambio_clave_obligatorio.sql
 ```
 
 - Cada script controla que esté aplicado el anterior y, si falla, se detiene sin cambiar nada.
@@ -85,6 +86,7 @@ Ninguna es obligatoria para la demo en la propia compu. Se definen con `setx NOM
 | `INSURMASTER_CORREO_CARPETA` | Otra carpeta para los `.eml` | `App_Data\Correos` |
 | `INSURMASTER_SMTP_HOST`, `INSURMASTER_SMTP_PUERTO`, `INSURMASTER_SMTP_USUARIO`, `INSURMASTER_SMTP_CLAVE`, `INSURMASTER_SMTP_SSL` | Servidor de correo, solo con el modo `Smtp` | Puerto 587 y SSL activado; sin servidor el envío falla con un mensaje claro |
 | `INSURMASTER_CORREO_REMITENTE` | Dirección que aparece como remitente | `no-responder@insurmaster.local` |
+| `INSURMASTER_CLAVE_INICIAL` | Solo en Release: contraseña inicial de `webmaster` y `admin` en una base vacía | En Release no se crea ningún usuario. En Debug no se usa: se crean los cinco usuarios de demo |
 | `INSURMASTER_2FA_CLAVE_EMERGENCIA` | Dar de alta el doble factor del webmaster desde otra máquina (20 caracteres o más). Borrarla después de usarla | El alta del webmaster solo se acepta desde la propia compu |
 | `INSURMASTER_RENAPER_URL` | URL de otro servicio de identidad | El padrón simulado local |
 | `INSURMASTER_AES_LEGADO` | Leer clientes con el cifrado viejo de C# (bases muy anteriores) | No hace falta en una base nueva |
@@ -96,6 +98,7 @@ Para la demo alcanza con no definir ninguna. Para mostrar un correo real, defini
 1. En Visual Studio, configuración **Debug** (en Release no se cargan los datos de demo históricos).
 2. Proyecto de inicio: `CotizadorSeguros.GUI`. Ejecutar con IIS Express (F5 o Ctrl+F5). Abre `http://localhost:54680/`.
 3. El primer arranque tarda más: completa la semilla, carga los 22 clientes de demo con varios meses de historia, el siniestro rechazado de María y la póliza en mora, y verifica la integridad.
+4. **Cambio de contraseña en el primer ingreso.** Los usuarios que crea `InsurMaster_COMPLETO.sql` o la semilla de la app tienen que cambiar su contraseña la primera vez que entran (después del doble factor, si lo tienen). En Debug aparece además el botón **Saltear (solo demo)**: deja la contraseña como está y no lo vuelve a pedir. Una base actualizada con el 018 (opción B) no se lo pide a los usuarios que ya tenía.
 
 ## 7. Dar de alta el doble factor
 

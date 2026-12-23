@@ -9,10 +9,19 @@ namespace CotizadorSeguros.DAL
     public class DAL_Usuario : BaseDAL
     {
         private static readonly string Columnas = @"
-            Id, NombreUsuario, " + ColumnaDescifrada("Email") + @", PasswordHash, Bloqueado, BloqueoManual, IntentosFallidos, UltimoAcceso,
+            Id, NombreUsuario, " + ColumnaDescifrada("Email") + @", PasswordHash, Bloqueado, BloqueoManual, DebeCambiarClave, IntentosFallidos, UltimoAcceso,
             FechaCreacion, FechaModificacion, CreadoPor, ModificadoPor, Activo, DVH";
 
         private readonly DAL_Patente _patenteDal = new DAL_Patente();
+
+        // A-01 (script 018): la columna DebeCambiarClave. La app la agrega si falta, al
+        // arrancar y despues de un restore, asi una base o un backup anterior al 018
+        // sigue andando. Con 0 en todas las filas el DVH no cambia (ver
+        // VerificadorIntegridad.CalcularDVH). Devuelve true si la agrego.
+        public bool AsegurarColumnaCambioClave() => Convert.ToInt32(EscribirEscalar(@"
+            IF COL_LENGTH('dbo.Usuario', 'DebeCambiarClave') IS NOT NULL BEGIN SELECT 0; RETURN; END;
+            ALTER TABLE dbo.Usuario ADD DebeCambiarClave BIT NOT NULL CONSTRAINT DF_Usuario_DebeCambiarClave DEFAULT 0;
+            SELECT 1;")) == 1;
 
         public Usuario ObtenerPorNombre(string nombreUsuario)
         {
@@ -52,16 +61,17 @@ namespace CotizadorSeguros.DAL
         {
             var sql = @"
                 INSERT INTO Usuario
-                    (NombreUsuario, Email, PasswordHash, Bloqueado, IntentosFallidos, UltimoAcceso,
+                    (NombreUsuario, Email, PasswordHash, Bloqueado, DebeCambiarClave, IntentosFallidos, UltimoAcceso,
                      FechaCreacion, CreadoPor, Activo, DVH)
                 OUTPUT INSERTED.Id
-                VALUES (@N, " + Cifrar("@E") + @", @P, @B, @IF, @UA, @FC, @CP, 1, @DVH)";
+                VALUES (@N, " + Cifrar("@E") + @", @P, @B, @DCC, @IF, @UA, @FC, @CP, 1, @DVH)";
             var id = (int)EscribirEscalar(sql, new[]
             {
                 Parametro("@N", u.NombreUsuario),
                 Parametro("@E", (object)u.Email ?? DBNull.Value),
                 Parametro("@P", u.PasswordHash),
                 Parametro("@B", u.Bloqueado),
+                Parametro("@DCC", u.DebeCambiarClave),
                 Parametro("@IF", u.IntentosFallidos),
                 Parametro("@UA", (object)u.UltimoAcceso ?? DBNull.Value),
                 Parametro("@FC", u.FechaCreacion),
@@ -85,6 +95,7 @@ namespace CotizadorSeguros.DAL
                     Email = " + Cifrar("@E") + @",
                     " + (incluirAcceso ? "Bloqueado = @B, BloqueoManual = CASE WHEN @B = 0 THEN 0 ELSE BloqueoManual END, IntentosFallidos = @IF, UltimoAcceso = @UA," : "") + @"
                     " + (actualizaPwd ? "PasswordHash = @P," : "") + @"
+                    DebeCambiarClave = @DCC,
                     DVH = @DVH,
                     FechaModificacion = @FM, ModificadoPor = @MP
                 WHERE Id = @Id";
@@ -95,6 +106,7 @@ namespace CotizadorSeguros.DAL
                 Parametro("@IF", u.IntentosFallidos),
                 Parametro("@UA", (object)u.UltimoAcceso ?? DBNull.Value),
                 Parametro("@DVH", (object)u.DVH ?? DBNull.Value),
+                Parametro("@DCC", u.DebeCambiarClave),
                 Parametro("@FM", DateTime.Now),
                 Parametro("@MP", (object)u.ModificadoPor ?? DBNull.Value),
                 Parametro("@Id", u.Id)
@@ -318,6 +330,7 @@ namespace CotizadorSeguros.DAL
                 PasswordHash = r["PasswordHash"].ToString(),
                 Bloqueado = Convert.ToBoolean(r["Bloqueado"]),
                 BloqueoManual = Convert.ToBoolean(r["BloqueoManual"]),
+                DebeCambiarClave = Convert.ToBoolean(r["DebeCambiarClave"]),
                 IntentosFallidos = Convert.ToInt32(r["IntentosFallidos"]),
                 UltimoAcceso = r["UltimoAcceso"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(r["UltimoAcceso"]),
                 FechaCreacion = Convert.ToDateTime(r["FechaCreacion"]),

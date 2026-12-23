@@ -24,6 +24,13 @@ namespace CotizadorSeguros.GUI
                 return;
             }
 
+            // A-01: con el cambio de contrasena pendiente, solo se puede ir a cambiarla.
+            if (SesionSeguridad.DebeCambiarClave && !(this is CambiarClave))
+            {
+                DenegarAcceso("CambiarClave.aspx");
+                return;
+            }
+
             var requeridas = PatentesRequeridas;
             if (requeridas != null && requeridas.Length > 0 &&
                 !requeridas.Any(SesionSeguridad.TienePatente))

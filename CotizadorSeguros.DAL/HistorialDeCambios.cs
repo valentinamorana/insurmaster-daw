@@ -21,7 +21,7 @@ namespace CotizadorSeguros.DAL
                                   "AntecedentesNegativos", "Validado", "RequiereAprobacionEspecial", "Activo" },
             ["Vehiculo"] = new[] { "ClienteId", "Patente", "Marca", "Modelo", "AnioFabricacion", "NumeroMotor*", "NumeroChasis*", "TipoVehiculo",
                                    "ValorMercado", "ValorAsegurado", "Validado", "Activo" },
-            ["Usuario"] = new[] { "NombreUsuario", "Email*", "Bloqueado", "BloqueoManual", "Activo" },
+            ["Usuario"] = new[] { "NombreUsuario", "Email*", "Bloqueado", "BloqueoManual", "DebeCambiarClave", "Activo" },
             ["Producto"] = new[] { "Nombre", "TipoSeguro", "PrimaBase", "EdadMinima", "EdadMaxima", "AnioMinimoVehiculo", "Descripcion*", "Activo" },
             ["TipoCobertura"] = new[] { "Nombre", "Tipo", "PorcentajePrima", "MontoFijo", "Franquicia", "LimiteCobertura", "SumaAsegurada",
                                         "PrimaBase", "Descripcion*", "Activo" },

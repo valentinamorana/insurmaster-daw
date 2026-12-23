@@ -64,6 +64,10 @@ namespace CotizadorSeguros.BO
             // request (el arbol de seguridad restaurado puede ser distinto).
             VersionSeguridad.Marcar();
 
+            // Un backup anterior al 018 no trae Usuario.DebeCambiarClave, y la DAL la lee
+            // en cada consulta de usuarios (incluido el login que sigue).
+            DatosSemilla.AsegurarColumnaCambioClave("Restore");
+
             // Un backup viejo trae el DVV en NVARCHAR(64) y en el formato anterior:
             // hasta reiniciar la app, sellar una tabla fallaba ("would be truncated").
             var configuracion = DAL_Configuracion.ResultadoAsegurar.SinCambios;

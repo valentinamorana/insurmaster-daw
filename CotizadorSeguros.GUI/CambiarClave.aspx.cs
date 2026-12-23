@@ -4,14 +4,37 @@ using CotizadorSeguros.BO;
 namespace CotizadorSeguros.GUI
 {
     // Cada usuario cambia su propia contraseña. No pide ninguna patente: alcanza
-    // con tener sesion (los usuarios sembrados nacen con contraseñas conocidas y
-    // hasta ahora solo las podia cambiar un administrador desde el ABM).
+    // con tener sesion. A-01: si la contraseña la eligio otro (semilla o
+    // administrador), PaginaSegura trae aca y no deja ir a otra pagina hasta
+    // cambiarla. Un usuario de demo, solo en Debug, lo puede saltear.
     public partial class CambiarClave : PaginaSegura
     {
         protected override string[] PatentesRequeridas => new string[0];
 
         private readonly BO_Usuario _bo = new BO_Usuario();
         private const string ClaveErrores = "CambiarClaveErrores";
+
+        protected void Page_Load(object sender, EventArgs e)
+        {
+            var obligatorio = SesionSeguridad.DebeCambiarClave;
+            PanelObligatorio.Visible = obligatorio;
+            LnkCancelar.Visible = !obligatorio;
+            BtnSaltear.Visible = obligatorio && BO_Usuario.PuedeSaltearCambioClave(SesionSeguridad.NombreUsuario);
+        }
+
+        protected void BtnSaltear_Click(object sender, EventArgs e)
+        {
+            var id = SesionSeguridad.IdUsuario;
+            if (!id.HasValue) { DenegarAcceso("Login.aspx"); return; }
+            try
+            {
+                _bo.SaltearCambioClave(id.Value);
+                SesionSeguridad.ClaveCambiada();
+                Response.Redirect("Default.aspx", false);
+                Context.ApplicationInstance.CompleteRequest();
+            }
+            catch (Exception ex) { Mensaje(MensajeError(ex), "alert-danger"); }
+        }
 
         protected void BtnGuardar_Click(object sender, EventArgs e)
         {
@@ -38,6 +61,8 @@ namespace CotizadorSeguros.GUI
                     throw;
                 }
                 Session.Remove(ClaveErrores);
+                SesionSeguridad.ClaveCambiada();
+                PanelObligatorio.Visible = false;
                 // La clave ya cambio: un error al releer el usuario no es un error del cambio.
                 try { SesionSeguridad.RenovarSello(); }
                 catch (System.Data.SqlClient.SqlException ex) { System.Diagnostics.Trace.TraceError("[RenovarSello] " + ex.Message); }

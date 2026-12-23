@@ -7,6 +7,9 @@
             <p class="text-muted"><asp:Label runat="server" Text="Cambiá la contraseña con la que entrás al sistema." data-i18n="CAMBIARCLAVE_SUB" /></p>
 
             <asp:Panel ID="PanelMensaje" runat="server" Visible="false" EnableViewState="false" CssClass="alert"></asp:Panel>
+            <asp:Panel ID="PanelObligatorio" runat="server" Visible="false" EnableViewState="false" CssClass="alert alert-warning" role="alert">
+                <asp:Label runat="server" Text="Antes de seguir tenés que cambiar tu contraseña: la que tenés la eligió otra persona." data-i18n="CAMBIARCLAVE_OBLIGATORIO" />
+            </asp:Panel>
 
             <asp:Panel ID="PanelFormulario" runat="server" DefaultButton="BtnGuardar" CssClass="card">
                 <div class="card-body">
@@ -42,7 +45,9 @@
                     </div>
                     <asp:Button ID="BtnGuardar" runat="server" Text="Cambiar contraseña" data-i18n="CAMBIARCLAVE_BTN_GUARDAR" CssClass="btn btn-primary"
                         OnClick="BtnGuardar_Click" ValidationGroup="ClaveForm" />
-                    <asp:HyperLink runat="server" NavigateUrl="~/Default.aspx" CssClass="btn btn-outline-secondary" Text="Cancelar" data-i18n="BTN_CANCELAR" />
+                    <asp:HyperLink ID="LnkCancelar" runat="server" NavigateUrl="~/Default.aspx" CssClass="btn btn-outline-secondary" Text="Cancelar" data-i18n="BTN_CANCELAR" />
+                    <asp:Button ID="BtnSaltear" runat="server" Visible="false" Text="Saltear (solo demo)" data-i18n="CAMBIARCLAVE_BTN_SALTEAR" CssClass="btn btn-outline-secondary"
+                        OnClick="BtnSaltear_Click" CausesValidation="false" />
                 </div>
             </asp:Panel>
         </div>

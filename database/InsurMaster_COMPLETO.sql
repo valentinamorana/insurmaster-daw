@@ -15,8 +15,9 @@
      existente tiene el usuario insurmaster_app o si el motor es Azure SQL Edge.
 
   Incluye: CotizadorSeguros_DDL.sql (ya trae lo de 004, 005 y 006), el CHECK de
-  TipoEndoso (008), el snapshot (007) y los mismos datos que carga la aplicacion en su
-  primer arranque (DatosSemilla). No incluye el usuario insurmaster_app (007) ni los
+  TipoEndoso (008), los CHECK de Poliza y Cotizacion (017), la columna
+  DebeCambiarClave (018), el snapshot (007) y los mismos datos que carga la
+  aplicacion en su primer arranque (DatosSemilla). No incluye el usuario insurmaster_app (007) ni los
   trabajos de backup (003), que son del servidor.
 
   Las fechas de la demo son relativas al dia en que se corre. Los datos se cifran con
@@ -158,6 +159,7 @@ CREATE TABLE Usuario (
     ModificadoPor      INT             NULL,
     Activo             BIT             NOT NULL CONSTRAINT DF_Usuario_Activo DEFAULT 1,
     DVH                NVARCHAR(64)    NULL,
+    DebeCambiarClave   BIT             NOT NULL CONSTRAINT DF_Usuario_DebeCambiarClave DEFAULT 0,  -- A-01: cambiar la contrasena en el proximo ingreso
     CONSTRAINT PK_Usuario PRIMARY KEY (Id),
     CONSTRAINT UQ_Usuario_NombreUsuario UNIQUE (NombreUsuario)
 );
@@ -1048,6 +1050,9 @@ BEGIN TRY
         (4, N'operador', ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'operador@cotizador.com')), N'pbkdf2:100000:6b268d8273e09fd593f3a07600c8a6b3:92394f6f0f741770a6b8ac60ab17c020890f3270260f70284c854e3dea2a5c99', 0, 0, DATEADD(MILLISECOND, -62320, @Ahora), 1),
         (5, N'operador2', ENCRYPTBYKEY(@Clave, CONVERT(NVARCHAR(MAX), N'operador2@cotizador.com')), N'pbkdf2:100000:ffcb1c7437be8bac9dba8483b55f23e4:07ce2bc12692c709b4805b5d81643c5431f78da851d922d7f448123007a05765', 0, 0, DATEADD(MILLISECOND, -62050, @Ahora), 1);
     SET IDENTITY_INSERT Usuario OFF;
+    -- Usuarios de demo con contrasenas conocidas: cambio obligatorio en el primer ingreso
+    -- (A-01). En Debug cada uno lo puede saltear una vez; en Release no.
+    UPDATE Usuario SET DebeCambiarClave = 1;
 
     -- Componente (26). Las patentes agregadas despues de la semilla original van al
     -- final, como en una base migrada (DatosSemilla.PatentesNuevas / script 009).
@@ -3389,7 +3394,8 @@ BEGIN TRY
     -- ---- DVH de las tablas con formula propia (VerificadorIntegridad.CalcularDVH) ----
     UPDATE Usuario SET DVH = dbo.tmp_Sha(CONCAT(Id, '|', NombreUsuario, '|', dbo.tmp_Desc(Email), '|', PasswordHash, '|',
         dbo.tmp_Bit(Bloqueado), '|', dbo.tmp_Bit(Activo), '|',
-        CASE WHEN BloqueoManual = 1 THEN N'BloqueoManual|' ELSE N'' END));
+        CASE WHEN BloqueoManual = 1 THEN N'BloqueoManual|' ELSE N'' END,
+        CASE WHEN DebeCambiarClave = 1 THEN N'CambioClave|' ELSE N'' END));
     UPDATE Componente SET DVH = dbo.tmp_Sha(CONCAT(Id, '|', Nombre, '|', TipoComponente, '|', Codigo, '|',
         dbo.tmp_Bit(EsSistema), '|', dbo.tmp_Bit(Activo), '|'));
     UPDATE FamiliaHijo SET DVH = dbo.tmp_Sha(CONCAT(FamiliaId, '|', HijoId, '|'));

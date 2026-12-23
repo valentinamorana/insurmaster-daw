@@ -14,17 +14,17 @@ Relevado el 23/12/2026 sobre el commit `f541933` de `master`. Los números salen
 | Otros puntos de entrada | 1 servicio `.asmx` y 1 control `.ascx` | `RenaperService.asmx` (padrón simulado), `CambiosRegistro.ascx` (historial de cambios) |
 | Patentes | **22** | 15 de la semilla original + 7 agregadas después (`DatosSemilla.PatentesNuevas`), contadas en una base recién creada |
 | Familias | **4** | Operador, Supervisor, Administrador y Webmaster |
-| Preguntas del asistente | **68 programadas** | `docs/asistente-preguntas.md`, que la prueba `ChatbotPreguntasTests` compara con la semilla |
-| Scripts de la base | **17** + 1 en `legacy/` | 14 migraciones (003, 005 a 017) y 3 de creación (`CotizadorSeguros_DDL.sql`, `CotizadorSeguros_MASTER.sql`, `InsurMaster_COMPLETO.sql`); `legacy/004` ya está incluido en el DDL |
+| Preguntas del asistente | **69 programadas** | `docs/asistente-preguntas.md`, que la prueba `ChatbotPreguntasTests` compara con la semilla |
+| Scripts de la base | **18** + 1 en `legacy/` | 15 migraciones (003, 005 a 018) y 3 de creación (`CotizadorSeguros_DDL.sql`, `CotizadorSeguros_MASTER.sql`, `InsurMaster_COMPLETO.sql`); `legacy/004` ya está incluido en el DDL |
 
 **Preguntas del asistente por rol** (una pregunta sin patente la ven todos):
 
 | Rol | Preguntas |
 |---|---:|
-| Operador | 43 |
-| Supervisor | 50 |
-| Administrador | 59 |
-| Webmaster | 39 |
+| Operador | 44 |
+| Supervisor | 51 |
+| Administrador | 60 |
+| Webmaster | 40 |
 
 **Patentes de cada familia** (semilla):
 
@@ -35,7 +35,7 @@ Relevado el 23/12/2026 sobre el commit `f541933` de `master`. Los números salen
 | Administrador | todas menos `WEBMASTER`, `BLOQUEAR_USUARIO` y `GESTIONAR_INCIDENCIAS` | 19 |
 | Webmaster | `WEBMASTER`, `VER_BITACORA`, `BLOQUEAR_USUARIO`, `GESTIONAR_INCIDENCIAS` | 4 |
 
-Usuarios de la semilla: `webmaster`, `admin`, `supervisor`, `operador` y `operador2` (las contraseñas se entregan aparte).
+Usuarios de la semilla, **solo en Debug**: `webmaster`, `admin`, `supervisor`, `operador` y `operador2` (las contraseñas se entregan aparte). Tienen que cambiar la contraseña en el primer ingreso y, por ser de demo, lo pueden saltear. En Release la base vacía arranca solo con `webmaster` y `admin`, con la contraseña de la variable `INSURMASTER_CLAVE_INICIAL` y cambio obligatorio (auditoría A-01).
 
 ## 2. Funcionalidades nuevas desde el commit `19f3599`
 
@@ -177,7 +177,7 @@ Valores por defecto del código. Los de `Configuracion` los puede cambiar el web
 
 ## 6. Pendientes y limitaciones conocidas
 
-- **Contraseñas iniciales en el código** (auditoría A-01): `DatosSemilla.cs` las tiene y la semilla corre también en Release con la base vacía. Hay que cambiarlas en el servidor. Las del webmaster y el admin quedan cubiertas por el doble factor; las del supervisor y los operadores, no.
+- **Usuarios de demo en una base que ya existía** (A-01): el 018 no marca a los usuarios que ya estaban. Si una base que se actualizó tiene todavía las contraseñas de demo, hay que cambiarlas. Las contraseñas de demo siguen en `DatosSemilla.cs`, pero solo se compilan en Debug.
 - **Secretos viejos en el historial de git** (A-02): la contraseña de `sa`, una clave AES anterior y una contraseña anterior de la master key. Desde el repositorio no se puede saber si siguen vigentes.
 - **El usuario de la app es `db_owner` y `dbcreator`** (A-07), porque la app hace el restore. No son permisos mínimos.
 - **PBKDF2 con 100.000 iteraciones**, contra las 600.000 que recomienda OWASP (A-12): subirlas lleva el login a unos 2 s y el alta del doble factor a unos 15 s.

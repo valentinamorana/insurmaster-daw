@@ -43,6 +43,7 @@ namespace CotizadorSeguros.GUI
                 EsXhr = req.Headers["X-Requested-With"] == "XMLHttpRequest",
                 SitioFetch = req.Headers["Sec-Fetch-Site"],
                 HaySesion = SesionSeguridad.HaySesion,
+                DebeCambiarClave = SesionSeguridad.DebeCambiarClave,
                 TienePatente = SesionSeguridad.TienePatente,
                 // Sin la validacion de ASP.NET (un "<" en el chatbot no tiene por que
                 // dar error): cada endpoint valida sus datos.

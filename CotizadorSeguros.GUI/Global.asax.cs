@@ -125,9 +125,12 @@ namespace CotizadorSeguros.GUI
             var p = appRelativePath.ToLowerInvariant();
             // logout.aspx ya no cierra sesion (es un postback de Mantenimiento), pero
             // se deja pasar: solo redirige.
+            // CambiarClave.aspx, solo con el cambio obligatorio pendiente (A-01): si no, un
+            // webmaster con la contrasena inicial no tendria salida.
             return p.EndsWith("/mantenimiento.aspx")
                 || p.EndsWith("/login.aspx")
-                || p.EndsWith("/logout.aspx");
+                || p.EndsWith("/logout.aspx")
+                || (p.EndsWith("/cambiarclave.aspx") && SesionSeguridad.DebeCambiarClave);
         }
 
         protected void Application_Error()

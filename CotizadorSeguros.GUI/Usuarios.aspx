@@ -144,6 +144,7 @@
                             <asp:Label runat="server" AssociatedControlID="TxtContrasena" CssClass="form-label" Text="Contraseña" data-i18n="USUARIOS_LBL_CONTRASENA" />
                             <asp:TextBox ID="TxtContrasena" runat="server" CssClass="form-control" TextMode="Password" />
                             <asp:Label ID="ayudaContrasena" runat="server" CssClass="form-text" Text="Mínimo 8, con mayúscula, minúscula, número y símbolo." data-i18n="USUARIOS_LBL_AYUDA_CONTRASENA" />
+                            <asp:Label runat="server" CssClass="form-text d-block" Text="Si le ponés o le cambiás la contraseña a otro usuario, la va a tener que cambiar en su próximo ingreso." data-i18n="USUARIOS_LBL_AYUDA_CAMBIO_OBLIGATORIO" />
                             <asp:CustomValidator ID="CvContrasena" runat="server" ControlToValidate="TxtContrasena"
                                 ValidateEmptyText="true" OnServerValidate="CvContrasena_Validate"
                                 ErrorMessage="Ingresá una contraseña" data-i18n="USUARIOS_VAL_CONTRASENA" CssClass="text-danger small" Display="Dynamic"

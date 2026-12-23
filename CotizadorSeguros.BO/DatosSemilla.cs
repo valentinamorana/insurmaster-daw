@@ -10,6 +10,8 @@ namespace CotizadorSeguros.BO
     {
         public static void Inicializar()
         {
+            // Antes que nada que lea Usuario: el SELECT de la DAL ya pide la columna.
+            AsegurarColumnaCambioClave("Migracion");
             MigrarBaseExistente();
             AsegurarCotizacionUnicaPorPoliza();
             // Despues de AsegurarTabla (la marca vive en Configuracion) y antes de
@@ -142,6 +144,22 @@ namespace CotizadorSeguros.BO
             }
         }
 
+        // -------- Migracion: Usuario.DebeCambiarClave (A-01, script 018) --------
+        // Como los CHECKs: la crea si falta, tambien despues de un restore.
+        internal static void AsegurarColumnaCambioClave(string origen)
+        {
+            try
+            {
+                if (new DAL_Usuario().AsegurarColumnaCambioClave())
+                    BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Integridad",
+                        origen + ": columna Usuario.DebeCambiarClave creada (cambio de contraseña obligatorio)", SeveridadBitacora.Info);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceWarning("[DatosSemilla.AsegurarColumnaCambioClave] " + ex.Message);
+            }
+        }
+
         // -------- Migracion: CHECKs de Poliza y Cotizacion (A-08, script 017) --------
         // Como el indice unico de Poliza: los crea si faltan, tambien despues de un restore.
         internal static void AsegurarChecksPoliza(string origen)
@@ -187,12 +205,96 @@ namespace CotizadorSeguros.BO
         }
 
         // -------- Auth: patentes + familias + usuarios --------
+        // -------- Usuarios iniciales (A-01) --------
+        // En Debug, los cinco usuarios de demo con contrasenas conocidas (el repositorio
+        // es publico). En Release, solo webmaster y admin, con la contrasena de la variable
+        // INSURMASTER_CLAVE_INICIAL; sin la variable, o si no cumple la politica, no se
+        // crea ninguno y queda avisado (se crean en el proximo arranque que la tenga).
+        // Todos nacen con DebeCambiarClave: la cambian en el primer ingreso. Los de demo
+        // lo pueden saltear, y solo en Debug (BO_Usuario.SaltearCambioClave).
+        public const string VariableClaveInicial = "INSURMASTER_CLAVE_INICIAL";
+
+        internal static readonly string[] UsuariosDemo = { "webmaster", "admin", "supervisor", "operador", "operador2" };
+
+        internal sealed class UsuarioInicial
+        {
+            public string Nombre, Email, Clave, Familia;
+        }
+
+#if DEBUG
+        internal const bool EsVersionDemo = true;
+#else
+        internal const bool EsVersionDemo = false;
+#endif
+
+        internal static List<UsuarioInicial> UsuariosIniciales(bool demo, string claveInicial, out string aviso)
+        {
+            aviso = null;
+            UsuarioInicial U(string nombre, string clave, string familia) =>
+                new UsuarioInicial { Nombre = nombre, Email = nombre + "@cotizador.com", Clave = clave, Familia = familia };
+#if DEBUG
+            // Solo se compilan en Debug: el binario de Release no tiene estas contrasenas.
+            if (demo)
+                return new List<UsuarioInicial>
+                {
+                    U("webmaster",  "Webmaster123!",  "Webmaster"),
+                    U("admin",      "Admin123!",      "Administrador"),
+                    U("supervisor", "Supervisor123!", "Supervisor"),
+                    U("operador",   "Operador123!",   "Operador"),
+                    U("operador2",  "Operador123!",   "Operador")
+                };
+#endif
+            if (string.IsNullOrEmpty(claveInicial))
+            {
+                aviso = "no se crearon los usuarios iniciales: falta la variable de entorno " + VariableClaveInicial +
+                        ". Definirla en el servidor y reiniciar la aplicación.";
+                return new List<UsuarioInicial>();
+            }
+            try { BO_Usuario.ValidarPoliticaPassword(claveInicial); }
+            catch (ExcepcionNegocio)
+            {
+                aviso = "no se crearon los usuarios iniciales: la contraseña de " + VariableClaveInicial +
+                        " no cumple la política (8 a 128 caracteres, con mayúscula, minúscula, número y símbolo).";
+                return new List<UsuarioInicial>();
+            }
+            return new List<UsuarioInicial> { U("webmaster", claveInicial, "Webmaster"), U("admin", claveInicial, "Administrador") };
+        }
+
+        internal static bool EsUsuarioDemo(string nombreUsuario) =>
+            EsVersionDemo && UsuariosDemo.Contains(nombreUsuario ?? "", StringComparer.OrdinalIgnoreCase);
+
         private static void SembrarAutenticacion()
         {
-            var dalUsuario = new DAL_Usuario();
-            if (dalUsuario.Listar(incluirInactivos: true).Any()) return;
+            if (new DAL_Usuario().Listar(incluirInactivos: true).Any()) return;
+            SembrarUsuariosIniciales(EsVersionDemo, Environment.GetEnvironmentVariable(VariableClaveInicial));
+        }
 
+        // Devuelve cuantos usuarios creo.
+        internal static int SembrarUsuariosIniciales(bool demo, string claveInicial)
+        {
+            var dalUsuario = new DAL_Usuario();
             var dalPatente = new DAL_Patente();
+            // Las familias de una corrida anterior sin usuarios (Release sin la variable)
+            // se reutilizan: crearlas de nuevo duplicaria las patentes.
+            var familias = dalPatente.ListarFamilias(incluirInactivos: true).Where(f => f.EsSistema).ToList();
+            if (familias.Count == 0) familias = SembrarPatentesYFamilias(dalPatente);
+
+            var usuarios = UsuariosIniciales(demo, claveInicial, out var aviso);
+            if (aviso != null)
+            {
+                System.Diagnostics.Trace.TraceWarning("[DatosSemilla] " + aviso);
+                BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Seguridad", "Semilla: " + aviso, SeveridadBitacora.Warning);
+            }
+            foreach (var u in usuarios)
+                SembrarUsuario(dalUsuario, u.Nombre, u.Email, u.Clave, familias.First(f => f.Nombre == u.Familia).Id);
+
+            VerificadorIntegridad.RecalcularDVVUsuario();
+            VerificadorIntegridad.RecalcularDVVSeguridad();
+            return usuarios.Count;
+        }
+
+        private static List<Familia> SembrarPatentesYFamilias(DAL_Patente dalPatente)
+        {
 
             var patentes = new[]
             {
@@ -235,14 +337,7 @@ namespace CotizadorSeguros.BO
             var webmaster = SembrarFamilia(dalPatente, "Webmaster", patentes,
                 "WEBMASTER", "VER_BITACORA");
 
-            SembrarUsuario(dalUsuario, "webmaster",  "webmaster@cotizador.com",  "Webmaster123!",  webmaster.Id);
-            SembrarUsuario(dalUsuario, "admin",      "admin@cotizador.com",      "Admin123!",      admin.Id);
-            SembrarUsuario(dalUsuario, "supervisor", "supervisor@cotizador.com", "Supervisor123!", supervisor.Id);
-            SembrarUsuario(dalUsuario, "operador",   "operador@cotizador.com",   "Operador123!",   operador.Id);
-            SembrarUsuario(dalUsuario, "operador2",  "operador2@cotizador.com",  "Operador123!",   operador.Id);
-
-            VerificadorIntegridad.RecalcularDVVUsuario();
-            VerificadorIntegridad.RecalcularDVVSeguridad();
+            return new List<Familia> { operador, supervisor, admin, webmaster };
         }
 
         private static Familia SembrarFamilia(DAL_Patente dalPatente, string nombre,
@@ -271,7 +366,8 @@ namespace CotizadorSeguros.BO
                 Email = email,
                 PasswordHash = Hashing.Calcular(password),
                 Bloqueado = false,
-                IntentosFallidos = 0
+                IntentosFallidos = 0,
+                DebeCambiarClave = true
             };
             Auditoria.AsignarCreacion(u);
             dalUsuario.Alta(u);
@@ -445,6 +541,8 @@ namespace CotizadorSeguros.BO
             { "CLAVE_OLVIDADA", "olvide, olvido, olvidada, olvidado, acuerdo, recuerdo, perdi, recuperar, recupero, restablecer, reset, contrasena, clave, password, forgot, forgotten, remember, recover, lost",
               null },
             { "CLAVE_REQUISITOS", "requisitos, requisito, cumplir, caracteres, largo, minimo, segura, contrasena, clave, requirements, rules, characters, length, strong, password",
+              null },
+            { "CLAVE_OBLIGATORIA", "pide, pidio, obliga, obligatorio, obligatoria, obligado, primer, primera, entrar, entro, ingresar, saltear, contrasena, clave, forced, mandatory, first, login, skip, asked, asks, password",
               null },
             { "MIS_SESIONES", "mis, sesiones, sesion, abiertas, veo, demas, dispositivos, otra, computadora, sessions, my, open, see, devices, other, computer",
               null },

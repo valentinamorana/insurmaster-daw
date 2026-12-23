@@ -23,6 +23,9 @@ namespace CotizadorSeguros.GUI
         protected override void VerificarAcceso()
         {
             if (!SesionSeguridad.HaySesion) DenegarAcceso("Login.aspx");
+            // A-01: primero el cambio de contrasena (Global.asax deja pasar a
+            // CambiarClave.aspx en mantenimiento solo en ese caso).
+            else if (SesionSeguridad.DebeCambiarClave) DenegarAcceso("CambiarClave.aspx");
         }
 
         protected void Page_Load(object sender, EventArgs e)
@@ -158,6 +161,7 @@ namespace CotizadorSeguros.GUI
             {
                 var id = SesionSeguridad.IdUsuario;
                 _esWebmaster = id.HasValue && SesionSeguridad.TienePatente("WEBMASTER")
+                               && !SesionSeguridad.DebeCambiarClave
                                && BO_Usuario.EsWebmasterConfiable(id.Value);
             }
             return _esWebmaster.Value;

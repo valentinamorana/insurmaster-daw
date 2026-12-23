@@ -412,13 +412,36 @@ namespace CotizadorSeguros.BO
                 throw new ExcepcionNegocio(Textos.T("ERR_USUARIO_CONTRASENA_IGUAL"));
 
             u.PasswordHash = Hashing.Calcular(passwordNueva);
+            var eraObligatorio = u.DebeCambiarClave;
+            u.DebeCambiarClave = false;
             Auditoria.AsignarModificacion(u);
             u.DVH = VerificadorIntegridad.CalcularDVH(u);
             GuardarProtegido(u);
             // Las demas sesiones abiertas de este usuario se cierran (ver SesionSeguridad).
             VersionSeguridad.Marcar();
             BO_SesionActiva.CerrarTodas(u.Id, MotivoCierreSesion.CambioClave, sesionActualId);
-            BO_Bitacora.LogModificacion("Usuario", $"Usuario #{u.Id} {u.NombreUsuario} cambió su contraseña");
+            BO_Bitacora.LogModificacion("Usuario", $"Usuario #{u.Id} {u.NombreUsuario} cambió su contraseña"
+                + (eraObligatorio ? " (cambio obligatorio del primer ingreso)" : ""));
+        }
+
+        // A-01: los usuarios de demo (solo en Debug) pueden saltear el cambio obligatorio.
+        // Cuenta como resuelto: no se vuelve a pedir. En Release no se puede nunca.
+        public static bool PuedeSaltearCambioClave(string nombreUsuario) => DatosSemilla.EsUsuarioDemo(nombreUsuario);
+
+        public void SaltearCambioClave(int usuarioId)
+        {
+            var u = _dal.ObtenerPorId(usuarioId);
+            if (u == null || !u.Activo) throw new ExcepcionNegocio(Textos.T("ERR_USUARIO_NO_EXISTE"));
+            if (Auditoria.UsuarioActual() != usuarioId || !PuedeSaltearCambioClave(u.NombreUsuario))
+                throw new ExcepcionNegocio(Textos.T("ERR_USUARIO_SALTEAR_CAMBIO"));
+            if (!u.DebeCambiarClave) return;
+            u.DebeCambiarClave = false;
+            Auditoria.AsignarModificacion(u);
+            u.DVH = VerificadorIntegridad.CalcularDVH(u);
+            GuardarProtegido(u);
+            BO_Bitacora.Log(TipoEventoBitacora.Modificacion, "Usuario",
+                $"Usuario #{u.Id} {u.NombreUsuario} salteó el cambio obligatorio de contraseña (usuario de demo, versión de desarrollo)",
+                SeveridadBitacora.Warning);
         }
 
         // RF-07: contrasena nueva desde un link de recuperacion. La valida quien llama
@@ -437,6 +460,7 @@ namespace CotizadorSeguros.BO
         internal bool GuardarPorRecuperacion(Usuario u, string passwordNueva)
         {
             u.PasswordHash = Hashing.Calcular(passwordNueva);
+            u.DebeCambiarClave = false;   // la eligio el propio usuario
             u.IntentosFallidos = 0;
             var desbloquea = u.Bloqueado && !u.BloqueoManual;
             if (desbloquea) u.Bloqueado = false;
@@ -497,7 +521,9 @@ namespace CotizadorSeguros.BO
             {
                 NombreUsuario = nombreUsuario,
                 Email = email,
-                PasswordHash = Hashing.Calcular(password)
+                PasswordHash = Hashing.Calcular(password),
+                // A-01: la eligio el administrador, el usuario la cambia al entrar.
+                DebeCambiarClave = true
             };
             Auditoria.AsignarCreacion(u);
 
@@ -528,6 +554,7 @@ namespace CotizadorSeguros.BO
         {
             u.Email = email;
             u.PasswordHash = Hashing.Calcular(password);
+            u.DebeCambiarClave = true;
             u.Bloqueado = false;
             u.IntentosFallidos = 0;
             u.Activo = true;
@@ -596,6 +623,9 @@ namespace CotizadorSeguros.BO
                 // Sin contrasena nueva no se toca: el hash leido antes del lock podria
                 // pisar un cambio de contrasena hecho en paralelo.
                 if (cambiaPassword) actual.PasswordHash = u.PasswordHash;
+                // A-01: una contrasena puesta por otro se cambia en el proximo ingreso. La
+                // propia, cambiada desde el ABM, no.
+                if (cambiaPassword) actual.DebeCambiarClave = usuarioId != Auditoria.UsuarioActual();
                 actual.FechaModificacion = u.FechaModificacion;
                 actual.ModificadoPor = u.ModificadoPor;
                 _dal.Actualizar(actual);
@@ -904,7 +934,7 @@ namespace CotizadorSeguros.BO
                 throw new ExcepcionNegocio(Textos.T("ERR_USUARIO_EMAIL"));
         }
 
-        private static void ValidarPoliticaPassword(string password)
+        internal static void ValidarPoliticaPassword(string password)
         {
             if (string.IsNullOrEmpty(password) || password.Length < 8)
                 throw new ExcepcionNegocio(Textos.T("ERR_USUARIO_CONTRASENA_LARGO"));

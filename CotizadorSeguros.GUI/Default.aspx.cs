@@ -21,6 +21,8 @@ namespace CotizadorSeguros.GUI
         protected override void VerificarAcceso()
         {
             if (!SesionSeguridad.HaySesion) DenegarAcceso("Login.aspx");
+            // A-01: el tablero muestra datos; con el cambio de contrasena pendiente, no.
+            else if (SesionSeguridad.DebeCambiarClave) DenegarAcceso("CambiarClave.aspx");
         }
 
         protected void Page_Load(object sender, EventArgs e)

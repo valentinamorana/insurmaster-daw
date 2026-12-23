@@ -19,11 +19,11 @@ La columna **Roles** es la de las familias de fábrica. Una prueba (`ChatbotPreg
 
 | Rol | Preguntas |
 |-----|----------:|
-| Operador | 43 |
-| Supervisor | 50 |
-| Administrador | 59 |
-| Webmaster | 39 |
-| **Total programadas** | **68** |
+| Operador | 44 |
+| Supervisor | 51 |
+| Administrador | 60 |
+| Webmaster | 40 |
+| **Total programadas** | **69** |
 
 ## Clientes y vehículos
 
@@ -79,6 +79,7 @@ La columna **Roles** es la de las familias de fábrica. Una prueba (`ChatbotPreg
 | `BUSCAR` | ¿Cómo busco o filtro en un listado? | How do I search or filter a list? | buscar, busco, filtrar, filtro, filtros, listado, lista, encontrar, limpiar, search, find, filter, list, clear | todos | Todos |
 | `CLAVE_OLVIDADA` | Olvidé mi contraseña, ¿cómo la recupero? | I forgot my password, how do I recover it? | olvide, olvido, olvidada, olvidado, acuerdo, recuerdo, perdi, recuperar, recupero, restablecer, reset, contrasena, clave, password, forgot, forgotten, remember, recover, lost | todos | Todos |
 | `CLAVE_REQUISITOS` | ¿Qué requisitos tiene que cumplir la contraseña? | What are the password requirements? | requisitos, requisito, cumplir, caracteres, largo, minimo, segura, contrasena, clave, requirements, rules, characters, length, strong, password | todos | Todos |
+| `CLAVE_OBLIGATORIA` | ¿Por qué me pide cambiar la contraseña al entrar? | Why am I asked to change my password when I sign in? | pide, pidio, obliga, obligatorio, obligatoria, obligado, primer, primera, entrar, entro, ingresar, saltear, contrasena, clave, forced, mandatory, first, login, skip, asked, asks, password | todos | Todos |
 | `MIS_SESIONES` | ¿Cómo veo y cierro mis sesiones? | How do I see and end my sessions? | mis, sesiones, sesion, abiertas, veo, demas, dispositivos, otra, computadora, sessions, my, open, see, devices, other, computer | todos | Todos |
 | `SESION_CERRADA` | ¿Por qué se cerró mi sesión? | Why was my session closed? | sesion, cerro, cierra, cerrada, echo, saco, desconecto, expiro, solo, session, closed, ended, end, signed, logged, kicked, expired | todos | Todos |
 | `MODO_OSCURO` | ¿Cómo activo el modo oscuro? | How do I turn on dark mode? | modo, oscuro, claro, tema, colores, noche, dark, light, mode, theme, night | todos | Todos |

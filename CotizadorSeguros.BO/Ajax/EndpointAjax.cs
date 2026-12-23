@@ -26,6 +26,9 @@ namespace CotizadorSeguros.BO.Ajax
         // Sesion vigente (SesionSeguridad.HaySesion en la GUI).
         public bool HaySesion { get; set; }
 
+        // A-01: la sesion tiene pendiente el cambio de contrasena obligatorio.
+        public bool DebeCambiarClave { get; set; }
+
         // Patentes de la sesion (control de la "pagina"; la BO repite el suyo).
         public Func<string, bool> TienePatente { get; set; }
 
@@ -71,7 +74,7 @@ namespace CotizadorSeguros.BO.Ajax
     // Controles comunes de los endpoints AJAX (Chatbot.ashx, Renaper.ashx,
     // VehiculosCliente.ashx), en este orden:
     //  1. solo POST del propio sitio (X-Requested-With y, si viene, Sec-Fetch-Site);
-    //  2. sesion vigente;
+    //  2. sesion vigente, sin el cambio de contrasena obligatorio pendiente (A-01, 403);
     //  3. integridad: con la base comprometida no se atiende nada (503), igual que las
     //     paginas, que Global.asax manda a Mantenimiento. Va antes de la patente
     //     porque lo alterado pueden ser justamente las patentes;
@@ -99,6 +102,7 @@ namespace CotizadorSeguros.BO.Ajax
             if (pedido == null) throw new ArgumentNullException(nameof(pedido));
             if (!DelPropioSitio(pedido)) return Error(400, TextoErrorGeneral());
             if (!pedido.HaySesion) return Error(401, TextoErrorSesion());
+            if (pedido.DebeCambiarClave) return Error(403, Textos.T("AJAX_ERR_CAMBIAR_CLAVE"));
             if (VerificadorIntegridad.Comprometido) return Error(503, TextoErrorMantenimiento());
             if (Patente != null && (pedido.TienePatente == null || !pedido.TienePatente(Patente)))
                 return Error(403, Textos.T("ERR_SIN_PERMISO"));

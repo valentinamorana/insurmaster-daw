@@ -99,10 +99,17 @@ namespace CotizadorSeguros.BO
         // necesita migrar su formato. Igual, pasarlo de 1 a 0 por SQL (para que el
         // bloqueo del webmaster "venza solo") o de 0 a 1 cambia el DVH.
         internal const string MarcaBloqueoManual = "BloqueoManual";
+        // DebeCambiarClave (A-01), igual: entra solo cuando vale 1, despues de la marca del
+        // bloqueo manual. Pasarlo a 0 por SQL para saltear el cambio cambia el DVH.
+        internal const string MarcaCambioClave = "CambioClave";
 
-        public static string CalcularDVH(Usuario u) => u.BloqueoManual
-            ? CalcularDVH(u.Id, u.NombreUsuario, u.Email, u.PasswordHash, u.Bloqueado, u.Activo, MarcaBloqueoManual)
-            : CalcularDVH(u.Id, u.NombreUsuario, u.Email, u.PasswordHash, u.Bloqueado, u.Activo);
+        public static string CalcularDVH(Usuario u)
+        {
+            var campos = new List<object> { u.Id, u.NombreUsuario, u.Email, u.PasswordHash, u.Bloqueado, u.Activo };
+            if (u.BloqueoManual) campos.Add(MarcaBloqueoManual);
+            if (u.DebeCambiarClave) campos.Add(MarcaCambioClave);
+            return CalcularDVH(campos.ToArray());
+        }
 
         // Entran todos los datos del cliente, no solo los de identidad: la zona
         // (CodigoPostal) define la prima, Validado habilita cotizar y

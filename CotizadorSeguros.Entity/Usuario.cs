@@ -15,6 +15,9 @@ namespace CotizadorSeguros.Entity
         // intentos fallidos: no vence solo y cierra las sesiones abiertas.
         public bool BloqueoManual { get; set; }
         public int IntentosFallidos { get; set; }
+        // A-01: la contrasena la eligio otra persona (la semilla o un administrador):
+        // hay que cambiarla en el proximo ingreso antes de usar el sistema.
+        public bool DebeCambiarClave { get; set; }
         public DateTime? UltimoAcceso { get; set; }
 
         public DateTime FechaCreacion { get; set; } = DateTime.Now;

@@ -151,6 +151,7 @@ CREATE TABLE Usuario (
     ModificadoPor      INT             NULL,
     Activo             BIT             NOT NULL CONSTRAINT DF_Usuario_Activo DEFAULT 1,
     DVH                NVARCHAR(64)    NULL,
+    DebeCambiarClave   BIT             NOT NULL CONSTRAINT DF_Usuario_DebeCambiarClave DEFAULT 0,  -- A-01: cambiar la contrasena en el proximo ingreso
     CONSTRAINT PK_Usuario PRIMARY KEY (Id),
     CONSTRAINT UQ_Usuario_NombreUsuario UNIQUE (NombreUsuario)
 );

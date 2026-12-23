@@ -26,9 +26,10 @@ namespace CotizadorSeguros.Tests.Integracion
 
         // Si un script nuevo agrega una tabla y no se cambia EsquemaActual, el restore
         // aceptaria backups que no la tienen. Los scripts que no crean tablas no cambian
-        // el esquema que el restore exige: el 017 (CHECKs de Poliza y Cotizacion) lo
-        // repite la app despues de cada restore (DAL_Poliza.AsegurarChecks).
-        private static readonly string[] ScriptsSinTablas = { "017_checks_poliza.sql" };
+        // el esquema que el restore exige: el 017 (CHECKs de Poliza y Cotizacion) y el
+        // 018 (Usuario.DebeCambiarClave) los repite la app despues de cada restore
+        // (DAL_Poliza.AsegurarChecks, DAL_Usuario.AsegurarColumnaCambioClave).
+        private static readonly string[] ScriptsSinTablas = { "017_checks_poliza.sql", "018_cambio_clave_obligatorio.sql" };
 
         [TestMethod]
         public void Restore_ElEsquemaActualEsElUltimoScript()

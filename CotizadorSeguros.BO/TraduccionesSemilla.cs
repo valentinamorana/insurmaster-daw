@@ -239,6 +239,7 @@ namespace CotizadorSeguros.BO
             A(M, "CAMBIOS_CAMPO_NOMBREUSUARIO", "Nombre de usuario", "Username");
             A(M, "CAMBIOS_CAMPO_BLOQUEADO", "Bloqueado", "Locked");
             A(M, "CAMBIOS_CAMPO_BLOQUEOMANUAL", "Bloqueo manual", "Manual lock");
+            A(M, "CAMBIOS_CAMPO_DEBECAMBIARCLAVE", "Cambio de contraseña pendiente", "Password change pending");
             A(M, "CAMBIOS_CAMPO_TIPOSEGURO", "Tipo de seguro", "Insurance type");
             A(M, "CAMBIOS_CAMPO_PRIMABASE", "Prima base", "Base premium");
             A(M, "CAMBIOS_CAMPO_EDADMINIMA", "Edad mínima", "Minimum age");
@@ -594,6 +595,7 @@ namespace CotizadorSeguros.BO
             A(M, "AJAX_ERR_GENERAL", "No se pudo completar la consulta. Probá de nuevo en un momento.", "The request could not be completed. Please try again in a moment.");
             A(M, "AJAX_ERR_SESION", "Tu sesión terminó. Volvé a iniciar sesión.", "Your session has ended. Please sign in again.");
             A(M, "AJAX_ERR_LIMITE", "Hiciste muchas consultas seguidas. Esperá un minuto y volvé a intentar.", "You made too many requests in a row. Wait a minute and try again.");
+            A(M, "AJAX_ERR_CAMBIAR_CLAVE", "Antes de seguir tenés que cambiar tu contraseña.", "You must change your password before you continue.");
             A(M, "AJAX_ERR_MANTENIMIENTO", "El sistema está en mantenimiento. Volvé a intentar más tarde.", "The system is under maintenance. Please try again later.");
 
             // Pantalla de administracion (Chatbot.aspx)
@@ -744,6 +746,9 @@ namespace CotizadorSeguros.BO
             A(M, "CHATBOT_P_CLAVE_REQUISITOS", "¿Qué requisitos tiene que cumplir la contraseña?", "What are the password requirements?");
             A(M, "CHATBOT_R_CLAVE_REQUISITOS", "Al menos 8 caracteres, con una mayúscula, una minúscula, un número y un carácter especial (por ejemplo, ! o #). Al cambiarla, la nueva tiene que ser distinta de la actual. No uses la misma que en otros sitios.",
                 "At least 8 characters, with one uppercase letter, one lowercase letter, one digit and one special character (for example, ! or #). When you change it, the new one must be different from the current one. Do not reuse a password from other sites.");
+            A(M, "CHATBOT_P_CLAVE_OBLIGATORIA", "¿Por qué me pide cambiar la contraseña al entrar?", "Why am I asked to change my password when I sign in?");
+            A(M, "CHATBOT_R_CLAVE_OBLIGATORIA", "Porque tu contraseña la eligió otra persona: la cargó un administrador al crear tu usuario o al cambiártela, o es la inicial del sistema. Hasta que pongas una tuya no podés usar las demás pantallas. Ingresá la que te dieron y la nueva dos veces; la nueva tiene que cumplir los requisitos que se muestran.",
+                "Because your password was chosen by someone else: an administrator set it when creating your user or changing it, or it is the system's initial one. Until you set your own, the other screens are not available. Enter the one you were given and the new one twice; the new one must meet the requirements shown.");
             A(M, "CHATBOT_P_MIS_SESIONES", "¿Cómo veo y cierro mis sesiones?", "How do I see and end my sessions?");
             A(M, "CHATBOT_R_MIS_SESIONES", "Abrí el menú de tu usuario, arriba a la derecha, y elegí Mis sesiones. Ahí ves en qué navegadores tenés la sesión abierta. Tocá Cerrar sesión en la que quieras, o Cerrar las demás sesiones. Si no reconocés alguna, cerrala y cambiá tu contraseña.",
                 "Open your user menu at the top right and choose My sessions. You see the browsers where you are signed in. Click End session on the one you want, or End my other sessions. If you do not recognize one, end it and change your password.");
@@ -1377,6 +1382,9 @@ namespace CotizadorSeguros.BO
             A(M, "CAMBIARCLAVE_LBL_ACTUAL", "Contraseña actual", "Current password");
             A(M, "CAMBIARCLAVE_LBL_NUEVA", "Contraseña nueva", "New password");
             A(M, "CAMBIARCLAVE_LBL_REPETIR", "Repetir contraseña nueva", "Repeat new password");
+            A(M, "CAMBIARCLAVE_OBLIGATORIO", "Antes de seguir tenés que cambiar tu contraseña: la que tenés la eligió otra persona.", "Before you continue you must change your password: the current one was chosen by someone else.");
+            A(M, "CAMBIARCLAVE_BTN_SALTEAR", "Saltear (solo demo)", "Skip (demo only)");
+            A(M, "USUARIOS_LBL_AYUDA_CAMBIO_OBLIGATORIO", "Si le ponés o le cambiás la contraseña a otro usuario, la va a tener que cambiar en su próximo ingreso.", "If you set or change another user's password, they will have to change it the next time they sign in.");
             A(M, "CAMBIARCLAVE_VAL_ACTUAL", "Ingresá tu contraseña actual", "Enter your current password");
             A(M, "CAMBIARCLAVE_VAL_REPETIR", "Repetí la contraseña nueva", "Repeat the new password");
             A(M, "CAMBIARCLAVE_VAL_COINCIDEN", "Las contraseñas no coinciden", "The passwords do not match");
@@ -1959,6 +1967,7 @@ namespace CotizadorSeguros.BO
             A(M, "ERR_VEHICULO_BAJA_ASEGURADO", "No se puede dar de baja: el vehículo {0} está asegurado en la póliza {1}. Sacalo de la póliza o cancelala primero.", "Cannot remove: vehicle {0} is insured under policy {1}. Remove it from the policy or cancel the policy first.");
             A(M, "ERR_VEHICULO_PATENTE_FORMATO", "Patente inválida. Formatos: AB123CD o ABC123 (autos), A123BCD o 123ABC (motos).", "Invalid plate. Formats: AB123CD or ABC123 (cars), A123BCD or 123ABC (motorcycles).");
             A(M, "ERR_USUARIO_CONTRASENA_ACTUAL", "La contraseña actual no es correcta.", "The current password is not correct.");
+            A(M, "ERR_USUARIO_SALTEAR_CAMBIO", "El cambio de contraseña no se puede saltear: solo los usuarios de demo, en la versión de desarrollo.", "The password change cannot be skipped: only demo users can, in the development build.");
             A(M, "ERR_USUARIO_CONTRASENA_IGUAL", "La contraseña nueva tiene que ser distinta de la actual.", "The new password must be different from the current one.");
             A(M, "ERR_BACKUP_RUTA_LARGA", "La ruta es demasiado larga (máximo 259 caracteres con el nombre del archivo).", "The path is too long (259 characters maximum including the file name).");
             A(M, "ERR_BACKUP_FALLO", "No se pudo hacer el backup: {0}", "The backup could not be completed: {0}");
