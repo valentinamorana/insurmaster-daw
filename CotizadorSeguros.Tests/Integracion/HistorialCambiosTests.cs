@@ -53,10 +53,13 @@ namespace CotizadorSeguros.Tests.Integracion
             OperarComo("operador");
             var bo = new BO_Cliente();
             var c = bo.ObtenerPorDni(DniMaria);
+            var anterior = c.Email;
             c.Email = "nuevo.mail@example.com";
             bo.Modificar(c);
+            // Los dos emails completos: un patron corto como '%@%.%' lo cumplian a veces los
+            // bytes al azar del cifrado y la prueba fallaba sin motivo.
             foreach (var tipo in new[] { "VARCHAR(MAX)", "NVARCHAR(MAX)" })
-                Assert.AreEqual(0, Contar($"AuditoriaCambio WHERE CONVERT({tipo}, ValorNuevo) LIKE '%nuevo.mail%' OR CONVERT({tipo}, ValorAnterior) LIKE '%@%.%'"));
+                Assert.AreEqual(0, Contar($"AuditoriaCambio WHERE CONVERT({tipo}, ValorNuevo) LIKE '%nuevo.mail@example.com%' OR CONVERT({tipo}, ValorAnterior) LIKE '%{anterior}%'"));
             Assert.AreEqual(1, Contar("AuditoriaCambio WHERE ValorNuevo IS NOT NULL AND DVH IS NOT NULL"));
             Assert.AreEqual("", Diferencias());
             Sql("UPDATE AuditoriaCambio SET UsuarioId = NULL");
