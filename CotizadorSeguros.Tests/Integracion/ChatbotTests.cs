@@ -197,12 +197,12 @@ namespace CotizadorSeguros.Tests.Integracion
         });
 
         // La semilla: cada respuesta con sus textos en los dos idiomas y una patente
-        // que existe; la tabla sellada y entre 15 y 20 preguntas frecuentes.
+        // que existe; la tabla sellada y las 20 originales mas 30 o mas agregadas.
         [TestMethod]
         public void RF04_SemillaCompletaYSellada() => Ejecutar(() =>
         {
             var n = DatosSemilla.RespuestasChatbot.GetLength(0);
-            Assert.IsTrue(n >= 15 && n <= 20, n.ToString());
+            Assert.IsTrue(n >= 50, n.ToString());
             Assert.AreEqual(n, Contar("ChatbotRespuesta"));
             for (var i = 0; i < n; i++)
             {

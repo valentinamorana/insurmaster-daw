@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Data;
+using System.Linq;
 using CotizadorSeguros.Entity;
 
 namespace CotizadorSeguros.DAL
@@ -29,7 +30,33 @@ namespace CotizadorSeguros.DAL
             return tabla.Rows.Count == 0 ? null : Mapear(tabla.Rows[0]);
         }
 
-        public int Contar() => Convert.ToInt32(EscribirEscalar("SELECT COUNT(*) FROM ChatbotRespuesta"));
+        // Agrega las respuestas de fabrica cuya clave de pregunta no esta en la tabla, todas
+        // juntas o ninguna, y devuelve las claves agregadas. Antes controla, con la tabla
+        // bloqueada, que cada fila y el DVV coincidan con lo guardado: sellar encima de una
+        // tabla adulterada taparia el cambio. Si no coinciden (o falta el DVV) devuelve null
+        // y no escribe nada. Una tabla nueva ya tiene su DVV (SembrarDvvTablasVacias).
+        public List<string> AgregarFaltantes(IEnumerable<ChatbotRespuesta> fabrica)
+        {
+            Func<List<ChatbotRespuesta>> faltantes = () =>
+            {
+                var claves = new HashSet<string>(Listar(incluirInactivas: true).Select(r => r.Pregunta), StringComparer.OrdinalIgnoreCase);
+                return fabrica.Where(r => !claves.Contains(r.Pregunta)).ToList();
+            };
+            if (faltantes().Count == 0) return new List<string>();   // lo normal: ni bloquea ni recorre la tabla
+
+            return EscribirSellado(Tabla, () =>
+            {
+                var integridad = new DAL_DigitoVerificador();
+                var filas = integridad.ListarFilas(Tabla);
+                if (filas.Any(f => f.DvhGuardado != f.DvhCalculado)
+                    || integridad.ObtenerDVV(Tabla) != DigitoVerificadorFila.DvvEncadenado(filas.Select(f => f.DvhGuardado)))
+                    return null;
+
+                var nuevas = faltantes();
+                foreach (var r in nuevas) Alta(r);
+                return nuevas.Select(r => r.Pregunta).ToList();
+            });
+        }
 
         public int Alta(ChatbotRespuesta r) => EscribirSellado(Tabla, () =>
         {

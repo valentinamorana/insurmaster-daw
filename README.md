@@ -273,6 +273,22 @@ Convención: `PANTALLA_TIPO_NOMBRE` (`CLIENTES_BTN_NUEVO`); las claves `COMUN` (
 
 ---
 
+### Asistente de ayuda
+
+La ventana *Ayuda* contesta 63 preguntas frecuentes en español e inglés: cómo se usa cada pantalla, conceptos del
+seguro, cuenta y seguridad, administración y tareas del webmaster. Busca por palabras clave (sin tildes, por raíz de
+5 letras), no usa servicios externos y no muestra datos. Cada pregunta puede exigir una patente: quien no la tiene
+recibe "no disponible para tu rol". Si no entiende, sugiere 3 preguntas.
+
+El administrador edita las respuestas en *Seguridad → Asistente de ayuda*. Al iniciar, la aplicación agrega a la base
+las preguntas de fábrica que falten, sin pisar las editadas ni las desactivadas; si la tabla `ChatbotRespuesta` fue
+adulterada, no agrega nada y lo registra en la bitácora como crítico.
+
+La lista completa, con palabras clave, patente y roles, está en
+[docs/asistente-preguntas.md](docs/asistente-preguntas.md).
+
+---
+
 ## 9. Puesta en marcha
 
 **Desarrollo y demo, en un solo paso:** `database/InsurMaster_COMPLETO.sql` deja la base lista, con el

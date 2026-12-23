@@ -324,8 +324,9 @@ namespace CotizadorSeguros.BO
         // -------- Asistente de ayuda (RF-04) --------
         // Respuestas de fabrica: codigo (arma las claves CHATBOT_P_/CHATBOT_R_ de
         // TraduccionesSemilla), palabras clave en los dos idiomas y la patente que hace
-        // falta para verla (null: cualquier usuario). Se cargan solo si la tabla esta
-        // vacia: despues las administra el ABM (Chatbot.aspx), que no borra filas.
+        // falta para verla (null: cualquier usuario). Al iniciar se agregan las que falten;
+        // despues las administra el ABM (ChatbotRespuestas.aspx), que no borra filas.
+        // docs/asistente-preguntas.md las lista: una prueba controla que coincidan.
         internal static readonly string[,] RespuestasChatbot =
         {
             { "SALUDO",            "hola, ayuda, asistente, responder, preguntar, hello, help, assistant, answer", null },
@@ -348,22 +349,122 @@ namespace CotizadorSeguros.BO
             { "USUARIO_ALTA",      "usuario, usuarios, user, users",                                                "ABM_USUARIO" },
             { "PERMISOS",          "permiso, patente, familia, rol, roles, asignar, asigno, permission, role, family, assign", "ABM_FAMILIA" },
             { "DESCUENTO",         "descuento, promocion, discount, promotion",                                     "ABM_DESCUENTO" },
+            // Preguntas agregadas despues: van al final, asi en un empate de palabras
+            // clave sigue ganando la de siempre (la de menor Id).
+            { "ESTADOS_COTIZACION", "estado, estados, cotizacion, cotizaciones, activa, convertida, vencida, status, statuses, quote, quotes, converted, expired",
+              null },
+            { "ESTADOS_POLIZA", "estado, estados, poliza, polizas, vigente, suspendida, anulada, renovada, status, statuses, policy, policies, voided",
+              null },
+            { "QUE_ES_POLIZA", "definicion, poliza, contrato, policy, contract",
+              null },
+            { "QUE_ES_PRIMA", "definicion, prima, precio, costo, premium, price, cost",
+              null },
+            { "QUE_ES_ENDOSO", "definicion, endoso, endosos, modificacion, endorsement",
+              null },
+            { "COBERTURAS", "cubre, cubren, coberturas, basica, rc, terceros, completos, plata, oro, todo, riesgo, premium, cover, coverage, coverages, each, include, includes, incluye, basic, third, party, silver, gold, risks",
+              null },
+            { "FACTORES_PRECIO", "factores, factor, cambian, cambia, depende, precio, depends, influye, caro, sube, factors, change, affect, price, expensive",
+              null },
+            { "FORMAS_PAGO", "formas, forma, pago, paga, pagar, cuotas, contado, mensual, trimestral, semestral, payment, pay, methods, installments, monthly, quarterly",
+              null },
+            { "PRODUCTOS", "productos, ofrecen, disponibles, tipos, seguros, products, available, offer, insurance",
+              null },
+            { "VIGENCIA", "definicion, vigencia, dura, durar, duracion, plazo, meses, term, last, long, months, duration",
+              null },
+            { "COTIZACION_VALIDEZ", "tiempo, vale, validez, vence, vencen, dias, cotizacion, presupuesto, quote, valid, expire, days, long",
+              null },
+            { "VEHICULO_ASEGURADO", "asegurar, asegurado, vehiculo, auto, poliza, otra, doble, insure, insured, already, vehicle, car, policy",
+              null },
+            { "EDAD_CLIENTE", "edad, anos, cliente, joven, mayor, rango, cotizar, limite, age, old, young, customer, range, quote, limit",
+              null },
+            { "DESCUENTO_MAXIMO", "descuento, descuentos, maximo, tope, aplicar, acumular, discount, discounts, maximum, most, limit, apply",
+              null },
+            { "BUSCAR", "buscar, busco, filtrar, filtro, filtros, listado, lista, encontrar, limpiar, search, find, filter, list, clear",
+              null },
+            { "HISTORIAL_POLIZA", "historial, historia, versiones, version, revision, revisiones, cambios, poliza, history, versions, changes, policy",
+              "EMITIR_POLIZA" },
+            { "DESHACER_ENDOSO", "deshacer, deshago, revertir, revierto, ultimo, endoso, equivoque, undo, revert, last, endorsement, mistake",
+              "ENDOSAR_POLIZA" },
+            { "VEHICULO_BAJA", "baja, eliminar, elimino, borrar, borro, vehiculo, auto, moto, delete, remove, vehicle, car",
+              "ABM_VEHICULO" },
+            { "FLOTA_VEHICULO", "flota, sumar, sumo, quitar, quito, sacar, vehiculo, poliza, fleet, remove, vehicle, policy",
+              "ENDOSAR_POLIZA" },
+            { "RENAPER_NO_ENCUENTRA", "renaper, dni, encuentra, encontrado, aparece, figura, documento, padron, find, found, id, document, registry",
+              "ABM_CLIENTE" },
+            { "COTIZAR_SIN_VEHICULOS", "aparecen, aparece, vehiculos, autos, cotizar, cargados, elegir, falta, show, appear, vehicles, cars, quoting, missing",
+              "COTIZAR" },
+            { "CLAVE_OLVIDADA", "olvide, olvido, olvidada, olvidado, acuerdo, recuerdo, perdi, recuperar, recupero, restablecer, reset, contrasena, clave, password, forgot, forgotten, remember, recover, lost",
+              null },
+            { "CLAVE_REQUISITOS", "requisitos, requisito, cumplir, caracteres, largo, minimo, segura, contrasena, clave, requirements, rules, characters, length, strong, password",
+              null },
+            { "MIS_SESIONES", "mis, sesiones, sesion, abiertas, veo, demas, dispositivos, otra, computadora, sessions, my, open, see, devices, other, computer",
+              null },
+            { "SESION_CERRADA", "sesion, cerro, cierra, cerrada, echo, saco, desconecto, expiro, solo, session, closed, ended, end, signed, logged, kicked, expired",
+              null },
+            { "MODO_OSCURO", "modo, oscuro, claro, tema, colores, noche, dark, light, mode, theme, night",
+              null },
+            { "REPORTAR_PROBLEMA", "reportar, reporto, problema, error, falla, anda, funciona, sigue, seguimiento, report, problem, issue, bug, broken, works, follow",
+              null },
+            { "SISTEMA_NO_DISPONIBLE", "sistema, disponible, servicio, mantenimiento, caido, system, available, unavailable, service, maintenance, down",
+              null },
+            { "DOBLE_FACTOR", "doble, factor, dos, pasos, verificacion, autenticacion, autenticador, qr, codigo, authenticator, two, step, verification, factor, authentication, code, set",
+              null },
+            { "DOBLE_FACTOR_PERDIDO", "perdi, perdido, robaron, celular, telefono, doble, factor, codigo, recuperacion, lost, stolen, phone, two, step, factor, verification",
+              null },
+            { "ASISTENTE_EDITAR", "editar, edito, modificar, cambiar, respuesta, respuestas, asistente, chatbot, edit, answer, assistant, modify",
+              "ABM_CHATBOT" },
+            { "PRODUCTO_ALTA", "producto, cargar, cargo, crear, nuevo, alta, agregar, product, add, create, new",
+              "ABM_PRODUCTO" },
+            { "COBERTURA_ALTA", "cobertura, cargar, cargo, crear, nueva, nuevo, alta, agregar, coverage, add, create, new, type",
+              "ABM_COBERTURA" },
+            { "FACTOR_ALTA", "factor, riesgo, cargar, cargo, crear, nuevo, alta, agregar, multiplicador, risk, add, create, new, multiplier",
+              "ABM_FACTOR" },
+            { "REPORTES", "reportes, informes, exportar, exporto, excel, csv, pdf, conversion, estadisticas, reports, export, statistics",
+              "VER_REPORTES" },
+            { "IDIOMA_ALTA", "idioma, agregar, agrego, nuevo, traduccion, traducciones, traducir, traduzco, language, add, new, translation, translate",
+              "ABM_IDIOMA" },
+            { "USUARIO_BLOQUEAR", "bloquear, bloqueo, desbloquear, desbloqueo, usuario, usuarios, lock, unlock, block, user",
+              "BLOQUEAR_USUARIO" },
+            { "INTENTOS_LOGIN", "intentos, intento, login, ingresos, fallidos, accesos, sign, attempts, failed, logins",
+              "BLOQUEAR_USUARIO" },
+            { "IP_LEVANTAR", "ip, ips, levantar, levanto, desbloquear, bloqueo, bloqueada, direccion, lift, block, blocked, address",
+              "BLOQUEAR_USUARIO" },
+            { "INCIDENCIA_GESTIONAR", "incidencia, incidencias, gestionar, gestiono, asignar, resolver, incident, incidents, manage, handle, resolve",
+              "GESTIONAR_INCIDENCIAS" },
+            { "BACKUP_RESTAURAR", "restaurar, restauro, restauracion, recuperar, backup, copia, pierde, perder, restore, lose, lost, recover",
+              "WEBMASTER" },
+            { "INTEGRIDAD", "integridad, detecta, detecto, cambio, diferencia, diferencias, adulterado, digito, verificador, recalcular, integrity, detects, change, difference, tampered, check, digits, recalculate",
+              "WEBMASTER" },
+            { "CONFIGURACION", "configuracion, configurar, parametros, valores, minutos, umbral, seguridad, settings, configure, parameters, values, minutes, security",
+              "WEBMASTER" },
         };
 
-        private static void SembrarChatbot()
+        // Agrega las que falten por codigo, en una base nueva o en una que ya existia. Las
+        // que estan no se tocan: el administrador las pudo editar o desactivar. Si la
+        // tabla fue adulterada no se agrega nada (ver DAL_ChatbotRespuesta.AgregarFaltantes).
+        internal static void SembrarChatbot()
         {
-            var dal = new DAL_ChatbotRespuesta();
-            if (dal.Contar() > 0) return;
-            for (var i = 0; i < RespuestasChatbot.GetLength(0); i++)
-                dal.Alta(new ChatbotRespuesta
-                {
-                    PalabrasClave = RespuestasChatbot[i, 1],
-                    Pregunta = BO_Chatbot.PrefijoClave + "P_" + RespuestasChatbot[i, 0],
-                    Respuesta = BO_Chatbot.PrefijoClave + "R_" + RespuestasChatbot[i, 0],
-                    PatenteRequerida = RespuestasChatbot[i, 2],
-                    Activo = true
-                });
+            var fabrica = Enumerable.Range(0, RespuestasChatbot.GetLength(0)).Select(i => new ChatbotRespuesta
+            {
+                PalabrasClave = RespuestasChatbot[i, 1],
+                Pregunta = BO_Chatbot.PrefijoClave + "P_" + RespuestasChatbot[i, 0],
+                Respuesta = BO_Chatbot.PrefijoClave + "R_" + RespuestasChatbot[i, 0],
+                PatenteRequerida = RespuestasChatbot[i, 2],
+                Activo = true
+            }).ToList();
+
+            var agregadas = new DAL_ChatbotRespuesta().AgregarFaltantes(fabrica);
+            if (agregadas == null)
+                BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Integridad",
+                    "Asistente: no se agregaron las preguntas nuevas porque ChatbotRespuesta no coincide con sus " +
+                    "digitos verificadores. Revisar la diferencia y volver a iniciar la aplicacion.",
+                    SeveridadBitacora.Critical);
+            else if (agregadas.Count > 0)
+                BO_Bitacora.Log(TipoEventoBitacora.Sistema, "Chatbot",
+                    $"Se agregaron {agregadas.Count} preguntas de fabrica al asistente: " +
+                    string.Join(", ", agregadas.Select(p => p.Substring((BO_Chatbot.PrefijoClave + "P_").Length))));
         }
+
         private static void SembrarPatentesNuevas()
         {
             for (var i = 0; i < PatentesNuevas.GetLength(0); i++)

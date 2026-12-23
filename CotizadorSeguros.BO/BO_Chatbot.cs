@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using CotizadorSeguros.DAL;
 using CotizadorSeguros.Entity;
 
@@ -16,6 +17,8 @@ namespace CotizadorSeguros.BO
     //    asi "cotizo" encuentra "cotizar" y "polizas", "poliza".
     //  - Gana la respuesta con mas palabras clave encontradas; por debajo del puntaje
     //    minimo no se entiende la pregunta y se ofrecen 3 sugerencias.
+    //  - "Que es X" suma la palabra clave "definicion" (la tienen las de conceptos), para
+    //    distinguirla de "como hago X".
     //  - Si la ganadora pide una patente que el usuario no tiene, se dice solo que
     //    la funcion no esta disponible para su rol.
     public class BO_Chatbot
@@ -92,10 +95,22 @@ namespace CotizadorSeguros.BO
             return ListaClaves(palabrasClave).Select(Raiz).Distinct().Count(raices.Contains);
         }
 
-        // Palabras significativas del texto: normalizadas y sin las vacias.
-        internal static List<string> Palabras(string texto) =>
-            Normalizar(texto).Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries)
-                             .Where(p => !Vacias.Contains(p)).ToList();
+        // Palabras significativas del texto: normalizadas y sin las vacias. "Que es X" o
+        // "what is X" suman la palabra "definicion": sin ella quedaria solo "X" y no se
+        // distinguiria de "como hago X".
+        internal static List<string> Palabras(string texto)
+        {
+            var normalizado = Normalizar(texto);
+            var palabras = normalizado.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries)
+                                      .Where(p => !Vacias.Contains(p)).ToList();
+            if (PideDefinicion.IsMatch(normalizado)) palabras.Add(ClaveDefinicion);
+            return palabras;
+        }
+
+        internal const string ClaveDefinicion = "definicion";
+        private static readonly Regex PideDefinicion = new Regex(
+            @"\b(que (es|son|significan?|quiere decir)|significado|what (is|are)|what does .*mean|meaning)\b",
+            RegexOptions.CultureInvariant);
 
         internal static IEnumerable<string> ListaClaves(string palabrasClave) =>
             Normalizar((palabrasClave ?? "").Replace(',', ' ')).Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
