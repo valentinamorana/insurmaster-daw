@@ -86,6 +86,18 @@ namespace CotizadorSeguros.Tests
             Assert.IsFalse(Hashing.Verificar("Otra", legado));
         }
 
+        // Auditoria A-14: el token de sesion se compara con esta funcion.
+        [TestMethod]
+        public void IgualesEnTiempoConstante_ComparaTextoExacto()
+        {
+            Assert.IsTrue(Hashing.IgualesEnTiempoConstante("abc123", "abc123"));
+            Assert.IsFalse(Hashing.IgualesEnTiempoConstante("abc123", "abc124"));
+            Assert.IsFalse(Hashing.IgualesEnTiempoConstante("abc123", "ABC123"));
+            Assert.IsFalse(Hashing.IgualesEnTiempoConstante("abc123", "abc12"));
+            Assert.IsFalse(Hashing.IgualesEnTiempoConstante("abc123", null));
+            Assert.IsFalse(Hashing.IgualesEnTiempoConstante(null, "abc123"));
+        }
+
         [TestMethod]
         public void NecesitaRehash_LegadoSi_ActualNo()
         {

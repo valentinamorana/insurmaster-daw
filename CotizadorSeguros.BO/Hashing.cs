@@ -133,8 +133,10 @@ namespace CotizadorSeguros.BO
             return diff == 0;
         }
 
-        private static bool IgualesEnTiempoConstante(string a, string b)
+        // Publica: la usa tambien la GUI para el token de sesion (SesionSeguridad).
+        public static bool IgualesEnTiempoConstante(string a, string b)
         {
+            if (a == null || b == null) return false;
             if (a.Length != b.Length) return false;
             int diff = 0;
             for (int i = 0; i < a.Length; i++) diff |= a[i] ^ b[i];

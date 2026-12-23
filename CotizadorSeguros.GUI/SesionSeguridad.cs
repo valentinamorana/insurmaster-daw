@@ -134,7 +134,8 @@ namespace CotizadorSeguros.GUI
         {
             var esperado = Sesion?[ClaveToken] as string;
             var recibido = HttpContext.Current?.Request.Cookies[CookieToken]?.Value;
-            return !string.IsNullOrEmpty(esperado) && string.Equals(esperado, recibido, StringComparison.Ordinal);
+            // En tiempo constante, como las contrasenas (auditoria A-14).
+            return !string.IsNullOrEmpty(esperado) && Hashing.IgualesEnTiempoConstante(esperado, recibido);
         }
 
         public static void Iniciar(Usuario usuario)
