@@ -6,7 +6,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace CotizadorSeguros.Tests
 {
-    // Auditoria A-13: el sitio publicado se usa solo por https, a traves del
+    // Auditoria A-13 y A-15: el sitio publicado se usa solo por https, a traves del
     // tunel de Cloudflare. Las pruebas no referencian la GUI:
     // revisan la configuracion y el codigo.
     [TestClass]
@@ -38,9 +38,37 @@ namespace CotizadorSeguros.Tests
             var archivos = Directory.GetFiles(Path.Combine(Raiz(), "CotizadorSeguros.GUI"), "*.cs", SearchOption.TopDirectoryOnly);
             var cookies = archivos.SelectMany(f => File.ReadAllLines(f).Select(l => new { Archivo = Path.GetFileName(f), Linea = l.Trim() }))
                 .Where(x => x.Linea.StartsWith("Secure =")).ToList();
-            Assert.IsTrue(cookies.Count >= 2, "IM_Auth y el tema");
+            Assert.IsTrue(cookies.Count >= 3, "IM_Auth, IM_Form y el tema");
             foreach (var c in cookies)
                 StringAssert.StartsWith(c.Linea, "Secure = CookiesSeguras.Secure(", c.Archivo);
+        }
+
+        // El control va en el Init de la pagina base, antes del ViewState y de los eventos.
+        [TestMethod]
+        public void A15_SinSesionLaPaginaBaseExigeElToken()
+        {
+            var pagina = Gui("PaginaTraducible.cs");
+            StringAssert.Contains(pagina, "else if (!ProtegerFormularioSinSesion()) return;");
+            StringAssert.Contains(pagina, "if (IsPostBack && !TokenFormulario.Coincide(cookie, Request.Form[TokenFormulario.Campo]))");
+            StringAssert.Contains(pagina, "ClientScript.RegisterHiddenField(TokenFormulario.Campo, _tokenFormulario)");
+            StringAssert.Contains(pagina, @"AvisarFormularioRechazado(T(""ERR_FORMULARIO_VENCIDO""))");
+
+            var cookie = Gui("CookiesSeguras.cs");
+            StringAssert.Contains(cookie, "HttpOnly = true");
+            StringAssert.Contains(cookie, "SameSite = SameSiteMode.Lax");
+        }
+
+        [TestMethod]
+        public void A15_LosFormulariosSinSesionUsanElControlYMuestranElRechazo()
+        {
+            foreach (var pagina in new[] { "Login", "DobleFactor", "RecuperarClave", "RestablecerClave" })
+            {
+                var codigo = Gui(pagina + ".aspx.cs");
+                StringAssert.Matches(codigo, new Regex(@"class " + pagina + @"\s*:\s*PaginaTraducible\b"), pagina);
+                Assert.IsFalse(Regex.IsMatch(codigo, @"override\s+void\s+OnInit\b"), pagina + " no puede saltear el OnInit");
+                Assert.IsFalse(codigo.Contains("ViewStateUserKey"), pagina);
+                StringAssert.Contains(codigo, "override void AvisarFormularioRechazado(string texto)", pagina);
+            }
         }
     }
 }

@@ -69,6 +69,12 @@ namespace CotizadorSeguros.GUI
             Context.ApplicationInstance.CompleteRequest();
         }
 
+        protected override void AvisarFormularioRechazado(string texto)
+        {
+            PanelError.Visible = true;
+            LblError.Text = System.Web.HttpUtility.HtmlEncode(texto);
+        }
+
         // Crea la sesion y saca el backup del login. Lo usan este login y el segundo
         // paso (DobleFactor.aspx).
         internal static void CompletarIngreso(Usuario usuario)

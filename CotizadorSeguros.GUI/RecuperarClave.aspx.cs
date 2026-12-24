@@ -27,7 +27,15 @@ namespace CotizadorSeguros.GUI
             TxtUsuario.Text = "";
             PanelFormulario.Visible = false;
             PanelMensaje.Visible = true;
+            PanelMensaje.CssClass = "alert alert-info";   // pudo quedar en rojo por el aviso de abajo
             LblMensaje.Text = System.Web.HttpUtility.HtmlEncode(mensaje);
+        }
+
+        protected override void AvisarFormularioRechazado(string texto)
+        {
+            PanelMensaje.Visible = true;
+            PanelMensaje.CssClass = "alert alert-danger";
+            LblMensaje.Text = System.Web.HttpUtility.HtmlEncode(texto);
         }
 
         // La direccion del link sale de la clave UrlPublica del Web.config. Armarla con el

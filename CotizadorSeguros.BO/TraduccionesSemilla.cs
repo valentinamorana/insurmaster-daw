@@ -1144,6 +1144,8 @@ namespace CotizadorSeguros.BO
             A(M, "LOGIN_VAL_USUARIO_FORMATO", "Usuario inválido", "Invalid username");
             A(M, "LOGIN_VAL_CONTRASENA", "Contraseña requerida", "Password is required");
             A(M, "LOGIN_VAL_CONTRASENA_MIN", "Mínimo 6 caracteres", "At least 6 characters");
+            // Formularios sin sesion (login, doble factor, recuperacion): A-15.
+            A(M, "ERR_FORMULARIO_VENCIDO", "El formulario venció o no se pudo verificar. Completalo de nuevo.", "The form expired or could not be verified. Please fill it in again.");
         }
 
         private static void Patentes()

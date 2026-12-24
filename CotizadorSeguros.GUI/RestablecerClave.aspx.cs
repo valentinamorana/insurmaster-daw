@@ -37,6 +37,12 @@ namespace CotizadorSeguros.GUI
             }
         }
 
+        // Con el link vencido queda el mensaje del link, que dice que hacer.
+        protected override void AvisarFormularioRechazado(string texto)
+        {
+            if (PanelFormulario.Visible) Mensaje(texto, "alert-danger");
+        }
+
         private void MostrarInvalido()
         {
             PanelFormulario.Visible = false;

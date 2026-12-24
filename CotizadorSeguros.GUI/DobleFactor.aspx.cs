@@ -140,6 +140,8 @@ namespace CotizadorSeguros.GUI
             Context.ApplicationInstance.CompleteRequest();
         }
 
+        protected override void AvisarFormularioRechazado(string texto) => MostrarError(texto);
+
         private void MostrarError(string texto)
         {
             PanelError.Visible = true;

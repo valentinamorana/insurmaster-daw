@@ -5,6 +5,7 @@ using System.Web;
 using System.Web.UI;
 using System.Web.UI.WebControls;
 using CotizadorSeguros.BO;
+using CotizadorSeguros.BO.Seguridad;
 using CotizadorSeguros.Entity;
 
 namespace CotizadorSeguros.GUI
@@ -84,9 +85,10 @@ namespace CotizadorSeguros.GUI
             Response.Cache.SetNoStore();
 
             // CSRF: con esto el __VIEWSTATE de un usuario no sirve en la sesion de
-            // otro. Solo con sesion iniciada: antes del login el SessionID puede
-            // cambiar entre pedidos y el postback del Login fallaria.
+            // otro. Con sesion iniciada, el SessionID. Antes del login el SessionID
+            // puede cambiar entre pedidos: se usa un token propio (A-15).
             if (SesionSeguridad.HaySesion) ViewStateUserKey = Session.SessionID;
+            else if (!ProtegerFormularioSinSesion()) return;
 
             var sujeto = SujetoIdioma.Actual;
             _suscripcion = sujeto.Subscribe(this);
@@ -100,6 +102,40 @@ namespace CotizadorSeguros.GUI
 
             OnNext(sujeto.IdiomaActual);
         }
+
+        // ---- Formularios sin sesion: login, doble factor y recuperacion (A-15) ----
+        // El token viaja en una cookie y en un campo oculto (ver BO.Seguridad.TokenFormulario).
+        // Se controla en Init, antes de leer el ViewState y de cualquier evento: un envio sin
+        // token, o con uno distinto, no se procesa y la pagina se muestra de nuevo con un aviso.
+        private const string ParametroAviso = "aviso";
+        private const string AvisoFormulario = "formulario";
+        private string _tokenFormulario;
+
+        private bool ProtegerFormularioSinSesion()
+        {
+            var cookie = Request.Cookies[TokenFormulario.Cookie]?.Value;
+            if (IsPostBack && !TokenFormulario.Coincide(cookie, Request.Form[TokenFormulario.Campo]))
+            {
+                // Conserva el resto de la direccion (el token del correo, por ejemplo).
+                var parametros = HttpUtility.ParseQueryString(Request.Url.Query);
+                parametros[ParametroAviso] = AvisoFormulario;
+                DenegarAcceso(ResolveUrl(AppRelativeVirtualPath) + "?" + parametros);
+                return false;
+            }
+            _tokenFormulario = TokenFormulario.EsValido(cookie) ? cookie : CookiesSeguras.NuevoTokenFormulario(Context);
+            ViewStateUserKey = "form:" + _tokenFormulario;
+            return true;
+        }
+
+        protected override void OnLoadComplete(EventArgs e)
+        {
+            base.OnLoadComplete(e);
+            if (!IsPostBack && _tokenFormulario != null && Request.QueryString[ParametroAviso] == AvisoFormulario)
+                AvisarFormularioRechazado(T("ERR_FORMULARIO_VENCIDO"));
+        }
+
+        // Cada pagina sin sesion lo muestra en su propio panel de mensajes.
+        protected virtual void AvisarFormularioRechazado(string texto) { }
 
         // Punto de control de acceso: PaginaSegura redirige desde aca. Va antes
         // de la suscripcion para no traducir una pagina que no se va a mostrar.
@@ -131,6 +167,7 @@ namespace CotizadorSeguros.GUI
         {
             base.OnPreRender(e);
             if (Response.IsRequestBeingRedirected) return;
+            if (_tokenFormulario != null) ClientScript.RegisterHiddenField(TokenFormulario.Campo, _tokenFormulario);
             // Pasada final: cubre filas de grillas y templates creados despues de
             // Load, y pisa los textos que el ViewState restauro del request anterior.
             AplicarTraducciones();

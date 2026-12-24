@@ -122,6 +122,7 @@
     <Compile Include="BO_HistorialCambios.cs" />
     <Compile Include="MoraProgramada.cs" />
     <Compile Include="BO_DobleFactor.cs" />
+    <Compile Include="Seguridad\TokenFormulario.cs" />
     <Compile Include="Seguridad\Totp.cs" />
     <Compile Include="BO_Reportes.cs" />
     <Compile Include="BO_Configuracion.cs" />
