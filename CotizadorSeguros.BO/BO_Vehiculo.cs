@@ -40,7 +40,7 @@ namespace CotizadorSeguros.BO
         public Vehiculo ObtenerPorId(int id) => _dal.ObtenerPorId(id);
 
         // Auditoria A-04: la pagina ya controla la patente; la BO la repite.
-        public const string PatenteAbm = "ABM_VEHICULO";
+        public const string PatenteAbm = CodigoPatente.AbmVehiculo;
 
         public int Alta(Vehiculo v)
         {

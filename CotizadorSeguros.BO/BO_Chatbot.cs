@@ -23,7 +23,7 @@ namespace CotizadorSeguros.BO
     //    la funcion no esta disponible para su rol.
     public class BO_Chatbot
     {
-        public const string PatenteAbmChatbot = "ABM_CHATBOT";
+        public const string PatenteAbmChatbot = CodigoPatente.AbmChatbot;
         public const int MaxLargoMensaje = 300;
         public const int MaxMensajesPorMinuto = 20;
         public const int PuntajeMinimo = 1;

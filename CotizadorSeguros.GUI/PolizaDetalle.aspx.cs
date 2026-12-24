@@ -15,7 +15,7 @@ namespace CotizadorSeguros.GUI
     {
         // Ver el detalle requiere poder emitir o endosar (mismo criterio que Polizas.aspx).
         // Las acciones de endoso ademas exigen ENDOSAR_POLIZA (ver PuedeEndosar()).
-        protected override string[] PatentesRequeridas => new[] { "EMITIR_POLIZA", "ENDOSAR_POLIZA" };
+        protected override string[] PatentesRequeridas => new[] { CodigoPatente.EmitirPoliza, CodigoPatente.EndosarPoliza };
 
         private readonly BO_Poliza _bo = new BO_Poliza();
         private readonly BO_Cuota _boCuota = new BO_Cuota();
@@ -159,7 +159,7 @@ namespace CotizadorSeguros.GUI
             LitTotalPeriodo.Text = Formato.Moneda(BO_Poliza.PrimaDelPeriodo(p.Prima, meses));
             // Los endosos solo se ofrecen a quien puede hacerlos (el servidor los
             // rechazaba igual, pero el operador veia botones que no podia usar).
-            PanelEndosos.Visible = UsuarioTienePatente("ENDOSAR_POLIZA");
+            PanelEndosos.Visible = UsuarioTienePatente(CodigoPatente.EndosarPoliza);
             LnkSiniestro.Visible = UsuarioTienePatente(BO_Siniestro.PatenteDenunciar);
             LnkSiniestro.NavigateUrl = "Siniestros.aspx?poliza=" + p.Id;
             LitFormaPago.Text = HttpUtility.HtmlEncode(TCodigo("FORMAPAGO_", p.FormaPago));
@@ -367,7 +367,7 @@ namespace CotizadorSeguros.GUI
         // usuario puede endosar. El servidor lo vuelve a controlar al hacer clic.
         private void ActualizarDeshacer()
         {
-            BtnDeshacer.Visible = UsuarioTienePatente("ENDOSAR_POLIZA") && _bo.PuedeDeshacer(PolizaId, InvokerSiExiste);
+            BtnDeshacer.Visible = UsuarioTienePatente(CodigoPatente.EndosarPoliza) && _bo.PuedeDeshacer(PolizaId, InvokerSiExiste);
         }
 
         protected void BtnPdf_Click(object sender, EventArgs e)
@@ -388,7 +388,7 @@ namespace CotizadorSeguros.GUI
         // podria suspender/cancelar/renovar/cambiar cobertura de cualquier poliza.
         private bool PuedeEndosar()
         {
-            if (UsuarioTienePatente("ENDOSAR_POLIZA")) return true;
+            if (UsuarioTienePatente(CodigoPatente.EndosarPoliza)) return true;
             Mensaje(T("POLIZADETALLE_MSG_SIN_PERMISO"), "alert-danger");
             return false;
         }

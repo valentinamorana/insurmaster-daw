@@ -11,8 +11,8 @@ namespace CotizadorSeguros.BO
     {
         // Auditoria A-04: la pagina ya controla la patente; la BO la repite.
         // Patentes.aspx (nombre de una patente) y Familias.aspx (familias).
-        public const string PatenteAbmPatente = "ABM_PATENTE";
-        public const string PatenteAbmFamilia = "ABM_FAMILIA";
+        public const string PatenteAbmPatente = CodigoPatente.AbmPatente;
+        public const string PatenteAbmFamilia = CodigoPatente.AbmFamilia;
 
         private readonly DAL_Patente _dal = new DAL_Patente();
 

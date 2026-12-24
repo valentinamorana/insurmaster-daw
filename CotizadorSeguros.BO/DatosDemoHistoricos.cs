@@ -43,7 +43,7 @@ namespace CotizadorSeguros.BO
         // Los endosos exigen la patente ENDOSAR_POLIZA: se hacen como el supervisor de
         // la semilla, igual que si los hiciera el desde la pantalla.
         private const string UsuarioEndosos = "supervisor";
-        private const string PatenteEndosos = "ENDOSAR_POLIZA";
+        private const string PatenteEndosos = CodigoPatente.EndosarPoliza;
 
         private const int Anio = 2026;
         // Mes -> cotizaciones del mes (tendencia creciente).

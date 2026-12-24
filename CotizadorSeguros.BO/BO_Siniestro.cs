@@ -16,8 +16,8 @@ namespace CotizadorSeguros.BO
     //    SINIESTROS_ANIOS anios.
     public class BO_Siniestro
     {
-        public const string PatenteDenunciar = "DENUNCIAR_SINIESTRO";
-        public const string PatenteResolver = "RESOLVER_SINIESTRO";
+        public const string PatenteDenunciar = CodigoPatente.DenunciarSiniestro;
+        public const string PatenteResolver = CodigoPatente.ResolverSiniestro;
         public const string ClaveAnios = "SINIESTROS_ANIOS";
         public const int AniosPorDefecto = 5;
         public const int AniosMinimo = 1;

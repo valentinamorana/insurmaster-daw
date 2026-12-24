@@ -9,7 +9,7 @@ namespace CotizadorSeguros.GUI
 {
     public partial class Bitacora : PaginaSegura
     {
-        protected override string[] PatentesRequeridas => new[] { "VER_BITACORA" };
+        protected override string[] PatentesRequeridas => new[] { CodigoPatente.VerBitacora };
 
         protected void Page_Load(object sender, EventArgs e)
         {

@@ -9,7 +9,7 @@ namespace CotizadorSeguros.BO
     public class BO_Producto
     {
         // Auditoria A-04: la pagina ya controla la patente; la BO la repite.
-        public const string PatenteAbm = "ABM_PRODUCTO";
+        public const string PatenteAbm = CodigoPatente.AbmProducto;
 
         private readonly DAL_Producto _dal = new DAL_Producto();
 

@@ -76,29 +76,29 @@ namespace CotizadorSeguros.GUI
         {
             bool P(string codigo) => UsuarioTienePatente(codigo);
 
-            PhClientes.Visible = P("ABM_CLIENTE");
-            PhCotizaciones.Visible = P("COTIZAR");
-            PhPolizas.Visible = P("EMITIR_POLIZA") || P("ENDOSAR_POLIZA");
+            PhClientes.Visible = P(CodigoPatente.AbmCliente);
+            PhCotizaciones.Visible = P(CodigoPatente.Cotizar);
+            PhPolizas.Visible = P(CodigoPatente.EmitirPoliza) || P(CodigoPatente.EndosarPoliza);
             PhSiniestros.Visible = P(BO_Siniestro.PatenteDenunciar) || P(BO_Siniestro.PatenteResolver);
             PhCuotas.Visible = P(BO_Cuota.PatenteRegistrarPago);
             PhReportes.Visible = P(BO_Reportes.PatenteVerReportes) || P(BO_Incidencia.PatenteGestionar);
 
-            PhProductos.Visible = P("ABM_PRODUCTO");
-            PhCoberturas.Visible = P("ABM_COBERTURA");
-            PhFactores.Visible = P("ABM_FACTOR");
-            PhDescuentos.Visible = P("ABM_DESCUENTO");
+            PhProductos.Visible = P(CodigoPatente.AbmProducto);
+            PhCoberturas.Visible = P(CodigoPatente.AbmCobertura);
+            PhFactores.Visible = P(CodigoPatente.AbmFactor);
+            PhDescuentos.Visible = P(CodigoPatente.AbmDescuento);
             PhCatalogos.Visible = PhProductos.Visible || PhCoberturas.Visible || PhFactores.Visible || PhDescuentos.Visible;
 
-            PhUsuarios.Visible = P("ABM_USUARIO");
-            PhFamilias.Visible = P("ABM_FAMILIA");
-            PhPatentes.Visible = P("ABM_PATENTE");
-            PhIdiomas.Visible = P("ABM_IDIOMA");
+            PhUsuarios.Visible = P(CodigoPatente.AbmUsuario);
+            PhFamilias.Visible = P(CodigoPatente.AbmFamilia);
+            PhPatentes.Visible = P(CodigoPatente.AbmPatente);
+            PhIdiomas.Visible = P(CodigoPatente.AbmIdioma);
             PhChatbotAdmin.Visible = P(BO_Chatbot.PatenteAbmChatbot);
-            PhBitacora.Visible = P("VER_BITACORA");
-            PhBackup.Visible = P("WEBMASTER");
+            PhBitacora.Visible = P(CodigoPatente.VerBitacora);
+            PhBackup.Visible = P(CodigoPatente.Webmaster);
             PhSeguridadUsuarios.Visible = P(BO_Usuario.PatenteBloquearUsuario);
             PhIncidencias.Visible = P(BO_Incidencia.PatenteGestionar);
-            PhConfiguracion.Visible = P("WEBMASTER");
+            PhConfiguracion.Visible = P(CodigoPatente.Webmaster);
             PhSeguridad.Visible = PhUsuarios.Visible || PhFamilias.Visible || PhPatentes.Visible
                                   || PhIdiomas.Visible || PhChatbotAdmin.Visible || PhBitacora.Visible || PhBackup.Visible
                                   || PhSeguridadUsuarios.Visible || PhIncidencias.Visible || PhConfiguracion.Visible;

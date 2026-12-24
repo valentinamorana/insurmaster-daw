@@ -36,7 +36,7 @@ namespace CotizadorSeguros.GUI
             // Cuando el admin carga el Dashboard se refresca la verificacion de
             // integridad (si la ultima tiene mas de VigenciaVerificacion): detecta
             // tampering en vivo sin reiniciar la app.
-            if (UsuarioTienePatente("VER_BITACORA") || UsuarioTienePatente("WEBMASTER"))
+            if (UsuarioTienePatente(CodigoPatente.VerBitacora) || UsuarioTienePatente(CodigoPatente.Webmaster))
             {
                 VerificadorIntegridad.VerificarEnSegundoPlanoSiVencida();
             }
@@ -97,9 +97,9 @@ namespace CotizadorSeguros.GUI
         private void CargarIntegridad()
         {
             var diferencias = VerificadorIntegridad.UltimasDiferencias;
-            PnlIntegridad.Visible = (UsuarioTienePatente("VER_BITACORA") || UsuarioTienePatente("WEBMASTER"))
+            PnlIntegridad.Visible = (UsuarioTienePatente(CodigoPatente.VerBitacora) || UsuarioTienePatente(CodigoPatente.Webmaster))
                                     && diferencias.Count > 0;
-            BtnRestablecer.Visible = PnlIntegridad.Visible && UsuarioTienePatente("WEBMASTER");
+            BtnRestablecer.Visible = PnlIntegridad.Visible && UsuarioTienePatente(CodigoPatente.Webmaster);
             BtnRestablecer.OnClientClick = Confirmar("DASHBOARD_CONFIRMAR_ACEPTAR");
             if (!PnlIntegridad.Visible) return;
 
@@ -111,7 +111,7 @@ namespace CotizadorSeguros.GUI
 
         protected void BtnRestablecer_Click(object sender, EventArgs e)
         {
-            if (!UsuarioTienePatente("WEBMASTER")) return;  // doble check defensivo
+            if (!UsuarioTienePatente(CodigoPatente.Webmaster)) return;  // doble check defensivo
             // La BO puede rechazarlo (p. ej. diferencias en usuarios o permisos): solo
             // se registra el reseteo si realmente se hizo.
             if (VerificadorIntegridad.RecalcularTodo() == ResultadoRecalculo.Realizado)
@@ -158,7 +158,7 @@ namespace CotizadorSeguros.GUI
 
             // D-07: integridad primero y con color (verde sana, rojo comprometida). Usa la
             // ultima verificacion, la misma que arma el aviso de arriba.
-            if (UsuarioTienePatente("VER_BITACORA") || UsuarioTienePatente("WEBMASTER"))
+            if (UsuarioTienePatente(CodigoPatente.VerBitacora) || UsuarioTienePatente(CodigoPatente.Webmaster))
             {
                 var sana = VerificadorIntegridad.UltimasDiferencias.Count == 0;
                 Agregar("escudo", "DASHBOARD_KPI_INTEGRIDAD", "~/Bitacora.aspx?modulo=Integridad",
@@ -166,19 +166,19 @@ namespace CotizadorSeguros.GUI
                     sana ? "ok" : "alerta");
             }
 
-            if (UsuarioTienePatente("ABM_CLIENTE"))
+            if (UsuarioTienePatente(CodigoPatente.AbmCliente))
                 Agregar("clientes", "DASHBOARD_KPI_CLIENTES", "~/Clientes.aspx",
                     () => new BO_Cliente().Listar().Count.ToString("N0"));
 
             // Cotizaciones vigentes con el mismo criterio que la grilla de Cotizaciones
             // (BO_Cotizacion.EstadoEfectivo: una Activa con la vigencia pasada es Vencida).
-            if (UsuarioTienePatente("COTIZAR"))
+            if (UsuarioTienePatente(CodigoPatente.Cotizar))
                 Agregar("cotizaciones", "DASHBOARD_KPI_COTIZACIONES", "~/Cotizaciones.aspx",
                     () => new BO_Cotizacion().ListarSinRelaciones()
                         .Count(c => c.Activo && BO_Cotizacion.EstadoEfectivo(c) == EstadoCotizacion.Activa)
                         .ToString("N0"));
 
-            if (UsuarioTienePatente("EMITIR_POLIZA") || UsuarioTienePatente("ENDOSAR_POLIZA"))
+            if (UsuarioTienePatente(CodigoPatente.EmitirPoliza) || UsuarioTienePatente(CodigoPatente.EndosarPoliza))
             {
                 // Vigentes con el criterio del dominio: Poliza.EstaVigente (activa y
                 // Vigente o Renovada) y que no haya vencido por fecha (BO_Poliza.EstaVencida,
@@ -190,7 +190,7 @@ namespace CotizadorSeguros.GUI
                 Agregar("prima", "DASHBOARD_KPI_PRIMA", "~/Polizas.aspx", () => Formato.Moneda(Vigentes().Sum(p => p.Prima), 0));
             }
 
-            if (UsuarioTienePatente("WEBMASTER"))
+            if (UsuarioTienePatente(CodigoPatente.Webmaster))
                 Agregar("backup", "DASHBOARD_KPI_BACKUP", "~/BackupRestore.aspx", () =>
                 {
                     var ultimo = new BO_Backup().UltimoBackup();
@@ -230,9 +230,9 @@ namespace CotizadorSeguros.GUI
 
         private void CargarModulos()
         {
-            PnlModClientes.Visible = UsuarioTienePatente("ABM_CLIENTE");
-            PnlModCotizaciones.Visible = UsuarioTienePatente("COTIZAR");
-            PnlModPolizas.Visible = UsuarioTienePatente("EMITIR_POLIZA") || UsuarioTienePatente("ENDOSAR_POLIZA");
+            PnlModClientes.Visible = UsuarioTienePatente(CodigoPatente.AbmCliente);
+            PnlModCotizaciones.Visible = UsuarioTienePatente(CodigoPatente.Cotizar);
+            PnlModPolizas.Visible = UsuarioTienePatente(CodigoPatente.EmitirPoliza) || UsuarioTienePatente(CodigoPatente.EndosarPoliza);
         }
 
         // ---- Graficos (asp:Chart) ----
@@ -267,8 +267,8 @@ namespace CotizadorSeguros.GUI
 
         private void CargarGraficos()
         {
-            var muestraCotizaciones = UsuarioTienePatente("COTIZAR");
-            var muestraPolizas = UsuarioTienePatente("EMITIR_POLIZA") || UsuarioTienePatente("ENDOSAR_POLIZA");
+            var muestraCotizaciones = UsuarioTienePatente(CodigoPatente.Cotizar);
+            var muestraPolizas = UsuarioTienePatente(CodigoPatente.EmitirPoliza) || UsuarioTienePatente(CodigoPatente.EndosarPoliza);
             var porMes = new List<FilaMes>();
             var porZona = new List<FilaZona>();
             try
@@ -295,7 +295,7 @@ namespace CotizadorSeguros.GUI
                     }
                 }
 
-                if (UsuarioTienePatente("ABM_CLIENTE"))
+                if (UsuarioTienePatente(CodigoPatente.AbmCliente))
                 {
                     foreach (var kv in new BO_Cliente().ConteoPorZona().OrderByDescending(kv => kv.Value).ThenBy(kv => kv.Key))
                         porZona.Add(new FilaZona { Zona = kv.Key == "(sin asignar)" ? T("DASHBOARD_LBL_SIN_ZONA") : kv.Key, Clientes = kv.Value });
@@ -391,7 +391,7 @@ namespace CotizadorSeguros.GUI
         private void CargarActividad()
         {
             var actividad = new List<EventoBitacora>();
-            if (UsuarioTienePatente("VER_BITACORA"))
+            if (UsuarioTienePatente(CodigoPatente.VerBitacora))
             {
                 try { actividad = BO_Bitacora.Listar(new FiltroBitacora { TamanioPagina = 6 }).Eventos; }
                 catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("[Dashboard] actividad: " + ex.Message); }
@@ -428,14 +428,14 @@ namespace CotizadorSeguros.GUI
             {
                 if (UsuarioTienePatente(patente)) lista.Add(new Acceso { Icono = icono, Titulo = T(clave), Url = url });
             }
-            Si("ABM_PRODUCTO", "productos", "MENU_PRODUCTOS", "~/Productos.aspx");
-            Si("ABM_COBERTURA", "coberturas", "MENU_COBERTURAS", "~/Coberturas.aspx");
-            Si("ABM_FACTOR", "factores", "MENU_FACTORES", "~/FactoresRiesgo.aspx");
-            Si("ABM_DESCUENTO", "descuentos", "MENU_DESCUENTOS", "~/Descuentos.aspx");
-            Si("ABM_USUARIO", "usuarios", "MENU_USUARIOS", "~/Usuarios.aspx");
-            Si("ABM_IDIOMA", "idiomas", "MENU_IDIOMAS", "~/Idiomas.aspx");
-            Si("VER_BITACORA", "bitacora", "MENU_BITACORA", "~/Bitacora.aspx");
-            Si("WEBMASTER", "backup", "MENU_BACKUP", "~/BackupRestore.aspx");
+            Si(CodigoPatente.AbmProducto, "productos", "MENU_PRODUCTOS", "~/Productos.aspx");
+            Si(CodigoPatente.AbmCobertura, "coberturas", "MENU_COBERTURAS", "~/Coberturas.aspx");
+            Si(CodigoPatente.AbmFactor, "factores", "MENU_FACTORES", "~/FactoresRiesgo.aspx");
+            Si(CodigoPatente.AbmDescuento, "descuentos", "MENU_DESCUENTOS", "~/Descuentos.aspx");
+            Si(CodigoPatente.AbmUsuario, "usuarios", "MENU_USUARIOS", "~/Usuarios.aspx");
+            Si(CodigoPatente.AbmIdioma, "idiomas", "MENU_IDIOMAS", "~/Idiomas.aspx");
+            Si(CodigoPatente.VerBitacora, "bitacora", "MENU_BITACORA", "~/Bitacora.aspx");
+            Si(CodigoPatente.Webmaster, "backup", "MENU_BACKUP", "~/BackupRestore.aspx");
             Si(BO_HistorialCambios.Patente, "bitacora", "CAMBIOS_TIT", "~/HistorialCambios.aspx");
             if (UsuarioTienePatente(BO_Reportes.PatenteVerReportes) || UsuarioTienePatente(BO_Incidencia.PatenteGestionar))
                 lista.Add(new Acceso { Icono = "reportes", Titulo = T("MENU_REPORTES"), Url = "~/Reportes.aspx" });

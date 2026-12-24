@@ -18,7 +18,7 @@ namespace CotizadorSeguros.BO
     // conocidos). Exportar deja registro en la bitacora.
     public class BO_Reportes
     {
-        public const string PatenteVerReportes = "VER_REPORTES";
+        public const string PatenteVerReportes = CodigoPatente.VerReportes;
         public const string Modulo = "Reportes";
         public static readonly int[] DiasPorVencer = { 30, 60, 90 };
         public const int MaxDiasRango = 3 * 366;

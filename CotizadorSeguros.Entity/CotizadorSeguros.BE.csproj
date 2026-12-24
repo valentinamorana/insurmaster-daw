@@ -57,6 +57,7 @@
     <Compile Include="EndosoPoliza.cs" />
     <Compile Include="PolizaVersion.cs" />
     <Compile Include="Usuario.cs" />
+    <Compile Include="CodigoPatente.cs" />
     <Compile Include="Componente.cs" />
     <Compile Include="Patente.cs" />
     <Compile Include="Familia.cs" />

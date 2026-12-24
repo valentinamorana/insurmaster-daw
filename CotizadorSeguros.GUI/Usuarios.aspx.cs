@@ -10,7 +10,7 @@ namespace CotizadorSeguros.GUI
 {
     public partial class Usuarios : PaginaSegura
     {
-        protected override string[] PatentesRequeridas => new[] { "ABM_USUARIO" };
+        protected override string[] PatentesRequeridas => new[] { CodigoPatente.AbmUsuario };
 
         private const string Modal = "modalUsuario";
 

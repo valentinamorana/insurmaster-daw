@@ -9,7 +9,7 @@ namespace CotizadorSeguros.BO
     public class BO_FactorRiesgo
     {
         // Auditoria A-04: la pagina ya controla la patente; la BO la repite.
-        public const string PatenteAbm = "ABM_FACTOR";
+        public const string PatenteAbm = CodigoPatente.AbmFactor;
 
         private readonly DAL_FactorRiesgo _dal = new DAL_FactorRiesgo();
 

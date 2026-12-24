@@ -10,7 +10,7 @@ namespace CotizadorSeguros.GUI
 {
     public partial class Cotizar : PaginaSegura
     {
-        protected override string[] PatentesRequeridas => new[] { "COTIZAR" };
+        protected override string[] PatentesRequeridas => new[] { CodigoPatente.Cotizar };
 
         private readonly BO_Cliente _boCliente = new BO_Cliente();
         private readonly BO_Vehiculo _boVeh = new BO_Vehiculo();

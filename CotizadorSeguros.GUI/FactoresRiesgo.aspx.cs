@@ -10,7 +10,7 @@ namespace CotizadorSeguros.GUI
 {
     public partial class FactoresRiesgo : PaginaSegura
     {
-        protected override string[] PatentesRequeridas => new[] { "ABM_FACTOR" };
+        protected override string[] PatentesRequeridas => new[] { CodigoPatente.AbmFactor };
 
         private const string Modal = "modalFactor";
 

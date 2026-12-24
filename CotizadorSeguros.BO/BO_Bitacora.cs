@@ -105,7 +105,7 @@ namespace CotizadorSeguros.BO
                 $"Emisión Póliza #{polizaId} {numero} - prima {prima:C2}");
 
         // Auditoria A-04: leer la bitacora exige VER_BITACORA, como la pagina.
-        public const string PatenteVer = "VER_BITACORA";
+        public const string PatenteVer = CodigoPatente.VerBitacora;
 
         public static ResultadoBitacora Listar(FiltroBitacora filtro)
         {

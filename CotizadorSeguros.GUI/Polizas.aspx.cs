@@ -10,7 +10,7 @@ namespace CotizadorSeguros.GUI
 {
     public partial class Polizas : PaginaSegura
     {
-        protected override string[] PatentesRequeridas => new[] { "EMITIR_POLIZA", "ENDOSAR_POLIZA" };
+        protected override string[] PatentesRequeridas => new[] { CodigoPatente.EmitirPoliza, CodigoPatente.EndosarPoliza };
 
         private readonly BO_Poliza _bo = new BO_Poliza();
         private readonly BO_Cotizacion _boCot = new BO_Cotizacion();
@@ -112,7 +112,7 @@ namespace CotizadorSeguros.GUI
         protected void BtnEmitir_Click(object sender, EventArgs e)
         {
             // La pagina tambien la abre quien solo endosa: emitir es otra patente.
-            if (!UsuarioTienePatente("EMITIR_POLIZA")) return;
+            if (!UsuarioTienePatente(CodigoPatente.EmitirPoliza)) return;
             if (!Page.IsValid) return;
             try
             {

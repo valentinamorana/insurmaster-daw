@@ -14,7 +14,7 @@ namespace CotizadorSeguros.BO
     public class BO_Idioma
     {
         // Auditoria A-04: la pagina ya controla la patente; la BO la repite.
-        public const string PatenteAbm = "ABM_IDIOMA";
+        public const string PatenteAbm = CodigoPatente.AbmIdioma;
 
         private static readonly Regex FormatoCodigo = new Regex("^[a-z]{2}(-[a-z]{2})?$");
         private static readonly Regex FormatoClave = new Regex("^[A-Za-z0-9_-]{2,100}$");

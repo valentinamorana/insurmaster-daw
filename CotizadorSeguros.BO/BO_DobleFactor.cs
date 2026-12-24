@@ -23,7 +23,7 @@ namespace CotizadorSeguros.BO
         public const string Emisor = "InsurMaster";
         public const int CantidadCodigosRecuperacion = 8;
         public const string PatenteReinicio = BO_Usuario.PatenteWebmaster;
-        public const string PatenteAbmUsuario = "ABM_USUARIO";
+        public const string PatenteAbmUsuario = CodigoPatente.AbmUsuario;
 
         // Reloj en UTC (el TOTP se calcula sobre UTC). Lo cambian las pruebas.
         internal static Func<DateTime> AhoraUtc = () => DateTime.UtcNow;

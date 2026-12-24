@@ -160,7 +160,7 @@ namespace CotizadorSeguros.GUI
             if (!_esWebmaster.HasValue)
             {
                 var id = SesionSeguridad.IdUsuario;
-                _esWebmaster = id.HasValue && SesionSeguridad.TienePatente("WEBMASTER")
+                _esWebmaster = id.HasValue && SesionSeguridad.TienePatente(CodigoPatente.Webmaster)
                                && !SesionSeguridad.DebeCambiarClave
                                && BO_Usuario.EsWebmasterConfiable(id.Value);
             }

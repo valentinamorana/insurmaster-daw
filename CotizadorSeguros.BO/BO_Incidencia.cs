@@ -17,7 +17,7 @@ namespace CotizadorSeguros.BO
     //  - Gestion (lista, estado, responsable): patente GESTIONAR_INCIDENCIAS.
     public class BO_Incidencia
     {
-        public const string PatenteGestionar = "GESTIONAR_INCIDENCIAS";
+        public const string PatenteGestionar = CodigoPatente.GestionarIncidencias;
         public const string Modulo = "Incidencias";
         public static readonly TimeSpan VentanaDuplicado = TimeSpan.FromHours(1);
         // Objetivo de recuperacion (RTO) de la documentacion: 4 horas.

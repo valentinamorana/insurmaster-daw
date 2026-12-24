@@ -13,7 +13,7 @@ namespace CotizadorSeguros.GUI
     // asignadas y cambiar su nombre descriptivo; lo configurable son las familias.
     public partial class Patentes : PaginaSegura
     {
-        protected override string[] PatentesRequeridas => new[] { "ABM_PATENTE" };
+        protected override string[] PatentesRequeridas => new[] { CodigoPatente.AbmPatente };
 
         private const string Modal = "modalPatente";
 

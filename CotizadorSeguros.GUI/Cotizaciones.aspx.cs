@@ -9,13 +9,13 @@ namespace CotizadorSeguros.GUI
 {
     public partial class Cotizaciones : PaginaSegura
     {
-        protected override string[] PatentesRequeridas => new[] { "COTIZAR" };
+        protected override string[] PatentesRequeridas => new[] { CodigoPatente.Cotizar };
 
         private readonly BO_Cotizacion _boCot = new BO_Cotizacion();
 
         protected void Page_Load(object sender, EventArgs e)
         {
-            LinkNueva.Visible = UsuarioTienePatente("COTIZAR");
+            LinkNueva.Visible = UsuarioTienePatente(CodigoPatente.Cotizar);
             if (!IsPostBack) Cargar();
         }
 
@@ -97,6 +97,6 @@ namespace CotizadorSeguros.GUI
         // activa y no vencida) y el usuario tiene el permiso.
         protected bool PuedeEmitir(object estadoObj, object vigenteHastaObj) =>
             BO_Cotizacion.PuedeEmitir((EstadoCotizacion)Convert.ToInt32(estadoObj), Convert.ToDateTime(vigenteHastaObj))
-            && UsuarioTienePatente("EMITIR_POLIZA");
+            && UsuarioTienePatente(CodigoPatente.EmitirPoliza);
     }
 }

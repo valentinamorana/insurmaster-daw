@@ -43,7 +43,7 @@ namespace CotizadorSeguros.BO
         // La pagina ya controla el permiso; la BO lo repite (defensa en profundidad).
         public Poliza Emitir(int cotizacionId, string formaPago = "CONTADO")
         {
-            ExigirPatente("EMITIR_POLIZA");
+            ExigirPatente(CodigoPatente.EmitirPoliza);
             return EmitirSinControlDePermiso(cotizacionId, formaPago);
         }
 
@@ -181,7 +181,7 @@ namespace CotizadorSeguros.BO
         // endoso "one-shot": se aplica igual pero no queda para deshacer.
         public void EjecutarEndoso(int polizaId, IPolizaCommand comando, PolizaCommandInvoker invoker = null, string versionLeida = null)
         {
-            ExigirPatente("ENDOSAR_POLIZA");
+            ExigirPatente(CodigoPatente.EndosarPoliza);
             if (invoker != null && invoker.PolizaId != polizaId)
                 throw new ExcepcionEndoso(Textos.T("ERR_ENDOSO_INVOKER"));
             var poliza = _dal.ObtenerPorId(polizaId);
@@ -328,7 +328,7 @@ namespace CotizadorSeguros.BO
         // (EndosoPoliza.Revertido/FechaReversion) por el Deshacer() del comando.
         public IPolizaCommand DeshacerUltimoEndoso(int polizaId, PolizaCommandInvoker invoker, string versionLeida = null)
         {
-            ExigirPatente("ENDOSAR_POLIZA");
+            ExigirPatente(CodigoPatente.EndosarPoliza);
             // Sin invoker (sesion nueva o vencida) no hay historial: nada que deshacer.
             if (invoker == null || !invoker.TieneComandosParaDeshacer)
                 throw new ExcepcionEndoso(Textos.T("ERR_ENDOSO_NADA_PARA_DESHACER"));
@@ -396,7 +396,7 @@ namespace CotizadorSeguros.BO
         // Con cuotas en mora no se reactiva a mano: el control diario la volveria a suspender.
         public void Reactivar(int polizaId, PolizaCommandInvoker invoker = null, string versionLeida = null)
         {
-            ExigirPatente("ENDOSAR_POLIZA");
+            ExigirPatente(CodigoPatente.EndosarPoliza);
             if (new BO_Cuota().EstaEnMora(polizaId)) throw new ExcepcionEndoso(Textos.T("ERR_ENDOSO_REACTIVAR_MORA"));
             EjecutarEndoso(polizaId, new ActivarPolizaCommand(), invoker, versionLeida);
         }
@@ -418,7 +418,7 @@ namespace CotizadorSeguros.BO
         // poliza). Antes la escribia a mano quien hacia el endoso.
         public void AltaVehiculoFlota(int polizaId, int vehiculoId, PolizaCommandInvoker invoker = null, string versionLeida = null)
         {
-            ExigirPatente("ENDOSAR_POLIZA");   // antes de calcular la prima, que lee datos
+            ExigirPatente(CodigoPatente.EndosarPoliza);   // antes de calcular la prima, que lee datos
             EjecutarEndoso(polizaId, new AltaVehiculoFlotaCommand(vehiculoId, CalcularPrimaAltaVehiculo(polizaId, vehiculoId)), invoker, versionLeida);
         }
 

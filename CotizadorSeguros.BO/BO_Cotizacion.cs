@@ -197,8 +197,8 @@ namespace CotizadorSeguros.BO
         }
 
         // Quien puede aprobar lo que "requiere aprobacion" (clientes y descuentos).
-        internal const string PatenteAprobacion = "ENDOSAR_POLIZA";
-        public const string PatenteCotizar = "COTIZAR";
+        internal const string PatenteAprobacion = CodigoPatente.EndosarPoliza;
+        public const string PatenteCotizar = CodigoPatente.Cotizar;
 
         // Reglas del producto sobre el vehiculo. Las comparten la cotizacion y el
         // alta de un vehiculo en una poliza ya emitida.

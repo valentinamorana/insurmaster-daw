@@ -36,7 +36,7 @@ namespace CotizadorSeguros.BO
 
         public System.Collections.Generic.Dictionary<string, int> ConteoPorZona() => _dal.ConteoPorZona();
 
-        public const string PatenteAbm = "ABM_CLIENTE";
+        public const string PatenteAbm = CodigoPatente.AbmCliente;
 
         // Mismo formato que el campo de la pantalla y que el import XML.
         public static bool DniValido(string dni) => dni != null && RxDni.IsMatch(dni);

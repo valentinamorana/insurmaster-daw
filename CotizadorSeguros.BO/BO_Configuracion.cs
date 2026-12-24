@@ -33,7 +33,7 @@ namespace CotizadorSeguros.BO
     //  - Cada cambio queda en la bitacora con el valor anterior y el nuevo.
     public static class BO_Configuracion
     {
-        public const string Patente = "WEBMASTER";
+        public const string Patente = CodigoPatente.Webmaster;
         public const string Modulo = "Configuracion";
 
         public const string ClaveSesionMinutos = "SESION_MINUTOS";

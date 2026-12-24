@@ -16,7 +16,7 @@ namespace CotizadorSeguros.BO
     //  - Las polizas emitidas antes de esta mejora no tienen cuotas ni entran en el control.
     public class BO_Cuota
     {
-        public const string PatenteRegistrarPago = "REGISTRAR_PAGO";
+        public const string PatenteRegistrarPago = CodigoPatente.RegistrarPago;
         public const string ClaveDiasMora = "MORA_DIAS";
         public const int DiasMoraPorDefecto = 30;
         public const int DiasMoraMinimo = 1;
@@ -89,8 +89,8 @@ namespace CotizadorSeguros.BO
         // Quien ve la poliza ve sus cuotas (mismo criterio que PolizaDetalle).
         private static void ExigirVer()
         {
-            if (!BO_Usuario.ActorTienePatente(PatenteRegistrarPago) && !BO_Usuario.ActorTienePatente("EMITIR_POLIZA"))
-                BO_Usuario.ExigirPatente("ENDOSAR_POLIZA");
+            if (!BO_Usuario.ActorTienePatente(PatenteRegistrarPago) && !BO_Usuario.ActorTienePatente(CodigoPatente.EmitirPoliza))
+                BO_Usuario.ExigirPatente(CodigoPatente.EndosarPoliza);
         }
 
         private static void ExigirPagable(Cuota c)

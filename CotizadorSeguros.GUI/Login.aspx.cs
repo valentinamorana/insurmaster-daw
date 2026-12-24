@@ -87,7 +87,7 @@ namespace CotizadorSeguros.GUI
             // Cada login, de cualquier rol, saca un snapshot de la base. Que hacer y
             // que avisar lo decide la BO (BO_Backup.BackupAlIniciarSesion); la pagina
             // solo deja el aviso para el Dashboard.
-            AvisarBackup(new BO_Backup().BackupAlIniciarSesion(SesionSeguridad.TienePatente("WEBMASTER")));
+            AvisarBackup(new BO_Backup().BackupAlIniciarSesion(SesionSeguridad.TienePatente(CodigoPatente.Webmaster)));
         }
 
         // El estilo del aviso es cosa de la pantalla: la BO solo dice que paso.

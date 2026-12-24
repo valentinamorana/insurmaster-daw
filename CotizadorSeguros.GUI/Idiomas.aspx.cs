@@ -13,7 +13,7 @@ namespace CotizadorSeguros.GUI
     // re-traducen en el mismo request, que es el observer funcionando.
     public partial class Idiomas : PaginaSegura
     {
-        protected override string[] PatentesRequeridas => new[] { "ABM_IDIOMA" };
+        protected override string[] PatentesRequeridas => new[] { CodigoPatente.AbmIdioma };
 
         private const string ModalIdioma = "modalIdioma";
         private const string ModalTraduccion = "modalTraduccion";

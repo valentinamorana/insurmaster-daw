@@ -8,7 +8,7 @@ namespace CotizadorSeguros.BO
     public class BO_TipoCobertura
     {
         // Auditoria A-04: la pagina ya controla la patente; la BO la repite.
-        public const string PatenteAbm = "ABM_COBERTURA";
+        public const string PatenteAbm = CodigoPatente.AbmCobertura;
 
         private readonly DAL_TipoCobertura _dal = new DAL_TipoCobertura();
 

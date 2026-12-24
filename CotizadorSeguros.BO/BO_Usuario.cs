@@ -388,7 +388,7 @@ namespace CotizadorSeguros.BO
             // filas con DVH en regla): un vinculo a ABM_USUARIO agregado por SQL no
             // tiene que servir para saltear el bloqueo.
             return VerificadorIntegridad.TienePatenteConfiable(u.Id, PatenteWebmaster)
-                || VerificadorIntegridad.TienePatenteConfiable(u.Id, "ABM_USUARIO");
+                || VerificadorIntegridad.TienePatenteConfiable(u.Id, CodigoPatente.AbmUsuario);
         }
 
         // Cada usuario cambia su propia contrasena (antes solo podia hacerlo un
@@ -673,7 +673,7 @@ namespace CotizadorSeguros.BO
         }
 
         // La pagina ya lo controla; la BO lo repite (defensa en profundidad).
-        private static void ExigirAbmUsuario() => ExigirPatente("ABM_USUARIO");
+        private static void ExigirAbmUsuario() => ExigirPatente(CodigoPatente.AbmUsuario);
 
         internal static void ExigirPatente(string codigo)
         {
@@ -684,7 +684,7 @@ namespace CotizadorSeguros.BO
         // Es una accion de seguridad, no de gestion de usuarios: la hace el webmaster
         // con BLOQUEAR_USUARIO. ABM_USUARIO no alcanza (y el webmaster no tiene
         // ABM_USUARIO): separacion de funciones.
-        public const string PatenteBloquearUsuario = "BLOQUEAR_USUARIO";
+        public const string PatenteBloquearUsuario = CodigoPatente.BloquearUsuario;
         public const int MaxLargoMotivoBloqueo = 200;
 
         public List<Usuario> ListarParaSeguridad()
@@ -847,7 +847,7 @@ namespace CotizadorSeguros.BO
                             .Where(o => o.Id != usuarioId && o.Activo && !o.Bloqueado)
                             .ToList();
 
-            foreach (var patenteCritica in new[] { "ABM_USUARIO", PatenteWebmaster })
+            foreach (var patenteCritica in new[] { CodigoPatente.AbmUsuario, PatenteWebmaster })
             {
                 // Solo importa si hoy la tiene: perderla no puede dejar al sistema sin ella.
                 if (objetivo == null || !objetivo.TienePatente(patenteCritica)) continue;
@@ -869,7 +869,7 @@ namespace CotizadorSeguros.BO
         // al webmaster ni repartir su patente: si no, un admin podria cambiarle la
         // contrasena o darse WEBMASTER, y con eso entrar con la integridad
         // comprometida y "Aceptar cambios" sobre datos manipulados.
-        internal const string PatenteWebmaster = "WEBMASTER";
+        internal const string PatenteWebmaster = CodigoPatente.Webmaster;
 
         // Sin usuario identificado se deniega (mismo criterio que ActorTienePatente).
         // Lo usan el ABM de usuarios y de familias, que siempre corren con sesion;

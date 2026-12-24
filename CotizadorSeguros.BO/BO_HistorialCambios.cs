@@ -13,7 +13,7 @@ namespace CotizadorSeguros.BO
     // transaccion que el cambio (BaseDAL.ConHistorial).
     public static class BO_HistorialCambios
     {
-        public const string Patente = "WEBMASTER";
+        public const string Patente = CodigoPatente.Webmaster;
         public const int MaxPorRegistro = 200;
         public const int MaxExportacion = 5000;
 
@@ -21,7 +21,7 @@ namespace CotizadorSeguros.BO
 
         private static readonly Dictionary<string, string> PatentePorTabla = new Dictionary<string, string>
         {
-            ["Cliente"] = BO_Cliente.PatenteAbm, ["Vehiculo"] = "ABM_VEHICULO", ["Usuario"] = "ABM_USUARIO"
+            ["Cliente"] = BO_Cliente.PatenteAbm, ["Vehiculo"] = CodigoPatente.AbmVehiculo, ["Usuario"] = CodigoPatente.AbmUsuario
         };
 
         public static IReadOnlyList<string> Tablas => HistorialDeCambios.Tablas;

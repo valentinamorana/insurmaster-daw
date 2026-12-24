@@ -298,21 +298,21 @@ namespace CotizadorSeguros.BO
 
             var patentes = new[]
             {
-                new Patente("ABM_CLIENTE",     "Administracion de Clientes"),
-                new Patente("ABM_VEHICULO",    "Administracion de Vehiculos"),
-                new Patente("COTIZAR",         "Realizar Cotizaciones"),
-                new Patente("EMITIR_POLIZA",   "Emitir Polizas"),
-                new Patente("ENDOSAR_POLIZA",  "Realizar Endosos"),
-                new Patente("ABM_COBERTURA",   "Administracion de Tipos de Cobertura"),
-                new Patente("ABM_FACTOR",      "Administracion de Factores de Riesgo"),
-                new Patente("ABM_PRODUCTO",    "Administracion de Productos"),
-                new Patente("ABM_DESCUENTO",   "Administracion de Descuentos"),
-                new Patente("ABM_USUARIO",     "Administracion de Usuarios"),
-                new Patente("ABM_FAMILIA",     "Administracion de Familias"),
-                new Patente("ABM_PATENTE",     "Administracion de Patentes"),
-                new Patente("ABM_IDIOMA",      "Administracion de Idiomas"),
-                new Patente("VER_BITACORA",    "Ver Bitacora del sistema"),
-                new Patente("WEBMASTER",       "Acceso de emergencia con bypass de DV")
+                new Patente(CodigoPatente.AbmCliente,    "Administracion de Clientes"),
+                new Patente(CodigoPatente.AbmVehiculo,   "Administracion de Vehiculos"),
+                new Patente(CodigoPatente.Cotizar,       "Realizar Cotizaciones"),
+                new Patente(CodigoPatente.EmitirPoliza,  "Emitir Polizas"),
+                new Patente(CodigoPatente.EndosarPoliza, "Realizar Endosos"),
+                new Patente(CodigoPatente.AbmCobertura,  "Administracion de Tipos de Cobertura"),
+                new Patente(CodigoPatente.AbmFactor,     "Administracion de Factores de Riesgo"),
+                new Patente(CodigoPatente.AbmProducto,   "Administracion de Productos"),
+                new Patente(CodigoPatente.AbmDescuento,  "Administracion de Descuentos"),
+                new Patente(CodigoPatente.AbmUsuario,    "Administracion de Usuarios"),
+                new Patente(CodigoPatente.AbmFamilia,    "Administracion de Familias"),
+                new Patente(CodigoPatente.AbmPatente,    "Administracion de Patentes"),
+                new Patente(CodigoPatente.AbmIdioma,     "Administracion de Idiomas"),
+                new Patente(CodigoPatente.VerBitacora,   "Ver Bitacora del sistema"),
+                new Patente(CodigoPatente.Webmaster,     "Acceso de emergencia con bypass de DV")
             };
             foreach (var p in patentes)
             {
@@ -324,18 +324,19 @@ namespace CotizadorSeguros.BO
             }
 
             var operador = SembrarFamilia(dalPatente, "Operador", patentes,
-                "ABM_CLIENTE", "ABM_VEHICULO", "COTIZAR", "EMITIR_POLIZA");
+                CodigoPatente.AbmCliente, CodigoPatente.AbmVehiculo, CodigoPatente.Cotizar, CodigoPatente.EmitirPoliza);
 
             var supervisor = SembrarFamilia(dalPatente, "Supervisor", patentes,
-                "ABM_CLIENTE", "ABM_VEHICULO", "COTIZAR", "EMITIR_POLIZA", "ENDOSAR_POLIZA");
+                CodigoPatente.AbmCliente, CodigoPatente.AbmVehiculo, CodigoPatente.Cotizar, CodigoPatente.EmitirPoliza,
+                CodigoPatente.EndosarPoliza);
 
             var admin = SembrarFamilia(dalPatente, "Administrador", patentes,
-                patentes.Where(x => x.Codigo != "WEBMASTER").Select(x => x.Codigo).ToArray());
+                patentes.Where(x => x.Codigo != CodigoPatente.Webmaster).Select(x => x.Codigo).ToArray());
 
             // Webmaster: solo gestion de backups y sistema (bitacora, mantenimiento,
             // restore, bypass de DV). No toca nada del negocio ni administra usuarios.
             var webmaster = SembrarFamilia(dalPatente, "Webmaster", patentes,
-                "WEBMASTER", "VER_BITACORA");
+                CodigoPatente.Webmaster, CodigoPatente.VerBitacora);
 
             return new List<Familia> { operador, supervisor, admin, webmaster };
         }
@@ -455,14 +456,14 @@ namespace CotizadorSeguros.BO
         // funciones: bloquear es una accion de seguridad, no de gestion de usuarios).
         internal static readonly string[,] PatentesNuevas =
         {
-            { "ABM_IDIOMA",       "Administracion de Idiomas",         "Administrador" },
-            { "BLOQUEAR_USUARIO", "Bloqueo y desbloqueo de usuarios",  "Webmaster" },
-            { "ABM_CHATBOT",      "Administracion del asistente de ayuda", "Administrador" },
-            { "GESTIONAR_INCIDENCIAS", "Gestion de incidencias",          "Webmaster" },
-            { "VER_REPORTES",     "Ver reportes de gestion",          "Administrador,Supervisor" },
-            { "DENUNCIAR_SINIESTRO", "Denuncia de siniestros",        "Administrador,Supervisor,Operador" },
-            { "RESOLVER_SINIESTRO",  "Resolucion de siniestros",      "Administrador,Supervisor" },
-            { "REGISTRAR_PAGO",      "Registro de pagos de cuotas",   "Administrador,Supervisor,Operador" },
+            { CodigoPatente.AbmIdioma,            "Administracion de Idiomas",             "Administrador" },
+            { CodigoPatente.BloquearUsuario,      "Bloqueo y desbloqueo de usuarios",      "Webmaster" },
+            { CodigoPatente.AbmChatbot,           "Administracion del asistente de ayuda", "Administrador" },
+            { CodigoPatente.GestionarIncidencias, "Gestion de incidencias",                "Webmaster" },
+            { CodigoPatente.VerReportes,          "Ver reportes de gestion",               "Administrador,Supervisor" },
+            { CodigoPatente.DenunciarSiniestro,   "Denuncia de siniestros",                "Administrador,Supervisor,Operador" },
+            { CodigoPatente.ResolverSiniestro,    "Resolucion de siniestros",              "Administrador,Supervisor" },
+            { CodigoPatente.RegistrarPago,        "Registro de pagos de cuotas",           "Administrador,Supervisor,Operador" },
         };
 
 
@@ -475,25 +476,25 @@ namespace CotizadorSeguros.BO
         internal static readonly string[,] RespuestasChatbot =
         {
             { "SALUDO",            "hola, ayuda, asistente, responder, preguntar, hello, help, assistant, answer", null },
-            { "EMITIR_POLIZA",     "emitir, emision, emito, poliza, issue, policy",                                 "EMITIR_POLIZA" },
-            { "COTIZAR",           "cotizar, cotizacion, presupuesto, prima, quote, premium",                       "COTIZAR" },
-            { "ENDOSO",            "endoso, endosar, cobertura, poliza, endorsement, endorse, coverage, policy",    "ENDOSAR_POLIZA" },
-            { "CANCELAR_POLIZA",   "cancelar, cancelacion, anular, poliza, cancel, cancellation, policy",          "ENDOSAR_POLIZA" },
-            { "RENOVAR",           "renovar, renovacion, renuevo, poliza, renew, renewal, policy",                  "ENDOSAR_POLIZA" },
-            { "SUSPENDER",         "suspender, suspension, reactivar, poliza, suspend, reactivate, policy",        "ENDOSAR_POLIZA" },
-            { "PDF_POLIZA",        "pdf, descargar, imprimir, poliza, download, print, policy",                     "EMITIR_POLIZA" },
-            { "CLIENTE_ALTA",      "cliente, clientes, customer, customers",                                        "ABM_CLIENTE" },
-            { "CLIENTE_VALIDADO",  "validar, validado, validacion, renaper, padron, dni, cliente, validate, registry, customer", "ABM_CLIENTE" },
-            { "VEHICULO",          "vehiculo, auto, moto, cliente, vehicle, car, customer",                         "ABM_VEHICULO" },
-            { "XML",               "xml, importar, importo, exportar, exporto, cliente, import, export, customer",  "ABM_CLIENTE" },
+            { "EMITIR_POLIZA",     "emitir, emision, emito, poliza, issue, policy",                                 CodigoPatente.EmitirPoliza },
+            { "COTIZAR",           "cotizar, cotizacion, presupuesto, prima, quote, premium",                       CodigoPatente.Cotizar },
+            { "ENDOSO",            "endoso, endosar, cobertura, poliza, endorsement, endorse, coverage, policy",    CodigoPatente.EndosarPoliza },
+            { "CANCELAR_POLIZA",   "cancelar, cancelacion, anular, poliza, cancel, cancellation, policy",          CodigoPatente.EndosarPoliza },
+            { "RENOVAR",           "renovar, renovacion, renuevo, poliza, renew, renewal, policy",                  CodigoPatente.EndosarPoliza },
+            { "SUSPENDER",         "suspender, suspension, reactivar, poliza, suspend, reactivate, policy",        CodigoPatente.EndosarPoliza },
+            { "PDF_POLIZA",        "pdf, descargar, imprimir, poliza, download, print, policy",                     CodigoPatente.EmitirPoliza },
+            { "CLIENTE_ALTA",      "cliente, clientes, customer, customers",                                        CodigoPatente.AbmCliente },
+            { "CLIENTE_VALIDADO",  "validar, validado, validacion, renaper, padron, dni, cliente, validate, registry, customer", CodigoPatente.AbmCliente },
+            { "VEHICULO",          "vehiculo, auto, moto, cliente, vehicle, car, customer",                         CodigoPatente.AbmVehiculo },
+            { "XML",               "xml, importar, importo, exportar, exporto, cliente, import, export, customer",  CodigoPatente.AbmCliente },
             { "CLAVE",             "contrasena, clave, password",                                                   null },
             { "IDIOMA",            "idioma, ingles, espanol, language, english, spanish",                           null },
             { "BLOQUEO",           "bloqueada, bloqueado, bloqueo, desbloquear, cuenta, locked, unlock, account", null },
-            { "BITACORA",          "bitacora, auditoria, eventos, log, audit",                                      "VER_BITACORA" },
-            { "BACKUP",            "backup, respaldo, copia, restaurar, restore",                                   "WEBMASTER" },
-            { "USUARIO_ALTA",      "usuario, usuarios, user, users",                                                "ABM_USUARIO" },
-            { "PERMISOS",          "permiso, patente, familia, rol, roles, asignar, asigno, permission, role, family, assign", "ABM_FAMILIA" },
-            { "DESCUENTO",         "descuento, promocion, discount, promotion",                                     "ABM_DESCUENTO" },
+            { "BITACORA",          "bitacora, auditoria, eventos, log, audit",                                      CodigoPatente.VerBitacora },
+            { "BACKUP",            "backup, respaldo, copia, restaurar, restore",                                   CodigoPatente.Webmaster },
+            { "USUARIO_ALTA",      "usuario, usuarios, user, users",                                                CodigoPatente.AbmUsuario },
+            { "PERMISOS",          "permiso, patente, familia, rol, roles, asignar, asigno, permission, role, family, assign", CodigoPatente.AbmFamilia },
+            { "DESCUENTO",         "descuento, promocion, discount, promotion",                                     CodigoPatente.AbmDescuento },
             // Preguntas agregadas despues: van al final, asi en un empate de palabras
             // clave sigue ganando la de siempre (la de menor Id).
             { "ESTADOS_COTIZACION", "estado, estados, cotizacion, cotizaciones, activa, convertida, vencida, status, statuses, quote, quotes, converted, expired",
@@ -527,17 +528,17 @@ namespace CotizadorSeguros.BO
             { "BUSCAR", "buscar, busco, filtrar, filtro, filtros, listado, lista, encontrar, limpiar, search, find, filter, list, clear",
               null },
             { "HISTORIAL_POLIZA", "historial, historia, versiones, version, revision, revisiones, cambios, poliza, history, versions, changes, policy",
-              "EMITIR_POLIZA" },
+              CodigoPatente.EmitirPoliza },
             { "DESHACER_ENDOSO", "deshacer, deshago, revertir, revierto, ultimo, endoso, equivoque, undo, revert, last, endorsement, mistake",
-              "ENDOSAR_POLIZA" },
+              CodigoPatente.EndosarPoliza },
             { "VEHICULO_BAJA", "baja, eliminar, elimino, borrar, borro, vehiculo, auto, moto, delete, remove, vehicle, car",
-              "ABM_VEHICULO" },
+              CodigoPatente.AbmVehiculo },
             { "FLOTA_VEHICULO", "flota, sumar, sumo, quitar, quito, sacar, vehiculo, poliza, fleet, remove, vehicle, policy",
-              "ENDOSAR_POLIZA" },
+              CodigoPatente.EndosarPoliza },
             { "RENAPER_NO_ENCUENTRA", "renaper, dni, encuentra, encontrado, aparece, figura, documento, padron, find, found, id, document, registry",
-              "ABM_CLIENTE" },
+              CodigoPatente.AbmCliente },
             { "COTIZAR_SIN_VEHICULOS", "aparecen, aparece, vehiculos, autos, cotizar, cargados, elegir, falta, show, appear, vehicles, cars, quoting, missing",
-              "COTIZAR" },
+              CodigoPatente.Cotizar },
             { "CLAVE_OLVIDADA", "olvide, olvido, olvidada, olvidado, acuerdo, recuerdo, perdi, recuperar, recupero, restablecer, reset, contrasena, clave, password, forgot, forgotten, remember, recover, lost",
               null },
             { "CLAVE_REQUISITOS", "requisitos, requisito, cumplir, caracteres, largo, minimo, segura, contrasena, clave, requirements, rules, characters, length, strong, password",
@@ -559,44 +560,44 @@ namespace CotizadorSeguros.BO
             { "DOBLE_FACTOR_PERDIDO", "perdi, perdido, robaron, celular, telefono, doble, factor, codigo, recuperacion, lost, stolen, phone, two, step, factor, verification",
               null },
             { "ASISTENTE_EDITAR", "editar, edito, modificar, cambiar, respuesta, respuestas, asistente, chatbot, edit, answer, assistant, modify",
-              "ABM_CHATBOT" },
+              CodigoPatente.AbmChatbot },
             { "PRODUCTO_ALTA", "producto, cargar, cargo, crear, nuevo, alta, agregar, product, add, create, new",
-              "ABM_PRODUCTO" },
+              CodigoPatente.AbmProducto },
             { "COBERTURA_ALTA", "cobertura, cargar, cargo, crear, nueva, nuevo, alta, agregar, coverage, add, create, new, type",
-              "ABM_COBERTURA" },
+              CodigoPatente.AbmCobertura },
             { "FACTOR_ALTA", "factor, riesgo, cargar, cargo, crear, nuevo, alta, agregar, multiplicador, risk, add, create, new, multiplier",
-              "ABM_FACTOR" },
+              CodigoPatente.AbmFactor },
             { "REPORTES", "reportes, informes, exportar, exporto, excel, csv, pdf, conversion, estadisticas, reports, export, statistics",
-              "VER_REPORTES" },
+              CodigoPatente.VerReportes },
             { "IDIOMA_ALTA", "idioma, agregar, agrego, nuevo, traduccion, traducciones, traducir, traduzco, language, add, new, translation, translate",
-              "ABM_IDIOMA" },
+              CodigoPatente.AbmIdioma },
             { "USUARIO_BLOQUEAR", "bloquear, bloqueo, desbloquear, desbloqueo, usuario, usuarios, lock, unlock, block, user",
-              "BLOQUEAR_USUARIO" },
+              CodigoPatente.BloquearUsuario },
             { "INTENTOS_LOGIN", "intentos, intento, login, ingresos, fallidos, accesos, sign, attempts, failed, logins",
-              "BLOQUEAR_USUARIO" },
+              CodigoPatente.BloquearUsuario },
             { "IP_LEVANTAR", "ip, ips, levantar, levanto, desbloquear, bloqueo, bloqueada, direccion, lift, block, blocked, address",
-              "BLOQUEAR_USUARIO" },
+              CodigoPatente.BloquearUsuario },
             { "INCIDENCIA_GESTIONAR", "incidencia, incidencias, gestionar, gestiono, asignar, resolver, incident, incidents, manage, handle, resolve",
-              "GESTIONAR_INCIDENCIAS" },
+              CodigoPatente.GestionarIncidencias },
             { "BACKUP_RESTAURAR", "restaurar, restauro, restauracion, recuperar, backup, copia, pierde, perder, restore, lose, lost, recover",
-              "WEBMASTER" },
+              CodigoPatente.Webmaster },
             { "INTEGRIDAD", "integridad, detecta, detecto, cambio, diferencia, diferencias, adulterado, digito, verificador, recalcular, integrity, detects, change, difference, tampered, check, digits, recalculate",
-              "WEBMASTER" },
+              CodigoPatente.Webmaster },
             { "CONFIGURACION", "configuracion, configurar, parametros, valores, minutos, umbral, seguridad, settings, configure, parameters, values, minutes, security",
-              "WEBMASTER" },
+              CodigoPatente.Webmaster },
             // Siniestros (M-01)
             { "SINIESTRO_DENUNCIAR", "denunciar, denuncio, denuncia, siniestro, accidente, choque, choco, robo, robaron, granizo, cliente, auto, report, claim, accident, crash, theft, stolen, customer",
-              "DENUNCIAR_SINIESTRO" },
+              CodigoPatente.DenunciarSiniestro },
             { "SINIESTRO_ESTADOS", "estado, estados, siniestro, siniestros, denunciado, evaluacion, aprobado, rechazado, pagado, status, statuses, claim, claims, assessment, approved, rejected, paid",
-              "DENUNCIAR_SINIESTRO" },
+              CodigoPatente.DenunciarSiniestro },
             // Cuotas y mora (M-04)
             { "CUOTA_PAGAR", "registrar, registro, cargar, cobrar, cobro, pago, pagos, pagar, cliente, cuota, cuotas, vencida, medio, efectivo, transferencia, record, payment, collect, installment, installments, overdue",
-              "REGISTRAR_PAGO" },
+              CodigoPatente.RegistrarPago },
             { "CUOTA_MORA", "pasa, paga, pagan, pagar, pagos, cuota, cuotas, cliente, poliza, mora, deuda, debe, adeuda, atraso, atrasado, atrasada, impaga, impagas, suspendio, sola, happens, paid, unpaid, late, debt, arrears, automatically",
               null },
             // Correo de prueba (M-07)
             { "CORREO_PRUEBA", "enviar, envio, correo, correos, mail, mails, email, prueba, probar, smtp, send, test, server, servidor",
-              "WEBMASTER" },
+              CodigoPatente.Webmaster },
         };
 
         // Agrega las que falten por codigo, en una base nueva o en una que ya existia. Las
