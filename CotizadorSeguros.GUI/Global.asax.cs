@@ -87,8 +87,20 @@ namespace CotizadorSeguros.GUI
         {
         }
 
+        // A-16: el padron simulado (RenaperService.asmx, tambien su WSDL y su pagina de
+        // ayuda) solo atiende a la propia app, que lo consulta por localhost. Los pedidos
+        // que llegan por el tunel de Cloudflare o desde otra maquina reciben 403: el
+        // servicio responde sin sesion ni limite de pedidos.
         protected void Application_BeginRequest()
         {
+            var ruta = Request.AppRelativeCurrentExecutionFilePath;
+            if (string.Equals(ruta, "~/RenaperService.asmx", StringComparison.OrdinalIgnoreCase)
+                && !ContextoUsuarioWeb.EsLocal(Request))
+            {
+                Response.StatusCode = 403;
+                Response.SuppressContent = true;
+                CompleteRequest();
+            }
         }
 
         protected void Application_AuthenticateRequest()

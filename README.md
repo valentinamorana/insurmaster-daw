@@ -287,6 +287,13 @@ La URL del servicio sale de la variable de entorno `INSURMASTER_RENAPER_URL` o d
 `appSettings` `RenaperUrl`; si no hay ninguna, se usa el padrón simulado local
 (`RenaperService.asmx`). La aplicación nunca consulta el RENAPER real.
 
+**Es un simulador y solo atiende pedidos locales** (auditoría A-16). El servicio responde sin sesión
+ni límite de pedidos, así que solo atiende a la propia aplicación: los pedidos que llegan desde otra
+máquina o por el túnel de Cloudflare (con `CF-Connecting-IP` u otro encabezado de proxy) reciben 403,
+también el WSDL. Para consultarlo a mano, abrir `http://localhost:54680/RenaperService.asmx` en la
+misma compu. En el sitio publicado, la URL del servicio también tiene que ser `http://localhost…`
+(no la pública del túnel): si no, la propia app recibe 403. Conectar un padrón real exigiría agregarle autenticación y límite de pedidos.
+
 ---
 
 ## 8. Multiidioma — patrón Observer

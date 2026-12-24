@@ -7,6 +7,7 @@ namespace CotizadorSeguros.GUI
     // Servicio SOAP del padron simulado (el "RENAPER" de prueba). Solo expone
     // PadronSimulado (BO): las reglas del padron no viven aca. El contrato
     // (PersonaRenaper) no cambio, asi que el proxy ServiceReference1 sigue sirviendo.
+    // Solo responde a pedidos locales (A-16): ver Global.asax, Application_BeginRequest.
     [WebService(Namespace = "http://tempuri.org/")]
     [WebServiceBinding(ConformsTo = WsiProfiles.BasicProfile1_1)]
     [System.ComponentModel.ToolboxItem(false)]

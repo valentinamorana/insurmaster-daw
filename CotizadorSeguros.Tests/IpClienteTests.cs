@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using CotizadorSeguros.BO;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -33,6 +35,29 @@ namespace CotizadorSeguros.Tests
             Assert.AreEqual("10.1.1.1", IpCliente.Normalizar("::ffff:10.1.1.1"));
             Assert.AreEqual("2001:db8::1", IpCliente.Normalizar("2001:DB8::1"));
             Assert.IsNull(IpCliente.Normalizar("no-es-ip"));
+        }
+
+        // A-16 (y el alta del doble factor del webmaster): local es loopback sin proxy.
+        // Por el tunel de Cloudflare la conexion tambien llega desde loopback.
+        private static Func<string, string> Encabezados(params string[] pares)
+        {
+            var d = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            for (var i = 0; i + 1 < pares.Length; i += 2) d[pares[i]] = pares[i + 1];
+            return h => d.TryGetValue(h, out var v) ? v : null;
+        }
+
+        [TestMethod]
+        public void PedidoLocal_SoloLoopbackSinEncabezadosDeProxy()
+        {
+            Assert.IsTrue(IpCliente.EsPedidoLocal("127.0.0.1", Encabezados()));
+            Assert.IsTrue(IpCliente.EsPedidoLocal("::1", Encabezados()));
+            Assert.IsFalse(IpCliente.EsPedidoLocal("127.0.0.1", Encabezados("CF-Connecting-IP", "203.0.113.7")), "Tunel");
+            Assert.IsFalse(IpCliente.EsPedidoLocal("::1", Encabezados("X-Forwarded-For", "basura")), "Otro proxy");
+            foreach (var h in IpCliente.EncabezadosDeProxy)
+                Assert.IsFalse(IpCliente.EsPedidoLocal("127.0.0.1", Encabezados(h, "")), h);
+            Assert.IsFalse(IpCliente.EsPedidoLocal("198.51.100.4", Encabezados()), "Otra maquina");
+            Assert.IsFalse(IpCliente.EsPedidoLocal(null, Encabezados()));
+            Assert.IsFalse(IpCliente.EsPedidoLocal("no-es-ip", Encabezados()));
         }
     }
 }

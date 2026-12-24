@@ -362,27 +362,18 @@ namespace CotizadorSeguros.GUI
     // un request (hilos de fondo, Application_Start) devuelve null, como antes.
     public sealed class ContextoUsuarioWeb : IContextoUsuario, IContextoPedido
     {
-        // Local = la conexion viene de loopback y no la reenvio un proxy. Con el tunel
-        // de Cloudflare la conexion tambien llega desde loopback, pero con
-        // CF-Connecting-IP: eso no es un pedido local. Cualquier encabezado de reenvio
-        // (aunque traiga basura) lo descarta.
-        private static readonly string[] EncabezadosDeProxy =
-            { BO.IpCliente.EncabezadoCloudflare, "X-Forwarded-For", "Forwarded", "X-Real-IP", "X-Forwarded-Host" };
-
+        // La regla (loopback y sin encabezados de proxy) vive en BO.IpCliente.EsPedidoLocal.
         public bool EsPedidoLocal
         {
             get
             {
                 var contexto = HttpContext.Current;
-                if (contexto?.Handler == null) return false;
-                var req = contexto.Request;
-                var remota = req.ServerVariables["REMOTE_ADDR"];
-                if (string.IsNullOrEmpty(remota) || !BO.IpCliente.EsLoopback(BO.IpCliente.Normalizar(remota))) return false;
-                foreach (var encabezado in EncabezadosDeProxy)
-                    if (req.Headers[encabezado] != null) return false;
-                return true;
+                return contexto?.Handler != null && EsLocal(contexto.Request);
             }
         }
+
+        public static bool EsLocal(HttpRequest req) =>
+            BO.IpCliente.EsPedidoLocal(req.ServerVariables["REMOTE_ADDR"], h => req.Headers[h]);
 
         public int? UsuarioId => SesionSeguridad.IdUsuario;
 

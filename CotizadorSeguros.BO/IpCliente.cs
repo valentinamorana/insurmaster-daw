@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Net;
 
 namespace CotizadorSeguros.BO
@@ -24,6 +25,20 @@ namespace CotizadorSeguros.BO
                 if (reenviada != null) return reenviada;
             }
             return remota;
+        }
+
+        // Encabezados que agrega un proxy. Con el tunel de Cloudflare la conexion tambien
+        // llega desde loopback, pero con CF-Connecting-IP: eso no es un pedido local.
+        public static readonly string[] EncabezadosDeProxy =
+            { EncabezadoCloudflare, "X-Forwarded-For", "Forwarded", "X-Real-IP", "X-Forwarded-Host" };
+
+        // Local = la conexion viene de loopback y no la reenvio un proxy. Cualquier
+        // encabezado de reenvio (aunque traiga basura) lo descarta.
+        public static bool EsPedidoLocal(string remoteAddr, Func<string, string> encabezado)
+        {
+            if (encabezado == null) throw new ArgumentNullException(nameof(encabezado));
+            var remota = Normalizar(remoteAddr);
+            return remota != null && EsLoopback(remota) && EncabezadosDeProxy.All(e => encabezado(e) == null);
         }
 
         public static bool EsLoopback(string ip) =>

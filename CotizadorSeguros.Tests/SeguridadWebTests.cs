@@ -6,9 +6,10 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace CotizadorSeguros.Tests
 {
-    // Auditoria A-13 y A-15: el sitio publicado se usa solo por https, a traves del
+    // Auditoria A-13, A-15 y A-16: el sitio publicado se usa solo por https, a traves del
     // tunel de Cloudflare. Las pruebas no referencian la GUI:
-    // revisan la configuracion y el codigo.
+    // revisan la configuracion y el codigo (la regla de pedido local se prueba en
+    // IpClienteTests).
     [TestClass]
     public class SeguridadWebTests
     {
@@ -69,6 +70,22 @@ namespace CotizadorSeguros.Tests
                 Assert.IsFalse(codigo.Contains("ViewStateUserKey"), pagina);
                 StringAssert.Contains(codigo, "override void AvisarFormularioRechazado(string texto)", pagina);
             }
+        }
+
+        [TestMethod]
+        public void A16_ElRenaperSimuladoSoloAtiendePedidosLocales()
+        {
+            var global = Gui("Global.asax.cs");
+            var inicio = global.IndexOf("protected void Application_BeginRequest()", StringComparison.Ordinal);
+            Assert.IsTrue(inicio >= 0);
+            var cuerpo = global.Substring(inicio, global.IndexOf("protected void Application_AuthenticateRequest", inicio, StringComparison.Ordinal) - inicio);
+            StringAssert.Contains(cuerpo, @"""~/RenaperService.asmx""");
+            StringAssert.Contains(cuerpo, "!ContextoUsuarioWeb.EsLocal(Request)");
+            StringAssert.Contains(cuerpo, "Response.StatusCode = 403;");
+            StringAssert.Contains(cuerpo, "CompleteRequest();");
+
+            // La app lo consulta por localhost (endpoint del Web.config).
+            StringAssert.Contains(Gui("Web.config"), @"address=""http://localhost:54680/RenaperService.asmx""");
         }
     }
 }

@@ -120,6 +120,7 @@ cloudflared tunnel --url http://localhost:54680 --http-host-header localhost:546
 ```
 
 - Muestra una dirección `https://….trycloudflare.com`: es la que se abre en el proyector o el celular. Cambia cada vez que se corre. Si el equipo tiene un túnel con nombre propio, usar ese (`cloudflared tunnel run <nombre>`).
+- El servicio RENAPER simulado (`RenaperService.asmx`) no se puede abrir por el túnel: da 403. La app lo usa igual, porque lo consulta desde la propia compu. Para mostrar el WSDL, abrirlo en `http://localhost:54680/RenaperService.asmx`.
 - Para que los links de los correos (recuperar contraseña, alertas) apunten al túnel, poner esa dirección en `UrlPublica` del `Web.config` de la compu de la demo, **sin commitearla**.
 - La app toma la IP real del visitante del encabezado `CF-Connecting-IP`, solo cuando el pedido llega desde la propia compu (el túnel). El bloqueo por IP afecta al visitante, no a todos.
 - Dejar la ventana de `cloudflared` abierta durante toda la demo.

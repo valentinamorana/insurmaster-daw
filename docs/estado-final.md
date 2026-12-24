@@ -181,7 +181,7 @@ Valores por defecto del código. Los de `Configuracion` los puede cambiar el web
 - **Secretos viejos en el historial de git** (A-02): la contraseña de `sa`, una clave AES anterior y una contraseña anterior de la master key. Desde el repositorio no se puede saber si siguen vigentes.
 - **El usuario de la app es `db_owner` y `dbcreator`** (A-07), porque la app hace el restore. No son permisos mínimos.
 - **PBKDF2 con 100.000 iteraciones**, contra las 600.000 que recomienda OWASP (A-12): subirlas lleva el login a unos 2 s y el alta del doble factor a unos 15 s.
-- **El RENAPER es simulado**: el servicio `RenaperService.asmx` responde sin sesión porque devuelve datos de prueba (A-16).
+- **El RENAPER es simulado**: `RenaperService.asmx` devuelve datos de prueba y responde sin sesión, así que solo atiende pedidos de la propia compu; por el túnel o desde otra máquina da 403 (A-16). Conectar un padrón real exigiría autenticación y límite de pedidos.
 - **Rendimiento**: los listados de clientes se descifran completos y se paginan en memoria (A-09). No se midió con muchos datos.
 - **Pruebas de la GUI**: las páginas se revisan leyendo su texto, no ejecutándolas. Según la medición de la auditoría (sección 7, hecha antes de las correcciones), las pruebas cubren el 2,3 % de las líneas de la GUI. `BO_Backup` no tenía ninguna línea cubierta; `BO_Patente` y `BO_Descuento` tampoco, y ahora las pruebas de permisos (A-04) pasan por sus altas, modificaciones y bajas, pero no se volvió a medir.
 - **Una prueba intermitente**: `M05_LosValoresQuedanCifrados_YSellados` falló una vez y pasó en las dos corridas siguientes. No se encontró la causa.
