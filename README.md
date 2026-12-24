@@ -213,6 +213,10 @@ database/                → Scripts SQL (DDL consolidado, migraciones, jobs de 
   Con la integridad comprometida, las páginas van a Mantenimiento y los endpoints AJAX responden 503. Los cambios del ABM impactan en la sesión abierta, sin re-login.
 - **Auditoría:** toda operación significativa queda en la **bitácora** (`EventoBitacora`).
 - **SQL Injection:** todo el acceso usa `SqlParameter` (sin concatenación).
+- **https:** el sitio publicado se usa solo por https, a través del túnel de Cloudflare. El https
+  termina en Cloudflare y la app recibe http, así que `Web.Release.config` agrega
+  `requireSSL` y todas las cookies salen `Secure`, también `ASP.NET_SessionId` (A-13). En
+  desarrollo no, porque se entra por `http://localhost`.
 
 ---
 

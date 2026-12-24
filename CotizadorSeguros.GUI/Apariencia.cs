@@ -26,7 +26,7 @@ namespace CotizadorSeguros.GUI
             {
                 Expires = DateTime.Now.AddYears(1),
                 HttpOnly = true,
-                Secure = request.IsSecureConnection,
+                Secure = CookiesSeguras.Secure(request),
                 SameSite = SameSiteMode.Lax,
                 Path = "/"
             });

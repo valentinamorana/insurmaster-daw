@@ -294,7 +294,7 @@ namespace CotizadorSeguros.GUI
             var cookie = new HttpCookie(CookieToken, valor)
             {
                 HttpOnly = true,
-                Secure = contexto.Request.IsSecureConnection,
+                Secure = CookiesSeguras.Secure(contexto.Request),
                 SameSite = SameSiteMode.Lax
             };
             if (vence.HasValue) cookie.Expires = vence.Value;

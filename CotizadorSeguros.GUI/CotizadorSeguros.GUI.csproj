@@ -141,6 +141,7 @@
       <DependentUpon>Logout.aspx</DependentUpon>
     </Compile>
     <Compile Include="Apariencia.cs" />
+    <Compile Include="CookiesSeguras.cs" />
     <Compile Include="PaginaTraducible.cs">
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
