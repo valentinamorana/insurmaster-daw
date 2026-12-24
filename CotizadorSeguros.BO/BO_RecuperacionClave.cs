@@ -47,8 +47,9 @@ namespace CotizadorSeguros.BO
                 Trace.TraceError("BO_RecuperacionClave.Solicitar fallo: " + ex);
                 BO_Bitacora.Log(TipoEventoBitacora.Sistema, Modulo, "Recuperación de contraseña: error al procesar el pedido (" + ex.GetType().Name + ")", SeveridadBitacora.Error);
             }
-            var resto = DuracionMinima - reloj.Elapsed;
-            if (resto > TimeSpan.Zero) Thread.Sleep(resto);
+            // En un ciclo: Sleep trunca a milisegundos y puede despertar un instante antes.
+            for (var resto = DuracionMinima - reloj.Elapsed; resto > TimeSpan.Zero; resto = DuracionMinima - reloj.Elapsed)
+                Thread.Sleep(Math.Max(1, (int)Math.Ceiling(resto.TotalMilliseconds)));
             return Textos.T("RECUPERAR_MSG_ENVIADO");
         }
 
