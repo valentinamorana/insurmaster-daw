@@ -92,13 +92,5 @@ namespace CotizadorSeguros.GUI
         protected static string Campo(object c) => BO_HistorialCambios.CampoTexto((AuditoriaCambio)c);
         protected static string Antes(object c) => BO_HistorialCambios.Valor((AuditoriaCambio)c, ((AuditoriaCambio)c).ValorAnterior);
         protected static string Despues(object c) => BO_HistorialCambios.Valor((AuditoriaCambio)c, ((AuditoriaCambio)c).ValorNuevo);
-
-        private void Mensaje(string texto, string css)
-        {
-            PanelMensaje.Visible = true;
-            PanelMensaje.CssClass = "alert " + css;
-            PanelMensaje.Controls.Clear();
-            PanelMensaje.Controls.Add(new System.Web.UI.LiteralControl(HttpUtility.HtmlEncode(texto)));
-        }
     }
 }

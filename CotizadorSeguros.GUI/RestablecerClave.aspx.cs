@@ -28,11 +28,11 @@ namespace CotizadorSeguros.GUI
             {
                 _bo.Restablecer(Token, TxtNueva.Text);
                 PanelFormulario.Visible = false;
-                Mensaje(T("RESTABLECER_MSG_LISTO"), "alert-success");
+                Mensaje(T("RESTABLECER_MSG_LISTO"), "alert-success", LblMensaje);
             }
             catch (ExcepcionNegocio ex)
             {
-                if (_bo.TokenVigente(Token)) Mensaje(ex.Message, "alert-danger");   // politica: puede reintentar
+                if (_bo.TokenVigente(Token)) Mensaje(ex.Message, "alert-danger", LblMensaje);   // politica: puede reintentar
                 else MostrarInvalido();
             }
         }
@@ -40,21 +40,14 @@ namespace CotizadorSeguros.GUI
         // Con el link vencido queda el mensaje del link, que dice que hacer.
         protected override void AvisarFormularioRechazado(string texto)
         {
-            if (PanelFormulario.Visible) Mensaje(texto, "alert-danger");
+            if (PanelFormulario.Visible) Mensaje(texto, "alert-danger", LblMensaje);
         }
 
         private void MostrarInvalido()
         {
             PanelFormulario.Visible = false;
             PhPedirOtro.Visible = true;
-            Mensaje(T("ERR_RECUPERAR_TOKEN"), "alert-danger");
-        }
-
-        private void Mensaje(string texto, string css)
-        {
-            PanelMensaje.Visible = true;
-            PanelMensaje.CssClass = "alert " + css;
-            LblMensaje.Text = HttpUtility.HtmlEncode(texto);
+            Mensaje(T("ERR_RECUPERAR_TOKEN"), "alert-danger", LblMensaje);
         }
     }
 }

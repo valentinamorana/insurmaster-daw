@@ -83,13 +83,5 @@ namespace CotizadorSeguros.GUI
         }
 
         protected void BtnRestaurar_Click(object sender, EventArgs e) => Cargar();
-
-        private void Mensaje(string texto, string css)
-        {
-            PanelMensaje.Visible = true;
-            PanelMensaje.CssClass = "alert " + css;
-            PanelMensaje.Controls.Clear();
-            PanelMensaje.Controls.Add(new LiteralControl(HttpUtility.HtmlEncode(texto)));
-        }
     }
 }

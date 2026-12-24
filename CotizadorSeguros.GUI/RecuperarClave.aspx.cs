@@ -26,17 +26,10 @@ namespace CotizadorSeguros.GUI
                 : new BO_RecuperacionClave().Solicitar(TxtUsuario.Text, url);
             TxtUsuario.Text = "";
             PanelFormulario.Visible = false;
-            PanelMensaje.Visible = true;
-            PanelMensaje.CssClass = "alert alert-info";   // pudo quedar en rojo por el aviso de abajo
-            LblMensaje.Text = System.Web.HttpUtility.HtmlEncode(mensaje);
+            Mensaje(mensaje, "alert-info", LblMensaje);
         }
 
-        protected override void AvisarFormularioRechazado(string texto)
-        {
-            PanelMensaje.Visible = true;
-            PanelMensaje.CssClass = "alert alert-danger";
-            LblMensaje.Text = System.Web.HttpUtility.HtmlEncode(texto);
-        }
+        protected override void AvisarFormularioRechazado(string texto) => Mensaje(texto, "alert-danger", LblMensaje);
 
         // La direccion del link sale de la clave UrlPublica del Web.config. Armarla con el
         // Host del pedido permitiria a un atacante mandar links a SU sitio (envenenamiento

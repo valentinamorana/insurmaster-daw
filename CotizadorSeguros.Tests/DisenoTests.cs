@@ -338,6 +338,22 @@ namespace CotizadorSeguros.Tests
             }
         }
 
+        // ---- A-24: Mensaje en la clase base ----
+
+        [TestMethod]
+        public void A24_MensajeEstaSoloEnLaClaseBase_YCadaPaginaQueLoUsaTieneSuPanel()
+        {
+            var copias = ArchivosGui("*.cs").Where(f => Regex.IsMatch(File.ReadAllText(f), @"\bvoid Mensaje\("))
+                                            .Select(Path.GetFileName).ToList();
+            CollectionAssert.AreEqual(new[] { "PaginaTraducible.cs" }, copias);
+
+            var usan = ArchivosGui("*.aspx.cs").Where(f => Regex.IsMatch(File.ReadAllText(f), @"(?<![\w.])Mensaje\(")).ToList();
+            Assert.IsTrue(usan.Count >= 28, "Se esperaban las paginas que muestran mensajes: " + usan.Count);
+            var sinPanel = usan.Where(f => !Regex.IsMatch(SinComentarios(File.ReadAllText(f.Substring(0, f.Length - 3))), @"<asp:Panel\s+ID=""PanelMensaje"""))
+                               .Select(Path.GetFileName).ToList();
+            Assert.AreEqual(0, sinPanel.Count, "Usan Mensaje sin PanelMensaje: " + string.Join(", ", sinPanel));
+        }
+
         // ---- D-07: tablero ----
 
         [TestMethod]

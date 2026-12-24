@@ -165,13 +165,5 @@ namespace CotizadorSeguros.GUI
 
         protected static string ValorBarra(object pct) =>
             pct is double p ? Math.Round(Math.Max(0, Math.Min(100, p))).ToString(System.Globalization.CultureInfo.InvariantCulture) : "0";
-
-        private void Mensaje(string texto, string css)
-        {
-            PanelMensaje.Visible = true;
-            PanelMensaje.CssClass = "alert " + css;
-            PanelMensaje.Controls.Clear();
-            PanelMensaje.Controls.Add(new System.Web.UI.LiteralControl(HttpUtility.HtmlEncode(texto)));
-        }
     }
 }

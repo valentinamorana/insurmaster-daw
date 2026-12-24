@@ -277,12 +277,5 @@ namespace CotizadorSeguros.GUI
                 default: return TEnum(d.Tipo);
             }
         }
-
-        private void Mensaje(string texto, string css)
-        {
-            PanelMensaje.Visible = true; PanelMensaje.CssClass = "alert " + css;
-            PanelMensaje.Controls.Clear();
-            PanelMensaje.Controls.Add(new System.Web.UI.LiteralControl(System.Web.HttpUtility.HtmlEncode(texto)));
-        }
     }
 }

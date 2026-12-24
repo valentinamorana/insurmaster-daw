@@ -152,13 +152,5 @@ namespace CotizadorSeguros.GUI
         protected static string TipoTexto(object v) => VistaIncidencia.TipoTexto(v);
         protected static string SeveridadTexto(object v) => VistaIncidencia.SeveridadTexto(v);
         protected static string Titulo(object v) => VistaIncidencia.Titulo(v);
-
-        private void Mensaje(string texto, string css)
-        {
-            PanelMensaje.Visible = true;
-            PanelMensaje.CssClass = "alert " + css;
-            PanelMensaje.Controls.Clear();
-            PanelMensaje.Controls.Add(new System.Web.UI.LiteralControl(HttpUtility.HtmlEncode(texto)));
-        }
     }
 }

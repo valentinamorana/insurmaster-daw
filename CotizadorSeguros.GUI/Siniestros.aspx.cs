@@ -200,13 +200,5 @@ namespace CotizadorSeguros.GUI
         protected static string EstadoTexto(object v) => SujetoIdioma.Actual.TraducirCodigo("ESTADOSINIESTRO_", v);
         protected static string TipoTexto(object v) => SujetoIdioma.Actual.TraducirCodigo("TIPOSINIESTRO_", v);
         protected static string EstadoCss(object v) => EstadoVisual.Css(v);
-
-        private void Mensaje(string texto, string css)
-        {
-            PanelMensaje.Visible = true;
-            PanelMensaje.CssClass = "alert " + css;
-            PanelMensaje.Controls.Clear();
-            PanelMensaje.Controls.Add(new System.Web.UI.LiteralControl(HttpUtility.HtmlEncode(texto)));
-        }
     }
 }

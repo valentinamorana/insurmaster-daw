@@ -307,13 +307,5 @@ namespace CotizadorSeguros.GUI
             panel.Controls.Clear();
             panel.Controls.Add(new System.Web.UI.LiteralControl(HttpUtility.HtmlEncode(texto)));
         }
-
-        private void Mensaje(string texto, string css)
-        {
-            PanelMensaje.Visible = true;
-            PanelMensaje.CssClass = "alert " + css;
-            PanelMensaje.Controls.Clear();
-            PanelMensaje.Controls.Add(new System.Web.UI.LiteralControl(HttpUtility.HtmlEncode(texto)));
-        }
     }
 }

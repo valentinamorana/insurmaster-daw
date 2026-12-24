@@ -62,13 +62,5 @@ namespace CotizadorSeguros.GUI
         protected static bool EsActual(object id) => id is int valor && valor == SesionSeguridad.IdSesionActiva;
 
         protected static string Navegador(object agente) => BO_SesionActiva.DescribirNavegador(agente as string);
-
-        private void Mensaje(string texto, string css)
-        {
-            PanelMensaje.Visible = true;
-            PanelMensaje.CssClass = "alert " + css;
-            PanelMensaje.Controls.Clear();
-            PanelMensaje.Controls.Add(new System.Web.UI.LiteralControl(HttpUtility.HtmlEncode(texto)));
-        }
     }
 }

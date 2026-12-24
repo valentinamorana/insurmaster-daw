@@ -418,6 +418,35 @@ namespace CotizadorSeguros.GUI
 
         protected string TCodigo(string prefijo, object codigo) => SujetoIdioma.Actual.TraducirCodigo(prefijo, codigo);
 
+        // ---- Mensajes de la pagina (A-24) ----
+        // Muestra el texto en el PanelMensaje de la pagina, codificado como HTML. css es la
+        // clase de Bootstrap: alert-success, alert-danger...
+        protected void Mensaje(string texto, string css)
+        {
+            var panel = MostrarPanelMensaje(css);
+            panel.Controls.Clear();
+            panel.Controls.Add(new LiteralControl(HttpUtility.HtmlEncode(texto)));
+        }
+
+        // Para las paginas que tienen una etiqueta fija dentro del panel: el texto queda en el
+        // ViewState y se conserva en el postback siguiente.
+        protected void Mensaje(string texto, string css, Label etiqueta)
+        {
+            MostrarPanelMensaje(css);
+            etiqueta.Text = HttpUtility.HtmlEncode(texto);
+        }
+
+        // Con master, el panel esta dentro de su ContentPlaceHolder. FindControl no recorre el
+        // arbol, asi que no crea las filas de las grillas antes de tiempo.
+        private Panel MostrarPanelMensaje(string css)
+        {
+            var panel = (Master?.FindControl("MainContent") ?? this).FindControl("PanelMensaje") as Panel
+                ?? throw new InvalidOperationException(GetType().Name + " no tiene un PanelMensaje.");
+            panel.Visible = true;
+            panel.CssClass = "alert " + css;
+            return panel;
+        }
+
         // Texto para el usuario de una excepcion atrapada en la pagina. Los
         // errores de negocio ya vienen traducidos desde la BO. Cualquier otra
         // (SQL, IO, null...) sale con un mensaje generico para no filtrar
