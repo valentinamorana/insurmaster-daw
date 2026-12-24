@@ -150,7 +150,7 @@
         <div class="card-body">
             <div class="row g-3">
                 <div class="col-md-9">
-                    <div id="map" style="height: 500px; width: 100%; border-radius: 0.375rem;"></div>
+                    <div id="map" class="mapa-zonas"></div>
                 </div>
                 <div class="col-md-3">
                     <div class="card">
@@ -163,7 +163,7 @@
                          segundo mapa fijo sobre el AMBA las muestra con su color. --%>
                     <div class="card mt-3">
                         <div class="card-header"><h3 class="h6 mb-0"><asp:Label runat="server" Text="Detalle: CABA y GBA" data-i18n="FACTORES_LBL_MAPA_AMBA" /></h3></div>
-                        <div id="mapAmba" style="height: 230px; width: 100%;"></div>
+                        <div id="mapAmba" class="mapa-zonas mapa-zonas--detalle"></div>
                     </div>
                 </div>
             </div>
@@ -279,8 +279,8 @@
                 function titulo(texto, nota) {
                     var li = document.createElement('li');
                     li.className = 'list-group-item bg-light py-1';
-                    li.innerHTML = '<span class="fw-semibold text-uppercase text-muted" style="font-size:.75rem;">' + esc(texto) + '</span>'
-                                 + (nota ? '<div class="text-muted" style="font-size:.75rem;">' + esc(nota) + '</div>' : '');
+                    li.innerHTML = '<span class="fw-semibold text-uppercase text-muted leyenda-nota">' + esc(texto) + '</span>'
+                                 + (nota ? '<div class="text-muted leyenda-nota">' + esc(nota) + '</div>' : '');
                     return li;
                 }
                 var claves = Object.keys(data.zonas).sort();

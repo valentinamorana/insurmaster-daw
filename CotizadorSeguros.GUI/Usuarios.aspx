@@ -161,7 +161,7 @@
                     <div class="row g-4">
                         <div class="col-12">
                             <h3 class="h6 text-uppercase text-muted small fw-semibold"><asp:Label runat="server" Text="Familias" data-i18n="MENU_FAMILIAS" /></h3>
-                            <div class="border rounded p-2" style="max-height: 200px; overflow-y: auto;">
+                            <div class="border rounded p-2 lista-scroll lista-scroll--baja">
                                 <asp:CheckBoxList ID="ChkFamilias" runat="server" CssClass="lista-checks mb-0" />
                             </div>
                         </div>

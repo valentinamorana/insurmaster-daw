@@ -9,7 +9,7 @@
         <div class="card-body">
             <p><asp:Label runat="server" Text="Cotización" data-i18n="POLIZAS_LBL_COTIZACION" /> <asp:Literal ID="LitNumeroCot" runat="server" /> — <asp:Label runat="server" Text="Cliente" data-i18n="POLIZAS_COL_CLIENTE" /> <asp:Literal ID="LitClienteCot" runat="server" />
                 — <asp:Label runat="server" Text="Prima" data-i18n="POLIZAS_COL_PRIMA" /> <asp:Literal ID="LitPrimaCot" runat="server" /></p>
-            <div class="mb-3" style="max-width:300px;">
+            <div class="mb-3 campo-forma-pago">
                 <asp:Label runat="server" AssociatedControlID="DdlFormaPago" CssClass="form-label" Text="Forma de pago" data-i18n="POLIZAS_LBL_FORMA_PAGO" />
                 <asp:DropDownList ID="DdlFormaPago" runat="server" CssClass="form-select">
                     <asp:ListItem Value="CONTADO" data-i18n="FORMAPAGO_CONTADO">Contado</asp:ListItem>

@@ -13,7 +13,7 @@
     <link href="~/Content/Site.css" rel="stylesheet" />
 </head>
 <body class="bg-body-tertiary">
-    <div class="container" style="margin-top: 80px;">
+    <div class="container pagina-aviso">
         <div class="marca">
             <asp:Image ID="ImgLogo" runat="server" ImageUrl="~/Content/logo.svg" Width="44" Height="44" CssClass="logo" AlternateText="" GenerateEmptyAlternateText="true" />
             <span>Insur<span class="marca-acento">Master</span></span>

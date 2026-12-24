@@ -315,6 +315,29 @@ namespace CotizadorSeguros.Tests
             Assert.AreEqual(0, sinPlaceholder.Count, string.Join("\n", sinPlaceholder));
         }
 
+        // ---- A-26: medidas y estilos en Site.css ----
+
+        [TestMethod]
+        public void A26_LasPaginasNoTienenAtributosStyle()
+        {
+            // Los dos colores de la leyenda del mapa se calculan segun el multiplicador.
+            // Mantenimiento no carga Site.css a proposito (ver el comentario de su <head>).
+            var permitidos = new[] { "FactoresRiesgo.aspx: background:' + color + ';", "FactoresRiesgo.aspx: border-color:' + color + ';",
+                                     "Mantenimiento.aspx: max-width: 840px; margin-top: 4rem;" };
+            var con = ArchivosGui("*.aspx", "*.ascx", "*.Master")
+                .SelectMany(f => Regex.Matches(SinComentarios(File.ReadAllText(f)), @"\sstyle\s*=\s*""([^""]*)""").Cast<Match>()
+                                      .Select(m => Path.GetFileName(f) + ": " + m.Groups[1].Value))
+                .Except(permitidos).ToList();
+            Assert.AreEqual(0, con.Count, "Estilos escritos en la pagina (van a Site.css):\n" + string.Join("\n", con));
+
+            var css = Css();
+            foreach (var clase in new[] { "campo-minutos", "campo-forma-pago", "lista-scroll", "pagina-aviso", "mapa-zonas", "leyenda-nota" })
+            {
+                Bloque(css, "." + clase);
+                Assert.IsTrue(ArchivosGui("*.aspx").Any(f => File.ReadAllText(f).Contains(clase)), clase + " no se usa");
+            }
+        }
+
         // ---- D-07: tablero ----
 
         [TestMethod]

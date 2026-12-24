@@ -30,8 +30,8 @@
             <hr class="my-3" />
             <div class="d-flex flex-wrap align-items-center gap-2">
                 <asp:Label runat="server" AssociatedControlID="TxtIntervaloLogin" CssClass="form-label small mb-0" Text="Backup al iniciar sesión: como máximo uno cada" data-i18n="BACKUP_LBL_INTERVALO_LOGIN" />
-                <asp:TextBox ID="TxtIntervaloLogin" runat="server" CssClass="form-control form-control-sm" TextMode="Number"
-                    min="0" max="1440" style="width: 6rem;" />
+                <asp:TextBox ID="TxtIntervaloLogin" runat="server" CssClass="form-control form-control-sm campo-minutos" TextMode="Number"
+                    min="0" max="1440" />
                 <span class="small"><asp:Label runat="server" Text="minutos" data-i18n="BACKUP_LBL_MINUTOS" /></span>
                 <asp:Button ID="BtnGuardarIntervalo" runat="server" Text="Guardar" data-i18n="BACKUP_BTN_GUARDAR_INTERVALO"
                     CssClass="btn btn-sm btn-outline-primary" OnClick="BtnGuardarIntervalo_Click" ValidationGroup="BkpIntervalo" />

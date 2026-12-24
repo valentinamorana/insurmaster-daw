@@ -15,7 +15,7 @@
     <link ID="LnkSite" runat="server" href="~/Content/Site.css" rel="stylesheet" />
 </head>
 <body class="bg-body-tertiary">
-    <div class="container text-center" style="margin-top: 80px; max-width: 560px;">
+    <div class="container text-center pagina-aviso pagina-aviso--angosta">
         <div class="marca">
             <asp:Image ID="ImgLogo" runat="server" ImageUrl="~/Content/logo.svg" Width="44" Height="44" CssClass="logo" AlternateText="" GenerateEmptyAlternateText="true" />
             <span>Insur<span class="marca-acento">Master</span></span>

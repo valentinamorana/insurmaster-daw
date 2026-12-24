@@ -1,6 +1,6 @@
 <%@ Control Language="C#" CodeBehind="CambiosRegistro.ascx.cs" Inherits="CotizadorSeguros.GUI.CambiosRegistro" %>
 <%-- Historial de cambios de un registro (M-05): pestana del dialogo de cliente, vehiculo y usuario. --%>
-<div class="table-responsive" style="max-height: 420px; overflow-y: auto;" tabindex="0">
+<div class="table-responsive lista-scroll lista-scroll--alta" tabindex="0">
     <asp:GridView ID="GridCambios" runat="server" AutoGenerateColumns="false" CssClass="table table-sm align-middle mb-0 small">
         <Columns>
             <asp:BoundField DataField="Fecha" HeaderText="Fecha" AccessibleHeaderText="COL_FECHA" DataFormatString="{0:g}" ItemStyle-CssClass="celda-fecha" HeaderStyle-CssClass="celda-fecha" />
