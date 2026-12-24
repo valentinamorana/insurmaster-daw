@@ -126,7 +126,9 @@ namespace CotizadorSeguros.Tests.Integracion
             SqlConnection.ClearAllPools();
             EnMaster($"IF DB_ID('{Nombre}_ss') IS NOT NULL DROP DATABASE [{Nombre}_ss]; " +
                      $"IF DB_ID('{Nombre}') IS NOT NULL BEGIN " +
-                     $"ALTER DATABASE [{Nombre}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [{Nombre}]; END");
+                     $"ALTER DATABASE [{Nombre}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [{Nombre}]; END; " +
+                     // El historial de los backups que hicieron las pruebas (solo los de esta base).
+                     $"EXEC msdb.dbo.sp_delete_database_backuphistory @database_name = N'{Nombre}';");
             try { Directory.Delete(Carpeta, true); } catch (IOException) { }
         }
 

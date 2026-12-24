@@ -37,7 +37,9 @@ namespace CotizadorSeguros.BO
         // Devuelve la ruta del backup si hizo uno, null si todavia no tocaba (o si
         // otro proceso estaba haciendo un backup automatico). Corre sin sesion: los
         // backups automaticos no exigen WEBMASTER (ver BO_Backup).
-        public static string Revisar()
+        public static string Revisar() => Revisar(new BO_Backup());
+
+        internal static string Revisar(BO_Backup backup)
         {
             // Una revision por vez (el timer no espera a que termine la anterior).
             if (Interlocked.CompareExchange(ref _enCurso, 1, 0) != 0) return null;
@@ -57,7 +59,7 @@ namespace CotizadorSeguros.BO
                 // ordena este proceso, y con web garden o un reciclado solapado de
                 // IIS hay otro reloj igual en otro proceso. Si el lock lo tiene otro
                 // (o un login esta haciendo su backup), esta revision se saltea.
-                return new BO_Backup().HacerBackupProgramado();
+                return backup.HacerBackupProgramado();
             }
             catch (Exception ex)
             {

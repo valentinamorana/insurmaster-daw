@@ -12,6 +12,18 @@ namespace CotizadorSeguros.BO
     public class BO_Backup
     {
         private readonly DAL_Backup _dal = new DAL_Backup();
+        private readonly string _baseDatos = "CotizadorSeguros";
+        private readonly string _directorio;   // null: la carpeta del servidor
+
+        public BO_Backup() { }
+
+        // Solo para las pruebas: otra base y otra carpeta, para que nunca hagan un backup
+        // de la base real ni pisen sus archivos auto_<dia>.bak.
+        internal BO_Backup(string baseDatos, string directorio)
+        {
+            _baseDatos = baseDatos;
+            _directorio = directorio;
+        }
 
         // Carpeta donde se guardan los backups: la default del SQL Server (la misma
         // que propone la pantalla de backup).
@@ -19,6 +31,7 @@ namespace CotizadorSeguros.BO
 
         public string DirectorioBackup()
         {
+            if (_directorio != null) return _directorio;
             try { return ObtenerDirectorioDefault() ?? DirectorioRespaldo; }
             catch { return DirectorioRespaldo; }
         }
@@ -94,7 +107,7 @@ namespace CotizadorSeguros.BO
             }
         }
 
-        private bool TocaBackupDeLogin(DateTime? ultimo) =>
+        internal bool TocaBackupDeLogin(DateTime? ultimo) =>
             !ultimo.HasValue || DateTime.Now - ultimo.Value >= IntervaloLoginEfectivo();
 
         // ---- Orquestacion del backup del login ----
@@ -167,13 +180,15 @@ namespace CotizadorSeguros.BO
         // Decide si toca con el lock entre procesos tomado: devuelve la ruta, o null
         // si todavia no tocaba u otro proceso esta haciendo un backup automatico.
         public string HacerBackupProgramado() =>
+            // Primero la fecha del proximo y despues la hora: sin ningun backup el proximo es
+            // "ahora", y al reves quedaba un instante en el futuro y no se hacia nunca.
             BackupAutomaticoExclusivo(OrigenBackup.Programado,
-                ultimo => DateTime.Now >= ProximoBackupAutomatico(ultimo), out _);
+                ultimo => ProximoBackupAutomatico(ultimo) <= DateTime.Now, out _);
 
         // ---- Backups automaticos: uno por vez entre todos los procesos ----
         // Recurso del applock (ver DAL_Backup.ConLockExclusivo). Login y programado
         // comparten el mismo: escriben el mismo archivo rotativo.
-        private const string RecursoBackupAutomatico = "InsurMaster:BackupAutomatico";
+        internal const string RecursoBackupAutomatico = "InsurMaster:BackupAutomatico";
 
         private enum EstadoBackupAutomatico { Realizado, NoTocaba, EnCurso }
 
@@ -260,7 +275,7 @@ namespace CotizadorSeguros.BO
                 }
             }
 
-            try { _dal.EjecutarBackupFull(pathCompleto); }
+            try { _dal.EjecutarBackupFull(pathCompleto, _baseDatos); }
             catch (SqlException ex)
             {
                 // El motivo real (carpeta inexistente, sin permisos de la cuenta de
@@ -288,7 +303,7 @@ namespace CotizadorSeguros.BO
             return Textos.T("ERR_BACKUP_MOTOR", ex.Number);
         }
 
-        public List<BackupInfo> Listar() => _dal.Listar();
+        public List<BackupInfo> Listar() => _dal.Listar(_baseDatos);
 
         public string ObtenerDirectorioDefault() => _dal.ObtenerDirectorioDefault();
     }
